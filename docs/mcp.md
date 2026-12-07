@@ -135,11 +135,25 @@ magisk_modules { id }                  # what is installed
 magisk_module_remove { id, module }
 ```
 
+A module that ships its own daemon needs two things a plain unzip does not do, and the tool does both of them:
+`daemon`, `cli`, everything under `bin/` and every `*.sh` are made 0755, and the LSPosed/Vector layout
+`bin/<abi>/dex2oat` + `bin/<abi>/liboat_hook.so` is moved to `bin/dex2oat32|64` and
+`bin/liboat_hook32|64.so` for the machine's own ABI. Without the first, Vector installs, shows up in the
+Modules page and never starts (`can't execute: Permission denied`).
+
 This is deliberate. Inside the emulated Android `magisk --install-module` prints its banner, exits 0 and
 installs nothing: the installer stages through `/data/adb/modules_update` (which the daemon deletes at every
 boot) and its helpers abort under the translator (`aemu64: fatal signal 6 in /system/bin/grep`). The forum
 workaround — create `/data/adb/modules_update` first — is now done at every boot, but the extraction path in
 the app needs no guest shell at all and is what the tool above uses.
+
+### Vector (LSPosed fork): what works here
+
+Vector v2.2 installs, is listed in Magisk's Modules page, its daemon starts at boot and answers
+`/data/adb/lspd/cli status` (framework 2.2, API 102). Its manager app opens but says **Not activated**: the
+daemon's logger connects to `/dev/socket/logd`, which this emulated Android does not create (only the
+write side, `logdw`, exists), and it retries there instead of finishing its start-up. That is an emulator
+gap under the framework, not an install problem.
 
 ## Limits worth knowing
 
