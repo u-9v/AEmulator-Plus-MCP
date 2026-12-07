@@ -12,6 +12,7 @@ import app.aemu.core.GuestImage
 import app.aemu.core.ImageStore
 import app.aemu.core.Keeper
 import app.aemu.core.MagiskCore
+import app.aemu.core.MagiskModules
 import app.aemu.core.MagiskSupport
 import app.aemu.core.McpBridgeClient
 import app.aemu.core.Sdcard
@@ -706,6 +707,52 @@ object McpTools {
             ImageStore.update(ctx, id) { it.copy(settings = it.settings.copy(magisk = true)) }
             McpOut("Magisk ${info.version} (${info.code}) installed in $id; Root is on from the next boot",
                 JSONObject().put("version", info.version).put("code", info.code))
+        },
+
+        tool(
+            "magisk_modules", "List Magisk modules",
+            "The modules in a machine's /data/adb/modules with their version and whether they are disabled.",
+            schema(mapOf("id" to s("Machine id")), listOf("id"))
+        ) { a ->
+            val id = a.getString("id")
+            val modules = MagiskModules.list(ctx, id)
+            val text = if (modules.length() == 0) "no modules in $id"
+            else (0 until modules.length()).joinToString("\n") { i ->
+                val o = modules.getJSONObject(i)
+                "${o.getString("id")}  ${o.optString("version")}  ${o.optString("name")}" +
+                    (if (o.optBoolean("disabled")) "  (disabled)" else "")
+            }
+            McpOut(text, JSONObject().put("modules", modules))
+        },
+
+        tool(
+            "magisk_module_install", "Install a Magisk module",
+            "Unpacks a module zip into /data/adb/modules of a stopped machine (the app does the unpacking itself, because " +
+                "the guest's own magisk --install-module reports success and installs nothing under this emulator). Its " +
+                "system/ files appear in the guest at the next boot.",
+            schema(mapOf("id" to s("Machine id"), "path" to s("The module .zip on the phone")), listOf("id", "path"))
+        ) { a ->
+            val id = a.getString("id")
+            if (stateOf(id) == "RUNNING" || stateOf(id) == "BOOTING") throw McpError("stop machine $id first")
+            val f = resolveInput(a.getString("path"))
+            requireReadable(f)
+            val e = MagiskModules.install(ctx, id, f)
+            val text = "installed ${e.id} (${e.name} ${e.version}), ${e.files} file(s)" +
+                (if (e.script != null) "; it ships ${e.script}, run it inside the guest if the module needs it" else "") +
+                "; visible in the guest after the next boot"
+            McpOut(text, JSONObject().put("id", e.id).put("name", e.name).put("version", e.version)
+                .put("files", e.files).put("script", e.script ?: ""))
+        },
+
+        tool(
+            "magisk_module_remove", "Remove a Magisk module",
+            "Deletes a module folder from a stopped machine.",
+            schema(mapOf("id" to s("Machine id"), "module" to s("Module id (the folder name)")), listOf("id", "module"))
+        ) { a ->
+            val id = a.getString("id")
+            if (stateOf(id) == "RUNNING" || stateOf(id) == "BOOTING") throw McpError("stop machine $id first")
+            val module = a.getString("module")
+            McpOut("removed $module", JSONObject().put("removed", MagiskModules.remove(ctx, id, module)))
         },
 
         tool(
