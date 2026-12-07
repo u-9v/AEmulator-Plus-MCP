@@ -7,8 +7,6 @@ import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import android.os.Environment
 import app.aemu.BuildConfig
 import app.aemu.core.GuestImage
 import app.aemu.core.ImageStore
@@ -806,9 +804,18 @@ object McpTools {
 
     private fun quote(s: String) = "'" + s.replace("'", "'\\''") + "'"
 
+    /**
+     * Whether this build can really read the file. The app targets API 28 and keeps legacy external storage, so reading
+     * /storage/emulated/0 works without the "All files access" app-op — which is exactly why probing beats asking the
+     * permission API (Environment.isExternalStorageManager() answers false for a legacy app that can read everything).
+     */
     private fun requireStorage(path: String) {
-        if (Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager())
-            throw McpError("this app needs \"All files access\" to read $path (Settings › Apps › AEmulator MCP › Permissions)")
+        val f = File(path)
+        if (!f.exists()) throw McpError("no such file: $path")
+        val reason = runCatching { f.inputStream().use { it.read() } }.exceptionOrNull()
+        if (reason != null)
+            throw McpError("cannot read $path (${reason.javaClass.simpleName}: ${reason.message}). " +
+                "Give the app file access: Settings › Apps › AEmulator MCP › Permissions.")
     }
 
     /** The accessibility tree as rows a model can read: text/description, class, and where to tap. */

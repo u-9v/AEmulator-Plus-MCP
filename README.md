@@ -12,6 +12,17 @@
 
 ---
 
+> ### This repository is AEmulator Plus **MCP**
+>
+> A fork of [somerandomusernam2/AEmulator-Plus](https://github.com/somerandomusernam2/AEmulator-Plus) with a
+> [Model Context Protocol](https://modelcontextprotocol.io) server inside the app: an AI assistant can boot a machine,
+> see its screen, tap and type, install APKs, run shell commands in the guest, hot-patch the engine, and export or
+> restore a whole system with every app and its data. It installs next to AEmulator Plus (`app.aemu.plus`) and
+> AEmulator (`app.aemu`) — package `app.aemu.plus.mcp`, name **AEmulator MCP** — and updates only from this fork.
+>
+> Endpoint `http://127.0.0.1:8642/mcp` (bearer token), 43 tools; see [docs/mcp.md](docs/mcp.md).
+> Builds and upstream sync are automated in `.github/workflows`.
+
 AEmulator Plus boots a real Android 1.0–17 system image straight from a firmware file you already have. It translates the old ARM code with a patched QEMU, emulates the kernel’s binder, draws with your phone’s GPU and plays sound through Android’s audio stack — everything runs inside a normal app. This project was made almost entirely with Claude Sonnet 5.5 (and the original emulator with Opus 5.5).
 
 ## Features
