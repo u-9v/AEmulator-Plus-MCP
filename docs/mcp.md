@@ -147,13 +147,31 @@ boot) and its helpers abort under the translator (`aemu64: fatal signal 6 in /sy
 workaround — create `/data/adb/modules_update` first — is now done at every boot, but the extraction path in
 the app needs no guest shell at all and is what the tool above uses.
 
-### Vector (LSPosed fork): what works here
+### Vector (LSPosed fork) and the modules inside it
 
-Vector v2.2 installs, is listed in Magisk's Modules page, its daemon starts at boot and answers
-`/data/adb/lspd/cli status` (framework 2.2, API 102). Its manager app opens but says **Not activated**: the
-daemon's logger connects to `/dev/socket/logd`, which this emulated Android does not create (only the
-write side, `logdw`, exists), and it retries there instead of finishing its start-up. That is an emulator
-gap under the framework, not an install problem.
+Vector v2.2 works: the manager says **Vector Active · 2.2 (3080) · API 102**, and Xposed modules run inside
+other apps. Two emulator gaps had to be closed first, both now handled by the app:
+
+1. **`logd` was never started.** The engine served the write half of the log socket only (`/dev/socket/logdw`),
+   so `/dev/socket/logd` did not exist and even `logcat` said "logd not running?". LSPosed/Vector connects to
+   that control socket in its daemon and in every injected process and, when it is missing, retries
+   "Logd maybe crashed" for ever instead of finishing its start-up — the framework said Active, the module was
+   enabled and scoped, and the module's code was never called. `GuestVm.startLogd()` now spawns
+   `/system/bin/logd` before the Magisk stage.
+2. **Zygisk companions.** A module's `zygisk/<abi>.so` is what Magisk injects; Vector ships it as
+   `lib/<abi>/libzygisk.so` and its customize.sh renames it. `magisk_module_install` does that too.
+
+With both in place, [DouMCP](https://github.com/Xposed-Modules-Repo/io.github.yfishyon.doumcp) (Douyin's MCP
+module) runs for real: install the APK, `vector-cli modules enable io.github.yfishyon.doumcp`,
+`vector-cli scope add io.github.yfishyon.doumcp com.ss.android.ugc.aweme/0`, install Douyin 40.6.0
+(versionCode 400601 — the version the module is written against), open Douyin, and the module's server is
+on `http://127.0.0.1:19320/mcp` (`initialize` → `doumcp 1.1`, 36 tools; `ping`, `getCurrentTime`, `search`
+answer without an account). The guest's loopback **is** the phone's loopback, so `adb forward tcp:19320 tcp:19320`
+reaches it from a computer as well.
+
+The tools that act on an account (messages, comments, publishing) need a logged-in Douyin; the module stores
+its port and Bearer token under "我 → 设置 → 抖M设置", which is also where a token should be set — by default
+the server answers any local request.
 
 ## Limits worth knowing
 
