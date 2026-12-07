@@ -864,7 +864,6 @@ object McpTools {
 
     private fun vmArray(): JSONArray {
         val snapshot = VmSlots.snapshot(ctx)
-        val states = McpConfig.states(ctx)
         val arr = JSONArray()
         for (img in ImageStore.list(ctx)) {
             val slot = snapshot.owner.entries.firstOrNull { it.value == img.id }?.key
@@ -874,7 +873,7 @@ object McpTools {
                 .put("brand", img.brand).put("model", img.model)
                 .put("engine", img.engine.name).put("arch", img.arch.id)
                 .put("sizeBytes", img.sizeBytes).put("bootCount", img.bootCount)
-                .put("state", states[img.id] ?: "STOPPED")
+                .put("state", stateOf(img.id))
                 .put("running", slot != null)
                 .put("slot", slot ?: JSONObject.NULL))
         }

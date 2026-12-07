@@ -125,11 +125,32 @@ the app process (where the library, the importer and the file system are) and
 talks to each machine over a loopback TCP socket with one JSON object per line,
 authenticated with the same token. `McpBridge` is that side.
 
+## Magisk modules
+
+A module is installed **by the app**, not by the guest:
+
+```
+magisk_module_install { id, path }     # unpack into /data/adb/modules/<id>, active at the next boot
+magisk_modules { id }                  # what is installed
+magisk_module_remove { id, module }
+```
+
+This is deliberate. Inside the emulated Android `magisk --install-module` prints its banner, exits 0 and
+installs nothing: the installer stages through `/data/adb/modules_update` (which the daemon deletes at every
+boot) and its helpers abort under the translator (`aemu64: fatal signal 6 in /system/bin/grep`). The forum
+workaround — create `/data/adb/modules_update` first — is now done at every boot, but the extraction path in
+the app needs no guest shell at all and is what the tool above uses.
+
 ## Limits worth knowing
 
-- `device_text`: ASCII is typed as key events and works everywhere. Anything
-  else is handed to the guest's own `input text`, which needs an IME that
-  accepts it — Chinese input into a plain text field may not arrive.
+- `device_text`: everything goes through the guest's own `input text` (what
+  `adb shell input text` does). ASCII works; characters beyond it need an IME
+  that accepts them.
+- Files for `firmware_import`, `system_import`, `device_install_apk` and
+  `magisk_*` must be reachable by the app. On Android 13+ that means its media
+  folder, `/storage/emulated/0/Android/media/app.aemu.plus.mcp/` — `adb push
+  file.zip` there and pass either the full path or just the file name.
+  `system_export` writes there too.
 - `system_export` / `system_import` need the machine to be stopped: they take
   the same storage lease the UI export uses.
 - Reading and writing files under `/storage/emulated/0` needs "All files
