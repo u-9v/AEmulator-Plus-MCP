@@ -548,7 +548,7 @@ object McpTools {
         tool(
             "device_ls", "List a folder",
             "Lists a folder inside the machine.",
-            schema(mapOf("path" to s("Folder inside the machine", "/"), "vm" to s("Machine id")))
+            schema(mapOf("path" to s("Folder inside the machine (default: /)"), "vm" to s("Machine id")))
         ) { a ->
             val id = vmId(a)
             val dir = McpGuestPaths.host(ctx, id, a.optString("path").ifBlank { "/" })
@@ -590,7 +590,7 @@ object McpTools {
             val id = vmId(a)
             val f = McpGuestPaths.host(ctx, id, a.getString("path"))
             f.parentFile?.mkdirs()
-            f.outputStream(a.optBoolean("append", false)).use { it.write(a.getString("text").toByteArray()) }
+            java.io.FileOutputStream(f, a.optBoolean("append", false)).use { it.write(a.getString("text").toByteArray()) }
             runCatching { android.system.Os.chmod(f.path, 0x1a4) }
             McpOut("wrote ${f.length()} bytes to ${a.getString("path")}", JSONObject().put("bytes", f.length()))
         },

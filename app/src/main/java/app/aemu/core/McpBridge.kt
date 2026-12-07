@@ -228,7 +228,7 @@ internal class McpBridge(private val vm: GuestVm) {
                 f.parentFile?.mkdirs()
                 val data = android.util.Base64.decode(a.getString("base64"), android.util.Base64.NO_WRAP)
                 val append = a.optBoolean("append", false)
-                f.outputStream(append).use { it.write(data) }
+                java.io.FileOutputStream(f, append).use { it.write(data) }
                 runCatching { Os.chmod(f.path, 0x1a4) }    // 0644: the guest reads what we put there
                 JSONObject().put("bytes", data.size).put("path", f.path)
             }

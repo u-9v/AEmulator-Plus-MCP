@@ -23,7 +23,7 @@ object EngineAssets {
      * Added for AEmulator-Plus-MCP, 2026-12-07: files pushed by a hot patch (files/hotpatch/assets) win over the ones the
      * APK carries, so an engine fix can ship without a new install. Set by McpHost/McpHot; null = the APK's own files.
      */
-    @Volatile private var overlay: File? = null
+    @Volatile private var overlay: java.io.File? = null
 
     fun setOverlay(dir: java.io.File?) {
         overlay = dir
