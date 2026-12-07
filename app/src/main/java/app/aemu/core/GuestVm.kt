@@ -4746,11 +4746,13 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
             MagiskCore.Overlay.revert(paths.root, ::log)
             MagiskCore.prepareTmp(paths.root)
             MagiskCore.linkSystem(paths.root, ::log)
-            // Added for AEmulator-Plus-MCP, 2026-12-07: the module installer needs /data/adb/modules_update to exist.
-            val restored = MagiskCore.ensureModuleDirs(paths.root)
-            if (restored > 0) log("magisk: $restored module folder(s) recreated (modules_update is what the app's installer stages into)")
             log("magisk: post-fs-data -> ${magiskExec("--post-fs-data", 45_000)}")
             MagiskCore.unlockTmp(paths.root)    // its magic mount leaves directories at mode 000
+            // Added for AEmulator-Plus-MCP, 2026-12-07: the daemon merges /data/adb/modules_update into modules during its
+            // post-fs-data and takes the folder with it. The Magisk app's module installer stages into that folder, so it
+            // has to be put back afterwards — this is the "mkdir modules_update and then it works" trick, done for every boot.
+            val restored = MagiskCore.ensureModuleDirs(paths.root)
+            if (restored > 0) log("magisk: $restored module folder(s) back (the daemon consumed modules_update)")
             val version = guestShell("/${MagiskCore.TMP}/magisk -v; /${MagiskCore.TMP}/magisk -V", 15_000).trim().replace('\n', ' ')
             log("magisk: daemon answers \"$version\"")
             // Zygisk (docs/magisk.md): with it on in magisk.db the daemon's post-fs-data sets the native-bridge property to libzygisk.so;
