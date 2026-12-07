@@ -52,6 +52,7 @@ object McpTools {
                     .put("lan", settings.lan)
                     .put("authRequired", settings.auth)
                     .put("machines", vmArray())
+                    .put("mediaDir", mediaDir()?.path ?: "")
                     .put("jobs", McpJobs.array())
             )
         },
@@ -219,9 +220,8 @@ object McpTools {
                 "Runs as a job; a 2 GB image takes several minutes.",
             schema(mapOf("path" to s("Path on the phone, e.g. /storage/emulated/0/Download/system.zip"), "name" to s("Name for the new machine")), listOf("path"))
         ) { a ->
-            requireStorage(a.getString("path"))
-            val file = File(a.getString("path"))
-            if (!file.isFile) throw McpError("no such file: ${file.path}")
+            val file = resolveInput(a.getString("path"))
+            requireReadable(file)
             val name = a.optString("name").ifBlank { file.name.substringBeforeLast('.') }
             val job = McpJobs.submit("import", "import ${file.name}") { j ->
                 val imp = Importer(ctx, onProgress = { step, p ->
@@ -251,8 +251,7 @@ object McpTools {
             )
         ) { a ->
             val id = a.getString("id")
-            val dest = File(a.getString("path"))
-            requireStorage(dest.path)
+            val dest = ensureWritable(a.getString("path"))
             val img = image(id)
             if (stateOf(id) == "RUNNING" || stateOf(id) == "BOOTING") throw McpError("stop machine $id before exporting it")
             dest.parentFile?.mkdirs()
@@ -277,9 +276,8 @@ object McpTools {
             "Restores a .aessvm written by system_export as a new machine with all of its apps and data. Runs as a job.",
             schema(mapOf("path" to s("The .aessvm file on the phone"), "name" to s("Name for the restored machine")), listOf("path"))
         ) { a ->
-            requireStorage(a.getString("path"))
-            val file = File(a.getString("path"))
-            if (!file.isFile) throw McpError("no such file: ${file.path}")
+            val file = resolveInput(a.getString("path"))
+            requireReadable(file)
             val job = McpJobs.submit("restore", "restore ${file.name}") { j ->
                 val img = VmArchiveStorage.restore(ctx, Uri.fromFile(file)) { m -> j.message = m }
                 val named = a.optString("name").ifBlank { img.name }
@@ -334,8 +332,16 @@ object McpTools {
                 "guessing from the picture. Pass raw=true for the uiautomator XML.",
             schema(mapOf("vm" to s("Machine id"), "raw" to b("Return the raw uiautomator XML", false)))
         ) { a ->
-            val r = device(a, "ui", JSONObject(), 60_000)
+            val r = device(a, "ui", JSONObject(), 90_000)
             val xml = r.optString("xml")
+            if (xml.isEmpty()) {
+                // uiautomator was killed inside the guest (too little free RAM): the window list still names the activity
+                val windows = r.optString("windows")
+                val top = windows.lines().filter { it.contains("mCurrentFocus") || it.contains("mFocusedApp") }.take(4)
+                    .joinToString("\n")
+                return@tool McpOut("the element tree is unavailable (${r.optString("reason")})\n$top",
+                    JSONObject().put("windows", windows.take(200_000)).put("unavailable", true))
+            }
             if (a.optBoolean("raw", false)) McpOut(xml.take(200_000), JSONObject().put("xml", xml))
             else {
                 val nodes = compactUi(xml)
@@ -438,13 +444,17 @@ object McpTools {
         ) { a ->
             val id = vmId(a)
             val deadline = System.currentTimeMillis() + a.optInt("timeout_seconds", 180).coerceIn(5, 1800) * 1000L
+            var booted = false
             var state = stateOf(id)
-            while (System.currentTimeMillis() < deadline && state != "RUNNING") {
-                Thread.sleep(1500)
+            while (System.currentTimeMillis() < deadline) {
                 state = stateOf(id)
-                if (state == "FAILED") break
+                val r = runCatching { McpBridgeClient.call(ctx, id, "state", JSONObject(), 20_000) }.getOrNull()
+                booted = r?.optBoolean("booted") ?: false
+                if (booted || state == "FAILED" || state == "STOPPED") break
+                Thread.sleep(2000)
             }
-            McpOut("$id is $state", JSONObject().put("id", id).put("state", state))
+            McpOut("$id: state $state, Android ${if (booted) "booted" else "not booted yet"}",
+                JSONObject().put("id", id).put("state", state).put("booted", booted))
         },
 
         tool(
@@ -452,8 +462,9 @@ object McpTools {
             "Installs an APK that is on the phone into the emulated Android (pm install, with the machine's dexopt flags).",
             schema(mapOf("path" to s("APK path on the phone"), "vm" to s("Machine id")), listOf("path"))
         ) { a ->
-            requireStorage(a.getString("path"))
-            val path = a.getString("path")
+            val file = resolveInput(a.getString("path"))
+            requireReadable(file)
+            val path = file.path
             val r = device(a, "install", JSONObject().put("path", path), 900_000)
             McpOut(if (r.optBoolean("success")) "installed $path\n${r.optString("output")}"
                    else "install failed\n${r.optString("output")}", r)
@@ -475,10 +486,11 @@ object McpTools {
             "pm list packages, optionally filtered.",
             schema(mapOf("filter" to s("Substring to look for"), "vm" to s("Machine id")))
         ) { a ->
+            // no pipe into grep: under the translator a second guest binary in a pipeline crashes (aemu64 signal 6)
             val filter = a.optString("filter")
-            val cmd = if (filter.isBlank()) "pm list packages" else "pm list packages | grep -i " + quote(filter)
-            val r = device(a, "shell", JSONObject().put("cmd", cmd), 120_000)
-            val names = r.optString("output").lines().map { it.trim().removePrefix("package:") }.filter { it.isNotEmpty() }
+            val r = device(a, "shell", JSONObject().put("cmd", "pm list packages"), 120_000)
+            val names = r.optString("output").lines().map { it.trim().removePrefix("package:") }
+                .filter { it.isNotEmpty() && (filter.isBlank() || it.contains(filter, true)) }
             McpOut("${names.size} package(s)\n" + names.joinToString("\n"),
                 JSONObject().put("packages", JSONArray(names)))
         },
@@ -632,9 +644,12 @@ object McpTools {
             "logcat -d from inside the emulated Android.",
             schema(mapOf("lines" to i("How many lines", 200), "filter" to s("grep -i pattern"), "vm" to s("Machine id")))
         ) { a ->
-            val r = device(a, "logcat", JSONObject().put("lines", a.optInt("lines", 200))
-                .put("filter", a.optString("filter")), 120_000)
-            McpOut(r.optString("output"), r)
+            val lines = a.optInt("lines", 200)
+            val filter = a.optString("filter")
+            val r = device(a, "logcat", JSONObject().put("lines", lines), 120_000)
+            val out = if (filter.isBlank()) r.optString("output")
+            else r.optString("output").lines().filter { it.contains(filter, true) }.joinToString("\n")
+            McpOut(out, JSONObject().put("output", out))
         },
 
         tool(
@@ -805,17 +820,43 @@ object McpTools {
     private fun quote(s: String) = "'" + s.replace("'", "'\\''") + "'"
 
     /**
-     * Whether this build can really read the file. The app targets API 28 and keeps legacy external storage, so reading
-     * /storage/emulated/0 works without the "All files access" app-op — which is exactly why probing beats asking the
-     * permission API (Environment.isExternalStorageManager() answers false for a legacy app that can read everything).
+     * The one place on the phone this app can always read and write, whatever the ROM's storage rules are: its own
+     * media folder (`/storage/emulated/0/Android/media/<package>`). On Android 13+ an app targeting API 28 has neither
+     * legacy external storage nor the "All files access" app-op, so Download/ is out of reach; adb can push here and
+     * the app owns it.
      */
-    private fun requireStorage(path: String) {
-        val f = File(path)
-        if (!f.exists()) throw McpError("no such file: $path")
+    private fun mediaDir(): File? = ctx.getExternalMediaDirs()?.firstOrNull { it != null }
+
+    /** An absolute path, else the same name inside the media folder. */
+    private fun resolveInput(path: String): File {
+        val direct = File(path)
+        if (direct.isFile) return direct
+        val media = mediaDir()
+        val alt = media?.let { File(it, path) }
+        if (alt != null && alt.isFile) return alt
+        val where = media?.path ?: "/storage/emulated/0/Android/media/${ctx.packageName}"
+        throw McpError("no file at $path. On Android 13+ the app cannot read Download/; put it in $where " +
+            "(adb push FILE $where/) and pass either its full path or just its file name.")
+    }
+
+    private fun requireReadable(f: File) {
+        if (!f.isFile) throw McpError("no such file: ${f.path}")
         val reason = runCatching { f.inputStream().use { it.read() } }.exceptionOrNull()
         if (reason != null)
-            throw McpError("cannot read $path (${reason.javaClass.simpleName}: ${reason.message}). " +
-                "Give the app file access: Settings › Apps › AEmulator MCP › Permissions.")
+            throw McpError("cannot read ${f.path} (${reason.javaClass.simpleName}). Copy it to " +
+                "${mediaDir()?.path ?: "the app's media folder"}, which this app always owns.")
+    }
+
+    /** Creates the parent folders and proves they are writable, so an export fails at once instead of after minutes. */
+    private fun ensureWritable(path: String): File {
+        val named = File(path)
+        val f = if (named.isAbsolute) named else File(mediaDir() ?: throw McpError("this app has no media folder"), path)
+        val dir = f.parentFile ?: throw McpError("bad path: $path")
+        if (!dir.isDirectory && !dir.mkdirs()) throw McpError("cannot create ${dir.path}")
+        val probe = File(dir, ".aemu-mcp-write-probe")
+        val ok = runCatching { probe.writeText("x"); probe.delete() }.isSuccess
+        if (!ok) throw McpError("cannot write to ${dir.path}; use ${mediaDir()?.path ?: "the app's media folder"}")
+        return f
     }
 
     /** The accessibility tree as rows a model can read: text/description, class, and where to tap. */

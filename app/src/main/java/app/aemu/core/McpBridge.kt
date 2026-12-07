@@ -118,6 +118,7 @@ internal class McpBridge(private val vm: GuestVm) {
         }
         return when (cmd) {
             "state" -> JSONObject()
+                .put("booted", isBooted())
                 .put("id", vm.img.id).put("name", vm.img.name)
                 .put("state", state.name).put("api", vm.img.api)
                 .put("model", vm.img.model).put("brand", vm.img.brand).put("skin", vm.img.skin)
@@ -125,7 +126,6 @@ internal class McpBridge(private val vm: GuestVm) {
                 .put("width", vm.settings.width).put("height", vm.settings.height).put("density", vm.settings.density)
                 .put("display", JSONObject().put("width", pt().first).put("height", pt().second))
                 .put("slot", vm.slot).put("adbPort", vm.adb.port)
-                .put("booted", state == GuestVm.State.RUNNING)
                 .put("bridgePort", port)
 
             "tap" -> {
@@ -158,17 +158,19 @@ internal class McpBridge(private val vm: GuestVm) {
                 val steps = a.optInt("steps", 12).coerceIn(1, 200)
                 gesture(points, ms, steps)
             }
+            // Keys go through the guest's own `input` tool: the engine's built-in key device only exists when the
+            // keyboard input method is on, so vm.input.press() silently did nothing on a stock machine.
             "key" -> {
                 requireRunning()
                 val action = a.optString("action", "press")
                 val code = a.getInt("code")
                 if (action == "down") vm.input.key(code, true)
                 else if (action == "up") vm.input.key(code, false)
-                else vm.input.press(code, a.optLong("ms", 80L))
+                else keyEvent(code, a.optLong("ms", 80L))
                 JSONObject().put("code", code).put("action", action)
             }
-            "home" -> { requireRunning(); vm.input.home(true); Thread.sleep(120); vm.input.home(false); JSONObject().put("done", true) }
-            "recents" -> { requireRunning(); vm.input.recents(vm.img.api, vm.img.skin); JSONObject().put("done", true) }
+            "home" -> { requireRunning(); keyEvent(3, 80); JSONObject().put("done", true) }
+            "recents" -> { requireRunning(); keyEvent(187, 80); JSONObject().put("done", true) }
             "text" -> {
                 requireRunning()
                 val text = a.getString("text")
@@ -183,7 +185,15 @@ internal class McpBridge(private val vm: GuestVm) {
             }
             "ui" -> {
                 requireRunning()
-                JSONObject().put("xml", uiDump())
+                try {
+                    JSONObject().put("xml", uiDump())
+                } catch (e: McpError) {
+                    // uiautomator starts a second VM inside the guest and the low-memory killer often takes it;
+                    // the window list still tells a model which activity is on top.
+                    JSONObject().put("xml", "").put("fallback", "dumpsys window windows")
+                        .put("windows", vm.guestShell("dumpsys window windows", 45_000))
+                        .put("reason", e.message ?: "uiautomator failed")
+                }
             }
             "shell" -> {
                 requireRunning()
@@ -273,15 +283,24 @@ internal class McpBridge(private val vm: GuestVm) {
             "logcat" -> {
                 requireRunning()
                 val n = a.optInt("lines", 200).coerceIn(1, 5000)
-                val filter = a.optString("filter")
-                val cmd = if (filter.isBlank()) "logcat -d -t $n" else "logcat -d -t $n | grep -i " + shellQuote(filter)
-                JSONObject().put("output", vm.guestShell(cmd, 60_000))
+                JSONObject().put("output", vm.guestShell("logcat -d -t $n", 60_000))
             }
             else -> throw McpError("unknown command: $cmd")
         }
     }
 
     private fun ok(x: Int, y: Int) = JSONObject().put("x", x).put("y", y)
+
+    /**
+     * Whether Android itself finished booting. The app's own state stays BOOTING while the guest draws through the GPU
+     * bridge (its framebuffer never shows a pixel), so sys.boot_completed is the honest answer.
+     */
+    private fun isBooted(): Boolean {
+        if (vm.state == GuestVm.State.RUNNING) return true
+        if (vm.state != GuestVm.State.BOOTING) return false
+        val out = runCatching { vm.guestShell("getprop sys.boot_completed", 8_000) }.getOrDefault("")
+        return out.trim().endsWith("1")
+    }
 
     private fun geometry(): Pair<Int, Int> {
         val g = runCatching { File(vm.paths.root, "dhd.fbgeom").readText().trim().split(Regex("\\s+")).map { it.toInt() } }.getOrNull()
@@ -307,78 +326,25 @@ internal class McpBridge(private val vm: GuestVm) {
         return JSONObject().put("frames", frames).put("steps", steps)
     }
 
-    /** Printable ASCII as key events (instant, no guest tool involved); anything else through the guest's `input text`. */
-    private fun typeText(text: String): Int {
-        var typed = 0
-        val ascii = text.all { it.code in 32..126 }
-        if (ascii) {
-            for (ch in text) {
-                val (code, shift) = keyFor(ch) ?: continue
-                if (shift) vm.input.typeKey(KEY_SHIFT_LEFT, true)
-                vm.input.typeKey(code, true)
-                Thread.sleep(12)
-                vm.input.typeKey(code, false)
-                if (shift) vm.input.typeKey(KEY_SHIFT_LEFT, false)
-                typed++
-                Thread.sleep(6)
-            }
-            return typed
+    /** `input keyevent`, with the engine's own key device as the fallback for a firmware that has no `input` tool. */
+    private fun keyEvent(code: Int, holdMs: Long) {
+        val out = runCatching { vm.guestShell("input keyevent $code", 30_000) }.getOrDefault("error")
+        if (out.contains("not found", true) || out.contains("inaccessible", true) || out.contains("not executable", true)) {
+            vm.input.press(code, holdMs.coerceIn(20L, 5_000L))
         }
-        val escaped = text.replace("\\", "\\\\").replace("'", "'\\''").replace(" ", "%s")
-        vm.guestShell("input text '$escaped'", 60_000)
+    }
+
+    /**
+     * Text through the guest's `input text` (that is what `adb shell input text` does). A space goes in as %s, quotes are
+     * escaped for the shell. Characters beyond ASCII need an IME that accepts them; the count returned is what the guest
+     * was asked to type, not what an app chose to keep.
+     */
+    private fun typeText(text: String): Int {
+        val escaped = text.replace("\\", "\\\\").replace("'", "'\\''").replace("%", "\\\\%").replace(" ", "%s")
+        vm.guestShell("input text '$escaped'", 120_000)
         return text.length
     }
 
-    private fun keyFor(ch: Char): Pair<Int, Boolean>? {
-        val lower = ch.lowercaseChar()
-        return when {
-            ch in 'a'..'z' -> (29 + (ch - 'a')) to false
-            ch in 'A'..'Z' -> (29 + (lower - 'a')) to true
-            ch in '0'..'9' -> (if (ch == '0') 7 else 8 + (ch - '1')) to false
-            else -> when (ch) {
-                ' ' -> 62 to false
-                '\n' -> 66 to false
-                '\t' -> 61 to false
-                ',' -> 55 to false
-                '.' -> 56 to false
-                '-' -> 69 to false
-                '=' -> 70 to false
-                '/' -> 76 to false
-                ';' -> 74 to false
-                '\'' -> 75 to false
-                '[' -> 71 to false
-                ']' -> 72 to false
-                '\\' -> 73 to false
-                '`' -> 68 to false
-                else -> when (ch) {
-                    '!' -> 8 to true
-                    '@' -> 9 to true
-                    '#' -> 10 to true
-                    '$' -> 11 to true
-                    '%' -> 12 to true
-                    '^' -> 13 to true
-                    '&' -> 14 to true
-                    '*' -> 15 to true
-                    '(' -> 16 to true
-                    ')' -> 17 to true
-                    '_' -> 69 to true
-                    '+' -> 70 to true
-                    '{' -> 71 to true
-                    '}' -> 72 to true
-                    '|' -> 73 to true
-                    ':' -> 74 to true
-                    '"' -> 75 to true
-                    '<' -> 55 to true
-                    '>' -> 56 to true
-                    '?' -> 76 to true
-                    '~' -> 68 to true
-                    else -> null
-                }
-            }
-        }
-    }
-
-    private fun shellQuote(s: String) = "'" + s.replace("'", "'\\''") + "'"
 
     /** The guest's own screencap; the framebuffer is the fallback for a system whose screencap is missing. */
     private fun screenshot(): ByteArray? {
@@ -449,9 +415,6 @@ internal class McpBridge(private val vm: GuestVm) {
         return f
     }
 
-    companion object {
-        private const val KEY_SHIFT_LEFT = 59
-    }
 }
 
 /** The app side of [McpBridge]: one command, one answer. */
