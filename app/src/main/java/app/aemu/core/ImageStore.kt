@@ -63,7 +63,14 @@ class VmPaths(val ctx: Context, val id: String) {
     fun socket(name: String) = File(root, "dev/socket/$name")
     fun log(name: String) = File(bin, "$name.log")
 
-    fun nativeBin(name: String): File = File(ctx.applicationInfo.nativeLibraryDir, name)
+    /**
+     * Modified for AEmulator-Plus-MCP, 2026-12-07: a library pushed by a hot patch (files/hotpatch/lib) is used instead
+     * of the one inside the APK; nothing else about where the engine runs from changes.
+     */
+    fun nativeBin(name: String): File {
+        val hot = File(ctx.filesDir, "hotpatch/lib/$name")
+        return if (hot.isFile) hot else File(ctx.applicationInfo.nativeLibraryDir, name)
+    }
 }
 
 object ImageStore {

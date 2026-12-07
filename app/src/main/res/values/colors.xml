@@ -2,5 +2,6 @@
 <resources>
     <!-- Modified for AEmulator Sunset on 2026-09-30; for AEmulator Plus on 2026-10-04 (logo colour). -->
     <color name="bg">#FFFFF8F5</color>
-    <color name="ic_bg">#FF3C5DFF</color>
+    <!-- Modified for AEmulator-Plus-MCP, 2026-12-07: teal instead of the Plus blue, so the two icons differ. -->
+    <color name="ic_bg">#FF0E8F76</color>
 </resources>

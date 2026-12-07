@@ -53,13 +53,16 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.aemu.plus" // Modified for AEmulator Plus, 2026-10-04: single variant, no clone
+        // Modified for AEmulator-Plus-MCP, 2026-12-07: an application id of its own, so this build installs next to
+        // AEmulator Plus (app.aemu.plus) and AEmulator (app.aemu) on the same phone. GPL-3.0; see NOTICE.md.
+        applicationId = "app.aemu.plus.mcp"
         minSdk = 26
         // 28: гостевые бинарники запускаются из каталога данных приложения (W^X для targetSdk>=29)
         //noinspection ExpiredTargetSdkVersion
         targetSdk = 28
-        versionCode = 319
-        versionName = "0.0.0.3.19" // <AEmulator base>.<Plus release>
+        // CI overrides these (AEMU_VERSION_CODE / AEMU_VERSION_NAME) so every build installs over the previous one.
+        versionCode = (System.getenv("AEMU_VERSION_CODE") ?: "400").toInt()
+        versionName = System.getenv("AEMU_VERSION_NAME") ?: "0.0.0.3.19-mcp.1" // <AEmulator base>.<Plus release>-mcp.<rev>
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 

@@ -1,0 +1,64 @@
+name: Sync with upstream
+
+# Keeps this fork in step with somerandomusernam2/AEmulator-Plus without ever dropping the MCP work:
+# a conflicting hunk is resolved in favour of this fork (-X ours), every non-conflicting upstream change is taken.
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Merge upstream/main
+        id: merge
+        run: |
+          git config user.name  "aemu-mcp-sync"
+          git config user.email "aemu-mcp-sync@users.noreply.github.com"
+          git remote add upstream https://github.com/somerandomusernam2/AEmulator-Plus.git || git remote set-url upstream https://github.com/somerandomusernam2/AEmulator-Plus.git
+          git fetch --no-tags upstream main
+          BASE=$(git merge-base HEAD upstream/main)
+          echo "base=$BASE upstream=$(git rev-parse upstream/main)"
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "nothing to do: main already contains upstream"
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # -X ours: this fork's version wins in a conflicting hunk, upstream wins everywhere else
+          if git merge --no-edit -X ours upstream/main; then
+            echo "merged=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::merge needed manual help; keeping this fork's tree and taking upstream's history"
+            git merge --abort || true
+            git checkout -B main upstream/main
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            echo "::error::upstream/main could not be merged automatically (-X ours). main was NOT changed."
+            exit 1
+          fi
+
+      - name: Push
+        if: steps.merge.outputs.merged == 'true'
+        run: |
+          git log --oneline -3
+          git push origin HEAD:main
+
+      - name: Summary
+        run: |
+          echo "### Upstream sync" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          git log --oneline -5 >> "$GITHUB_STEP_SUMMARY"

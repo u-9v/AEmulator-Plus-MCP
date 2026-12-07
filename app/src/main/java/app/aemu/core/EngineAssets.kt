@@ -19,6 +19,22 @@ object EngineAssets {
 
     @Volatile private var index: Map<String, Entry>? = null
     @Volatile private var dirs: Map<String, List<String>>? = null
+    /**
+     * Added for AEmulator-Plus-MCP, 2026-12-07: files pushed by a hot patch (files/hotpatch/assets) win over the ones the
+     * APK carries, so an engine fix can ship without a new install. Set by McpHost/McpHot; null = the APK's own files.
+     */
+    @Volatile private var overlay: File? = null
+
+    fun setOverlay(dir: java.io.File?) {
+        overlay = dir
+    }
+
+    /** The hot-patched copy of [path], when there is one. */
+    private fun hot(path: String): java.io.File? {
+        val d = overlay ?: return null
+        val f = java.io.File(d, path)
+        return if (f.isFile) f else null
+    }
 
     private fun load(ctx: Context): Map<String, Entry> {
         index?.let { return it }
@@ -82,7 +98,7 @@ object EngineAssets {
         return listOf("$d/$prefer/$name", "$d/$other/$name", "$d/$name").firstOrNull { exists(ctx, it) }
     }
 
-    fun exists(ctx: Context, path: String): Boolean = load(ctx).containsKey(path)
+    fun exists(ctx: Context, path: String): Boolean = hot(path) != null || load(ctx).containsKey(path)
 
     /** Added for AEmulator Plus (2026-11-14): the x86-64 build of the GPU bridge (native/glbridge/build64-x86_64.sh); installed with the other common-x86_64 files */
     const val X86_64_GPU_BRIDGE = "engines/common-x86_64/system#lib64#egl#libGLES_aemu.so"
@@ -136,9 +152,10 @@ object EngineAssets {
         path.endsWith(".jar") || path.endsWith(".props") || path.endsWith(".xml") || path.endsWith(".txt")
 
     /** size in bytes, -1 when there is no such file */
-    fun size(ctx: Context, path: String): Long = load(ctx)[path]?.size ?: -1L
+    fun size(ctx: Context, path: String): Long = hot(path)?.length() ?: load(ctx)[path]?.size ?: -1L
 
     fun open(ctx: Context, path: String): InputStream {
+        hot(path)?.let { return it.inputStream() }
         val e = load(ctx)[path] ?: throw java.io.FileNotFoundException(path)
         return ctx.assets.open("blobs/" + e.blob)
     }

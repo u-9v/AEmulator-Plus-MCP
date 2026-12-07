@@ -188,6 +188,13 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
         state = s
         runCatching { liveStatus.publish(img.id, VmUiPolicy.active(s.name)) }
             .onFailure { log("library status: ${it.message}") }
+        // Added for AEmulator-Plus-MCP, 2026-12-07: the control channel exists while the machine does, and the app
+        // process learns its port (and the state) from the file it publishes here.
+        runCatching {
+            mcpBridge.publish(s.name)
+            if (s == State.BOOTING || s == State.RUNNING) mcpBridge.start()
+            if (s == State.STOPPED || s == State.FAILED) mcpBridge.stop()
+        }.onFailure { log("mcp: ${it.message}") }
         stateListeners.forEach { runCatching { it(s) } }
     }
 
@@ -199,6 +206,8 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
     /** ADB over the LAN, switched on from the VM menu */
     val adb = AdbServer(this)
     val input = InputService(paths, ::log)
+    /** Added for AEmulator-Plus-MCP, 2026-12-07: the MCP server (app process) drives this machine through it. */
+    private val mcpBridge = McpBridge(this)
     private val vibration = VibrationBridge(ctx, paths, { settings.vibration }, ::log)
     private val battery = HostBatteryBridge(ctx, paths.root, img.api, settings.hostBattery,
         { everBooted && state == State.RUNNING && !stopping && !recoveryMode && !lowPowerBoot },
