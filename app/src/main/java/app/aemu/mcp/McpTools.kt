@@ -847,7 +847,20 @@ object McpTools {
 
     private fun image(id: String): GuestImage = ImageStore.get(ctx, id) ?: throw McpError("no machine with id $id")
 
-    private fun stateOf(id: String): String = McpConfig.states(ctx)[id] ?: "STOPPED"
+    /**
+     * The state the machine's own process published, checked against the process table: an app that was reinstalled or
+     * killed leaves RUNNING behind, and then nothing can start that machine again.
+     */
+    private fun stateOf(id: String): String {
+        val reported = McpConfig.states(ctx)[id] ?: "STOPPED"
+        if (reported == "RUNNING" || reported == "BOOTING") {
+            if (!VmSlots.snapshot(ctx).owner.containsValue(id)) {
+                McpConfig.writeVmState(ctx, id, "STOPPED", 0)
+                return "STOPPED"
+            }
+        }
+        return reported
+    }
 
     private fun vmArray(): JSONArray {
         val snapshot = VmSlots.snapshot(ctx)
@@ -894,7 +907,10 @@ object McpTools {
 
     private fun stopVm(id: String, waitSeconds: Int): String {
         val slot = VmSlots.snapshot(ctx).owner.entries.firstOrNull { it.value == id }?.key
-            ?: return "$id is not running"
+            ?: run {
+                McpConfig.writeVmState(ctx, id, "STOPPED", 0)   // stale: the process died without saying so
+                return "$id is not running (its process was already gone)"
+            }
         Keeper.requestShutdown(ctx, slot)
         val deadline = System.currentTimeMillis() + waitSeconds * 1000L
         while (System.currentTimeMillis() < deadline) {
