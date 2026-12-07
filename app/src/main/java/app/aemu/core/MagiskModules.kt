@@ -103,19 +103,72 @@ internal object MagiskModules {
                     out.parentFile?.mkdirs()
                     z.getInputStream(e).use { i -> out.outputStream().use { o -> i.copyTo(o, 65536) } }
                     files++
-                    val exec = name.endsWith(".sh") || name.startsWith("system/bin/") || name.startsWith("system/xbin/")
-                    runCatching { android.system.Os.chmod(out.path, if (exec) 0x1ed else 0x1a4) }
+                    runCatching { android.system.Os.chmod(out.path, if (executable(name)) 0x1ed else 0x1a4) }
                     if (name == "customize.sh" || name == "install.sh") script = name
                 }
             }
             File(dest, "module.prop").writeText(propText)
             runCatching { android.system.Os.chmod(File(dest, "module.prop").path, 0x1a4) }
+            // The two things customize.sh does that a plain extraction cannot: drop the per-ABI folders where the
+            // module's own scripts expect the binaries (LSPosed/Vector keep bin/<abi>/dex2oat and liboat_hook.so), and
+            // make the daemons executable. Without either the module installs, looks complete and never starts.
+            flattenAbiBins(dest, ImageStore.get(ctx, vmId)?.abi.orEmpty())
+            markExecutable(dest)
             // the ownership table is keyed by inode: the guest has to see the new files as root
             runCatching { TreeFixer(ctx, paths, ImageStore.get(ctx, vmId) ?: error("VM no longer exists"), { _ -> }).seedOwners() }
             ImageStore.get(ctx, vmId)?.let { img ->
                 ImageStore.save(ctx, img.copy(sizeBytes = ImageStore.du(paths.dir)))
             }
             Entry(id, prop.name, prop.version, files, script)
+        }
+    }
+
+    /** `daemon`, `cli`, the binaries under bin/ and every script run; everything else is data. */
+    private fun executable(name: String): Boolean =
+        name == "daemon" || name == "cli" || name.startsWith("bin/") || name.endsWith(".sh")
+
+    private fun markExecutable(dest: File) {
+        dest.walkTopDown().filter { it.isFile }.forEach { f ->
+            val rel = f.relativeTo(dest).path.replace('\\', '/')
+            runCatching { android.system.Os.chmod(f.path, if (executable(rel)) 0x1ed else 0x1a4) }
+        }
+    }
+
+    /**
+     * LSPosed and Vector ship bin/<abi>/dex2oat and bin/<abi>/liboat_hook.so and their customize.sh moves them to
+     * bin/dex2oat32|64 and bin/liboat_hook32|64.so for the ABI of the device. Done here for the machine's own ABI.
+     */
+    private fun flattenAbiBins(dest: File, abi: String) {
+        val bin = File(dest, "bin")
+        if (!bin.isDirectory) return
+        val dirs = bin.listFiles()?.filter { it.isDirectory } ?: return
+        if (dirs.isEmpty()) return
+        val is64 = abi.contains("64") || abi.contains("x86_64")
+        fun pick(want64: Boolean): File? = dirs.firstOrNull { d ->
+            val n = d.name.lowercase()
+            if (want64) n == abi.lowercase() || n.contains("64") || n == "arm64-v8a"
+            else n == abi.lowercase() || n == "armeabi-v7a" || n == "x86" || (!n.contains("64") && n != "x86_64")
+        }
+        fun move(dir: File?, from: String, to: String) {
+            val src = dir?.let { File(it, from) } ?: return
+            if (!src.isFile) return
+            val target = File(bin, to)
+            src.inputStream().use { i -> target.outputStream().use { o -> i.copyTo(o, 1 shl 16) } }
+            runCatching { android.system.Os.chmod(target.path, 0x1ed) }
+            runCatching { src.delete() }
+        }
+        // the 32-bit side is always part of the layout; the 64-bit one only when the guest has one
+        val arm32 = dirs.firstOrNull { it.name == "armeabi-v7a" } ?: dirs.firstOrNull { !it.name.contains("64") }
+        move(arm32, "dex2oat", "dex2oat32")
+        move(arm32, "liboat_hook.so", "liboat_hook32.so")
+        if (is64) {
+            val d64 = pick(true)
+            move(d64, "dex2oat", "dex2oat64")
+            move(d64, "liboat_hook.so", "liboat_hook64.so")
+        }
+        // the per-ABI folders are only the source of the two files: Magisk's own install never creates them
+        for (d in dirs) {
+            if (d.listFiles()?.all { f -> !f.isFile || f.name.endsWith(".sha256") } == true) ImageStore.wipe(d)
         }
     }
 
