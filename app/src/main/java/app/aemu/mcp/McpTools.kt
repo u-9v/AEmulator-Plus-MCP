@@ -11,6 +11,8 @@ import app.aemu.BuildConfig
 import app.aemu.core.GuestImage
 import app.aemu.core.ImageStore
 import app.aemu.core.Keeper
+import app.aemu.core.MagiskCore
+import app.aemu.core.MagiskSupport
 import app.aemu.core.McpBridgeClient
 import app.aemu.core.Sdcard
 import app.aemu.core.VmArchive
@@ -665,6 +667,56 @@ object McpTools {
             }
             val r = device(a, "battery", args, 30_000)
             McpOut("battery ${r.optInt("percent")}% charging=${r.optBoolean("charging")}", r)
+        },
+
+        // ------------------------------------------------------------------ Magisk
+        tool(
+            "magisk_status", "Magisk state",
+            "Whether Magisk (root) is installed in a machine, which modules are in /data/adb/modules, and whether the " +
+                "modules_update folder the app's installer stages into is present.",
+            schema(mapOf("id" to s("Machine id")), listOf("id"))
+        ) { a ->
+            val img = image(a.getString("id"))
+            val root = VmPaths(ctx, img.id).root
+            val info = MagiskCore.info(root)
+            val modules = File(root, "data/adb/modules").listFiles()?.filter { it.isDirectory }
+                ?.map { it.name }?.sorted() ?: emptyList()
+            val updateDir = File(root, "data/adb/modules_update").isDirectory
+            val text = if (info == null) "Magisk is not installed in ${img.name}"
+            else "Magisk ${info.version} (${info.code}) in ${img.name}: ${modules.size} module(s); modules_update " +
+                (if (updateDir) "present" else "MISSING — the app's module installer would report success and install nothing")
+            McpOut(text, JSONObject().put("installed", info != null)
+                .put("version", info?.version ?: "").put("code", info?.code ?: 0)
+                .put("rootEnabled", img.settings.magisk)
+                .put("modules", JSONArray(modules))
+                .put("modulesUpdate", updateDir))
+        },
+
+        tool(
+            "magisk_install", "Install Magisk",
+            "Installs a Magisk APK into a stopped machine and turns Root on (active at the next boot). Modules are then " +
+                "installed inside the guest: magisk --install-module /sdcard/module.zip, then reboot.",
+            schema(mapOf("id" to s("Machine id"), "path" to s("The Magisk APK on the phone")), listOf("id", "path"))
+        ) { a ->
+            val id = a.getString("id")
+            if (stateOf(id) == "RUNNING" || stateOf(id) == "BOOTING") throw McpError("stop machine $id first")
+            val f = resolveInput(a.getString("path"))
+            requireReadable(f)
+            val info = MagiskSupport.install(ctx, id, Uri.fromFile(f))
+            ImageStore.update(ctx, id) { it.copy(settings = it.settings.copy(magisk = true)) }
+            McpOut("Magisk ${info.version} (${info.code}) installed in $id; Root is on from the next boot",
+                JSONObject().put("version", info.version).put("code", info.code))
+        },
+
+        tool(
+            "magisk_remove", "Remove Magisk",
+            "Takes Magisk out of a stopped machine. Modules and magisk.db stay.",
+            schema(mapOf("id" to s("Machine id")), listOf("id"))
+        ) { a ->
+            val id = a.getString("id")
+            if (stateOf(id) == "RUNNING" || stateOf(id) == "BOOTING") throw McpError("stop machine $id first")
+            MagiskSupport.remove(ctx, id)
+            McpOut("Magisk removed from $id", JSONObject().put("removed", true))
         },
 
         // ------------------------------------------------------------------ hot update

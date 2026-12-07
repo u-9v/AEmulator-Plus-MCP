@@ -4746,6 +4746,9 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
             MagiskCore.Overlay.revert(paths.root, ::log)
             MagiskCore.prepareTmp(paths.root)
             MagiskCore.linkSystem(paths.root, ::log)
+            // Added for AEmulator-Plus-MCP, 2026-12-07: the module installer needs /data/adb/modules_update to exist.
+            val restored = MagiskCore.ensureModuleDirs(paths.root)
+            if (restored > 0) log("magisk: $restored module folder(s) recreated (modules_update is what the app's installer stages into)")
             log("magisk: post-fs-data -> ${magiskExec("--post-fs-data", 45_000)}")
             MagiskCore.unlockTmp(paths.root)    // its magic mount leaves directories at mode 000
             val version = guestShell("/${MagiskCore.TMP}/magisk -v; /${MagiskCore.TMP}/magisk -V", 15_000).trim().replace('\n', ' ')

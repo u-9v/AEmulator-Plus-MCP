@@ -127,12 +127,29 @@ internal object MagiskCore {
                 Files.copy(apk.toPath(), copy.toPath(), StandardCopyOption.REPLACE_EXISTING)
                 copy.setReadable(true, false)
             }
-            for (d in listOf("modules", "modules_update", "post-fs-data.d", "service.d", "boot-completed.d"))
-                File(root, "data/adb/$d").mkdirs()
+            ensureModuleDirs(root)
             File(root, STATE).writeText("version=$version\ncode=$code\n")
             File(root, APP_PENDING).writeText("$version\n")   // queue: the Magisk app is (re)installed at the next boot
             return Info(version, code)
         }
+    }
+
+    /**
+     * Added for AEmulator-Plus-MCP, 2026-12-07: the Magisk app's module installer stages a module in
+     * /data/adb/modules_update before the daemon merges it into /data/adb/modules at the next post-fs-data. When that
+     * folder is missing — an image whose data was reset, or a Magisk installed by other means — the installer reports
+     * "done" and nothing actually lands, which is the report from the AEmulator forum. Recreated at install time and
+     * again at every boot, so the workaround nobody documents is simply always in place.
+     */
+    fun ensureModuleDirs(root: File): Int {
+        var made = 0
+        for (d in listOf("modules", "modules_update", "post-fs-data.d", "service.d", "boot-completed.d")) {
+            val f = File(root, "data/adb/$d")
+            if (!f.isDirectory) { f.mkdirs(); made++ }
+            runCatching { f.setReadable(true, false); f.setExecutable(true, false) }
+        }
+        runCatching { File(root, "data/adb").apply { setReadable(true, false); setExecutable(true, false) } }
+        return made
     }
 
     /** The firmware has a 64-bit side (a linker64 in /system/bin): Magisk's arm64 build runs on its bionic. */
