@@ -113,6 +113,7 @@ internal object MagiskModules {
             // module's own scripts expect the binaries (LSPosed/Vector keep bin/<abi>/dex2oat and liboat_hook.so), and
             // make the daemons executable. Without either the module installs, looks complete and never starts.
             flattenAbiBins(dest, ImageStore.get(ctx, vmId)?.abi.orEmpty())
+            placeZygisk(dest)
             markExecutable(dest)
             // the ownership table is keyed by inode: the guest has to see the new files as root
             runCatching { TreeFixer(ctx, paths, ImageStore.get(ctx, vmId) ?: error("VM no longer exists"), { _ -> }).seedOwners() }
@@ -120,6 +121,28 @@ internal object MagiskModules {
                 ImageStore.save(ctx, img.copy(sizeBytes = ImageStore.du(paths.dir)))
             }
             Entry(id, prop.name, prop.version, files, script)
+        }
+    }
+
+    /**
+     * A Zygisk module's companion library is `zygisk/<abi>.so`. Vector ships the same file as
+     * `lib/<abi>/libzygisk.so` and its customize.sh moves it into place — without this Magisk has nothing to load into
+     * the processes, the framework never activates, and the manager only says "Not activated".
+     */
+    private fun placeZygisk(dest: File) {
+        val zygisk = File(dest, "zygisk")
+        if (zygisk.isDirectory && zygisk.listFiles()?.any { it.isFile && it.name.endsWith(".so") } == true) return
+        val lib = File(dest, "lib")
+        if (!lib.isDirectory) return
+        val dirs = lib.listFiles()?.filter { it.isDirectory } ?: return
+        if (dirs.isEmpty()) return
+        zygisk.mkdirs()
+        for (d in dirs) {
+            val sos = d.listFiles()?.filter { it.isFile && it.name.endsWith(".so") } ?: continue
+            if (sos.size != 1) continue          // one library per ABI is the shape this rule knows
+            val target = File(zygisk, "${d.name}.so")
+            sos[0].inputStream().use { i -> target.outputStream().use { o -> i.copyTo(o, 1 shl 16) } }
+            runCatching { android.system.Os.chmod(target.path, 0x1a4) }
         }
     }
 
