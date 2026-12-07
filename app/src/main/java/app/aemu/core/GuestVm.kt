@@ -4734,7 +4734,25 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
 
     /** Before the first service: the stand-in tmpfs and the su links, "magisk --post-fs-data" (starts the daemon, merges
      * module updates, runs post-fs-data scripts), then the modules' files are copied into the tree. Never fails the boot. */
+    /**
+     * Added for AEmulator-Plus-MCP, 2026-12-08: Android's logd, which this engine never started — it served the write
+     * side of the log socket only. Anything that opens the logd *control* socket spins in a retry loop without it, and
+     * LSPosed/Vector does exactly that in the daemon and in every injected process: its hook never reaches a module, so a
+     * module is enabled, scoped, and never runs (DouMCP: no port, no settings, nothing in logcat). Started before the
+     * Magisk stage so every process forked later finds it.
+     */
+    private fun startLogd() {
+        if (!File(paths.root, "system/bin/logd").isFile) return
+        val already = synchronized(procs) { procs["logd"]?.isAlive == true }
+        if (already) return
+        runCatching {
+            spawn("logd", guestRunner.cmdline(listOf("/system/bin/logd")), guestRunner.env())
+            log("· logd started (the framework and every module logger need /dev/socket/logd)")
+        }.onFailure { log("logd: not started: ${it.message}") }
+    }
+
     private fun magiskPostFsData() {
+        startLogd()
         runCatching {
             if (!magiskOn) {
                 // switched off or removed since the last boot: put the tree back
