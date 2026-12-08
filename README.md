@@ -67,6 +67,10 @@ AEmulator Plus grew out of the HTC Desire HD and HTC One M7 emulators by [the or
 
 This is a modified fork of [uxazu/AEmulator](https://github.com/uxazu/AEmulator), which additionally uses many features from [drel4/AEmulator-Sunset](https://github.com/drel4/AEmulator-Sunset).
 ### Contributors 
+#### Significant contributors - co-developers - huge thanks!
+- @random-coder-26
+- @opuadm
+#### Other contributors 
 - @RYuhMine - ZTE MMI images support, Wear SDK build fixes, ro.hardware value changer
 - @afonsocarolas - configurable emulated SIM cards, Wi-Fi, Portuguese (Portugal) translation, .sin and .ftf files importer, camera improvements, 3D UI and device skins
 - @felipevidal640-hue - Microphone support
