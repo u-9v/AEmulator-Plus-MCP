@@ -845,7 +845,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Perender Vulkan</string>
-    <string name="vs_vulkan_sub">Memberi tamu Android 7.0+ 64-bit driver Vulkan 1.0 yang berjalan di GPU ponsel. Eksperimental: belum diuji di ponsel sungguhan. Berlaku pada mulai berikutnya.</string>
+    <string name="vs_vulkan_sub">Memberi tamu Android 7.0+ 64-bit driver Vulkan 1.0 yang berjalan di GPU ponsel. Eksperimental. Berlaku pada mulai berikutnya.</string>
     <string name="vs_wifi_emulated_ssid_sub">Hingga 32 unit UTF-16, atau 96 byte UTF-8 untuk beberapa nama Unicode</string>
     <string name="m_sms_sender_hint">Masukkan nomor telepon atau nama pengirim. Nama yang melebihi batas modem langsung masuk ke kotak masuk tamu.</string>
     <string name="m_sms_inbox_saved">SMS ditambahkan ke kotak masuk tamu</string>
@@ -1025,4 +1025,34 @@
     <string name="nfc_log_empty">Belum ada. Output tamu (apa yang ditulis, dikirim, atau ditanyakan ke tag) muncul di sini.</string>
     <string name="nfc_copy">Salin</string>
     <string name="nfc_clear">Bersihkan</string>
+    <string name="submit_ip_locked_text">Situs web ini mengunci unduhannya ke satu alamat IP. Tautannya mungkin berfungsi bagi Anda, tetapi orang lain tidak bisa mengunduh file-nya, jadi kami tidak dapat memproses kiriman ini.\n\nUnggah ROM ke tempat dengan tautan langsung publik. Kami menyarankan archive.org.</string>
+    <string name="submit_ip_locked_title">Tautan ini tidak bisa digunakan</string>
+    <string name="vi_gamepad">Gamepad</string>
+    <string name="vi_gamepad_left_stick">Stik kiri</string>
+    <string name="vi_gamepad_right_stick">Stik kanan</string>
+    <string name="vi_gamepad_sub">Mendaftarkan pengontrol game eksternal (AEmulator Gamepad) di tamu, seolah-olah gamepad dicolokkan ke ponsel, dan menambahkan tombol di menu navigasi yang membuka pengontrol mengambang: D-pad, A, B, X, Y, L1, R1, pelatuk analog L2 dan R2, L3, R3, Select, Mode, Start, dan dua stik analog. Pengontrol fisik yang terhubung ke ponsel ini juga menggerakkannya. Ini perangkat tersendiri, sehingga sentuhan dan tombol tetap berfungsi dan dapat digabungkan dengan metode input lain. Memerlukan Android 3.1 atau lebih baru dan mulai ulang VM sepenuhnya.</string>
+    <string name="vi_gamepad_title">Gamepad</string>
+    <string name="vi_gamepad_toggle">Gamepad</string>
+    <string name="vkd_automatic">Reset ke otomatis</string>
+    <string name="vkd_cancel">Batal</string>
+    <string name="vkd_extensions">Ekstensi</string>
+    <string name="vkd_extensions_hint">Ekstensi yang tidak didukung GPU ponsel akan dihilangkan meskipun dicentang.</string>
+    <string name="vkd_hwui_gl">⚠ Dengan setelan ini, HWUI akan berjalan melalui GL.</string>
+    <string name="vkd_instance">Ekstensi instance</string>
+    <string name="vkd_required">Diperlukan hwui pada Vulkan</string>
+    <string name="vkd_save">Simpan</string>
+    <string name="vkd_save_failed">Setelan driver tidak dapat disimpan.</string>
+    <string name="vkd_sub">Versi dan ekstensi yang dilihat tamu. Disimpan untuk sistem ini, dipakai mulai start berikutnya.</string>
+    <string name="vkd_title">Editor driver Vulkan</string>
+    <string name="vkd_version">Versi yang dilaporkan: %1$s</string>
+    <string name="vkd_version_hint">Versi berwarna abu-abu tidak tersedia untuk versi Android ini (1.4 belum diimplementasikan oleh jembatan). Di ponsel tanpa driver Vulkan 1.3, 1.2 dan 1.3 ditampilkan sebagai 1.1. Menggeser penggeser akan mereset daftar di bawah.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Nonaktif</string>
+    <string name="vs_selinux_disabled_sub">Kernel tamu sama sekali tidak memiliki SELinux: tanpa kebijakan, tanpa label. Untuk firmware yang booting lebih baik tanpanya. Berlaku setelah VM dimulai ulang sepenuhnya.</string>
+    <string name="vs_selinux_enforcing">Enforcing</string>
+    <string name="vs_selinux_enforcing_sub">Kebijakan benar-benar diterapkan, seperti pada ponsel yang dijual di toko. Lebih ketat daripada kondisi saat emulasi diuji, sehingga beberapa aplikasi atau layanan mungkin ditolak. Berlaku setelah VM dimulai ulang sepenuhnya.</string>
+    <string name="vs_selinux_permissive">Permisif</string>
+    <string name="vs_selinux_permissive_sub">Kebijakan SELinux bawaan firmware dimuat dan diperiksa, tetapi tidak pernah ada yang ditolak; pelanggaran hanya dicatat. Berlaku setelah VM dimulai ulang sepenuhnya.</string>
+    <string name="storage_ignore_title">Yakin ingin mengabaikan?</string>
+    <string name="storage_ignore_text">Ini dapat menyebabkan masalah yang tidak terduga</string>
 </resources>

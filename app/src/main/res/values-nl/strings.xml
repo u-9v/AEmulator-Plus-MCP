@@ -747,7 +747,7 @@
 
 
     <string name="vs_vulkan">Vulkan-renderer</string>
-    <string name="vs_vulkan_sub">Geeft 64-bits Android 7.0+-gasten een Vulkan 1.0-stuurprogramma dat op de GPU van de telefoon draait. Experimenteel: nog niet getest op een echte telefoon. Gaat in bij de volgende start.</string>
+    <string name="vs_vulkan_sub">Geeft 64-bits Android 7.0+-gasten een Vulkan 1.0-stuurprogramma dat op de GPU van de telefoon draait. Experimenteel. Gaat in bij de volgende start.</string>
     <string name="vs_wifi_emulated_ssid_sub">Tot 32 UTF-16-eenheden, of 96 UTF-8-bytes voor sommige Unicode-namen</string>
     <string name="m_sms_sender_hint">Voer een telefoonnummer of afzendernaam in. Namen die de limieten van de modem overschrijden, gaan rechtstreeks naar de inbox van de gast.</string>
     <string name="m_sms_inbox_saved">Sms toegevoegd aan de inbox van de gast</string>
@@ -927,4 +927,34 @@
     <string name="nfc_log_empty">Nog niets. Uitvoer van de gast (wat hij schrijft, verzendt of de tag vraagt) verschijnt hier.</string>
     <string name="nfc_copy">Kopiëren</string>
     <string name="nfc_clear">Wissen</string>
+    <string name="submit_ip_locked_text">Deze website koppelt downloads aan één IP-adres. De link werkt misschien voor jou, maar niemand anders kan het bestand downloaden, dus we kunnen de inzending niet verwerken.\n\nUpload de ROM ergens met een openbare directe link. We raden archive.org aan.</string>
+    <string name="submit_ip_locked_title">Deze link kan niet worden gebruikt</string>
+    <string name="vi_gamepad">Gamepad</string>
+    <string name="vi_gamepad_left_stick">Linkerstick</string>
+    <string name="vi_gamepad_right_stick">Rechterstick</string>
+    <string name="vi_gamepad_sub">Registreert een externe gamecontroller (AEmulator Gamepad) in de gast, alsof er een pad op de telefoon is aangesloten, en voegt een knop aan de navigatiebalk toe die een zwevende controller opent: D-pad, A, B, X, Y, L1, R1, analoge triggers L2 en R2, L3, R3, Select, Mode, Start en twee analoge sticks. Een fysieke controller die met deze telefoon is verbonden, bestuurt hem ook. Het is een eigen apparaat, dus aanraken en toetsen blijven werken en het kan met de andere invoermethoden worden gecombineerd. Vereist Android 3.1 of nieuwer en een volledige herstart van de VM.</string>
+    <string name="vi_gamepad_title">Gamepad</string>
+    <string name="vi_gamepad_toggle">Gamepad</string>
+    <string name="vkd_automatic">Terug naar automatisch</string>
+    <string name="vkd_cancel">Annuleren</string>
+    <string name="vkd_extensions">Extensies</string>
+    <string name="vkd_extensions_hint">Een extensie die de GPU van de telefoon niet aankan, wordt weggelaten, ook als ze is aangevinkt.</string>
+    <string name="vkd_hwui_gl">⚠ Met deze instellingen draait HWUI via GL.</string>
+    <string name="vkd_instance">Instance-extensie</string>
+    <string name="vkd_required">Nodig voor hwui op Vulkan</string>
+    <string name="vkd_save">Opslaan</string>
+    <string name="vkd_save_failed">De stuurprogramma-instellingen konden niet worden opgeslagen.</string>
+    <string name="vkd_sub">Versie en extensies die de gast ziet. Opgeslagen voor dit systeem, gebruikt vanaf de volgende start.</string>
+    <string name="vkd_title">Editor voor Vulkan-stuurprogramma</string>
+    <string name="vkd_version">Gemelde versie: %1$s</string>
+    <string name="vkd_version_hint">Grijze versies zijn niet beschikbaar voor deze Android-versie (1.4 is niet geïmplementeerd door de bridge). Op een telefoon zonder Vulkan 1.3-stuurprogramma worden 1.2 en 1.3 als 1.1 getoond. Als je de schuifregelaar verplaatst, wordt de lijst hieronder gereset.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Uitgeschakeld</string>
+    <string name="vs_selinux_disabled_sub">De kernel van de gast heeft helemaal geen SELinux: geen beleid, geen labels. Voor firmware die zonder beter opstart. Werkt na een volledige herstart van de VM.</string>
+    <string name="vs_selinux_enforcing">Afdwingend</string>
+    <string name="vs_selinux_enforcing_sub">Het beleid wordt echt afgedwongen, zoals op een telefoon uit de winkel. Strenger dan waarmee de emulatie is getest, dus sommige apps of services kunnen worden geweigerd. Werkt na een volledige herstart van de VM.</string>
+    <string name="vs_selinux_permissive">Permissief</string>
+    <string name="vs_selinux_permissive_sub">Het eigen SELinux-beleid van de firmware wordt geladen en geraadpleegd, maar er wordt nooit iets geweigerd; schendingen worden alleen gelogd. Werkt na een volledige herstart van de VM.</string>
+    <string name="storage_ignore_title">Weet je zeker dat je wilt negeren?</string>
+    <string name="storage_ignore_text">Dit kan onverwachte problemen veroorzaken</string>
 </resources>

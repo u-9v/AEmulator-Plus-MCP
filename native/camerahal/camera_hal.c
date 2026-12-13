@@ -10,6 +10,20 @@
 #include <pthread.h>
 #include <dlfcn.h>
 #define EXPORT __attribute__((visibility("default")))
+
+/* Diagnostics (2026-12-09): every HAL1 entry point the guest's camera service calls is written to the guest logcat as
+ * "AemuCamHAL" with its result, so a failed open (the app retries and CameraService refuses it as "existing client") shows
+ * which call returned the error. Costs one dlopen of liblog.so; silent when liblog is missing. */
+static void (*g_logw)(int, const char *, const char *); static int g_log_tried;
+static void hlog_s(const char *m) {
+    if (!g_log_tried) {
+        g_log_tried = 1;
+        void *l = dlopen("liblog.so", RTLD_NOW | RTLD_LOCAL);
+        if (l) *(void **)&g_logw = dlsym(l, "__android_log_write");
+    }
+    if (g_logw) g_logw(4, "AemuCamHAL", m);
+}
+#define HLOG(...) do { char hb_[400]; snprintf(hb_, sizeof(hb_), __VA_ARGS__); hlog_s(hb_); } while (0)
 /* ARMv7 cores without a divide instruction call __aeabi_uidiv, which bionic's libc.so does not export (it lives in the
  * toolchain's runtime library, not linked here): a small shift-and-subtract one, private to this library. */
 #if defined(__arm__) && !defined(__ARM_FEATURE_IDIV)
@@ -524,17 +538,19 @@ static int set_parameters(cam_device *d, const char *params) {
     /* sizes: only what the host lists */
     found = value(params, "preview-size", v, sizeof(v));
     if (found < 0) return -EINVAL;
-    if (found) { values_of(s, "preview-size", list, sizeof(list)); if (!in_list(list, v) || !parse_size(v, &pw, &ph)) return -EINVAL; }
+    if (found) { values_of(s, "preview-size", list, sizeof(list)); if (!in_list(list, v) || !parse_size(v, &pw, &ph)) HLOG("set_parameters: preview-size=%s not offered by the host, keeping %dx%d", v, pw, ph); }
     found = value(params, "picture-size", v, sizeof(v));
     if (found < 0) return -EINVAL;
-    if (found) { values_of(s, "picture-size", list, sizeof(list)); if (!in_list(list, v) || !parse_size(v, &picw, &pich)) return -EINVAL; }
+    if (found) { values_of(s, "picture-size", list, sizeof(list)); if (!in_list(list, v) || !parse_size(v, &picw, &pich)) HLOG("set_parameters: picture-size=%s not offered by the host, keeping %dx%d", v, picw, pich); }
     found = value(params, "video-size", v, sizeof(v));
     if (found < 0) return -EINVAL;
-    if (found) { values_of(s, "video-size", list, sizeof(list)); if (!in_list(list, v) || !parse_size(v, &vw, &vh)) return -EINVAL; }
+    if (found) { values_of(s, "video-size", list, sizeof(list)); if (!in_list(list, v) || !parse_size(v, &vw, &vh)) HLOG("set_parameters: video-size=%s not offered by the host, keeping %dx%d", v, vw, vh); }
     found = value(params, "preview-format", v, sizeof(v));
-    if (found < 0 || (found && strcmp(v, "yuv420sp"))) return -EINVAL;
+    if (found < 0) return -EINVAL;
+    if (found && strcmp(v, "yuv420sp")) HLOG("set_parameters: preview-format=%s ignored (the HAL only produces yuv420sp)", v);
     found = value(params, "picture-format", v, sizeof(v));
-    if (found < 0 || (found && strcmp(v, "jpeg"))) return -EINVAL;
+    if (found < 0) return -EINVAL;
+    if (found && strcmp(v, "jpeg")) HLOG("set_parameters: picture-format=%s ignored (the HAL only produces jpeg)", v);
     /* frame rate: the range the guest asks for, else a steady rate of the one it asks for */
     int have_range = 0;
     found = value(params, "preview-fps-range", v, sizeof(v));
@@ -543,10 +559,10 @@ static int set_parameters(cam_device *d, const char *params) {
         char shown[sizeof(v) + 4]; snprintf(shown, sizeof(shown), "(%s)", v);
         values_of(s, "preview-fps-range", list, sizeof(list));
         long lo, hi; char *comma = strchr(v, ',');
-        if (!comma) return -EINVAL;
-        *comma = 0;
-        if (!in_list(list, shown) || !parse_int(v, 1000, 960000, &lo) || !parse_int(comma + 1, 1000, 960000, &hi) || hi < lo) return -EINVAL;
-        fps_lo = lo; fps_hi = hi; have_range = 1;
+        if (comma) *comma = 0;
+        if (!comma || !in_list(list, shown) || !parse_int(v, 1000, 960000, &lo) || !parse_int(comma + 1, 1000, 960000, &hi) || hi < lo)
+            HLOG("set_parameters: preview-fps-range=%s not offered by the host, keeping %d,%d", shown, fps_lo, fps_hi);
+        else { fps_lo = lo; fps_hi = hi; have_range = 1; }
     }
     found = value(params, "preview-frame-rate", v, sizeof(v));
     if (found < 0) return -EINVAL;
@@ -564,15 +580,15 @@ static int set_parameters(cam_device *d, const char *params) {
     if (found < 0) return -EINVAL;
     if (found) {
         values_of(s, "focus-mode", list, sizeof(list));
-        if (!in_list(list, v)) return -EINVAL;
-        focus_mode = !strcmp(v, "auto") ? 1 : !strcmp(v, "continuous-picture") ? 2 : !strcmp(v, "continuous-video") ? 3 : 0;
+        if (!in_list(list, v)) HLOG("set_parameters: focus-mode=%s not offered by the host, keeping the current mode", v);
+        else focus_mode = !strcmp(v, "auto") ? 1 : !strcmp(v, "continuous-picture") ? 2 : !strcmp(v, "continuous-video") ? 3 : 0;
     }
     found = value(params, "flash-mode", v, sizeof(v));
     if (found < 0) return -EINVAL;
     if (found) {
         values_of(s, "flash-mode", list, sizeof(list));
-        if (!in_list(list, v)) return -EINVAL;
-        flash = !strcmp(v, "auto") ? 1 : !strcmp(v, "on") ? 2 : !strcmp(v, "torch") ? 3 : 0;
+        if (!in_list(list, v)) HLOG("set_parameters: flash-mode=%s not offered by the host, keeping the current mode", v);
+        else flash = !strcmp(v, "auto") ? 1 : !strcmp(v, "on") ? 2 : !strcmp(v, "torch") ? 3 : 0;
     }
     found = value(params, "zoom", v, sizeof(v));
     if (found < 0) return -EINVAL;
@@ -582,11 +598,13 @@ static int set_parameters(cam_device *d, const char *params) {
         /* the index into zoom-ratios (percent, 100 = 1x) */
         long max_zoom = 0, index;
         char mz[16]; if (s->params && value(s->params, "max-zoom", mz, sizeof(mz)) == 1) parse_int(mz, 0, 1000, &max_zoom);
-        if (!parse_int(v, 0, max_zoom, &index)) return -EINVAL;
-        const char *p = zoom_list;
-        for (long i = 0; i < index && p; i++) { p = strchr(p, ','); if (p) p++; }
-        long pct = p ? strtol(p, 0, 10) : 100;
-        zoom = pct >= 100 ? (int)pct : 100;
+        if (!parse_int(v, 0, max_zoom, &index)) HLOG("set_parameters: zoom=%s outside 0..%ld, keeping the current zoom", v, max_zoom);
+        else {
+            const char *p = zoom_list;
+            for (long i = 0; i < index && p; i++) { p = strchr(p, ','); if (p) p++; }
+            long pct = p ? strtol(p, 0, 10) : 100;
+            zoom = pct >= 100 ? (int)pct : 100;
+        }
     }
     found = value(params, "exposure-compensation", v, sizeof(v));
     if (found < 0) return -EINVAL;
@@ -594,15 +612,15 @@ static int set_parameters(cam_device *d, const char *params) {
         long lo = 0, hi = 0; char b[16];
         if (s->params && value(s->params, "min-exposure-compensation", b, sizeof(b)) == 1) parse_int(b, -64, 64, &lo);
         if (s->params && value(s->params, "max-exposure-compensation", b, sizeof(b)) == 1) parse_int(b, -64, 64, &hi);
-        if (!parse_int(v, lo, hi, &n)) return -EINVAL;
-        ev = n;
+        if (!parse_int(v, lo, hi, &n)) HLOG("set_parameters: exposure-compensation=%s outside %ld..%ld, ignored", v, lo, hi);
+        else ev = n;
     }
     found = value(params, "rotation", v, sizeof(v));
     if (found < 0) return -EINVAL;
-    if (found) { if (!parse_int(v, 0, 270, &n) || n % 90) return -EINVAL; rotation = n; }
+    if (found) { if (!parse_int(v, 0, 270, &n) || n % 90) HLOG("set_parameters: rotation=%s ignored", v); else rotation = n; }
     found = value(params, "jpeg-quality", v, sizeof(v));
     if (found < 0) return -EINVAL;
-    if (found) { if (!parse_int(v, 1, 100, &n)) return -EINVAL; quality = n; }
+    if (found) { if (!parse_int(v, 1, 100, &n)) HLOG("set_parameters: jpeg-quality=%s ignored", v); else quality = n; }
 
     pthread_mutex_lock(&s->mutex);
     int restart = running(s) && (pw != s->pw || ph != s->ph || fps_lo != s->fps_lo || fps_hi != s->fps_hi);
@@ -617,9 +635,10 @@ static int set_parameters(cam_device *d, const char *params) {
     snprintf(t, sizeof(t), "%dx%d", vw, vh); store(s, "video-size", t);
     snprintf(t, sizeof(t), "%d,%d", fps_lo, fps_hi); store(s, "preview-fps-range", t);
     snprintf(t, sizeof(t), "%d", fps_hi / 1000); store(s, "preview-frame-rate", t);
-    if (value(params, "focus-mode", t, sizeof(t)) == 1) store(s, "focus-mode", t);
-    if (value(params, "flash-mode", t, sizeof(t)) == 1) store(s, "flash-mode", t);
-    if (value(params, "zoom", t, sizeof(t)) == 1) store(s, "zoom", t);
+    /* only what was accepted goes back into the parameter string, so get_parameters never shows a value the host cannot do */
+    if (value(params, "focus-mode", t, sizeof(t)) == 1) { values_of(s, "focus-mode", list, sizeof(list)); if (in_list(list, t)) store(s, "focus-mode", t); }
+    if (value(params, "flash-mode", t, sizeof(t)) == 1) { values_of(s, "flash-mode", list, sizeof(list)); if (in_list(list, t)) store(s, "flash-mode", t); }
+    if (value(params, "zoom", t, sizeof(t)) == 1) { long zi, zmax = 0; char mz2[16]; if (value(s->params, "max-zoom", mz2, sizeof(mz2)) == 1) parse_int(mz2, 0, 1000, &zmax); if (parse_int(t, 0, zmax, &zi)) store(s, "zoom", t); }
     snprintf(t, sizeof(t), "%d", ev); store(s, "exposure-compensation", t);
     snprintf(t, sizeof(t), "%d", rotation); store(s, "rotation", t);
     snprintf(t, sizeof(t), "%d", quality); store(s, "jpeg-quality", t);
@@ -638,7 +657,10 @@ static char *get_parameters(cam_device *d) {
 static void put_parameters(cam_device *d, char *params) { (void)d; free(params); }
 static int command(cam_device *d, int cmd, int a1, int a2) {
     (void)d; (void)a2;
-    return cmd == 3 && a1 >= 0 && a1 <= 270 && a1 % 90 == 0 ? 0 : -ENOSYS;
+    if (cmd == 3) return a1 >= 0 && a1 <= 270 && a1 % 90 == 0 ? 0 : -ENOSYS;
+    /* Vendor commands (Samsung's camera service sends 1508 while it opens the camera and treats an error as a failed open,
+     * then the app's retry is refused as "existing client": "Camera failed"): accepted and ignored, there is nothing to do. */
+    return cmd >= 1000 ? 0 : -ENOSYS;
 }
 static void release(cam_device *d) { stop_record(d); stop_preview(d); }
 static int dump(cam_device *d, int fd) { (void)d; (void)fd; return 0; }
@@ -651,10 +673,21 @@ static int close_camera(cam_device_common *d) {
     free(s->params);
     pthread_mutex_destroy(&s->control); pthread_mutex_destroy(&s->mutex); free(s); return 0;
 }
+
+static int l_set_window(cam_device *d, cam_window *w) { int r = set_window(d, w); HLOG("set_window(%p) -> %d", (void *)w, r); return r; }
+static int l_start_preview(cam_device *d) { int r = start_preview(d); HLOG("start_preview -> %d", r); return r; }
+static int l_set_parameters(cam_device *d, const char *p) { int r = set_parameters(d, p); HLOG("set_parameters -> %d : %.300s", r, p ? p : "(null)"); return r; }
+static char *l_get_parameters(cam_device *d) { char *r = get_parameters(d); HLOG("get_parameters -> %s (%d bytes)", r ? "ok" : "NULL", r ? (int)strlen(r) : 0); return r; }
+static int l_command(cam_device *d, int c, int a1, int a2) { int r = command(d, c, a1, a2); HLOG("command(%d, %d, %d) -> %d", c, a1, a2, r); return r; }
+static int l_take_picture(cam_device *d) { int r = take_picture(d); HLOG("take_picture -> %d", r); return r; }
+static int l_record(cam_device *d) { int r = record(d); HLOG("start_recording -> %d", r); return r; }
+static int l_focus(cam_device *d) { int r = focus(d); HLOG("auto_focus -> %d", r); return r; }
+static void l_release(cam_device *d) { HLOG("release"); release(d); }
+static int l_close(cam_device_common *d) { int r = close_camera(d); HLOG("close -> %d", r); return r; }
 static cam_ops operations = {
-    set_window, callbacks, enable, disable, enabled, start_preview, stop_preview, preview_enabled,
-    metadata, record, stop_record, recording, release_frame, focus, cancel_focus,
-    take_picture, cancel_picture, set_parameters, get_parameters, put_parameters, command, release, dump
+    l_set_window, callbacks, enable, disable, enabled, l_start_preview, stop_preview, preview_enabled,
+    metadata, l_record, stop_record, recording, release_frame, l_focus, cancel_focus,
+    l_take_picture, cancel_picture, l_set_parameters, l_get_parameters, put_parameters, l_command, l_release, dump
 };
 static int open_camera(const cam_module_common *module, const char *name, cam_device_common **out) {
     if (!out || !name || name[0] < '0' || name[0] > '1' || name[1]) return -EINVAL;
@@ -663,7 +696,7 @@ static int open_camera(const cam_module_common *module, const char *name, cam_de
     int r = pthread_mutex_init(&s->mutex, 0); if (r) { free(s); return -r; }
     r = pthread_mutex_init(&s->control, 0); if (r) { pthread_mutex_destroy(&s->mutex); free(s); return -r; }
     s->device.common.tag = 0x48574454; s->device.common.version = 0x100;
-    s->device.common.module = (cam_module_common *)module; s->device.common.close = close_camera;
+    s->device.common.module = (cam_module_common *)module; s->device.common.close = l_close;
     s->device.ops = &operations; s->device.priv = s;
     s->id = id; s->fd = -1; s->quality = 90;
     /* start from the host's defaults: its own parameter string, sizes and rates as it lists them */
@@ -685,7 +718,8 @@ static int open_camera(const cam_module_common *module, const char *name, cam_de
     s->focus = !strcmp(v, "auto") ? 1 : !strcmp(v, "continuous-picture") ? 2 : !strcmp(v, "continuous-video") ? 3 : 0;
     *out = &s->device.common; return 0;
 }
-static cam_methods methods = { open_camera };
+static int l_open(const cam_module_common *m, const char *n, cam_device_common **o) { int r = open_camera(m, n, o); HLOG("open(%s) -> %d", n ? n : "?", r); return r; }
+static cam_methods methods = { l_open };
 #ifdef CAM_MODULE_24
 static int mod_set_callbacks(const void *callbacks) { (void)callbacks; return 0; }
 static int mod_set_torch(const char *id, int on) { (void)id; (void)on; return -ENOSYS; }   /* no flash unit to drive */

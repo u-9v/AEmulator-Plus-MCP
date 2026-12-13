@@ -2,14 +2,18 @@ package app.aemu.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Dialpad
 import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.Gamepad
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.RadioButtonChecked
@@ -40,9 +44,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.aemu.R
+import app.aemu.core.GamepadProtocol
+import app.aemu.core.InputService
 import app.aemu.core.KeyboardLatch
 import app.aemu.core.Keypad
 import app.aemu.core.PadKey
@@ -50,6 +57,8 @@ import app.aemu.core.VKey
 import app.aemu.core.VirtualKeyboardLayout
 import app.aemu.core.XperiaPlayPad
 import app.aemu.core.VmTheme
+import kotlin.math.hypot
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** A key of the navigation bar that opens one of the floating input windows; lit while its window is open. */
@@ -74,6 +83,8 @@ internal val KeypadIcon: ImageVector get() = Icons.Rounded.Dialpad
 internal val SPenIcon: ImageVector get() = Icons.Rounded.Edit
 /** the Xperia Play slider: slides the gamepad out (and back in) */
 internal val XperiaPlayIcon: ImageVector get() = Icons.Rounded.SportsEsports
+/** the generic gamepad: opens and closes the floating on-screen controller */
+internal val GamepadIcon: ImageVector get() = Icons.Rounded.Gamepad
 /** the S-Pen's side (action) button: a tap presses and releases it while the pen hovers, which opens Air Command */
 internal val SPenButtonIcon: ImageVector get() = Icons.Rounded.RadioButtonChecked
 
@@ -283,6 +294,111 @@ internal fun XperiaPlayWindow(send: (Int, Boolean) -> Unit, onClose: () -> Unit)
                 PadRow { Gap(); Cap(XperiaPlayPad.triangle); Gap() }
                 PadRow { Cap(XperiaPlayPad.square); Gap(); Cap(XperiaPlayPad.circle) }
                 PadRow { Gap(); Cap(XperiaPlayPad.cross); Gap() }
+            }
+        }
+    }
+}
+
+/**
+ * One analog stick of the on-screen gamepad: a disc the thumb is dragged in, reporting where the thumb is as -1..1 on both
+ * axes (screen right and screen down are positive, like an evdev stick). It follows the first finger that lands on it and
+ * snaps back to the centre when that finger lifts, or when the window goes away.
+ */
+@Composable
+private fun AnalogStick(label: String, modifier: Modifier, onMove: (Float, Float) -> Unit) {
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    var thumb by remember { mutableStateOf(Offset.Zero) }
+    val move by rememberUpdatedState(onMove)
+    DisposableEffect(Unit) { onDispose { move(0f, 0f) } }
+    fun place(p: Offset) {
+        val r = min(size.width, size.height) / 2f
+        if (r <= 0f) return
+        var dx = (p.x - size.width / 2f) / r
+        var dy = (p.y - size.height / 2f) / r
+        val len = hypot(dx, dy)
+        if (len > 1f) { dx /= len; dy /= len }
+        thumb = Offset(dx, dy)
+        move(dx, dy)
+    }
+    Box(modifier.padding(2.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
+                .onSizeChanged { size = it }
+                .background(Color.White.copy(alpha = 0.10f), CircleShape)
+                .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape)
+                .semantics { contentDescription = label }
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        down.consume(); place(down.position)
+                        do {
+                            val event = awaitPointerEvent()
+                            val c = event.changes.firstOrNull { it.id == down.id }
+                            if (c != null && c.pressed) { c.consume(); place(c.position) }
+                        } while (event.changes.any { it.id == down.id && it.pressed })
+                        thumb = Offset.Zero; move(0f, 0f)
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            val r = min(size.width, size.height) / 2f
+            Box(
+                Modifier.offset { IntOffset((thumb.x * r * 0.55f).roundToInt(), (thumb.y * r * 0.55f).roundToInt()) }
+                    .fillMaxSize(0.42f)
+                    .background(Color(0xFF4F7CFF).copy(alpha = if (thumb == Offset.Zero) 0.45f else 0.9f), CircleShape),
+            )
+        }
+    }
+}
+
+/**
+ * The generic gamepad ([GamepadProtocol]) as an on-screen controller: shoulders and triggers on top, the D-pad on the left, the
+ * four face buttons on the right, Select / Mode / Start between them, two analog sticks with their thumb clicks below. Everything
+ * goes to the guest's AEmulator Gamepad device; the guest touch screen and keys are not involved, so the window can stay open
+ * while the guest is used by touch. Whatever is held is let go when the window closes.
+ */
+@Composable
+internal fun GamepadWindow(input: InputService, onClose: () -> Unit) {
+    DisposableEffect(Unit) { onDispose { input.padRelease() } }
+    @Composable fun RowScope.Cap(label: String, weight: Float = 1f, onDown: () -> Unit, onUp: () -> Unit) =
+        KeyCap(label, "", Modifier.weight(weight).padding(2.dp).fillMaxHeight(), onDown = onDown, onUp = onUp, fontSize = if (label.length > 2) 11 else 16)
+    @Composable fun RowScope.Btn(label: String, code: Int, weight: Float = 1f) =
+        Cap(label, weight, { input.gamepadButton(code, true) }, { input.gamepadButton(code, false) })
+    @Composable fun RowScope.Dir(label: String, dir: Int) =
+        Cap(label, 1f, { input.padDpad(dir, true) }, { input.padDpad(dir, false) })
+    @Composable fun RowScope.Trigger(label: String, left: Boolean, weight: Float = 1f) =
+        Cap(label, weight, { input.padTrigger(left, 1f) }, { input.padTrigger(left, 0f) })
+    @Composable fun RowScope.Gap(weight: Float = 1f) = Spacer(Modifier.weight(weight))
+    @Composable fun ColumnScope.PadRow(weight: Float = 1f, content: @Composable RowScope.() -> Unit) = Row(Modifier.fillMaxWidth().weight(weight), content = content)
+    FloatingWindow(stringResource(R.string.vi_gamepad_title), 460.dp, 360.dp, 0.3f, 0.25f, onClose) {
+        PadRow(0.75f) { Trigger("L2", true, 1.4f); Btn("L1", GamepadProtocol.BTN_TL, 1.4f); Gap(2.2f); Btn("R1", GamepadProtocol.BTN_TR, 1.4f); Trigger("R2", false, 1.4f) }
+        Row(Modifier.fillMaxWidth().weight(2.6f)) {
+            Column(Modifier.weight(3f).fillMaxHeight()) {
+                PadRow { Gap(); Dir("▲", 0); Gap() }
+                PadRow { Dir("◀", 2); Gap(); Dir("▶", 3) }
+                PadRow { Gap(); Dir("▼", 1); Gap() }
+            }
+            Column(Modifier.weight(2f).fillMaxHeight()) {
+                PadRow { Btn("Select", GamepadProtocol.BTN_SELECT) }
+                PadRow { Btn("Mode", GamepadProtocol.BTN_MODE) }
+                PadRow { Btn("Start", GamepadProtocol.BTN_START) }
+            }
+            Column(Modifier.weight(3f).fillMaxHeight()) {
+                PadRow { Gap(); Btn("Y", GamepadProtocol.BTN_Y); Gap() }
+                PadRow { Btn("X", GamepadProtocol.BTN_X); Gap(); Btn("B", GamepadProtocol.BTN_B) }
+                PadRow { Gap(); Btn("A", GamepadProtocol.BTN_A); Gap() }
+            }
+        }
+        Row(Modifier.fillMaxWidth().weight(2.4f)) {
+            AnalogStick(stringResource(R.string.vi_gamepad_left_stick), Modifier.weight(3f).fillMaxHeight()) { x, y ->
+                input.padAxes(mapOf(GamepadProtocol.ABS_X to GamepadProtocol.stick(x), GamepadProtocol.ABS_Y to GamepadProtocol.stick(y)))
+            }
+            Column(Modifier.weight(2f).fillMaxHeight()) {
+                PadRow { Btn("L3", GamepadProtocol.BTN_THUMBL) }
+                PadRow { Btn("R3", GamepadProtocol.BTN_THUMBR) }
+            }
+            AnalogStick(stringResource(R.string.vi_gamepad_right_stick), Modifier.weight(3f).fillMaxHeight()) { x, y ->
+                input.padAxes(mapOf(GamepadProtocol.ABS_Z to GamepadProtocol.stick(x), GamepadProtocol.ABS_RZ to GamepadProtocol.stick(y)))
             }
         }
     }

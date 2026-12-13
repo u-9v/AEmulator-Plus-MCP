@@ -79,6 +79,8 @@ class HostCameraBridge(private val ctx: Context, paths: VmPaths, private val ena
     private fun needsHostCamera() = routes?.state()?.usesHostCamera(lenses.size) ?: true
     private fun exposed() = active && enabled() && (hostPermission() || !needsHostCamera())
     private fun permitted() = foreground && exposed()
+    /** Why a request is refused: the guest only sees an error code, so the VM log has to say it. */
+    private fun refuse(what: String) = log("camera: refused $what (foreground=$foreground active=$active enabled=${enabled()} permission=${hostPermission()})")
     private val server = UnixServer(File(paths.root, "dev/aemu_camera"), "camera") { client ->
         clients.add(client)
         try { serveClient(client) }
@@ -198,11 +200,11 @@ class HostCameraBridge(private val ctx: Context, paths: VmPaths, private val ena
         if (CameraProtocolV2.isV2(first)) {
             val full = first.copyOf(CameraProtocolV2.REQUEST_BYTES)
             input.readFully(full, first.size, full.size - first.size)
-            val r = CameraProtocolV2.request(full) ?: return
+            val r = CameraProtocolV2.request(full) ?: run { log("camera: refused a CAM2 request the bridge cannot parse (out-of-range field)"); return }
             serveV2(client, r, ::error)
             return
         }
-        val command = CameraProtocol.request(first) ?: return
+        val command = CameraProtocol.request(first) ?: run { log("camera: refused a CAM1 request the bridge cannot parse"); return }
         if (command.operation == 0) {
             output.write(CameraProtocol.information(if (exposed()) infos(HostCameraCaps.legacyView(lenses)) else emptyList()))
             output.flush(); return
@@ -244,7 +246,7 @@ class HostCameraBridge(private val ctx: Context, paths: VmPaths, private val ena
             if (!exposed()) { error(-13); return }
             output.write(CameraProtocolV2.params(res.paramString())); output.flush(); return
         }
-        if (!permitted()) { error(-13); return }
+        if (!permitted()) { refuse("op ${r.operation} for guest camera ${r.camera}"); error(-13); return }
         val running = sources[r.camera]
         val controls = Controls(r.fpsLo, r.fpsHi, CameraSpecResolver.hostZoom(lens.caps, r.zoom.coerceAtMost(res.zoomRatios.last())), r.flash, r.focus, r.ev)
         when (r.operation) {
@@ -266,7 +268,10 @@ class HostCameraBridge(private val ctx: Context, paths: VmPaths, private val ena
             }
         }
         // preview: only sizes the guest was told about
-        val size = (res.previewSizes + res.videoSizes).firstOrNull { it.w == r.width && it.h == r.height } ?: run { error(-22); return }
+        val size = (res.previewSizes + res.videoSizes).firstOrNull { it.w == r.width && it.h == r.height } ?: run {
+            log("camera: refused preview ${r.width}x${r.height} for guest camera ${r.camera}: not in the sizes the guest was told (${res.previewSizes.joinToString(",")}; video ${res.videoSizes.joinToString(",")})")
+            error(-22); return
+        }
         val picture = res.pictureSizes.firstOrNull { it.w == r.pictureWidth && it.h == r.pictureHeight } ?: res.picture
         streamPreview(r.camera, controls, { c -> buildSource(r.camera, size, true, c, picture, 0) }, client) { frame ->
             output.write(CameraProtocolV2.header("FRM2", frame.nv21.size, frame.width, frame.height, frame.timestamp)); output.write(frame.nv21)
@@ -283,12 +288,15 @@ class HostCameraBridge(private val ctx: Context, paths: VmPaths, private val ena
         var seenVersion = routes?.version ?: 0
         var seenRoute = route(camera)      // read before the source is made, so a change in between is noticed by the loop
         var source = make(initial)
-        if (sources.putIfAbsent(camera, source) != null) { source.close(); error(-16); return }
+        if (sources.putIfAbsent(camera, source) != null) { source.close(); log("camera: refused preview for guest camera $camera: its previous stream is still open"); error(-16); return }
         try {
             // Recheck after registration so pause/stop cannot miss a newly registered camera.
-            if (!permitted()) { error(-13); return }
+            if (!permitted()) { refuse("preview for guest camera $camera"); error(-13); return }
             source.open()
-            if (!source.first.await(5, TimeUnit.SECONDS) || source.latest.get() == null || !permitted()) { error(-5); return }
+            if (!source.first.await(5, TimeUnit.SECONDS) || source.latest.get() == null || !permitted()) {
+                log("camera: no first frame for guest camera $camera within 5 s (host lens ${lenses[camera].id}, ${source.deliver}); the guest gets an error")
+                error(-5); return
+            }
             val l = lenses[camera]
             log("camera: ${if (l.caps.facing == 0) "rear" else "front"} preview connected (${source.deliver}${if (source.v2) "" else ", compatibility mode"})" +
                 if (seenRoute.isDefault) "" else ", fed by ${describe(camera)}")
@@ -390,7 +398,7 @@ class HostCameraBridge(private val ctx: Context, paths: VmPaths, private val ena
                     if (closed.get() || !permitted()) { close(); return }
                     configure(initialPicture)
                 }
-                override fun onDisconnected(camera: CameraDevice) { device = camera; opening = false; camera.close(); close() }
+                override fun onDisconnected(camera: CameraDevice) { device = camera; opening = false; log("camera: host lens ${lens.id} disconnected (in use by another app?)"); camera.close(); close() }
                 override fun onError(camera: CameraDevice, error: Int) { device = camera; opening = false; log("camera: host error $error"); camera.close(); close() }
                 override fun onClosed(camera: CameraDevice) { thread.quitSafely() }
             }, handler) } catch (e: Exception) { opening = false; close(); throw e }
@@ -436,7 +444,7 @@ class HostCameraBridge(private val ctx: Context, paths: VmPaths, private val ena
                         log("camera: still stream ${jpegSize}${if (jpegMaxRes) " (maximum-resolution mode)" else ""} not combinable with the preview, " +
                             if (next != null) "stills use ${next.size}" else "stills use the preview frame")
                         configure(next)
-                    } else close()
+                    } else { log("camera: host lens ${lens.id} could not configure a ${readerSize} preview stream"); close() }
                 }
             }
             try {

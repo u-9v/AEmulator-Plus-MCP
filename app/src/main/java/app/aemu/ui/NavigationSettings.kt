@@ -72,6 +72,7 @@ internal fun NavigationSettings(s: VmSettings, preRelease: Boolean = false, xper
         Toggle(stringResource(R.string.vi_keyboard), stringResource(R.string.vi_keyboard_sub), s.keyboard) { set(s.copy(keyboard = it)) }
         Toggle(stringResource(R.string.vi_keypad), stringResource(R.string.vi_keypad_sub), s.keypad) { set(s.copy(keypad = it)) }
         Toggle(stringResource(R.string.vi_spen), stringResource(R.string.vi_spen_sub), s.spen) { set(s.copy(spen = it)) }
+        Toggle(stringResource(R.string.vi_gamepad), stringResource(R.string.vi_gamepad_sub), s.gamepad) { set(s.copy(gamepad = it)) }
         // only for an R800 machine (the caller decides: the app-wide defaults have no model and never pass it)
         if (xperiaPlay) Toggle(stringResource(R.string.vi_xperia_play), stringResource(R.string.vi_xperia_play_sub), s.xperiaPlay) { set(s.copy(xperiaPlay = it)) }
     }

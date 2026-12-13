@@ -749,7 +749,7 @@
 
 
     <string name="vs_vulkan">Vulkan рендерер</string>
-    <string name="vs_vulkan_sub">Даје 64-битним гостима са Android 7.0+ Vulkan 1.0 драјвер који ради на GPU-у телефона. Експериментално: још није тестирано на правом телефону. Ступа на снагу при следећем покретању.</string>
+    <string name="vs_vulkan_sub">Даје 64-битним гостима са Android 7.0+ Vulkan 1.0 драјвер који ради на GPU-у телефона. Експериментално. Ступа на снагу при следећем покретању.</string>
     <string name="vs_wifi_emulated_ssid_sub">До 32 UTF-16 јединице или 96 UTF-8 бајтова за нека Unicode имена</string>
     <string name="m_sms_sender_hint">Унесите број телефона или име пошиљаоца. Имена преко ограничења модема иду директно у пријемно сандуче госта.</string>
     <string name="m_sms_inbox_saved">SMS је додат у пријемно сандуче госта</string>
@@ -929,4 +929,34 @@
     <string name="nfc_log_empty">Још ништа. Овде се појављује излаз госта (шта пише, шаље или пита ознаку).</string>
     <string name="nfc_copy">Копирај</string>
     <string name="nfc_clear">Обриши</string>
+    <string name="submit_ip_locked_text">Овај сајт везује преузимања за једну IP адресу. Веза можда ради вама, али нико други не може да преузме фајл, па не можемо да обрадимо пријаву.\n\nОтпремите ROM негде где постоји јавна директна веза. Препоручујемо archive.org.</string>
+    <string name="submit_ip_locked_title">Ова веза не може да се користи</string>
+    <string name="vi_gamepad">Гејмпед</string>
+    <string name="vi_gamepad_left_stick">Лева палица</string>
+    <string name="vi_gamepad_right_stick">Десна палица</string>
+    <string name="vi_gamepad_sub">Региструје спољни контролер за игре (AEmulator Gamepad) у госту, као да је гејмпед прикључен на телефон, и додаје на траку за навигацију дугме које отвара плутајући контролер: крстић, A, B, X, Y, L1, R1, аналогне окидаче L2 и R2, L3, R3, Select, Mode, Start и две аналогне палице. Њиме управља и физички контролер повезан са овим телефоном. То је посебан уређај, па додир и тастери и даље раде и може се комбиновати са другим начинима уноса. Потребан је Android 3.1 или новији и потпуно поновно покретање ВМ.</string>
+    <string name="vi_gamepad_title">Гејмпед</string>
+    <string name="vi_gamepad_toggle">Гејмпед</string>
+    <string name="vkd_automatic">Врати на аутоматски</string>
+    <string name="vkd_cancel">Откажи</string>
+    <string name="vkd_extensions">Проширења</string>
+    <string name="vkd_extensions_hint">Проширење које GPU телефона не подржава изоставља се чак и ако је означено.</string>
+    <string name="vkd_hwui_gl">⚠ Уз ова подешавања HWUI ће радити преко GL-а.</string>
+    <string name="vkd_instance">Проширење инстанце</string>
+    <string name="vkd_required">Потребно за hwui на Vulkan-у</string>
+    <string name="vkd_save">Сачувај</string>
+    <string name="vkd_save_failed">Подешавања управљачког програма нису могла да се сачувају.</string>
+    <string name="vkd_sub">Верзија и проширења које гост види. Чувају се за овај систем и користе од следећег покретања.</string>
+    <string name="vkd_title">Уређивач Vulkan управљачког програма</string>
+    <string name="vkd_version">Пријављена верзија: %1$s</string>
+    <string name="vkd_version_hint">Засивљене верзије нису доступне за ову верзију Android-а (мост не имплементира 1.4). На телефону без Vulkan 1.3 управљачког програма верзије 1.2 и 1.3 приказују се као 1.1. Померање клизача ресетује листу испод.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Искључен</string>
+    <string name="vs_selinux_disabled_sub">Језгро госта уопште нема SELinux: нема смерница ни ознака. За фирмвер који се боље покреће без њега. Примењује се после потпуног поновног покретања ВМ.</string>
+    <string name="vs_selinux_enforcing">Принудни</string>
+    <string name="vs_selinux_enforcing_sub">Смернице се заиста спроводе, као на телефону из продаје. Строже је од услова у којима је емулација тестирана, па неке апликације или услуге могу бити одбијене. Примењује се после потпуног поновног покретања ВМ.</string>
+    <string name="vs_selinux_permissive">Попустљиви</string>
+    <string name="vs_selinux_permissive_sub">SELinux смернице самог фирмвера се учитавају и проверавају, али се ништа не одбија; кршења се само бележе. Примењује се после потпуног поновног покретања ВМ.</string>
+    <string name="storage_ignore_title">Да ли сте сигурни да желите да занемарите?</string>
+    <string name="storage_ignore_text">Ово може да изазове неочекиване проблеме</string>
 </resources>

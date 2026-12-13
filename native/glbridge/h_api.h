@@ -143,7 +143,7 @@ static void dispatch(unsigned op, const uint8_t *p, uint32_t len) {
     case 138: { GLuint index = (GLuint)rd32(&p); GLfloat x = rdf(&p); GLfloat y = rdf(&p); GLfloat z = rdf(&p); GLfloat w = rdf(&p); glVertexAttrib4f(index, x, y, z, w);  break; }
     case 139: { GLuint index = (GLuint)rd32(&p); uint32_t v_n; const GLfloat * v = (const GLfloat *)rdblob(&p, &v_n); glVertexAttrib4fv(index, v);  break; }
     case 140: hd_glVertexAttribPointer(p, len); break;
-    case 141: { GLint x = (GLint)rd32(&p); GLint y = (GLint)rd32(&p); GLsizei width = (GLsizei)rd32(&p); GLsizei height = (GLsizei)rd32(&p); glViewport(x, y, width, height);  break; }
+    case 141: { GLint x = (GLint)rd32(&p); GLint y = (GLint)rd32(&p); GLsizei width = (GLsizei)rd32(&p); GLsizei height = (GLsizei)rd32(&p); h_glViewport(x, y, width, height);  break; }
     case 142: { GLenum src = (GLenum)rd32(&p); h_glReadBuffer(src);  break; }
     case 143: hd_glDrawRangeElements(p, len); break;
     case 144: hd_glTexImage3D(p, len); break;

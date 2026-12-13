@@ -845,7 +845,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Vulkan renderer</string>
-    <string name="vs_vulkan_sub">Nagbibigay sa 64-bit na guest ng Android 7.0+ ng Vulkan 1.0 driver na tumatakbo sa GPU ng telepono. Eksperimental: hindi pa nasusubukan sa totoong telepono. Magkakabisa sa susunod na pagsisimula.</string>
+    <string name="vs_vulkan_sub">Nagbibigay sa 64-bit na guest ng Android 7.0+ ng Vulkan 1.0 driver na tumatakbo sa GPU ng telepono. Eksperimental. Magkakabisa sa susunod na pagsisimula.</string>
     <string name="vs_wifi_emulated_ssid_sub">Hanggang 32 UTF-16 unit, o 96 UTF-8 byte para sa ilang pangalang Unicode</string>
     <string name="m_sms_sender_hint">Maglagay ng numero ng telepono o pangalan ng nagpadala. Ang mga pangalang lampas sa limitasyon ng modem ay diretso sa inbox ng guest.</string>
     <string name="m_sms_inbox_saved">Naidagdag ang SMS sa inbox ng guest</string>
@@ -1025,4 +1025,34 @@
     <string name="nfc_log_empty">Wala pa. Dito lumilitaw ang output ng guest (kung ano ang isinusulat, ipinapadala o itinatanong nito sa tag).</string>
     <string name="nfc_copy">Kopyahin</string>
     <string name="nfc_clear">I-clear</string>
+    <string name="submit_ip_locked_text">Ikinakandado ng website na ito ang mga download sa iisang IP address. Maaaring gumana ang link sa iyo, pero walang ibang makaka-download ng file, kaya hindi namin maproseso ang isinumite.\n\nPaki-upload ang ROM sa lugar na may pampublikong direktang link. Inirerekomenda namin ang archive.org.</string>
+    <string name="submit_ip_locked_title">Hindi magagamit ang link na ito</string>
+    <string name="vi_gamepad">Gamepad</string>
+    <string name="vi_gamepad_left_stick">Kaliwang stick</string>
+    <string name="vi_gamepad_right_stick">Kanang stick</string>
+    <string name="vi_gamepad_sub">Nagrerehistro ng external na game controller (AEmulator Gamepad) sa guest, na parang may pad na nakasaksak sa telepono, at nagdaragdag ng button sa navigation bar na nagbubukas ng lumulutang na controller: D-pad, A, B, X, Y, L1, R1, mga analog trigger na L2 at R2, L3, R3, Select, Mode, Start at dalawang analog stick. Napapagana rin ito ng pisikal na controller na nakakonekta sa teleponong ito. Sarili itong device, kaya patuloy na gumagana ang touch at mga key at puwede itong isabay sa ibang paraan ng input. Kailangan ang Android 3.1 o mas bago at buong pag-restart ng VM.</string>
+    <string name="vi_gamepad_title">Gamepad</string>
+    <string name="vi_gamepad_toggle">Gamepad</string>
+    <string name="vkd_automatic">I-reset sa awtomatiko</string>
+    <string name="vkd_cancel">Kanselahin</string>
+    <string name="vkd_extensions">Mga extension</string>
+    <string name="vkd_extensions_hint">Ang extension na hindi kaya ng GPU ng telepono ay hindi isinasama kahit naka-tsek.</string>
+    <string name="vkd_hwui_gl">⚠ Sa mga setting na ito, tatakbo ang HWUI sa GL.</string>
+    <string name="vkd_instance">Extension ng instance</string>
+    <string name="vkd_required">Kailangan ng hwui sa Vulkan</string>
+    <string name="vkd_save">I-save</string>
+    <string name="vkd_save_failed">Hindi ma-save ang mga setting ng driver.</string>
+    <string name="vkd_sub">Bersyon at mga extension na nakikita ng guest. Naka-save para sa system na ito, gagamitin mula sa susunod na pagsisimula.</string>
+    <string name="vkd_title">Editor ng Vulkan driver</string>
+    <string name="vkd_version">Iniulat na bersyon: %1$s</string>
+    <string name="vkd_version_hint">Ang mga naka-gray na bersyon ay hindi available sa bersyong ito ng Android (hindi ipinatupad ng bridge ang 1.4). Sa teleponong walang Vulkan 1.3 driver, ipinapakita ang 1.2 at 1.3 bilang 1.1. Nirereset ng paggalaw ng slider ang listahan sa ibaba.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Naka-disable</string>
+    <string name="vs_selinux_disabled_sub">Walang SELinux ang kernel ng guest: walang patakaran, walang label. Para sa firmware na mas maayos mag-boot kapag wala ito. Magkakabisa pagkatapos ng buong pag-restart ng VM.</string>
+    <string name="vs_selinux_enforcing">Nagpapatupad</string>
+    <string name="vs_selinux_enforcing_sub">Talagang ipinapatupad ang patakaran, gaya sa teleponong binibili sa tindahan. Mas mahigpit kaysa sa pinagsubukan ng emulation, kaya maaaring tanggihan ang ilang app o serbisyo. Magkakabisa pagkatapos ng buong pag-restart ng VM.</string>
+    <string name="vs_selinux_permissive">Mapagpahintulot</string>
+    <string name="vs_selinux_permissive_sub">Nilo-load at kinokonsulta ang sariling patakaran ng SELinux ng firmware, pero walang kailanman tinatanggihan; itinatala lang ang mga paglabag. Magkakabisa pagkatapos ng buong pag-restart ng VM.</string>
+    <string name="storage_ignore_title">Sigurado ka bang gusto mong huwag itong pansinin?</string>
+    <string name="storage_ignore_text">Maaari itong magdulot ng mga hindi inaasahang problema</string>
 </resources>

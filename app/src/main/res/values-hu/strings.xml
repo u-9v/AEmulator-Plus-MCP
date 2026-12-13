@@ -844,7 +844,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Vulkan megjelenítő</string>
-    <string name="vs_vulkan_sub">Vulkan 1.0 illesztőprogramot ad az Android 7.0+ 64 bites vendégeknek, amely a telefon GPU-ján fut. Kísérleti: még nem tesztelték valódi telefonon. A következő indításkor lép életbe.</string>
+    <string name="vs_vulkan_sub">Vulkan 1.0 illesztőprogramot ad az Android 7.0+ 64 bites vendégeknek, amely a telefon GPU-ján fut. Kísérleti. A következő indításkor lép életbe.</string>
     <string name="vs_wifi_emulated_ssid_sub">Legfeljebb 32 UTF-16 egység, vagy egyes Unicode-nevek esetén 96 UTF-8 bájt</string>
     <string name="m_sms_sender_hint">Adjon meg telefonszámot vagy feladónevet. A modem korlátait meghaladó nevek közvetlenül a vendég beérkező üzenetei közé kerülnek.</string>
     <string name="m_sms_inbox_saved">SMS hozzáadva a vendég beérkező üzenetei közé</string>
@@ -1024,4 +1024,34 @@
     <string name="nfc_log_empty">Még nincs semmi. A vendég kimenete (amit a címkére ír, küld vagy kérdez) itt jelenik meg.</string>
     <string name="nfc_copy">Másolás</string>
     <string name="nfc_clear">Törlés</string>
+    <string name="submit_ip_locked_text">Ez a webhely egyetlen IP-címhez köti a letöltéseit. A link nálad működhet, de más nem tudja letölteni a fájlt, ezért a beküldést nem tudjuk feldolgozni.\n\nTöltsd fel a ROM-ot olyan helyre, ahol nyilvános közvetlen link van. Az archive.org-ot ajánljuk.</string>
+    <string name="submit_ip_locked_title">Ez a link nem használható</string>
+    <string name="vi_gamepad">Játékvezérlő</string>
+    <string name="vi_gamepad_left_stick">Bal kar</string>
+    <string name="vi_gamepad_right_stick">Jobb kar</string>
+    <string name="vi_gamepad_sub">Külső játékvezérlőt (AEmulator Gamepad) regisztrál a vendégben, mintha a telefonhoz lenne csatlakoztatva, és a navigációs sávhoz ad egy gombot, amely lebegő vezérlőt nyit: iránygombok, A, B, X, Y, L1, R1, L2 és R2 analóg ravaszok, L3, R3, Select, Mode, Start és két analóg kar. Az ehhez a telefonhoz csatlakoztatott fizikai vezérlő is irányítja. Önálló eszköz, így az érintés és a billentyűk továbbra is működnek, és a többi beviteli móddal is kombinálható. Android 3.1 vagy újabb és a VM teljes újraindítása szükséges.</string>
+    <string name="vi_gamepad_title">Játékvezérlő</string>
+    <string name="vi_gamepad_toggle">Játékvezérlő</string>
+    <string name="vkd_automatic">Visszaállítás automatikusra</string>
+    <string name="vkd_cancel">Mégse</string>
+    <string name="vkd_extensions">Bővítmények</string>
+    <string name="vkd_extensions_hint">A telefon GPU-ja által nem támogatott bővítmény akkor is kimarad, ha be van jelölve.</string>
+    <string name="vkd_hwui_gl">⚠ Ezekkel a beállításokkal a HWUI GL-en keresztül fut.</string>
+    <string name="vkd_instance">Példánybővítmény</string>
+    <string name="vkd_required">A Vulkanon futó hwui igényli</string>
+    <string name="vkd_save">Mentés</string>
+    <string name="vkd_save_failed">Nem sikerült menteni az illesztőprogram beállításait.</string>
+    <string name="vkd_sub">A vendég által látott verzió és bővítmények. Ehhez a rendszerhez mentve, a következő indítástól érvényes.</string>
+    <string name="vkd_title">Vulkan-illesztőprogram szerkesztője</string>
+    <string name="vkd_version">Jelentett verzió: %1$s</string>
+    <string name="vkd_version_hint">A kiszürkített verziók ehhez az Android-verzióhoz nem érhetők el (az 1.4-et a híd nem valósítja meg). Vulkan 1.3 illesztőprogram nélküli telefonon az 1.2 és az 1.3 1.1-ként jelenik meg. A csúszka mozgatása visszaállítja az alábbi listát.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Letiltva</string>
+    <string name="vs_selinux_disabled_sub">A vendég kerneljében egyáltalán nincs SELinux: nincs házirend, nincsenek címkék. Olyan firmware-ekhez, amelyek nélküle jobban indulnak. A VM teljes újraindítása után lép érvénybe.</string>
+    <string name="vs_selinux_enforcing">Kényszerítő</string>
+    <string name="vs_selinux_enforcing_sub">A házirend ténylegesen érvényesül, mint egy bolti telefonon. Szigorúbb annál, amivel az emulációt tesztelték, ezért egyes alkalmazások vagy szolgáltatások elutasításba ütközhetnek. A VM teljes újraindítása után lép érvénybe.</string>
+    <string name="vs_selinux_permissive">Megengedő</string>
+    <string name="vs_selinux_permissive_sub">A firmware saját SELinux-házirendje betöltődik és ellenőrzésre kerül, de soha semmi nincs megtagadva; a sértéseket csak naplózza. A VM teljes újraindítása után lép érvénybe.</string>
+    <string name="storage_ignore_title">Biztosan mellőzni szeretné?</string>
+    <string name="storage_ignore_text">Ez váratlan problémákat okozhat</string>
 </resources>

@@ -845,7 +845,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">رندرکننده Vulkan</string>
-    <string name="vs_vulkan_sub">به مهمان‌های ۶۴ بیتی Android 7.0+ یک درایور Vulkan 1.0 می‌دهد که روی GPU گوشی اجرا می‌شود. آزمایشی: هنوز روی گوشی واقعی آزمایش نشده است. از راه‌اندازی بعدی اعمال می‌شود.</string>
+    <string name="vs_vulkan_sub">به مهمان‌های ۶۴ بیتی Android 7.0+ یک درایور Vulkan 1.0 می‌دهد که روی GPU گوشی اجرا می‌شود. آزمایشی. از راه‌اندازی بعدی اعمال می‌شود.</string>
     <string name="vs_wifi_emulated_ssid_sub">تا ۳۲ واحد UTF-16 یا ۹۶ بایت UTF-8 برای برخی نام‌های Unicode</string>
     <string name="m_sms_sender_hint">یک شماره تلفن یا نام فرستنده وارد کنید. نام‌هایی که از محدودیت‌های مودم فراتر می‌روند مستقیماً به صندوق ورودی مهمان می‌روند.</string>
     <string name="m_sms_inbox_saved">پیامک به صندوق ورودی مهمان افزوده شد</string>
@@ -1025,4 +1025,34 @@
     <string name="nfc_log_empty">هنوز چیزی نیست. خروجی مهمان (آنچه می‌نویسد، می‌فرستد یا از برچسب می‌پرسد) اینجا نمایش داده می‌شود.</string>
     <string name="nfc_copy">کپی</string>
     <string name="nfc_clear">پاک کردن</string>
+    <string name="submit_ip_locked_text">این وب‌سایت دانلودهایش را به یک نشانی IP قفل می‌کند. ممکن است پیوند برای شما کار کند، اما هیچ‌کس دیگری نمی‌تواند فایل را دانلود کند، بنابراین نمی‌توانیم این ارسال را پردازش کنیم.\n\nلطفاً ROM را جایی با پیوند مستقیم عمومی بارگذاری کنید. archive.org را پیشنهاد می‌کنیم.</string>
+    <string name="submit_ip_locked_title">این پیوند قابل استفاده نیست</string>
+    <string name="vi_gamepad">دسته بازی</string>
+    <string name="vi_gamepad_left_stick">اهرم چپ</string>
+    <string name="vi_gamepad_right_stick">اهرم راست</string>
+    <string name="vi_gamepad_sub">یک کنترلر بازی خارجی (AEmulator Gamepad) را در سیستم مهمان ثبت می‌کند، گویی دسته‌ای به گوشی وصل شده است، و دکمه‌ای به نوار پیمایش می‌افزاید که کنترلر شناور را باز می‌کند: کلیدهای جهت، A، B، X، Y، L1، R1، ماشه‌های آنالوگ L2 و R2، L3، R3، Select، Mode، Start و دو اهرم آنالوگ. کنترلر فیزیکی متصل به این گوشی نیز آن را هدایت می‌کند. دستگاهی مستقل است، بنابراین لمس و کلیدها همچنان کار می‌کنند و می‌توان آن را با روش‌های ورودی دیگر ترکیب کرد. به Android 3.1 یا جدیدتر و راه‌اندازی مجدد کامل ماشین مجازی نیاز دارد.</string>
+    <string name="vi_gamepad_title">دسته بازی</string>
+    <string name="vi_gamepad_toggle">دسته بازی</string>
+    <string name="vkd_automatic">بازنشانی به خودکار</string>
+    <string name="vkd_cancel">لغو</string>
+    <string name="vkd_extensions">افزونه‌ها</string>
+    <string name="vkd_extensions_hint">افزونه‌ای که GPU گوشی از آن پشتیبانی نمی‌کند، حتی اگر انتخاب شده باشد کنار گذاشته می‌شود.</string>
+    <string name="vkd_hwui_gl">⚠ با این تنظیمات HWUI از طریق GL اجرا می‌شود.</string>
+    <string name="vkd_instance">افزونه نمونه</string>
+    <string name="vkd_required">مورد نیاز hwui روی Vulkan</string>
+    <string name="vkd_save">ذخیره</string>
+    <string name="vkd_save_failed">تنظیمات درایور ذخیره نشد.</string>
+    <string name="vkd_sub">نسخه و افزونه‌هایی که مهمان می‌بیند. برای این سیستم ذخیره و از راه‌اندازی بعدی استفاده می‌شود.</string>
+    <string name="vkd_title">ویرایشگر درایور Vulkan</string>
+    <string name="vkd_version">نسخه گزارش‌شده: %1$s</string>
+    <string name="vkd_version_hint">نسخه‌های خاکستری برای این نسخه Android در دسترس نیستند (پل 1.4 را پیاده‌سازی نکرده است). در گوشی بدون درایور Vulkan 1.3، نسخه‌های 1.2 و 1.3 به‌صورت 1.1 نشان داده می‌شوند. جابه‌جا کردن لغزنده فهرست زیر را بازنشانی می‌کند.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">غیرفعال</string>
+    <string name="vs_selinux_disabled_sub">هسته مهمان هیچ SELinux ندارد: نه خط‌مشی و نه برچسب. برای میان‌افزارهایی که بدون آن بهتر بوت می‌شوند. پس از راه‌اندازی مجدد کامل ماشین مجازی اعمال می‌شود.</string>
+    <string name="vs_selinux_enforcing">اجباری</string>
+    <string name="vs_selinux_enforcing_sub">خط‌مشی واقعاً اعمال می‌شود، مانند گوشی فروشگاهی. سخت‌گیرانه‌تر از شرایطی است که شبیه‌سازی با آن آزموده شده، بنابراین ممکن است برخی برنامه‌ها یا سرویس‌ها رد شوند. پس از راه‌اندازی مجدد کامل ماشین مجازی اعمال می‌شود.</string>
+    <string name="vs_selinux_permissive">آسان‌گیر</string>
+    <string name="vs_selinux_permissive_sub">خط‌مشی SELinux خود میان‌افزار بارگذاری و بررسی می‌شود، اما هیچ‌گاه چیزی رد نمی‌شود؛ تخلف‌ها فقط ثبت می‌شوند. پس از راه‌اندازی مجدد کامل ماشین مجازی اعمال می‌شود.</string>
+    <string name="storage_ignore_title">مطمئنید می‌خواهید نادیده بگیرید؟</string>
+    <string name="storage_ignore_text">این کار ممکن است مشکلات غیرمنتظره‌ای ایجاد کند</string>
 </resources>

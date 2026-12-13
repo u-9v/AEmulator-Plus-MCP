@@ -3,7 +3,7 @@
  * Modified for AEmulator Super Plus, 2026-10-11: fake SIM card slots, Wi-Fi signal and neighbours.
  * Modified for AEmulator Super Plus, 2026-10-23: CDMA modem option.
  * Modified for AEmulator Plus, 2026-10-28: Android 14+ system_server watchdog option.
- * Modified for AEmulator Plus, 2026-11-25: Xperia Play input method (slider and gamepad) setting.
+ * Modified for AEmulator Plus, 2026-11-25: Xperia Play input method (slider and gamepad) setting; 2026-12-09: generic gamepad setting.
  * GPL-3.0; see LICENSE and NOTICE.md. */
 package app.aemu.core
 
@@ -38,6 +38,8 @@ data class VmSettings(
     val lowRam: Boolean = false,
     /** How eagerly the host kills cached guest processes: a [MemoryMode] id (light, medium, aggressive). Applies at the next full VM boot. */
     val memoryMode: String = MemoryMode.DEFAULT.id,
+    /** The guest kernel's SELinux: a [SelinuxMode] id (permissive, enforcing, disabled). Applies at the next full VM boot. */
+    val selinuxMode: String = SelinuxMode.DEFAULT.id,
     val showFrame: Boolean = false,
     val showNavBar: Boolean = true,
     val hideMenuButton: Boolean = false,
@@ -71,6 +73,14 @@ data class VmSettings(
      * looks for input devices then).
      */
     val xperiaPlay: Boolean = false,
+    /**
+     * Input method "Gamepad" (any machine from Android 3.1, see [VirtualInputPolicy.gamepadSupported]): the guest gets an extra
+     * external game controller, an evdev device named AEmulator Gamepad with two analog sticks, two analog triggers, a hat and
+     * the usual buttons; a navigation-bar button opens a floating on-screen pad for it, and a physical controller connected to
+     * the host phone drives it as well. Independent of the other input methods (the touch screen and the keys stay as they
+     * are); applies at the next full VM boot (the guest only looks for input devices then).
+     */
+    val gamepad: Boolean = false,
     val keepScreenOn: Boolean = true,
     /** the guest phone's notification LED drawn above its screen (0.0.0.3) */
     val showLed: Boolean = true,
@@ -160,13 +170,13 @@ data class VmSettings(
     val bootProps: String = "",
     /** kernel version shown in /proc/version and uname -r; blank = built-in default. A full "Linux version ..." line is used as is */
     val kernel: String = "",
-    /** branch/local-version suffix appended to the release (e.g. "perf" -> 3.0.31-aemu-perf); blank = none. Ignored when [kernel] is a full "Linux version ..." line */
+    /** branch/local-version suffix appended to the release (e.g. "perf" -> <release>-perf); blank = none. Ignored when [kernel] is a full "Linux version ..." line */
     val kernelBranch: String = "",
     /** commit id appended to the release as -g<id> (e.g. "1a2b3c4d"); blank = none. Ignored when [kernel] is a full "Linux version ..." line */
     val kernelCommit: String = "",
-    /** user in (user@host) of /proc/version; blank = aemu. Ignored when [kernel] is a full "Linux version ..." line */
+    /** user in (user@host) of /proc/version; blank = kleaf. Ignored when [kernel] is a full "Linux version ..." line */
     val kernelUser: String = "",
-    /** host in (user@host) of /proc/version; blank = aemu. Ignored when [kernel] is a full "Linux version ..." line */
+    /** host in (user@host) of /proc/version; blank = .build-host. Ignored when [kernel] is a full "Linux version ..." line */
     val kernelHost: String = "",
     /** compiler text of /proc/version; blank = "gcc version 4.6". Ignored when [kernel] is a full "Linux version ..." line */
     val kernelCompiler: String = "",
@@ -271,17 +281,19 @@ data class VmSettings(
     val screenDiagonal10: Int = 0,
     /** HDR types the display claims ([HdrSupport.id]); blank = none. */
     val hdr: String = "",
+    /** Android Verified Boot state ([AvbState.id]); default "green". Applies at the next boot (API 23+). */
+    val avbState: String = AvbState.GREEN.id,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("width", width).put("height", height).put("density", density)
         .put("gpu", gpu).put("hwui", hwui).put("jit", jit).put("fullDexopt", fullDexopt).put("fbHz", fbHz)
-        .put("touchHz", touchHz).put("netProxy", netProxy).put("netDebug", netDebug).put("vpn", vpn).put("adbNet", adbNet).put("lowRam", lowRam).put("memoryMode", memoryMode)
+        .put("touchHz", touchHz).put("netProxy", netProxy).put("netDebug", netDebug).put("vpn", vpn).put("adbNet", adbNet).put("lowRam", lowRam).put("memoryMode", memoryMode).put("selinuxMode", selinuxMode)
         .put("showFrame", showFrame).put("showNavBar", showNavBar)
         .put("hideMenuButton", hideMenuButton)
         .put("navButtons", NavControls.encode(NavControls.parse(navButtons)))
         .put("trackball", trackball).put("trackballDpad", trackballDpad)
         .put("trackballStepDp", trackballStepDp.coerceIn(4, 48))
-        .put("mouse", mouse).put("keyboard", keyboard).put("keypad", keypad).put("spen", spen).put("xperiaPlay", xperiaPlay)
+        .put("mouse", mouse).put("keyboard", keyboard).put("keypad", keypad).put("spen", spen).put("xperiaPlay", xperiaPlay).put("gamepad", gamepad)
         .put("keepScreenOn", keepScreenOn).put("showLed", showLed).put("native32", native32).put("translate32", translate32).put("mtMode", mtMode).put("legacyEngine", legacyEngine)
         .put("vibration", vibration)
         .put("hostBattery", hostBattery)
@@ -315,6 +327,7 @@ data class VmSettings(
         .put("skipPermissionWait", skipPermissionWait)
         .put("useArtBootImage", useArtBootImage)
         .put("disableDex2oat", disableDex2oat)
+        .put("avbState", AvbState.fromId(avbState).id)
 
     companion object {
         const val NAV_DEFAULT = "back,home,recents,menu"
@@ -358,7 +371,61 @@ data class VmSettings(
         fun cleanHardware(v: String): String =
             v.filter { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '_' || it == '-' || it == '.' }.take(HARDWARE_MAX)
 
-        const val DEFAULT_KERNEL = "3.0.31-aemu"
+        /**
+         * Release shown when no kernel version is set (a typed one or the one imported from boot.img always wins): a fake, realistic-looking
+         * release per Android version, never the host's real one. Before GKI (Android 11 and older) it is the newest kernel line that
+         * Android version's common kernels supported (Gingerbread 2.6.35, ICS 3.0, Jelly Bean 3.4, KitKat 3.10, Lollipop/Marshmallow 3.18,
+         * Nougat 4.4, Oreo 4.9, Pie 4.14, Android 10 4.19, Android 11 5.4); from Android 12 on a GKI release. The 6.6 / 6.12 / 6.18 ones are
+         * >= 6.2, which a 32-bit-only userspace's netd refuses (see GuestRunner); those firmwares need a kernel set by hand.
+         * A Nexus Q tree (stock or CyanogenMod: ro.product.model = "Nexus Q") keeps the 3.0.31 it was built for.
+         */
+        fun defaultKernel(api: Int = 0, root: java.io.File? = null): String = when {
+            isNexusQ(root) -> "3.0.31-g9f818de"   // the Nexus Q (ICS 4.0.x) needs its own 3.0.31
+            api >= 37 -> "6.18.21-android17-5-gedb80646c73d-ab16663371-4k"
+            api == 36 -> "6.12.69-android16-6-g5fd39602326e-ab16372235-4k"
+            api == 35 -> "6.6.30-android15-7-gbb616d66d8a9-ab11968886"
+            api == 34 -> "6.1.99-android14-11-gd7dac4b14270-ab12946699"
+            api == 33 -> "5.10.107-android13-4-00003-g777901393eee-ab8910922"
+            api >= 31 -> "5.10.43-android12-9-00027-gaae44f81e3f5-ab7748709"
+            api == 30 -> "5.4.86-g3f7c1e9a5d24"
+            api == 29 -> "4.19.157-g8b2d5f0a3c71"
+            api == 28 -> "4.14.117-g1e6a9c4f8b30"
+            api >= 26 -> "4.9.186-g5d0e3a7b1c92"
+            api >= 24 -> "4.4.205-g2f8b7d1c6e49"
+            api >= 21 -> "3.18.140-g9c3f6a2e1d87"
+            api >= 19 -> "3.10.108-g4a1c7e9d2b05"
+            api >= 16 -> "3.4.113-g7e2d1b8f3a46"
+            api >= 14 -> "3.0.101-g6fb96c9d1a2e"
+            api >= 9 -> "2.6.35.7-g8ca2f0d"
+            api == 8 -> "2.6.32.9-00124-gf1a8bb2"
+            else -> "2.6.29-00479-g3c7df37"
+        }
+
+        const val DEFAULT_KERNEL_DATE = "Thu Jan 1 00:00:00 UTC 2026"
+        private val BUILD_PROP_FILES = listOf("system/build.prop", "build.prop", "vendor/build.prop", "odm/etc/build.prop", "product/etc/build.prop",
+            "system/default.prop", "default.prop")
+        /**
+         * Build date for /proc/version when none is set: the guest's own compile date (ro.build.date, else ro.build.date.utc) out of the
+         * build.prop files of the tree [root]; [DEFAULT_KERNEL_DATE] when missing or unreadable.
+         */
+        private fun treeProp(root: java.io.File, k: String): String? = BUILD_PROP_FILES.firstNotNullOfOrNull { f ->
+            runCatching { PropArea.parseProps(java.io.File(root, f).readText())[k]?.trim()?.takeIf { it.isNotEmpty() } }.getOrNull()
+        }
+        /** True for a Nexus Q firmware: its build.prop says ro.product.model=Nexus Q (stock and CyanogenMod steelhead alike). */
+        fun isNexusQ(root: java.io.File?): Boolean = root != null && treeProp(root, "ro.product.model").equals("Nexus Q", ignoreCase = true)
+
+        fun guestBuildDate(root: java.io.File?): String {
+            if (root == null) return DEFAULT_KERNEL_DATE
+            fun prop(k: String) = treeProp(root, k)
+            prop("ro.build.date")?.let { d -> cleanText(d, 40).replace(Regex("\\s+"), " ").takeIf { Regex("\\b(19|20)\\d\\d\\b").containsMatchIn(it) }?.let { return it } }
+            prop("ro.build.date.utc")?.toLongOrNull()?.takeIf { it > 0 }?.let { utc ->
+                runCatching {
+                    java.text.SimpleDateFormat("EEE MMM d HH:mm:ss 'UTC' yyyy", java.util.Locale.US)
+                        .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(utc * 1000))
+                }.getOrNull()?.let { return it }
+            }
+            return DEFAULT_KERNEL_DATE
+        }
         /**
          * Changed 2026-11-28: the baseband version a VM reports when none is set (was "AEmulator"): 1.00.<guest API level, 2 digits>.<the last
          * part of the app's version, "0.0.0.3.17" -> 17>, e.g. 1.00.37.17 or 1.00.09.17.
@@ -370,6 +437,12 @@ data class VmSettings(
         /** Single line of printable ASCII (no newline, so /proc/version and property values stay well-formed). */
         private fun cleanLine(v: String, max: Int): String = v.filter { it in ' '..'~' }.take(max)
         fun cleanKernel(v: String): String = cleanLine(v, KERNEL_MAX)
+        /**
+         * The kernel setting itself: a full "Linux version ..." line is kept up to [BANNER_MAX] (real banners are 130-180 characters, and the
+         * [KERNEL_MAX] cap cut off the build counter, flags and date at their end: /proc/version and uname -v lost the date); a plain release is
+         * capped as before.
+         */
+        fun cleanKernelField(v: String): String = if (v.trimStart().startsWith("Linux version")) cleanBanner(v) else cleanKernel(v)
         /** Longest linux_banner line read from a kernel image (the importer's own scan stops at the same length). */
         const val BANNER_MAX = 512
         /** A whole linux_banner read from a kernel: printable ASCII, but not cut at [KERNEL_MAX], which would drop the build date at its end. */
@@ -384,41 +457,57 @@ data class VmSettings(
         fun cleanBaseband(v: String): String = cleanLine(v, BASEBAND_MAX)
 
         /** Release part for uname -r: the word after "Linux version " if a full line was typed, else the first token. */
-        fun kernelRelease(v: String): String {
+        fun kernelRelease(v: String, api: Int = 0, root: java.io.File? = null): String {
             val t = cleanKernel(v).trim().removePrefix("Linux version").trim()
-            return t.substringBefore(' ').ifEmpty { DEFAULT_KERNEL }
+            return t.substringBefore(' ').ifEmpty { defaultKernel(api, root) }
         }
 
-        private fun isFullLine(v: String) = cleanKernel(v).trim().startsWith("Linux version")
+        private fun isFullLine(v: String) = cleanKernelField(v).trim().startsWith("Linux version")
         /** True when any kernel setting differs from the default, so uname -r / /proc/version must be composed */
         fun kernelCustom(s: VmSettings): Boolean = listOf(s.kernel, s.kernelBranch, s.kernelCommit, s.kernelUser, s.kernelHost,
             s.kernelCompiler, s.kernelBuild, s.kernelFlags, s.kernelDate).any { it.isNotBlank() }
         /** uname -r: base release + "-branch" + "-g<commit>" (a full typed line wins and is used unchanged) */
-        fun kernelRelease(s: VmSettings): String {
-            val base = kernelRelease(s.kernel)
+        fun kernelRelease(s: VmSettings, api: Int = 0, root: java.io.File? = null): String {
+            val base = kernelRelease(s.kernel, api, root)
             if (isFullLine(s.kernel)) return base
             return base + (if (s.kernelBranch.isNotBlank()) "-" + s.kernelBranch.trim('-') else "") +
                 (if (s.kernelCommit.isNotBlank()) "-g" + s.kernelCommit.removePrefix("g") else "")
         }
-        /** Whole /proc/version from all kernel settings */
-        fun procVersion(s: VmSettings): String {
+        /** The "#<build> <flags> <date>" tail of a linux_banner (what uname -v shows): from the last " #<digits>" on. null when there is none. */
+        private fun bannerTail(line: String): String? =
+            Regex("""(?:^|\s)#\d+(?=\s|$)""").findAll(line).lastOrNull()?.let { line.substring(it.range.first).trim() }
+
+        /**
+         * Changed 2026-12-09: the version field of uname (uname -v), "#<build> <flags> <date>", composed here from the same settings as
+         * [procVersion] so the two can no longer disagree (before, qemu printed a fixed "#1 SMP PREEMPT" without the date or the
+         * flags/counter of the settings, and /proc/version a fixed 2018 line). A full "Linux version ..." line gives its own tail.
+         */
+        fun kernelVersion(s: VmSettings, buildDate: String = DEFAULT_KERNEL_DATE): String {
+            if (isFullLine(s.kernel)) {
+                // the full line is capped like the one in procVersion(v); the tail is what follows the compiler
+                bannerTail(cleanKernelField(s.kernel).trim())?.let { return it }
+            }
+            val build = cleanToken(s.kernelBuild.removePrefix("#"), TOKEN_MAX).ifBlank { "1" }
+            val flags = s.kernelFlags.ifBlank { "SMP PREEMPT" }
+            val date = s.kernelDate.ifBlank { buildDate }
+            return "#$build ${flags.trim()} $date".replace(Regex(" {2,}"), " ")
+        }
+        /** Whole /proc/version from all kernel settings; blank ones get the defaults ([buildDate] = [guestBuildDate] of the guest). */
+        fun procVersion(s: VmSettings, api: Int = 0, buildDate: String = DEFAULT_KERNEL_DATE, root: java.io.File? = null): String {
             if (isFullLine(s.kernel)) return procVersion(s.kernel)
-            val user = s.kernelUser.ifBlank { "aemu" }; val host = s.kernelHost.ifBlank { "aemu" }
+            val user = s.kernelUser.ifBlank { "kleaf" }; val host = s.kernelHost.ifBlank { ".build-host" }
             // Nougat's Settings (DeviceInfoUtils.getFormattedKernelVersion) matches "(gcc.+? )": the compiler group must
             // start with "gcc" and end with a space before the closing parenthesis, as in real banners
             // ("(gcc version 4.9 (GCC) )"). Without it the regex fails and Settings shows the kernel version as unavailable.
-            val cc = s.kernelCompiler.ifBlank { "gcc version 4.6" }.trim() + " "
-            val build = s.kernelBuild.ifBlank { "1" }
-            val flags = s.kernelFlags.ifBlank { "SMP PREEMPT" }
-            val date = s.kernelDate.ifBlank { "Thu Jan 1 00:00:00 UTC 2026" }
-            return "Linux version ${kernelRelease(s)} ($user@$host) ($cc) #$build ${flags.trim()} $date".replace("  ", " ") + "\n"
+            val cc = s.kernelCompiler.ifBlank { if (api >= 31) "Android clang version 14.0.7, LLD 14.0.7" else "gcc version 4.6" }.trim() + " "
+            return "Linux version ${kernelRelease(s, api, root)} ($user@$host) ($cc) ${kernelVersion(s, buildDate)}".replace("  ", " ") + "\n"
         }
 
         /** Full /proc/version text for the setting. */
         fun procVersion(v: String): String {
-            val t = cleanKernel(v).trim()
+            val t = cleanKernelField(v).trim()
             return if (t.startsWith("Linux version")) t + "\n"
-            else "Linux version ${kernelRelease(t).ifEmpty { DEFAULT_KERNEL }} (aemu@aemu) (gcc version 4.6 ) #1 SMP PREEMPT Thu Jan 1 00:00:00 UTC 2026\n"
+            else "Linux version ${kernelRelease(t)} (kleaf@.build-host) (gcc version 4.6 ) #1 SMP PREEMPT Thu Jan 1 00:00:00 UTC 2026\n"
         }
 
         /** The service names of a "mediaserver, zygote" list (commas, blanks or both); only characters valid in a file name are kept. */
@@ -465,6 +554,7 @@ data class VmSettings(
                 adbNet = o.optBoolean("adbNet", d.adbNet),
                 lowRam = o.optBoolean("lowRam", d.lowRam),
                 memoryMode = MemoryMode.parse(o.optString("memoryMode", d.memoryMode)).id,
+                selinuxMode = SelinuxMode.parse(o.optString("selinuxMode", d.selinuxMode)).id,
                 showFrame = o.optBoolean("showFrame", d.showFrame),
                 showNavBar = o.optBoolean("showNavBar", d.showNavBar),
                 hideMenuButton = o.optBoolean("hideMenuButton", d.hideMenuButton),
@@ -478,6 +568,7 @@ data class VmSettings(
                 keypad = o.optBoolean("keypad", false),
                 spen = o.optBoolean("spen", false),
                 xperiaPlay = o.optBoolean("xperiaPlay", false),
+                gamepad = o.optBoolean("gamepad", false),
                 keepScreenOn = o.optBoolean("keepScreenOn", d.keepScreenOn),
                 showLed = o.optBoolean("showLed", d.showLed),
                 vibration = o.optBoolean("vibration", d.vibration),
@@ -533,7 +624,7 @@ data class VmSettings(
                 imei = o.optString("imei", ""),
                 serial = cleanSerial(o.optString("serial", "")),
                 bootProps = cleanBootProps(o.optString("bootProps", "")),
-                kernel = cleanKernel(o.optString("kernel", "")),
+                kernel = cleanKernelField(o.optString("kernel", "")),
                 kernelBranch = cleanToken(o.optString("kernelBranch", ""), TOKEN_MAX),
                 kernelCommit = cleanToken(o.optString("kernelCommit", ""), 40),
                 kernelUser = cleanToken(o.optString("kernelUser", ""), TOKEN_MAX),
@@ -571,6 +662,7 @@ data class VmSettings(
                 skipPermissionWait = o.optBoolean("skipPermissionWait", d.skipPermissionWait),
                 useArtBootImage = o.optBoolean("useArtBootImage", d.useArtBootImage),
                 disableDex2oat = o.optBoolean("disableDex2oat", d.disableDex2oat),
+                avbState = AvbState.fromId(o.optString("avbState", d.avbState)).id,
             )
         }
     }

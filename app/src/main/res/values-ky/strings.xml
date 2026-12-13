@@ -846,7 +846,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Vulkan рендерери</string>
-    <string name="vs_vulkan_sub">Android 7.0+ 64-биттик конокторго телефондун GPU\'сунда иштеген Vulkan 1.0 драйверин берет. Эксперименталдык: чыныгы телефондо али текшерилген эмес. Кийинки жүргүзүүдө күчүнө кирет.</string>
+    <string name="vs_vulkan_sub">Android 7.0+ 64-биттик конокторго телефондун GPU\'сунда иштеген Vulkan 1.0 драйверин берет. Эксперименталдык. Кийинки жүргүзүүдө күчүнө кирет.</string>
     <string name="vs_wifi_emulated_ssid_sub">32 UTF-16 бирдигине чейин же кээ бир Unicode аттары үчүн 96 UTF-8 байт</string>
     <string name="m_sms_sender_hint">Телефон номерин же жөнөтүүчүнүн атын киргизиңиз. Модемдин чегинен ашкан аттар түз эле коноктун кирүүчү кутусуна түшөт.</string>
     <string name="m_sms_inbox_saved">SMS коноктун кирүүчү кутусуна кошулду</string>
@@ -1026,4 +1026,34 @@
     <string name="nfc_log_empty">Азырынча эч нерсе жок. Коноктун чыгышы (ал эмнени жазат, жөнөтөт же тегден сурайт) ушул жерде көрүнөт.</string>
     <string name="nfc_copy">Көчүрүү</string>
     <string name="nfc_clear">Тазалоо</string>
+    <string name="submit_ip_locked_text">Бул сайт жүктөп алууларды бир IP дарекке байлайт. Шилтеме сизде иштеши мүмкүн, бирок файлды башка эч ким жүктөй албайт, ошондуктан сунушту иштете албайбыз.\n\nROMду жалпыга ачык түз шилтемеси бар жерге жүктөңүз. archive.org сайтын сунуштайбыз.</string>
+    <string name="submit_ip_locked_title">Бул шилтемени колдонууга болбойт</string>
+    <string name="vi_gamepad">Геймпад</string>
+    <string name="vi_gamepad_left_stick">Сол стик</string>
+    <string name="vi_gamepad_right_stick">Оң стик</string>
+    <string name="vi_gamepad_sub">Конок системада тышкы оюн контроллерин (AEmulator Gamepad) геймпад телефонго туташтырылгандай каттайт жана чабыттоо тилкесине калкыма контроллерди ачуучу баскыч кошот: багыт баскычтары, A, B, X, Y, L1, R1, L2 жана R2 аналогдук триггерлери, L3, R3, Select, Mode, Start жана эки аналогдук стик. Ушул телефонго туташкан физикалык контроллер да аны башкарат. Бул өзүнчө түзмөк, ошондуктан тийүү менен баскычтар иштей берет жана аны башка киргизүү ыкмалары менен айкалыштырууга болот. Android 3.1 же андан жаңы версия жана ВМди толук кайра жүргүзүү талап кылынат.</string>
+    <string name="vi_gamepad_title">Геймпад</string>
+    <string name="vi_gamepad_toggle">Геймпад</string>
+    <string name="vkd_automatic">Автоматтыкка кайтаруу</string>
+    <string name="vkd_cancel">Жокко чыгаруу</string>
+    <string name="vkd_extensions">Кеңейтүүлөр</string>
+    <string name="vkd_extensions_hint">Телефондун GPUсу аткара албаган кеңейтүү белгиленсе да кошулбайт.</string>
+    <string name="vkd_hwui_gl">⚠ Бул жөндөөлөр менен HWUI GL аркылуу иштейт.</string>
+    <string name="vkd_instance">Инстанс кеңейтүүсү</string>
+    <string name="vkd_required">Vulkan\'дагы hwui үчүн керек</string>
+    <string name="vkd_save">Сактоо</string>
+    <string name="vkd_save_failed">Драйвердин жөндөөлөрү сакталган жок.</string>
+    <string name="vkd_sub">Конок көргөн версия жана кеңейтүүлөр. Ушул система үчүн сакталат, кийинки жүргүзүүдөн тартып колдонулат.</string>
+    <string name="vkd_title">Vulkan драйверинин түзөткүчү</string>
+    <string name="vkd_version">Билдирилген версия: %1$s</string>
+    <string name="vkd_version_hint">Боз версиялар Android\'дин бул версиясында жеткиликсиз (1.4 көпүрөдө ишке ашырылган эмес). Vulkan 1.3 драйвери жок телефондо 1.2 жана 1.3 версиялары 1.1 катары көрсөтүлөт. Жылдыргычты жылдыруу төмөнкү тизмени баштапкы абалга келтирет.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Өчүрүлгөн</string>
+    <string name="vs_selinux_disabled_sub">Конок ядросунда SELinux такыр жок: саясат да, белгилер да жок. Ансыз жакшыраак жүктөлгөн прошивкалар үчүн. ВМ толук кайра жүргүзүлгөндөн кийин күчүнө кирет.</string>
+    <string name="vs_selinux_enforcing">Мажбурлоо</string>
+    <string name="vs_selinux_enforcing_sub">Саясат дүкөндөн алынган телефондогудай чындап колдонулат. Бул эмуляция сыналган шарттардан катаал, ошондуктан айрым колдонмолорго же кызматтарга тыюу салынышы мүмкүн. ВМ толук кайра жүргүзүлгөндөн кийин күчүнө кирет.</string>
+    <string name="vs_selinux_permissive">Уруксат берүүчү</string>
+    <string name="vs_selinux_permissive_sub">Прошивканын өзүнүн SELinux саясаты жүктөлүп, текшерилет, бирок эч нерсеге тыюу салынбайт; бузуулар журналга гана жазылат. ВМ толук кайра жүргүзүлгөндөн кийин күчүнө кирет.</string>
+    <string name="storage_ignore_title">Көңүл бурбоону каалаганыңыз чынбы?</string>
+    <string name="storage_ignore_text">Бул күтүлбөгөн көйгөйлөргө алып келиши мүмкүн</string>
 </resources>

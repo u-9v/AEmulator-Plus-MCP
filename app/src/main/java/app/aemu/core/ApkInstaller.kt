@@ -150,7 +150,7 @@ class ApkInstaller(private val ctx: Context, private val vm: GuestVm) {
             ?: listOfNotNull(prop("ro.product.cpu.abilist64"), prop("ro.product.cpu.abilist32")).joinToString(","))
             .split(',').map { it.trim() }.filter { it.isNotEmpty() }
         val abis = listed.ifEmpty { listOf(vm.img.abi) + (if (vm.img.abi == "armeabi-v7a") listOf("armeabi") else emptyList()) }
-        return GuestTarget(vm.img.api, abis, vm.img.settings.density, setOf("en", Locale.getDefault().language.lowercase(Locale.ROOT)))
+        return GuestTarget(vm.img.api, abis, vm.currentDensity, setOf("en", Locale.getDefault().language.lowercase(Locale.ROOT)))
     }
 
     /** Copies the chosen APKs, in order, to the shared card as 0.apk, 1.apk... */

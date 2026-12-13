@@ -1,22 +1,23 @@
 /*
- * Kernel 28 (Android 9): gralloc.default.so for firmware of Samsung's Exynos phones whose libgui checks every queued buffer
- * for the handle of Samsung's own gralloc (Galaxy S7, SM-G930F, One UI on 9). Added for AEmulator Plus (2026-11-21).
- * On a Treble release the module lives on the vendor side: vendor/lib(64)/hw, the one it wraps is vendor/lib(64)/libgralloc_rom.so.
+ * Kernel 28 (Android 9): gralloc.default.so for firmware of Samsung's Exynos phones whose libgui checks every queued
+ * buffer for the handle of Samsung's own gralloc (Galaxy S7, SM-G930F, One UI on 9). Added for AEmulator Plus (2026-11-21); brought up to kernel 26's wrapper (2026-12-12).
+ * On a Treble release the module lives on the vendor side: vendor/lib(64)/hw, the one it wraps is
+ * vendor/lib(64)/libgralloc_rom.so.
  *
- * Samsung's libgui looks into every buffer that is queued: it takes the handle for the one of its own gralloc
- * (version 12, numFds + numInts = 39, the magic 0x3141592 at byte 0x18) and writes a word at 0x6c (the 64-bit libgui of
- * the S7's One UI 9 build; the older 7.0/8.0 libgui counts 37 and writes at 0x90 - both offsets lie inside the handle below). A handle of
- * the default gralloc (one fd and eight ints, the magic at 0x10) fails that check ("BufferQueueProducer: invalid gralloc
- * handle (at 0x...)" in logcat), and the code goes on to write through a null pointer (SIGSEGV at 0x6c in libgui, called
- * from a binder thread of SurfaceFlinger): SurfaceFlinger dies on its first frame, when the boot animation queues its
- * first buffer. The check is the same in the 32-bit library.
+ * Samsung's libgui takes every queued buffer's handle for one of its own gralloc (version 12, the magic 0x3141592 at
+ * byte 0x18) and writes into it (7.0/8.0: numFds + numInts = 37, a write at 0x90; the 64-bit libgui of 9: 39 and a
+ * write at 0x6c - both lie inside the handle below). With the default gralloc's handle it logs "GLConsumer: invalid
+ * gralloc handle" / "BufferQueueProducer: invalid gralloc handle" and SurfaceFlinger dies in libgui on the first frame
+ * (SIGSEGV at 0x6c). The check is the same in the 32-bit library.
  *
  * So the buffers stay the default gralloc's (ashmem, the plain framebuffer), and only the handle the system sees is
- * laid out as Samsung expects. The firmware's own module stays next to this one as lib(64)/libgralloc_rom.so; its
- * handle is kept behind the one given out, and rebuilt from the fd, flags, size and offset in a process the buffer
- * comes to over binder. The tree fixer puts this file in place only where libgui has that check.
+ * laid out as Samsung's. The default handle is kept behind it, in a per-process table that is safe against copies of
+ * the handle (as in this kernel's Qualcomm-layout wrapper). The tree fixer puts this file in place only where libgui
+ * has the check.
+ * Same source as kernel 26 (native/guest64/26/gralloc_exynos.c; per-process table, lock_ycbcr, note.h); keep the two in step.
  */
 #include <stdint.h>
+#include "../../grallocwrap/note.h"      /* where the bridge looks for the buffer's address in this layout */
 
 extern void *dlopen(const char *path, int flags);
 extern void *dlsym(void *h, const char *name);
@@ -63,7 +64,8 @@ struct gralloc_module {
     int (*lock)(const struct gralloc_module *m, const void *handle, int usage, int l, int t, int w, int h, void **vaddr);
     int (*unlock)(const struct gralloc_module *m, const void *handle);
     int (*perform)(const struct gralloc_module *m, int operation, ...);
-    void *more[7];
+    int (*lock_ycbcr)(const struct gralloc_module *m, const void *handle, int usage, int l, int t, int w, int h, void *out);
+    void *more[6];
 };
 struct alloc_device {
     struct hw_device common;
@@ -97,7 +99,7 @@ struct wrap_fb {
 };
 
 #define HARDWARE_MODULE_TAG 0x484d4f44
-#define MAGIC 0x3141592
+#define MAGIC 0x3141592      /* the default gralloc's */
 
 /* the default gralloc's handle, the same bytes for 32- and 64-bit programs */
 struct rom_handle {
@@ -107,62 +109,180 @@ struct rom_handle {
     int pid;
 };
 
-/* the handle given out: 40 ints. Named by byte offset where Samsung's code reads or writes. */
+/* the handle given out: 42 ints. Named by byte offset where Samsung's code reads or writes. */
 enum {
     W_VERSION = 0, W_NUMFDS, W_NUMINTS,
     W_FD,               /* 0x0c */
     W_FD1, W_FD2,       /* Exynos keeps two more fds here; ints here, -1 */
     W_MAGIC,            /* 0x18 */
-    W_FLAGS, W_SIZE, W_OFFSET, W_FORMAT, W_WIDTH, W_HEIGHT, W_STRIDE, W_VSTRIDE,
+    W_SIZE = 8, W_OFFSET, W_FORMAT, W_WIDTH, W_HEIGHT, W_STRIDE, W_VSTRIDE,
     W_ROM = 28,         /* 0x70: the default gralloc's handle in this process (8 bytes) */
     W_ROM_PID = 30,     /* the process W_ROM is good in */
     W_REG_PID = 31,     /* the process that made W_ROM in registerBuffer and owes its release */
-    W_SAMSUNG = 36,     /* 0x90: eight bytes libgui writes */
-    W_INTS = 42           /* header (3) + 39: what libgui's numFds + numInts check wants */
+    W_FLAGS = 7,        /* 0x1c */
+    W_SELF = 34,        /* 0x88: the address of the copy of the handle that registered the buffer (8 bytes; 0 for any other copy) */
+    W_SAMSUNG = 36,     /* 0x90: eight bytes libgui may write */
+    W_INTS = 42         /* header (3) + 39: what libgui's numFds + numInts check wants */
 };
 
 static const struct gralloc_module *real;
 
+/*
+ * The default gralloc's handle behind a handle given out is a pointer in the handle's own ints, and the handle is
+ * copied freely (native_handle_clone by the HIDL mapper, by the framework's GraphicBuffer, over binder inside one
+ * process...): every copy carries the pointer and the process it is good in. A copy's register and unregister used to
+ * act on that pointer as if the copy were the only one - the first unregister freed the default handle, the next
+ * one freed it again, and a lock through a copy used it after the free. Its 48 bytes are the size of a
+ * Connection of SurfaceFlinger's EventThread, which took the freed block over and then died in ~RefBase with its
+ * mRefs gone ("gralloc: invalid gralloc handle (at ...)" a few seconds before; Moto E, 8.0, from the second boot on).
+ *
+ * So the process keeps a table of the default handles it may use. A handle is only followed when its pointer is in
+ * the table; a registered one counts the copies that registered it (a copy is told by W_SELF, its own address), and
+ * it is released with the last of them; one allocated here (kind 1) is released by free() only, once.
+ */
+#define LIVE_MAX 8192
+enum { K_ALLOC = 1, K_REG = 2 };
+static struct { void *p; int kind, refs; uint64_t base; } live[LIVE_MAX];
+static volatile int live_lock;
+#ifdef __aarch64__
+/* by hand: the compiler's atomic exchange calls __aarch64_swp4_acq, which bionic does not have */
+static int xchg_acq(volatile int *p, int v) {
+    int old; unsigned fail;
+    __asm__ volatile("1: ldaxr %w0, [%2]\n stxr %w1, %w3, [%2]\n cbnz %w1, 1b" : "=&r"(old), "=&r"(fail) : "r"(p), "r"(v) : "memory");
+    return old;
+}
+#else
+static int xchg_acq(volatile int *p, int v) { return __atomic_exchange_n(p, v, __ATOMIC_ACQUIRE); }
+#endif
+static void lk(void) { while (xchg_acq(&live_lock, 1)) { } }
+static void ul(void) { __atomic_store_n(&live_lock, 0, __ATOMIC_RELEASE); }
+static int live_find(const void *p) { for (int i = 0; i < LIVE_MAX; i++) if (live[i].p == p) return i; return -1; }
+/* the kind of a default handle the process may use, 0 for any other pointer */
+static int live_kind(const void *p) { if (!p) return 0; lk(); int i = live_find(p); int k = i < 0 ? 0 : live[i].kind; ul(); return k; }
+static int live_add(void *p, int kind) {
+    lk();
+    int i = live_find(0);
+    if (i >= 0) { live[i].p = p; live[i].kind = kind; live[i].refs = 1; live[i].base = 0; }
+    ul();
+    return i >= 0 ? 0 : -1;
+}
+/* one more copy registered it: 1 if the pointer is a registered one of the table */
+static int live_ref(void *p) {
+    lk();
+    int i = live_find(p), ok = i >= 0 && live[i].kind == K_REG;
+    if (ok) live[i].refs++;
+    ul();
+    return ok;
+}
+/* a copy unregisters: the copies left, or -1 when the pointer is not a registered one of the table */
+static int live_unref(void *p) {
+    lk();
+    int i = live_find(p), left = -1;
+    if (i >= 0 && live[i].kind == K_REG) { left = --live[i].refs; if (left <= 0) { live[i].p = 0; left = 0; } }
+    ul();
+    return left;
+}
+/* take an allocated one out of the table: 1 if it was there (and so is freed here, once) */
+static int live_drop(void *p) {
+    lk();
+    int i = live_find(p), ok = i >= 0 && live[i].kind == K_ALLOC;
+    if (ok) live[i].p = 0;
+    ul();
+    return ok;
+}
+
 static int mine(const int *w) { return w && w[W_VERSION] == 12 && w[W_NUMFDS] + w[W_NUMINTS] == W_INTS - 3 && w[W_MAGIC] == MAGIC; }
-static struct rom_handle *rom_of(const int *w) { return (struct rom_handle *)(uintptr_t)*(const uint64_t *)&w[W_ROM]; }
+static struct rom_handle *rom_raw(const int *w) { return (struct rom_handle *)(uintptr_t)*(const uint64_t *)&w[W_ROM]; }
 static void set_rom(int *w, struct rom_handle *r) { *(uint64_t *)&w[W_ROM] = (uintptr_t)r; }
+/* The buffer's address in this process, for the engine's GPU bridge and hwcomposer (note.h): they find the buffer's
+ * note through it. r 0: this copy no longer has one. Good only together with W_ROM_PID. */
+/* The address is the one the default gralloc's own lock() answers with, not r->base: the engine's default gralloc keeps the address
+ * where this struct does not read it (the log showed 0xb1fdc000 here - a 32-bit address in a 64-bit process, unmapped - while lock()
+ * returned the live mapping; SurfaceFlinger died reading a note through it, then, once guarded, drew nothing for lack of notes). */
+static uint64_t lock_base(const struct rom_handle *r, int w, int h) {
+    void *va = 0;
+    if (!real || !real->lock || !r) return r ? r->base : 0;
+    if (real->lock(real, r, 0x3 /* SW_READ_OFTEN */, 0, 0, w > 0 ? w : 1, h > 0 ? h : 1, &va) == 0 && va) {
+        if (real->unlock) real->unlock(real, r);
+        return (uint64_t)(uintptr_t)va;
+    }
+    return r->base;
+}
+static uint64_t live_base(const void *p) { lk(); int i = live_find(p); uint64_t b = i < 0 ? 0 : live[i].base; ul(); return b; }
+static void live_set_base(const void *p, uint64_t b) { lk(); int i = live_find(p); if (i >= 0) live[i].base = b; ul(); }
+static void publish_base(int *w, const struct rom_handle *r) {
+    uint64_t b = r ? live_base(r) : 0;
+    w[SEC_W_TAG] = r ? SEC_NOTE_TAG : 0;
+    *(uint64_t *)&w[SEC_W_BASE] = r ? (b ? b : r->base) : 0;
+}
+_Static_assert(W_INTS - 4 == SEC_NOTE_INTS && W_MAGIC == SEC_W_MAGIC && W_FLAGS == SEC_W_FLAGS && W_SIZE == SEC_W_SIZE &&
+               W_OFFSET == SEC_W_OFFSET && W_ROM_PID == SEC_W_PID && W_ROM == SEC_W_ROM && SEC_W_TAG > W_VSTRIDE && SEC_W_BASE + 2 <= W_ROM,
+               "note.h reads this layout");
+static uint64_t self_of(const int *w) { return *(const uint64_t *)&w[W_SELF]; }
+static void set_self(int *w, uint64_t v) { *(uint64_t *)&w[W_SELF] = v; }
+/* the default handle a copy may be used with here: the one its pointer names, if this process still has it */
+static struct rom_handle *rom_of(const int *w) {
+    struct rom_handle *r = rom_raw(w);
+    return r && w[W_ROM_PID] == getpid() && live_kind(r) ? r : 0;
+}
 
 static int w_register(const struct gralloc_module *m, const void *h) {
     (void)m;
     int *w = (int *)h;
     if (!real || !mine(w)) return -22;
-    if (w[W_ROM_PID] == getpid() && rom_of(w)) return 0;      /* allocated or registered here already */
-    struct rom_handle *r = calloc(1, sizeof *r);
+    struct rom_handle *r = rom_of(w);
+    if (r) {
+        if (live_kind(r) == K_ALLOC) return 0;              /* allocated here: nothing to register */
+        if (self_of(w) == (uintptr_t)w) return 0;           /* this copy registered it already */
+        if (live_ref(r)) { publish_base(w, r); set_self(w, (uintptr_t)w); w[W_REG_PID] = getpid(); return 0; }   /* another copy did */
+    }
+    r = calloc(1, sizeof *r);
     if (!r) return -12;
     r->version = 12; r->numFds = 1; r->numInts = 8;
     r->fd = w[W_FD]; r->magic = MAGIC; r->flags = w[W_FLAGS]; r->size = w[W_SIZE]; r->offset = w[W_OFFSET];
     int e = real->registerBuffer(real, r);
     if (e) { free(r); return e; }
+    if (live_add(r, K_REG)) { real->unregisterBuffer(real, r); free(r); return -12; }
+    live_set_base(r, lock_base(r, w[W_WIDTH], w[W_HEIGHT]));
     set_rom(w, r);
+    publish_base(w, r);
     w[W_ROM_PID] = w[W_REG_PID] = getpid();
+    set_self(w, (uintptr_t)w);
     return 0;
 }
 static int w_unregister(const struct gralloc_module *m, const void *h) {
     (void)m;
     int *w = (int *)h;
     if (!real || !mine(w)) return -22;
-    if (w[W_REG_PID] != getpid() || !rom_of(w)) return 0;
     struct rom_handle *r = rom_of(w);
+    if (!r || w[W_REG_PID] != getpid() || self_of(w) != (uintptr_t)w) return 0;   /* not registered through this copy */
+    set_rom(w, 0);
+    publish_base(w, 0);
+    w[W_ROM_PID] = w[W_REG_PID] = 0;
+    set_self(w, 0);
+    if (live_unref(r) != 0) return 0;                       /* other copies still have it registered (or it is gone already) */
     int e = real->unregisterBuffer(real, r);
     free(r);
-    set_rom(w, 0);
-    w[W_ROM_PID] = w[W_REG_PID] = 0;
     return e;
 }
 static int w_lock(const struct gralloc_module *m, const void *hnd, int usage, int l, int t, int w, int h, void **vaddr) {
     (void)m;
-    if (!real || !mine(hnd) || !rom_of(hnd)) return -22;
-    return real->lock(real, rom_of(hnd), usage, l, t, w, h, vaddr);
+    struct rom_handle *r = mine(hnd) ? rom_of(hnd) : 0;
+    if (!real || !r) return -22;
+    return real->lock(real, r, usage, l, t, w, h, vaddr);
 }
 static int w_unlock(const struct gralloc_module *m, const void *h) {
     (void)m;
-    if (!real || !mine(h) || !rom_of(h)) return -22;
-    return real->unlock(real, rom_of(h));
+    struct rom_handle *r = mine(h) ? rom_of(h) : 0;
+    if (!real || !r) return -22;
+    return real->unlock(real, r);
+}
+
+static int w_lock_ycbcr(const struct gralloc_module *m, const void *hnd, int usage, int l, int t, int w, int h, void *out) {
+    (void)m;
+    struct rom_handle *r = mine(hnd) ? rom_of(hnd) : 0;
+    if (!real || !r || !real->lock_ycbcr) return -22;
+    return real->lock_ycbcr(real, r, usage, l, t, w, h, out);
 }
 
 static int d_alloc(struct alloc_device *d, int w, int h, int format, int usage, const void **handle, int *stride) {
@@ -172,12 +292,14 @@ static int d_alloc(struct alloc_device *d, int w, int h, int format, int usage, 
     if (e) return e;
     const struct rom_handle *q = rh;
     int *o = calloc(W_INTS, sizeof(int));
-    if (!o) { r->free(r, rh); return -12; }
+    if (!o || live_add((void *)q, K_ALLOC)) { if (o) free(o); r->free(r, rh); return -12; }
     o[W_VERSION] = 12; o[W_NUMFDS] = 1; o[W_NUMINTS] = W_INTS - 4;
     o[W_FD] = q->fd; o[W_FD1] = o[W_FD2] = -1;
     o[W_MAGIC] = MAGIC; o[W_FLAGS] = q->flags; o[W_SIZE] = q->size; o[W_OFFSET] = q->offset;
     o[W_FORMAT] = format; o[W_WIDTH] = w; o[W_HEIGHT] = h; o[W_STRIDE] = stride ? *stride : w; o[W_VSTRIDE] = h;
     set_rom(o, (struct rom_handle *)q);
+    live_set_base(q, lock_base(q, w, h));
+    publish_base(o, q);
     o[W_ROM_PID] = getpid();
     *handle = o;
     return 0;
@@ -186,7 +308,8 @@ static int d_free(struct alloc_device *d, const void *handle) {
     struct alloc_device *r = ((struct wrap_device *)d)->real;
     int *w = (int *)handle;
     if (!mine(w)) return -22;
-    int e = rom_of(w) && w[W_ROM_PID] == getpid() && !w[W_REG_PID] ? r->free(r, rom_of(w)) : 0;
+    struct rom_handle *q = rom_raw(w);
+    int e = q && w[W_ROM_PID] == getpid() && !w[W_REG_PID] && live_drop(q) ? r->free(r, q) : 0;   /* once, and only what was allocated here */
     free(w);
     return e;
 }
@@ -270,6 +393,7 @@ EXPORT struct gralloc_module HMI = {
     .unregisterBuffer = w_unregister,
     .lock = w_lock,
     .unlock = w_unlock,
+    .lock_ycbcr = w_lock_ycbcr,
 };
 
 __attribute__((constructor)) static void init(void) {

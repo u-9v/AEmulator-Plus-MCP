@@ -132,8 +132,8 @@ internal fun DisplaySpoofSettings(s: VmSettings, api: Int, set: (VmSettings) -> 
         supportingContent = {
             Column {
                 Text(if (s.screenDiagonal10 == 0) stringResource(R.string.vs_spoof_default) else {
-                    val dpi = DisplaySpoof.dpiMilli(s.width, s.height, s.screenDiagonal10) / 1000
-                    DisplaySpoof.diagonalText(s.screenDiagonal10) + if (dpi > 0) " · $dpi ppi" else ""
+                    // the density it is reported with is the configured one (the "Density" setting), not the size's own pixels-per-inch
+                    DisplaySpoof.diagonalText(s.screenDiagonal10) + if (s.density in 80..960) " · ${s.density} dpi" else ""
                 })
                 // 0 = off, then 2.0" .. 15.0" in 0.1" steps
                 Slider(

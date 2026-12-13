@@ -38,6 +38,20 @@ object GlHost {
     /** how many frames went to the screen that way since start() */
     fun presented(): Long = if (ok) runCatching { nativePresented() }.getOrDefault(0L) else 0L
 
+    /**
+     * Added for AEmulator Plus (2026-12-09): active compositor display rect observed by the GPU bridge,
+     * returned as [generation, surfW, surfH, left, top, width, height] in Android top-left coordinates,
+     * or null when no frame has reported one yet (or when libaemugl.so predates this call).
+     */
+    fun activeDisplayRect(): IntArray? = if (ok) runCatching { nativeActiveDisplayRect() }.getOrNull() else null
+
+    /**
+     * Added for AEmulator Plus (2026-12-09): explicit display crop rect (Android top-left pixels inside the
+     * presented surface) used by direct GPU presentation; pass all zeros to return to automatic detection.
+     */
+    fun setDisplayCrop(left: Int, top: Int, width: Int, height: Int): Boolean =
+        ok && runCatching { nativeSetDisplayCrop(left, top, width, height); true }.getOrDefault(false)
+
     @JvmStatic private external fun nativeStart(socket: String): String
     @JvmStatic private external fun nativeStop()
     @JvmStatic private external fun nativeIdentity(vendor: String, renderer: String)
@@ -45,4 +59,6 @@ object GlHost {
     @JvmStatic private external fun nativePresented(): Long
     @JvmStatic private external fun nativeTrace(on: Boolean)
     @JvmStatic private external fun nativeTraceDump(): String
+    @JvmStatic private external fun nativeActiveDisplayRect(): IntArray?
+    @JvmStatic private external fun nativeSetDisplayCrop(left: Int, top: Int, width: Int, height: Int)
 }

@@ -845,7 +845,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Renderer Vulkan</string>
-    <string name="vs_vulkan_sub">Daje 64-bitowym gościom z Androidem 7.0+ sterownik Vulkan 1.0 działający na GPU telefonu. Eksperymentalne: jeszcze nie testowano na prawdziwym telefonie. Zacznie działać przy następnym uruchomieniu.</string>
+    <string name="vs_vulkan_sub">Daje 64-bitowym gościom z Androidem 7.0+ sterownik Vulkan 1.0 działający na GPU telefonu. Eksperymentalne. Zacznie działać przy następnym uruchomieniu.</string>
     <string name="vs_wifi_emulated_ssid_sub">Do 32 jednostek UTF-16 lub 96 bajtów UTF-8 dla niektórych nazw Unicode</string>
     <string name="m_sms_sender_hint">Wpisz numer telefonu lub nazwę nadawcy. Nazwy przekraczające limity modemu trafiają prosto do skrzynki odbiorczej gościa.</string>
     <string name="m_sms_inbox_saved">SMS dodany do skrzynki odbiorczej gościa</string>
@@ -1025,4 +1025,34 @@
     <string name="nfc_log_empty">Na razie nic. Tu pojawi się wyjście gościa (co zapisuje, wysyła lub o co pyta tag).</string>
     <string name="nfc_copy">Kopiuj</string>
     <string name="nfc_clear">Wyczyść</string>
+    <string name="submit_ip_locked_text">Ta witryna przypisuje pobieranie do jednego adresu IP. Link może działać u Ciebie, ale nikt inny nie pobierze pliku, więc nie możemy przetworzyć zgłoszenia.\n\nPrześlij ROM w miejsce z publicznym bezpośrednim linkiem. Polecamy archive.org.</string>
+    <string name="submit_ip_locked_title">Tego linku nie można użyć</string>
+    <string name="vi_gamepad">Gamepad</string>
+    <string name="vi_gamepad_left_stick">Lewy drążek</string>
+    <string name="vi_gamepad_right_stick">Prawy drążek</string>
+    <string name="vi_gamepad_sub">Rejestruje w gościu zewnętrzny kontroler do gier (AEmulator Gamepad), tak jakby pad był podłączony do telefonu, i dodaje na pasku nawigacji przycisk otwierający pływający kontroler: krzyżak, A, B, X, Y, L1, R1, analogowe spusty L2 i R2, L3, R3, Select, Mode, Start i dwa drążki analogowe. Steruje nim także fizyczny kontroler podłączony do tego telefonu. To osobne urządzenie, więc dotyk i klawisze nadal działają i można go łączyć z innymi metodami wprowadzania. Wymaga Androida 3.1 lub nowszego i pełnego restartu VM.</string>
+    <string name="vi_gamepad_title">Gamepad</string>
+    <string name="vi_gamepad_toggle">Gamepad</string>
+    <string name="vkd_automatic">Przywróć automatyczne</string>
+    <string name="vkd_cancel">Anuluj</string>
+    <string name="vkd_extensions">Rozszerzenia</string>
+    <string name="vkd_extensions_hint">Rozszerzenie, którego GPU telefonu nie obsługuje, jest pomijane, nawet gdy jest zaznaczone.</string>
+    <string name="vkd_hwui_gl">⚠ Przy tych ustawieniach HWUI będzie działać przez GL.</string>
+    <string name="vkd_instance">Rozszerzenie instancji</string>
+    <string name="vkd_required">Wymagane przez hwui na Vulkanie</string>
+    <string name="vkd_save">Zapisz</string>
+    <string name="vkd_save_failed">Nie udało się zapisać ustawień sterownika.</string>
+    <string name="vkd_sub">Wersja i rozszerzenia widoczne dla gościa. Zapisywane dla tego systemu, używane od następnego uruchomienia.</string>
+    <string name="vkd_title">Edytor sterownika Vulkan</string>
+    <string name="vkd_version">Zgłaszana wersja: %1$s</string>
+    <string name="vkd_version_hint">Wyszarzone wersje nie są dostępne dla tej wersji Androida (most nie implementuje 1.4). Na telefonie bez sterownika Vulkan 1.3 wersje 1.2 i 1.3 są pokazywane jako 1.1. Przesunięcie suwaka resetuje listę poniżej.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Wyłączony</string>
+    <string name="vs_selinux_disabled_sub">Jądro gościa w ogóle nie ma SELinux: brak zasad i etykiet. Dla oprogramowania, które lepiej uruchamia się bez niego. Działa po pełnym restarcie VM.</string>
+    <string name="vs_selinux_enforcing">Wymuszający</string>
+    <string name="vs_selinux_enforcing_sub">Zasady są naprawdę egzekwowane, jak na telefonie ze sklepu. To ostrzej niż warunki, w których testowano emulację, więc niektóre aplikacje lub usługi mogą spotkać się z odmową. Działa po pełnym restarcie VM.</string>
+    <string name="vs_selinux_permissive">Permisywny</string>
+    <string name="vs_selinux_permissive_sub">Własne zasady SELinux oprogramowania są wczytywane i sprawdzane, ale nic nie jest blokowane; naruszenia są tylko rejestrowane. Działa po pełnym restarcie VM.</string>
+    <string name="storage_ignore_title">Czy na pewno chcesz zignorować?</string>
+    <string name="storage_ignore_text">Może to spowodować nieoczekiwane problemy</string>
 </resources>

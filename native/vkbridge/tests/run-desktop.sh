@@ -31,6 +31,7 @@ $GLSLANG -V --quiet -S comp -o "$OUT/compute.spv" tests/compute.comp
 $GLSLANG -V --quiet -S comp -o "$OUT/ycbcr.spv" tests/ycbcr.comp
 $GLSLANG -V --quiet -S vert -o "$OUT/tri.vert.spv" tests/tri.vert
 $GLSLANG -V --quiet -S frag -o "$OUT/tri.frag.spv" tests/tri.frag
+$GLSLANG -V --quiet --target-env vulkan1.3 -S comp -o "$OUT/bda.spv" tests/bda.comp
 
 echo "== build"
 CFLAGS="-std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-function -Wno-unused-parameter -Wno-missing-field-initializers $SAN"
@@ -38,6 +39,7 @@ $CC $CFLAGS -DAEMU_VK_SOCKET="\"$SOCK\"" -o "$OUT/hostmain" tests/hostmain.c -ld
 $CC $M32 $CFLAGS -shared -fPIC -fvisibility=hidden -DAEMU_VK_ENV_SOCKET -DAEMU_VK_SOCKET="\"$SOCK\"" -DAEMU_GL_SOCKET="\"$OUT/aemu_gl\"" -o "$OUT/libvulkan_aemu.so" guest.c -lpthread
 $CC $M32 -std=gnu11 -O1 -g -Wall -Wextra -Wno-missing-field-initializers $SAN -o "$OUT/e2e" tests/e2e.c -ldl -lpthread
 $CC -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-function -Wno-unused-parameter -Wno-missing-field-initializers $SAN -DAEMU_VK_SOCKET="\"$SOCK\"" -o "$OUT/robust" tests/robust.c
+$CC $M32 -std=gnu11 -O1 -g -Wall -Wextra $SAN -o "$OUT/editor" tests/editor.c -ldl
 
 start_host() {
     rm -f "$SOCK"                                  # (the last host's socket file would pass the wait below before this one listens)
@@ -63,6 +65,17 @@ host_alive
 run_e2e
 echo "== e2e: 4 threads, 4 devices"
 run_e2e --threads 4
+host_alive
+echo "== driver editor: version and extension switches (ro.aemu.vk.*)"
+ed() { "$OUT/editor" "$OUT/libvulkan_aemu.so" "$@" 2>/dev/null; }
+AHB=VK_ANDROID_external_memory_android_hardware_buffer
+# every switch off: only what cannot be switched off is left
+VKB_TEST_SDK=34 VKB_TEST_VKAPI=10 VKB_TEST_DEVOFF=ffffffff VKB_TEST_INSTOFF=ffffffff ed 0 - VK_ANDROID_native_buffer,VK_KHR_external_semaphore_fd,VK_KHR_maintenance1,VK_KHR_get_physical_device_properties2,VK_KHR_timeline_semaphore,VK_KHR_maintenance3,VK_KHR_external_fence_capabilities
+VKB_TEST_SDK=34 VKB_TEST_VKAPI=11 VKB_TEST_DEVOFF=8000 ed 1 VK_KHR_maintenance3,VK_KHR_external_fence_capabilities VK_KHR_timeline_semaphore
+VKB_TEST_SDK=34 VKB_TEST_VKAPI=12 ed 2 VK_KHR_timeline_semaphore -
+VKB_TEST_SDK=34 VKB_TEST_VKAPI=13 VKB_TEST_DEVOFF=800 ed 3 VK_KHR_dynamic_rendering VK_KHR_maintenance3
+# more than the Android knows is cut down (SDK 26: 1.0)
+VKB_TEST_SDK=26 VKB_TEST_VKAPI=13 ed 0 VK_ANDROID_native_buffer -
 host_alive
 echo "== identity: a host that shows another GPU (the SoC's), seen through Properties and Properties2"
 kill $HOST_PID; wait $HOST_PID 2>/dev/null || true; HOST_PID=
@@ -117,4 +130,20 @@ host_alive
 N=$(grep -c "shared memory [0-9]* bytes" "$OUT/host.log" || true)
 kill $HOST_PID; wait $HOST_PID 2>/dev/null || true; HOST_PID=
 [ "$N" = 0 ] || { echo "FAIL: $N allocations were shared with NOSHARE"; exit 1; }
+echo "== a phone without the newer extensions (AEMU_VK_NOEXT): they are not listed"
+export AEMU_VK_NOEXT=1; start_host
+run_e2e
+host_alive
+kill $HOST_PID; wait $HOST_PID 2>/dev/null || true; HOST_PID=; unset AEMU_VK_NOEXT
+echo "== a phone below Vulkan 1.3 (AEMU_VK_NO13): Android 13+ guests are shown 1.1 devices"
+export AEMU_VK_NO13=1; start_host
+run_e2e
+host_alive
+kill $HOST_PID; wait $HOST_PID 2>/dev/null || true; HOST_PID=; unset AEMU_VK_NO13
+echo "== the phone shows no device to a 1.3 instance (AEMU_VK_TEST_ZERO13): the host makes it again at 1.1"
+export AEMU_VK_TEST_ZERO13=1; start_host
+run_e2e
+host_alive
+grep -q "made again at 1.1" "$OUT/host.log" || { echo "FAIL: no fallback in the host log"; exit 1; }
+kill $HOST_PID; wait $HOST_PID 2>/dev/null || true; HOST_PID=; unset AEMU_VK_TEST_ZERO13
 echo "ALL PASS"

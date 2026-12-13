@@ -843,7 +843,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Vulkan রেন্ডারার</string>
-    <string name="vs_vulkan_sub">Android 7.0+ 64-বিট গেস্টকে একটি Vulkan 1.0 ড্রাইভার দেয় যা ফোনের GPU-তে চলে। পরীক্ষামূলক: এখনও প্রকৃত ফোনে পরীক্ষা করা হয়নি। পরের বার চালু করলে কার্যকর হবে।</string>
+    <string name="vs_vulkan_sub">Android 7.0+ 64-বিট গেস্টকে একটি Vulkan 1.0 ড্রাইভার দেয় যা ফোনের GPU-তে চলে। পরীক্ষামূলক। পরের বার চালু করলে কার্যকর হবে।</string>
     <string name="vs_wifi_emulated_ssid_sub">সর্বোচ্চ ৩২টি UTF-16 ইউনিট, অথবা কিছু Unicode নামের জন্য ৯৬ UTF-8 বাইট</string>
     <string name="m_sms_sender_hint">একটি ফোন নম্বর বা প্রেরকের নাম লিখুন। মডেমের সীমা ছাড়িয়ে যাওয়া নাম সরাসরি গেস্টের ইনবক্সে যায়।</string>
     <string name="m_sms_inbox_saved">SMS গেস্টের ইনবক্সে যোগ করা হয়েছে</string>
@@ -1023,4 +1023,34 @@
     <string name="nfc_log_empty">এখনও কিছু নেই। গেস্টের আউটপুট (সে যা লেখে, পাঠায় বা ট্যাগকে জিজ্ঞাসা করে) এখানে দেখা যায়।</string>
     <string name="nfc_copy">কপি করুন</string>
     <string name="nfc_clear">মুছুন</string>
+    <string name="submit_ip_locked_text">এই ওয়েবসাইট তার ডাউনলোডগুলো একটি IP ঠিকানায় আটকে রাখে। লিঙ্কটি আপনার জন্য কাজ করতে পারে, কিন্তু অন্য কেউ ফাইলটি ডাউনলোড করতে পারবে না, তাই আমরা জমাটি প্রক্রিয়া করতে পারছি না।\n\nঅনুগ্রহ করে ROM এমন জায়গায় আপলোড করুন যেখানে সর্বজনীন সরাসরি লিঙ্ক আছে। আমরা archive.org সুপারিশ করি।</string>
+    <string name="submit_ip_locked_title">এই লিঙ্কটি ব্যবহার করা যাবে না</string>
+    <string name="vi_gamepad">গেমপ্যাড</string>
+    <string name="vi_gamepad_left_stick">বাম স্টিক</string>
+    <string name="vi_gamepad_right_stick">ডান স্টিক</string>
+    <string name="vi_gamepad_sub">গেস্টে একটি বাহ্যিক গেম কন্ট্রোলার (AEmulator Gamepad) নিবন্ধন করে, যেন ফোনে একটি প্যাড লাগানো আছে, এবং নেভিগেশন বারে একটি বোতাম যোগ করে যা ভাসমান কন্ট্রোলার খোলে: D-pad, A, B, X, Y, L1, R1, অ্যানালগ ট্রিগার L2 ও R2, L3, R3, Select, Mode, Start এবং দুটি অ্যানালগ স্টিক। এই ফোনে সংযুক্ত আসল কন্ট্রোলারও এটি চালায়। এটি নিজস্ব একটি ডিভাইস, তাই টাচ ও কী কাজ করতে থাকে এবং অন্য ইনপুট পদ্ধতির সঙ্গে ব্যবহার করা যায়। Android 3.1 বা নতুন এবং VM-এর সম্পূর্ণ রিস্টার্ট প্রয়োজন।</string>
+    <string name="vi_gamepad_title">গেমপ্যাড</string>
+    <string name="vi_gamepad_toggle">গেমপ্যাড</string>
+    <string name="vkd_automatic">স্বয়ংক্রিয়তে রিসেট করুন</string>
+    <string name="vkd_cancel">বাতিল</string>
+    <string name="vkd_extensions">এক্সটেনশন</string>
+    <string name="vkd_extensions_hint">ফোনের GPU যে এক্সটেনশন চালাতে পারে না, টিক দেওয়া থাকলেও সেটি বাদ যায়।</string>
+    <string name="vkd_hwui_gl">⚠ এই সেটিংসে HWUI GL-এর মাধ্যমে চলবে।</string>
+    <string name="vkd_instance">ইনস্ট্যান্স এক্সটেনশন</string>
+    <string name="vkd_required">Vulkan-এ hwui-এর জন্য প্রয়োজন</string>
+    <string name="vkd_save">সংরক্ষণ করুন</string>
+    <string name="vkd_save_failed">ড্রাইভার সেটিংস সংরক্ষণ করা যায়নি।</string>
+    <string name="vkd_sub">গেস্ট যে সংস্করণ ও এক্সটেনশন দেখে। এই সিস্টেমের জন্য সংরক্ষিত, পরের বার চালু থেকে ব্যবহৃত হবে।</string>
+    <string name="vkd_title">Vulkan ড্রাইভার এডিটর</string>
+    <string name="vkd_version">জানানো সংস্করণ: %1$s</string>
+    <string name="vkd_version_hint">ধূসর সংস্করণগুলো এই Android সংস্করণে উপলভ্য নয় (ব্রিজে 1.4 বাস্তবায়িত হয়নি)। Vulkan 1.3 ড্রাইভার ছাড়া ফোনে 1.2 ও 1.3 দেখানো হয় 1.1 হিসেবে। স্লাইডার সরালে নিচের তালিকা রিসেট হয়।</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">নিষ্ক্রিয়</string>
+    <string name="vs_selinux_disabled_sub">গেস্টের কার্নেলে কোনো SELinux নেই: নীতি নেই, লেবেলও নেই। যে ফার্মওয়্যার এটি ছাড়া ভালো বুট হয় তার জন্য। VM সম্পূর্ণ রিস্টার্টের পর কার্যকর হয়।</string>
+    <string name="vs_selinux_enforcing">এনফোর্সিং</string>
+    <string name="vs_selinux_enforcing_sub">দোকানের ফোনের মতো নীতি সত্যিই প্রয়োগ হয়। এমুলেশন যে অবস্থায় পরীক্ষা করা হয়েছে তার চেয়ে কঠোর, তাই কিছু অ্যাপ বা সার্ভিস প্রত্যাখ্যাত হতে পারে। VM সম্পূর্ণ রিস্টার্টের পর কার্যকর হয়।</string>
+    <string name="vs_selinux_permissive">পারমিসিভ</string>
+    <string name="vs_selinux_permissive_sub">ফার্মওয়্যারের নিজস্ব SELinux নীতি লোড ও যাচাই করা হয়, কিন্তু কিছুই কখনো প্রত্যাখ্যান করা হয় না; লঙ্ঘন শুধু লগ হয়। VM সম্পূর্ণ রিস্টার্টের পর কার্যকর হয়।</string>
+    <string name="storage_ignore_title">আপনি কি নিশ্চিত যে উপেক্ষা করতে চান?</string>
+    <string name="storage_ignore_text">এর ফলে অপ্রত্যাশিত সমস্যা হতে পারে</string>
 </resources>

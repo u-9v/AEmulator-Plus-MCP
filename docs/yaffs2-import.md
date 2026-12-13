@@ -44,7 +44,7 @@ Format references:
 No firmware or decompiled vendor source is bundled or published.
 
 The optional local regression fixture uses `AEMU_YAFFS2_FIXTURE` to point at the
-user-supplied CWM system snapshot (MD5 `51824642b12922d01c83cf40ddd795fa`).
+locally supplied CWM system snapshot.
 It verifies every file's chunk completeness and copies all regular/hard-link
 file bytes to a counting sink, then checks the system build.prop/framework tree.
 It is not included in Git or release APKs.

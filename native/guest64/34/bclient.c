@@ -47,25 +47,44 @@ static struct bth { int tid, bfd, sock; char *scratch; } g_bth[NTH];
 
 // buffers of delivered transactions live in the area the guest mapped from the binder descriptor
 struct bhdr { u64 size, id; u32 used, big; u64 pad; };
-static u64 g_bmap, g_bmap_size;
+#define BMAGIC 0x4d41424e49444552UL           /* "REDINBAM": tags every header this allocator wrote */
+#define BC_NR_MINCORE 232                      /* aarch64 */
+#define NBREG 4
+static struct { u64 base, size; } g_breg[NBREG];   /* the areas the guest mapped from binder descriptors (one per mapping, newest last) */
 static volatile int g_block;
 
 static void block(void) { while (__atomic_exchange_n(&g_block, 1, __ATOMIC_ACQUIRE)) S0(NR_sched_yield); }
 static void bunlock(void) { __atomic_store_n(&g_block, 0, __ATOMIC_RELEASE); }
 
+// Is every page of [p, p + n) still mapped? (a guest that unmaps a binder area behind our back, or a second
+// mapping that replaced it, must not take the process down: the walk below reads headers inside the area)
+static int bmapped(u64 p, u64 n) {
+    unsigned char vec[1024];
+    if (!p || (p & 4095) || !n || n > (u64)sizeof vec * 4096) return 0;
+    return S3(BC_NR_MINCORE, p, n, vec) == 0;
+}
+
+// A header that can be trusted: ours, 16-aligned, and its block ends inside the area
+static int bh_ok(struct bhdr *h, u64 end) {
+    return (u64)h + sizeof *h <= end && h->pad == BMAGIC && !(h->size & 15) && h->size <= end - ((u64)h + sizeof *h);
+}
+
 static void *balloc(u64 n, u64 id) {
     n = (n + 15) & ~15UL;
     block();
-    if (g_bmap) {
-        u64 end = g_bmap + g_bmap_size;
-        for (struct bhdr *h = (struct bhdr *)g_bmap; (u64)h < end;) {
+    for (int i = NBREG - 1; i >= 0; i--) {
+        u64 base = g_breg[i].base, end = base + g_breg[i].size;
+        if (!base) continue;
+        if (!bmapped(base, g_breg[i].size) || !bh_ok((struct bhdr *)base, end)) { g_breg[i].base = 0; g_breg[i].size = 0; continue; }   /* gone or replaced: forget it */
+        for (struct bhdr *h = (struct bhdr *)base; (u64)h < end;) {
+            if (!bh_ok(h, end)) { g_breg[i].base = 0; g_breg[i].size = 0; break; }          /* damaged: stop using this area, never walk on */
             struct bhdr *nx = (struct bhdr *)((u64)(h + 1) + h->size);
             if (!h->used) {
-                while ((u64)nx < end && !nx->used) { h->size += sizeof *nx + nx->size; nx = (struct bhdr *)((u64)(h + 1) + h->size); }
+                while ((u64)nx < end && bh_ok(nx, end) && !nx->used) { h->size += sizeof *nx + nx->size; nx = (struct bhdr *)((u64)(h + 1) + h->size); }
                 if (h->size >= n) {
                     if (h->size >= n + sizeof *h + 64) {
                         struct bhdr *r = (struct bhdr *)((u64)(h + 1) + n);
-                        r->size = h->size - n - sizeof *h; r->used = 0; r->big = 0;
+                        r->size = h->size - n - sizeof *h; r->used = 0; r->big = 0; r->pad = BMAGIC;
                         h->size = n;
                     }
                     h->used = 1; h->big = 0; h->id = id;
@@ -80,14 +99,18 @@ static void *balloc(u64 n, u64 id) {
     u64 total = (n + sizeof(struct bhdr) + 4095) & ~4095UL;
     struct bhdr *h = (struct bhdr *)S6(NR_mmap, 0, total, 3, 0x22, -1, 0);
     if ((u64)h >= (u64)-4095) return 0;
-    h->size = total; h->used = 1; h->big = 1; h->id = id;
+    h->size = total; h->used = 1; h->big = 1; h->id = id; h->pad = BMAGIC;
     return h + 1;
 }
 
 static u64 bfree(u64 ptr) {
     struct bhdr *h = (struct bhdr *)ptr - 1;
-    u64 id = h->id;
-    if (h->big) S2(NR_munmap, h, h->size);
+    u64 id;
+    if (!ptr || (ptr & 7) || !bmapped((u64)h & ~4095UL, 4096) || (((u64)h & 4095) + sizeof *h > 4096 && !bmapped(((u64)h & ~4095UL) + 4096, 4096)))
+        return 0;                                                  /* not a buffer of ours (or already unmapped): nothing to free */
+    if (h->pad != BMAGIC) return 0;                                /* a stale or foreign pointer: do not unmap or mark anything */
+    id = h->id;
+    if (h->big) { h->pad = 0; S2(NR_munmap, h, h->size); }
     else { block(); h->used = 0; bunlock(); }
     return id;
 }
@@ -149,7 +172,7 @@ static long binder_open(long flags, const char *dev_name) {
     if (g_bpid != pid) {                        // a fresh process (or a fork child): nothing is inherited
         memset(g_bth, 0, sizeof g_bth); memset(g_bfds, 0, sizeof g_bfds);
         memset(g_bfd_socks, 0, sizeof g_bfd_socks);
-        g_bmap = 0; g_block = 0; g_bpid = pid;
+        memset(g_breg, 0, sizeof g_breg); g_block = 0; g_bpid = pid;
     }
     long s = bconnect(1, (flags & 02000000) != 0, -1, target_sock);
     if (s < 0) return s;
@@ -168,8 +191,14 @@ static long binder_mmap(u64 addr, u64 len, long flags) {
     u64 m = (u64)S6(NR_mmap, addr, len, 3, 0x22 | (flags & 0x10), -1, 0);
     if (m >= (u64)-4095) return (long)m;
     block();
-    struct bhdr *h = (struct bhdr *)m; h->size = len - sizeof *h; h->used = 0; h->big = 0;
-    g_bmap = m; g_bmap_size = len;
+    if (len >= sizeof(struct bhdr) + 64) {
+        struct bhdr *h = (struct bhdr *)m; h->size = (len - sizeof *h) & ~15UL; h->used = 0; h->big = 0; h->pad = BMAGIC;
+        int slot = -1;
+        for (int i = 0; i < NBREG; i++) if (g_breg[i].base == m) { slot = i; break; }     /* the same place mapped again */
+        for (int i = 0; slot < 0 && i < NBREG; i++) if (!g_breg[i].base) slot = i;
+        if (slot < 0) { for (int i = 1; i < NBREG; i++) g_breg[i - 1] = g_breg[i]; slot = NBREG - 1; }   /* full: drop the oldest */
+        g_breg[slot].base = m; g_breg[slot].size = len;
+    }
     bunlock();
     return (long)m;
 }
@@ -213,6 +242,7 @@ static char *bscratch(struct bth *t) {
 #define BR_TRANSACTION 0x80407202u
 #define BR_TRANSACTION_SEC_CTX 0x80487202u
 static u64 g_sidnode[16]; static int g_nsid;
+static long se64_pid_ctx(int pid, char *out, unsigned cap);   // selinux64.h (included after this file)
 static int wants_sid(u64 ptr) { for (int i = 0; i < g_nsid; i++) if (g_sidnode[i] == ptr) return 1; return 0; }
 
 static long btxn(struct bth *t, u32 cmd, struct btd *d, u32 flags, u32 read_size) {
@@ -297,7 +327,7 @@ static long bread(struct bth *t, struct bwr *w) {
         // (a security context rides at the end of the buffer, as the kernel leaves it: a pointer into this image sits
         // at 0x2000000000 and is cut to 32 bits, 0x678, by a 32-bit reader - hwservicemanager's strlen faulted on it)
         int sid = h.cmd == BR_TRANSACTION && wants_sid(h.ptr);
-        char *buf = balloc((total ? total : 8) + (sid ? 16 : 0), h.id);
+        char *buf = balloc((total ? total : 8) + (sid ? 160 : 0), h.id);
         if (!buf) return -ENOMEM;
         if (h.flags & F_BIG) {
             u64 got = 0;
@@ -329,8 +359,10 @@ static long bread(struct bth *t, struct bwr *w) {
         struct btd d = { h.ptr, h.cookie, h.code, h.tflags, h.sender_pid, h.sender_euid, h.data_size, h.offsets_size, (u64)buf, (u64)offs };
         *out++ = sid ? BR_TRANSACTION_SEC_CTX : h.cmd; memcpy(out, &d, sizeof d); out = (u32 *)((char *)out + sizeof d);
         if (sid) {
-            static const char ctx[] = "u:r:su:s0";
-            char *cp = buf + total; memcpy(cp, ctx, sizeof ctx);
+            // 2026-12-11: the sender's own context (selinux64.h), "su" only when no daemon says otherwise
+            char cx[150]; long cl = h.sender_pid > 0 ? se64_pid_ctx(h.sender_pid, cx, 150) : 0;
+            if (cl <= 1) { memcpy(cx, "u:r:su:s0", 10); cl = 10; }
+            char *cp = buf + total; memcpy(cp, cx, (u64)cl);
             u64 c = (u64)cp; memcpy(out, &c, 8); out += 2;
         }
     } else for (int i = 0; i < nfds; i++) S1(NR_close, fds[i]);

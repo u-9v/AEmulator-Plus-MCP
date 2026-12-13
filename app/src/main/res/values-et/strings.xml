@@ -843,7 +843,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Vulkani renderdaja</string>
-    <string name="vs_vulkan_sub">Annab 64-bitistele Android 7.0+ külalistele Vulkan 1.0 draiveri, mis töötab telefoni GPU-l. Katseline: pole veel päris telefonis testitud. Jõustub järgmisel käivitamisel.</string>
+    <string name="vs_vulkan_sub">Annab 64-bitistele Android 7.0+ külalistele Vulkan 1.0 draiveri, mis töötab telefoni GPU-l. Katseline. Jõustub järgmisel käivitamisel.</string>
     <string name="vs_wifi_emulated_ssid_sub">Kuni 32 UTF-16 ühikut või 96 UTF-8 baiti mõne Unicode\'i nime puhul</string>
     <string name="m_sms_sender_hint">Sisestage telefoninumber või saatja nimi. Modemi piire ületavad nimed lähevad otse külalise postkasti.</string>
     <string name="m_sms_inbox_saved">SMS lisati külalise postkasti</string>
@@ -1023,4 +1023,34 @@
     <string name="nfc_log_empty">Veel midagi pole. Siia ilmub külalise väljund (mida ta sildile kirjutab, saadab või küsib).</string>
     <string name="nfc_copy">Kopeeri</string>
     <string name="nfc_clear">Tühjenda</string>
+    <string name="submit_ip_locked_text">See veebisait seob allalaadimised ühe IP-aadressiga. Link võib sinul töötada, kuid keegi teine faili alla laadida ei saa, seega me ei saa esitust töödelda.\n\nLaadi ROM üles kohta, kus on avalik otselink. Soovitame archive.org-i.</string>
+    <string name="submit_ip_locked_title">Seda linki ei saa kasutada</string>
+    <string name="vi_gamepad">Mängupult</string>
+    <string name="vi_gamepad_left_stick">Vasak kang</string>
+    <string name="vi_gamepad_right_stick">Parem kang</string>
+    <string name="vi_gamepad_sub">Registreerib külalises välise mängupuldi (AEmulator Gamepad), justkui oleks pult telefoniga ühendatud, ja lisab navigeerimisribale nupu, mis avab hõljuva puldi: suunarist, A, B, X, Y, L1, R1, analoogpäästikud L2 ja R2, L3, R3, Select, Mode, Start ja kaks analoogkangi. Seda juhib ka selle telefoniga ühendatud füüsiline pult. See on eraldi seade, nii et puudutus ja klahvid töötavad edasi ning seda saab kombineerida teiste sisestusviisidega. Nõuab Android 3.1 või uuemat ja VM-i täielikku taaskäivitust.</string>
+    <string name="vi_gamepad_title">Mängupult</string>
+    <string name="vi_gamepad_toggle">Mängupult</string>
+    <string name="vkd_automatic">Lähtesta automaatseks</string>
+    <string name="vkd_cancel">Tühista</string>
+    <string name="vkd_extensions">Laiendused</string>
+    <string name="vkd_extensions_hint">Laiendus, mida telefoni GPU ei toeta, jäetakse välja ka siis, kui see on märgitud.</string>
+    <string name="vkd_hwui_gl">⚠ Nende seadetega töötab HWUI GL-i kaudu.</string>
+    <string name="vkd_instance">Eksemplari laiendus</string>
+    <string name="vkd_required">Vajalik hwui jaoks Vulkanil</string>
+    <string name="vkd_save">Salvesta</string>
+    <string name="vkd_save_failed">Draiveri seadeid ei õnnestunud salvestada.</string>
+    <string name="vkd_sub">Versioon ja laiendused, mida külaline näeb. Salvestatakse selle süsteemi jaoks, kasutatakse alates järgmisest käivitusest.</string>
+    <string name="vkd_title">Vulkani draiveri redaktor</string>
+    <string name="vkd_version">Teatatav versioon: %1$s</string>
+    <string name="vkd_version_hint">Hallid versioonid pole selle Androidi versiooni jaoks saadaval (sild ei teosta versiooni 1.4). Vulkan 1.3 draiverita telefonis näidatakse versioone 1.2 ja 1.3 versioonina 1.1. Liuguri liigutamine lähtestab alloleva loendi.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Keelatud</string>
+    <string name="vs_selinux_disabled_sub">Külalise tuumas pole SELinuxi üldse: pole poliitikat ega silte. Püsivarale, mis käivitub ilma selleta paremini. Jõustub pärast VM-i täielikku taaskäivitust.</string>
+    <string name="vs_selinux_enforcing">Jõustav</string>
+    <string name="vs_selinux_enforcing_sub">Poliitikat rakendatakse päriselt, nagu poest ostetud telefonis. See on rangem kui tingimused, milles emuleerimist testiti, seega võidakse mõnele rakendusele või teenusele keelduda. Jõustub pärast VM-i täielikku taaskäivitust.</string>
+    <string name="vs_selinux_permissive">Lubav</string>
+    <string name="vs_selinux_permissive_sub">Püsivara enda SELinuxi poliitika laaditakse ja seda kontrollitakse, kuid midagi ei keelata kunagi; rikkumised ainult logitakse. Jõustub pärast VM-i täielikku taaskäivitust.</string>
+    <string name="storage_ignore_title">Kas soovite kindlasti ignoreerida?</string>
+    <string name="storage_ignore_text">See võib põhjustada ootamatuid probleeme</string>
 </resources>

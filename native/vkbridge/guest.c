@@ -80,6 +80,7 @@ struct aemu_obj {
     struct aemu_obj *pd;                         /* a device: its physical device */
     uint32_t qfam;                               /* a device: the family of its first queue (the driver's own submits go there) */
     VkPhysicalDeviceMemoryProperties *mp;        /* a physical device: what it said about its memory */
+    int timeline;                                /* a device: the program turned timelineSemaphore on */
     uint32_t caps; int caps_known;               /* a physical device: VKB_PDCAP_* of the phone's driver (asked once) */
 };
 #define OBJ_BUCKETS 256
@@ -496,6 +497,7 @@ typedef struct {                                                                
     VkStructureType sType; void *pNext; VkFormat format; uint64_t externalFormat; VkFormatFeatureFlags formatFeatures; VkComponentMapping comps;
     VkSamplerYcbcrModelConversion model; VkSamplerYcbcrRange range; VkChromaLocation xo, yo;
 } ahb_fmt_props_t;
+typedef struct { VkStructureType sType; void *pNext; uint64_t externalFormat; } ahb_extfmt_t;              /* VkExternalFormatANDROID: externalFormat is at 8 in a 32-bit program, at 16 in a 64-bit one */
 typedef struct { VkStructureType sType; const void *pNext; void *buffer; } ahb_import_t;                  /* VkImportAndroidHardwareBufferInfoANDROID */
 typedef struct { uint32_t width, height, layers, format; uint64_t usage; uint32_t stride, rfu0; uint64_t rfu1; } ahb_desc_t;   /* AHardwareBuffer_Desc */
 static const void *(*g_ahb_handle)(const void *);
@@ -520,6 +522,12 @@ static uint32_t ahb_bpp(VkFormat f) {
     }
 }
 
+/* Added 2026-12-12: every way the hardware-buffer import (what hwui's Skia does for a window buffer) can fail used to return an error with no log line, so a
+ * 32-bit app whose window stayed black ("SkSurface::MakeFromAHardwareBuffer failed", Chrome) could not be traced to a step. One line per failure, at most 24 per process. */
+static void ahb_why(const char *step, const char *why, unsigned long a, unsigned long b, unsigned long c) {
+    static int said;
+    if (said++ < 24) LOGV("ahb import failed at %s: %s (%lu, %lu, %lu)", step, why, a, b, c);
+}
 static void wsi_forget_device(uint64_t dev);
 static void ahb_forget_device(uint64_t dev);
 static void ahb_forget_image(uint64_t image);
@@ -560,26 +568,60 @@ static void vkb_post_vkDestroyInstance(VkInstance i, const VkAllocationCallbacks
 #ifdef __ANDROID__
 extern int __system_property_get(const char *name, char *value);
 #else
-/* desktop test builds (tests/run-desktop.sh): the level comes from the environment, VKB_TEST_SDK, 34 when it is not set */
-static int __system_property_get(const char *name, char *value) { (void)name; const char *e = getenv("VKB_TEST_SDK"); strcpy(value, e ? e : "34"); return (int)strlen(value); }
+/* desktop test builds (tests/run-desktop.sh): the properties come from the environment (VKB_TEST_SDK, 34 when it is not set; the driver editor's three: unset) */
+static int __system_property_get(const char *name, char *value) {
+    const char *var = !strcmp(name, "ro.aemu.vk.api") ? "VKB_TEST_VKAPI" : !strcmp(name, "ro.aemu.vk.devoff") ? "VKB_TEST_DEVOFF"
+                    : !strcmp(name, "ro.aemu.vk.instoff") ? "VKB_TEST_INSTOFF" : "VKB_TEST_SDK";
+    const char *e = getenv(var);
+    if (!e && !strcmp(var, "VKB_TEST_SDK")) e = "34";
+    strcpy(value, e ? e : "");
+    return (int)strlen(value);
+}
 #endif
-static uint32_t g_level;
-static uint32_t vk_level(void) {
-    if (!g_level) {
-        char v[96]; memset(v, 0, sizeof v);
-        int n = __system_property_get("ro.build.version.sdk", v), api = 0;
-        for (int i = 0; n > 0 && v[i] >= '0' && v[i] <= '9' && i < 9; i++) api = api * 10 + (v[i] - '0');
-        g_level = api >= 28 ? VK_API_VERSION_1_1 : VK_API_VERSION_1_0;
+/* ---- the app's "Vulkan driver editor" (VulkanDriverConfig.kt) ----
+ * ro.aemu.vk.api = 10 .. 13 (the version to show), ro.aemu.vk.devoff / instoff = hex bit masks of the extensions switched off (bit = place in
+ * k_dev_exts / k_instance_exts below; VulkanDriverConfig.kt lists them in the same order). Without ro.aemu.vk.api the driver behaves as it always did. */
+static struct { uint32_t api, devoff, instoff; } g_cfg;            /* api 0: no configuration */
+static uint32_t prop_number(const char *name, uint32_t base) {
+    char v[96]; memset(v, 0, sizeof v);
+    int n = __system_property_get(name, v);
+    uint32_t x = 0;
+    for (int i = 0; i < n && i < 9; i++) {
+        uint32_t d = v[i] >= '0' && v[i] <= '9' ? (uint32_t)(v[i] - '0') : v[i] >= 'a' && v[i] <= 'f' ? (uint32_t)(v[i] - 'a' + 10) : 99;
+        if (d >= base) break;
+        x = x * base + d;
     }
+    return x;
+}
+static uint32_t g_level;
+static void load_level(void) {
+    uint32_t sdk = prop_number("ro.build.version.sdk", 10), api = prop_number("ro.aemu.vk.api", 10);
+    uint32_t level = sdk >= 33 ? VK_API_VERSION_1_3 : sdk >= 28 ? VK_API_VERSION_1_1 : VK_API_VERSION_1_0;
+    if (api >= 10 && api <= 13) {
+        /* never more than this Android's loader knows: 1.1 from Android 9, 1.2 from 11, 1.3 from 13 */
+        uint32_t max = sdk >= 33 ? 13 : sdk >= 30 ? 12 : sdk >= 28 ? 11 : 10;
+        if (api > max) api = max;
+        level = VK_MAKE_VERSION(1, api - 10, 0);
+        g_cfg.devoff = prop_number("ro.aemu.vk.devoff", 16);
+        g_cfg.instoff = prop_number("ro.aemu.vk.instoff", 16);
+        g_cfg.api = api;
+    }
+    g_level = level;
+}
+static pthread_once_t g_level_once = PTHREAD_ONCE_INIT;
+static uint32_t vk_level(void) {
+    pthread_once(&g_level_once, load_level);
     return g_level;
 }
-static void keep_in_the_box(VkPhysicalDeviceProperties *p) {
-    uint32_t top = vk_level(), have = p->apiVersion & ~0xFFFu;            /* (the patch number is dropped: 1.1.0 / 1.0.0) */
+static int ext_on(const char *name);                               /* is this device extension offered as far as version and editor go */
+static uint32_t pd_caps(VkPhysicalDevice pd);
+static void keep_in_the_box(VkPhysicalDevice pd, VkPhysicalDeviceProperties *p) {
+    uint32_t top = vk_level() > VK_API_VERSION_1_1 && !(pd_caps(pd) & VKB_PDCAP_VK13) ? VK_API_VERSION_1_1 : vk_level(), have = p->apiVersion & ~0xFFFu;            /* (the patch number is dropped: 1.1.0 / 1.0.0) */
     p->apiVersion = have < top ? have : top;
 }
 static VKAPI_ATTR void VKAPI_CALL aemu_vkGetPhysicalDeviceProperties(VkPhysicalDevice pd, VkPhysicalDeviceProperties *p) {
     gen_vkGetPhysicalDeviceProperties(pd, p);
-    if (p) keep_in_the_box(p);
+    if (p) keep_in_the_box(pd, p);
 }
 static VKAPI_ATTR void VKAPI_CALL aemu_vkGetPhysicalDeviceFeatures(VkPhysicalDevice pd, VkPhysicalDeviceFeatures *f) {
     gen_vkGetPhysicalDeviceFeatures(pd, f);
@@ -598,7 +640,10 @@ static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkCreateInstance(const VkInstanceCrea
     c.pNext = 0; c.enabledLayerCount = 0; c.ppEnabledLayerNames = 0; c.enabledExtensionCount = 0; c.ppEnabledExtensionNames = 0;
     VkApplicationInfo app;
     if (c.pApplicationInfo) { app = *c.pApplicationInfo; app.pNext = 0; c.pApplicationInfo = &app; }
-    return gen_vkCreateInstance(&c, a, out);
+    VkResult r = gen_vkCreateInstance(&c, a, out);
+    static int said; if (said++ < 6) LOGV("vkCreateInstance(api %u.%u, app '%s') -> %d, instance %p (pid %d)", c.pApplicationInfo ? VK_VERSION_MAJOR(c.pApplicationInfo->apiVersion) : 0,
+        c.pApplicationInfo ? VK_VERSION_MINOR(c.pApplicationInfo->apiVersion) : 0, c.pApplicationInfo && c.pApplicationInfo->pApplicationName ? c.pApplicationInfo->pApplicationName : "", (int)r, (void *)*out, (int)getpid());
+    return r;
 }
 static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkCreateDevice(VkPhysicalDevice pd, const VkDeviceCreateInfo *ci, const VkAllocationCallbacks *a, VkDevice *out) {
     if (!ci || !out) return VK_ERROR_INITIALIZATION_FAILED;
@@ -614,10 +659,17 @@ static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkCreateDevice(VkPhysicalDevice pd, c
                 break;
             }
     }
+    int timeline = 0;
+    for (const VkBaseInStructure *p = (const VkBaseInStructure *)ci->pNext; p; p = p->pNext)
+        {
+        if (p->sType == VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES) timeline = ((const VkPhysicalDeviceTimelineSemaphoreFeatures *)p)->timelineSemaphore != 0;
+        if (p->sType == VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES) timeline = ((const VkPhysicalDeviceVulkan12Features *)p)->timelineSemaphore != 0;
+    }
     c.pNext = 0; c.enabledLayerCount = 0; c.ppEnabledLayerNames = 0; c.enabledExtensionCount = 0; c.ppEnabledExtensionNames = 0;
     VkResult r = gen_vkCreateDevice(pd, &c, a, out);
     if (r == VK_SUCCESS && *out) {
         ((struct aemu_obj *)*out)->pd = (struct aemu_obj *)pd;
+        ((struct aemu_obj *)*out)->timeline = timeline;
         if (ci->queueCreateInfoCount && ci->pQueueCreateInfos) ((struct aemu_obj *)*out)->qfam = ci->pQueueCreateInfos[0].queueFamilyIndex;
     }
     return r;
@@ -634,15 +686,20 @@ static const struct { const char *name; uint32_t spec; } k_instance_exts[] = {
 static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkEnumerateInstanceExtensionProperties(const char *layer, uint32_t *n, VkExtensionProperties *p) {
     if (layer) return VK_ERROR_LAYER_NOT_PRESENT;
     if (!n) return VK_SUCCESS;
-    if (!p) { *n = N_INSTANCE_EXTS; return VK_SUCCESS; }
-    uint32_t m = *n < N_INSTANCE_EXTS ? *n : N_INSTANCE_EXTS;
-    for (uint32_t i = 0; i < m; i++) {
-        memset(&p[i], 0, sizeof p[i]);
-        for (uint32_t k = 0; k + 1 < VK_MAX_EXTENSION_NAME_SIZE && k_instance_exts[i].name[k]; k++) p[i].extensionName[k] = k_instance_exts[i].name[k];
-        p[i].specVersion = k_instance_exts[i].spec;
+    vk_level();
+    uint32_t cnt = 0, cap = p ? *n : 0;
+    for (uint32_t i = 0; i < N_INSTANCE_EXTS; i++) {
+        if (g_cfg.instoff & (1u << i)) continue;
+        if (p && cnt < cap) {
+            memset(&p[cnt], 0, sizeof p[cnt]);
+            for (uint32_t k = 0; k + 1 < VK_MAX_EXTENSION_NAME_SIZE && k_instance_exts[i].name[k]; k++) p[cnt].extensionName[k] = k_instance_exts[i].name[k];
+            p[cnt].specVersion = k_instance_exts[i].spec;
+        }
+        cnt++;
     }
-    *n = m;
-    return m < N_INSTANCE_EXTS ? VK_INCOMPLETE : VK_SUCCESS;
+    if (!p) { *n = cnt; return VK_SUCCESS; }
+    *n = cnt < cap ? cnt : cap;
+    return cnt > cap ? VK_INCOMPLETE : VK_SUCCESS;
 }
 static uint32_t pd_caps(VkPhysicalDevice pd);
 /* The device extensions: VK_ANDROID_native_buffer (what Android's loader builds its swapchains on; VK_KHR_swapchain is the loader's own) and what hwui's Vulkan
@@ -657,16 +714,31 @@ static const struct { const char *name; uint32_t spec; int need; } k_dev_exts[] 
     { "VK_KHR_dedicated_allocation", 3, 1 }, { "VK_KHR_get_memory_requirements2", 1, 1 }, { "VK_KHR_bind_memory2", 1, 1 },
     { "VK_KHR_maintenance1", 2, 1 }, { "VK_KHR_maintenance2", 1, 1 }, { "VK_KHR_maintenance3", 1, 1 }, { "VK_KHR_image_format_list", 1, 1 },
     { "VK_KHR_sampler_ycbcr_conversion", 14, 3 },
+    { "VK_KHR_descriptor_update_template", 1, 1 },
+    { "VK_KHR_timeline_semaphore", 2, 16 + VKB_PDCAP_TIMELINE }, { "VK_KHR_create_renderpass2", 1, 16 + VKB_PDCAP_RP2 },
+    { "VK_KHR_depth_stencil_resolve", 1, 16 + VKB_PDCAP_DSR }, { "VK_KHR_synchronization2", 1, 16 + VKB_PDCAP_SYNC2 },
+    { "VK_KHR_dynamic_rendering", 1, 16 + VKB_PDCAP_DYNREND },
 };
+/* every bit of the editor's masks is honoured, hwui's own needs included: the app then keeps hwui on GL (VulkanDriverConfig.hwuiNeedsGl) */
+static int ext_on(const char *name) {
+    int l11 = vk_level() >= VK_MAKE_VERSION(1, 1, 0);
+    if (!g_cfg.api) return l11;
+    for (uint32_t i = 0; i < sizeof k_dev_exts / sizeof k_dev_exts[0]; i++)
+        if (!strcmp(k_dev_exts[i].name, name)) return !(g_cfg.devoff & (1u << i));
+    return 0;
+}
 static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkEnumerateDeviceExtensionProperties(VkPhysicalDevice pd, const char *layer, uint32_t *n, VkExtensionProperties *p) {
     if (layer) return VK_ERROR_LAYER_NOT_PRESENT;
     if (!n) return VK_SUCCESS;
-    int l11 = vk_level() >= VK_MAKE_VERSION(1, 1, 0), ahb = l11 && ahb_load();
+    /* with the editor's list, the list decides and not the version: an extension may be offered on any version */
+    int l11 = vk_level() >= VK_MAKE_VERSION(1, 1, 0) || g_cfg.api, ahb = l11 && ahb_load();
     int ycbcr = -1;
     uint32_t cnt = 0, cap = p ? *n : 0;
     for (size_t i = 0; i < sizeof k_dev_exts / sizeof k_dev_exts[0]; i++) {
         int need = k_dev_exts[i].need;
         if ((need >= 1 && !l11) || (need == 2 && !ahb)) continue;
+        if (g_cfg.devoff & (1u << i)) continue;
+        if (need > 16 && !(pd_caps(pd) & (uint32_t)(need - 16))) continue;
         if (need == 3) { if (ycbcr < 0) ycbcr = (pd_caps(pd) & VKB_PDCAP_YCBCR) ? 1 : 0; if (!ycbcr) continue; }
         if (p && cnt < cap) {
             memset(&p[cnt], 0, sizeof p[cnt]);
@@ -735,6 +807,63 @@ static void clear_chain_properties(void *pNext) {
             VkPhysicalDeviceMaintenance3Properties *m = (VkPhysicalDeviceMaintenance3Properties *)s;
             m->maxPerSetDescriptors = 1024; m->maxMemoryAllocationSize = 1ull << 30; break;
         }
+        /* the spec's minimums: true of every driver that has the extension */
+        case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_PROPERTIES:
+            ((VkPhysicalDeviceTimelineSemaphoreProperties *)s)->maxTimelineSemaphoreValueDifference = 0x7FFFFFFFull; break;
+        case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DEPTH_STENCIL_RESOLVE_PROPERTIES: {
+            VkPhysicalDeviceDepthStencilResolveProperties *p = (VkPhysicalDeviceDepthStencilResolveProperties *)s;
+            p->supportedDepthResolveModes = p->supportedStencilResolveModes = VK_RESOLVE_MODE_SAMPLE_ZERO_BIT;
+            p->independentResolveNone = p->independentResolve = VK_FALSE; break;
+        }
+        default: break;
+    }
+}
+#include "g_chain.h"
+/* the phone's 1.1 - 1.3 answers (asked once per process: one GPU), 0 when this device is not shown as 1.2 or 1.3 */
+static const Vk13Info *info13(VkPhysicalDevice pd) {
+    static Vk13Info info; static int have;
+    if (vk_level() < VK_API_VERSION_1_2 || !(pd_caps(pd) & VKB_PDCAP_VK13)) return 0;
+    pthread_mutex_lock(&G.mu);
+    if (!have) {
+        Wr *w = vkb_begin(VKB_OP_VK13_INFO, 1);
+        if (w) {
+            wr_u64(w, ((struct aemu_obj *)pd)->id);
+            Rd *r = vkb_call();
+            if (r) {
+                if (rd_u32(r)) {
+                    dec_VkPhysicalDeviceVulkan11Features(r, &info.p11f); dec_VkPhysicalDeviceVulkan12Features(r, &info.p12f); dec_VkPhysicalDeviceVulkan13Features(r, &info.p13f);
+                    dec_VkPhysicalDeviceVulkan11Properties(r, &info.p11p); dec_VkPhysicalDeviceVulkan12Properties(r, &info.p12p); dec_VkPhysicalDeviceVulkan13Properties(r, &info.p13p);
+                    have = !r->err;
+                }
+                vkb_done(r);
+            }
+        }
+    }
+    pthread_mutex_unlock(&G.mu);
+    return have ? &info : 0;
+}
+static uint32_t variable_count_limit(VkDevice d) {
+    struct aemu_obj *o = (struct aemu_obj *)d;
+    const Vk13Info *i = o && o->pd ? info13((VkPhysicalDevice)o->pd) : 0;
+    return i ? i->p11p.maxPerSetDescriptors : 0;
+}
+static void fill13(VkPhysicalDevice pd, void *pNext) {
+    const Vk13Info *i = info13(pd);
+    for (VkBaseOutStructure *s = (VkBaseOutStructure *)pNext; i && s; s = s->pNext) vkb_fill13(s, i);
+    if (!i) return;
+    /* a device shown as 1.2 has no 1.3 blocks, and a feature whose extension is switched off (and is not core at this version) is off */
+    uint32_t level = vk_level();
+    for (VkBaseOutStructure *s = (VkBaseOutStructure *)pNext; s; s = s->pNext) switch ((int)s->sType) {
+        case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES: if (level < VK_API_VERSION_1_3) CLEAR_BODY(VkPhysicalDeviceVulkan13Features); break;
+        case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_PROPERTIES: if (level < VK_API_VERSION_1_3) CLEAR_BODY(VkPhysicalDeviceVulkan13Properties); break;
+        case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES:
+            if (level < VK_API_VERSION_1_2) CLEAR_BODY(VkPhysicalDeviceVulkan12Features); break;
+        case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES:
+            if (level < VK_API_VERSION_1_2 && !ext_on("VK_KHR_timeline_semaphore")) ((VkPhysicalDeviceTimelineSemaphoreFeatures *)s)->timelineSemaphore = VK_FALSE; break;
+        case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SYNCHRONIZATION_2_FEATURES:
+            if (level < VK_API_VERSION_1_3 && !ext_on("VK_KHR_synchronization2")) ((VkPhysicalDeviceSynchronization2Features *)s)->synchronization2 = VK_FALSE; break;
+        case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES:
+            if (level < VK_API_VERSION_1_3 && !ext_on("VK_KHR_dynamic_rendering")) ((VkPhysicalDeviceDynamicRenderingFeatures *)s)->dynamicRendering = VK_FALSE; break;
         default: break;
     }
 }
@@ -749,6 +878,12 @@ static void clear_chain_features(VkPhysicalDevice pd, void *pNext) {
             ((VkPhysicalDeviceSamplerYcbcrConversionFeatures *)s)->samplerYcbcrConversion = (pd_caps(pd) & VKB_PDCAP_YCBCR) ? VK_TRUE : VK_FALSE;
             break;
         case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_DRAW_PARAMETERS_FEATURES: CLEAR_BODY(VkPhysicalDeviceShaderDrawParametersFeatures); break;
+        case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES:
+            ((VkPhysicalDeviceTimelineSemaphoreFeatures *)s)->timelineSemaphore = ext_on("VK_KHR_timeline_semaphore") && (pd_caps(pd) & VKB_PDCAP_TIMELINE); break;
+        case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SYNCHRONIZATION_2_FEATURES:
+            ((VkPhysicalDeviceSynchronization2Features *)s)->synchronization2 = ext_on("VK_KHR_synchronization2") && (pd_caps(pd) & VKB_PDCAP_SYNC2); break;
+        case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES:
+            ((VkPhysicalDeviceDynamicRenderingFeatures *)s)->dynamicRendering = ext_on("VK_KHR_dynamic_rendering") && (pd_caps(pd) & VKB_PDCAP_DYNREND); break;
         default: break;
     }
 }
@@ -756,14 +891,32 @@ static VKAPI_ATTR void VKAPI_CALL aemu_vkGetPhysicalDeviceProperties2(VkPhysical
     if (!p) return;
     aemu_vkGetPhysicalDeviceProperties(pd, &p->properties);
     clear_chain_properties(p->pNext);
+    fill13(pd, p->pNext);
 }
 static VKAPI_ATTR void VKAPI_CALL aemu_vkGetPhysicalDeviceFeatures2(VkPhysicalDevice pd, VkPhysicalDeviceFeatures2 *f) {
     if (!f) return;
     aemu_vkGetPhysicalDeviceFeatures(pd, &f->features);
     clear_chain_features(pd, f->pNext);
+    fill13(pd, f->pNext);
 }
 static VKAPI_ATTR void VKAPI_CALL aemu_vkGetPhysicalDeviceFormatProperties2(VkPhysicalDevice pd, VkFormat format, VkFormatProperties2 *p) {
-    if (p) gen_vkGetPhysicalDeviceFormatProperties(pd, format, &p->formatProperties);
+    if (!p) return;
+    gen_vkGetPhysicalDeviceFormatProperties(pd, format, &p->formatProperties);
+    for (VkBaseOutStructure *s = (VkBaseOutStructure *)p->pNext; s; s = s->pNext)
+        if (s->sType == VK_STRUCTURE_TYPE_FORMAT_PROPERTIES_3) {
+            VkFormatProperties3 *q = (VkFormatProperties3 *)s;
+            q->linearTilingFeatures = p->formatProperties.linearTilingFeatures; q->optimalTilingFeatures = p->formatProperties.optimalTilingFeatures;
+            q->bufferFeatures = p->formatProperties.bufferFeatures;
+            /* the bits only the 64-bit flags have */
+            VkPhysicalDeviceFeatures f; memset(&f, 0, sizeof f); aemu_vkGetPhysicalDeviceFeatures(pd, &f);
+            VkFormatFeatureFlags2 rw = (f.shaderStorageImageReadWithoutFormat ? VK_FORMAT_FEATURE_2_STORAGE_READ_WITHOUT_FORMAT_BIT : 0) |
+                                       (f.shaderStorageImageWriteWithoutFormat ? VK_FORMAT_FEATURE_2_STORAGE_WRITE_WITHOUT_FORMAT_BIT : 0);
+            int depth = format >= VK_FORMAT_D16_UNORM && format <= VK_FORMAT_D32_SFLOAT_S8_UINT && format != VK_FORMAT_S8_UINT;
+            if (q->linearTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT) q->linearTilingFeatures |= rw;
+            if (q->optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT) q->optimalTilingFeatures |= rw;
+            if (q->bufferFeatures & VK_FORMAT_FEATURE_STORAGE_TEXEL_BUFFER_BIT) q->bufferFeatures |= rw;
+            if (depth && (q->optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT)) q->optimalTilingFeatures |= VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_DEPTH_COMPARISON_BIT;
+        }
 }
 static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkGetPhysicalDeviceImageFormatProperties2(VkPhysicalDevice pd, const VkPhysicalDeviceImageFormatInfo2 *info, VkImageFormatProperties2 *p) {
     if (!info || !p) return VK_ERROR_INITIALIZATION_FAILED;
@@ -840,6 +993,13 @@ static VKAPI_ATTR void VKAPI_CALL aemu_vkGetPhysicalDeviceExternalFencePropertie
     p->compatibleHandleTypes = info ? (VkExternalFenceHandleTypeFlags)info->handleType : 0;
     p->externalFenceFeatures = 0;
 }
+static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkEnumeratePhysicalDevices(VkInstance inst, uint32_t *n, VkPhysicalDevice *p) {
+    uint32_t in = n ? *n : 0;
+    VkResult r = gen_vkEnumeratePhysicalDevices(inst, n, p);
+    static int said;
+    if (said++ < 6) LOGV("vkEnumeratePhysicalDevices(instance %p, count in %u, devices %s) -> %d, count out %u (pid %d)", (void *)inst, in, p ? "given" : "none", (int)r, n ? *n : 0, (int)getpid());
+    return r;
+}
 /* every physical device is a group of its own (what a driver without VK_KHR_device_group_creation shows) */
 static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkEnumeratePhysicalDeviceGroups(VkInstance inst, uint32_t *n, VkPhysicalDeviceGroupProperties *p) {
     if (!n) return VK_ERROR_INITIALIZATION_FAILED;
@@ -906,9 +1066,14 @@ static VKAPI_ATTR void VKAPI_CALL aemu_vkCmdDispatchBase(VkCommandBuffer cb, uin
     if (bx | by | bz) return;                                               /* (a base group cannot be shown to the shader) */
     gen_vkCmdDispatch(cb, x, y, z);
 }
+static uint32_t variable_count_limit(VkDevice d);
 static VKAPI_ATTR void VKAPI_CALL aemu_vkGetDescriptorSetLayoutSupport(VkDevice d, const VkDescriptorSetLayoutCreateInfo *ci, VkDescriptorSetLayoutSupport *p) {
-    (void)d; (void)ci;
-    if (p) p->supported = VK_TRUE;
+    (void)ci;
+    if (!p) return;
+    p->supported = VK_TRUE;
+    for (VkBaseOutStructure *s = (VkBaseOutStructure *)p->pNext; s; s = s->pNext)
+        if (s->sType == VK_STRUCTURE_TYPE_DESCRIPTOR_SET_VARIABLE_DESCRIPTOR_COUNT_LAYOUT_SUPPORT)
+            ((VkDescriptorSetVariableDescriptorCountLayoutSupport *)s)->maxVariableDescriptorCount = variable_count_limit(d);
 }
 /* descriptor update templates live in the guest only: a template is a copy of its entries, and an update turns it into vkUpdateDescriptorSets */
 typedef struct { uint32_t n; VkDescriptorUpdateTemplateEntry e[1]; } aemu_template;
@@ -929,8 +1094,15 @@ static VKAPI_ATTR void VKAPI_CALL aemu_vkUpdateDescriptorSetWithTemplate(VkDevic
     VkWriteDescriptorSet *w = (VkWriteDescriptorSet *)calloc(t->n, sizeof *w);
     void **gathered = (void **)calloc(t->n, sizeof(void *));         /* (arrays built here, freed after the update) */
     if (!w || !gathered) { free(w); free(gathered); return; }
+    VkWriteDescriptorSetInlineUniformBlock *blocks = (VkWriteDescriptorSetInlineUniformBlock *)calloc(t->n, sizeof *blocks);
     for (uint32_t i = 0; i < t->n; i++) {
         const VkDescriptorUpdateTemplateEntry *e = &t->e[i];
+        if (e->descriptorType == VK_DESCRIPTOR_TYPE_INLINE_UNIFORM_BLOCK) {
+            w[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET; w[i].dstSet = set; w[i].dstBinding = e->dstBinding; w[i].dstArrayElement = e->dstArrayElement;
+            w[i].descriptorType = e->descriptorType; w[i].descriptorCount = blocks ? e->descriptorCount : 0;
+            if (blocks) { blocks[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_INLINE_UNIFORM_BLOCK; blocks[i].dataSize = e->descriptorCount; blocks[i].pData = (const char *)data + e->offset; w[i].pNext = &blocks[i]; }
+            continue;
+        }
         int image = e->descriptorType == VK_DESCRIPTOR_TYPE_SAMPLER || e->descriptorType == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER ||
                     e->descriptorType == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE || e->descriptorType == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE ||
                     e->descriptorType == VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT;
@@ -952,7 +1124,7 @@ static VKAPI_ATTR void VKAPI_CALL aemu_vkUpdateDescriptorSetWithTemplate(VkDevic
     }
     gen_vkUpdateDescriptorSets(d, t->n, w, 0, 0);
     for (uint32_t i = 0; i < t->n; i++) free(gathered[i]);
-    free(gathered); free(w);
+    free(gathered); free(w); free(blocks);
 }
 
 /* ---- the three Vulkan 1.0 device commands the guest answers by itself ----
@@ -1045,7 +1217,10 @@ static int alloc_shared(VkDevice device, const VkMemoryAllocateInfo *ai, uint32_
     if (!w) { munmap(base, len); close(fd); return 0; }
     wr_u64(w, vkb_obj_id(device)); wr_u32(w, ai->memoryTypeIndex); wr_u64(w, ai->allocationSize);
     int can_fd = (G.caps & VKB_CAP_SHARED_FD) != 0;           /* (G.mu is held since vkb_begin) */
-    wr_u32(w, can_fd ? 1u : 0u);
+    uint32_t gflags = can_fd ? 1u : 0u;
+    for (const VkBaseInStructure *p = (const VkBaseInStructure *)ai->pNext; p; p = p->pNext)
+        if (p->sType == VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_FLAGS_INFO && (((const VkMemoryAllocateFlagsInfo *)p)->flags & VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT)) gflags |= 2u;
+    wr_u32(w, gflags);
     Rd *rd = vkb_call_fd(fd);
     close(fd);
     if (!rd) { munmap(base, len); return 0; }
@@ -1298,7 +1473,8 @@ static int wsi_store(const wsirec *r, const uint8_t *px) {
     static int said;
     if (r->stride < (int)r->w || !r->handle) return 0;
     uint64_t need = (uint64_t)r->stride * r->bpp * (r->h - 1) + (uint64_t)r->w * r->bpp;
-    const struct rgb_note_handle *h = note_handle_of(r->handle);
+    struct rgb_note_handle nh;
+    const struct rgb_note_handle *h = note_handle_read(r->handle, &nh) ? &nh : 0;
     if (h) {
         if ((uint64_t)h->size < need + (uint64_t)h->offset) { if (said++ < 5) LOGV("a swapchain buffer of %d bytes cannot hold a %ux%u frame", h->size, r->w, r->h); return 0; }
         uint8_t *base = (uint8_t *)(uintptr_t)h->base, *map = 0;
@@ -1606,7 +1782,8 @@ static VkImageLayout ahb_io_layout(const ahbrec *r) { return r->xlayout != VK_IM
 /* the layouts the host's IMAGE_READ / IMAGE_WRITE take (host.c io_layout_ok) */
 static int ahb_io_ok(VkImageLayout l) {
     return l == VK_IMAGE_LAYOUT_GENERAL || l == VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL || l == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ||
-           l == VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL || l == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL || (uint32_t)l == 1000001002u /* PRESENT_SRC_KHR */;
+           l == VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL || l == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL || (uint32_t)l == 1000001002u /* PRESENT_SRC_KHR */ ||
+           l == VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL || l == VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL;
 }
 static VkQueue dev_queue(VkDevice device) {
     struct aemu_obj *d = (struct aemu_obj *)device;
@@ -1852,13 +2029,16 @@ static int ahb_is_image_request(const VkImageCreateInfo *ci) {
 /* the image is made on the phone like any other (with transfer usage added, for the copies); the buffer comes with the memory it is imported as */
 static VkResult ahb_create_image(VkDevice device, const VkImageCreateInfo *ci, const VkAllocationCallbacks *a, VkImage *out) {
     for (const VkBaseInStructure *p = (const VkBaseInStructure *)ci->pNext; p; p = p->pNext)
-        if ((int)p->sType == 1000129005 /* VkExternalFormatANDROID */ && ((const uint64_t *)((const char *)p + 16))[0]) return VK_ERROR_FORMAT_NOT_SUPPORTED;
+        if ((int)p->sType == 1000129005 /* VkExternalFormatANDROID */ && ((const ahb_extfmt_t *)p)->externalFormat) { ahb_why("vkCreateImage", "an external format was asked for", 0, 0, 0); return VK_ERROR_FORMAT_NOT_SUPPORTED; }
     uint32_t bpp = ahb_bpp(ci->format);
-    if (!bpp || ci->imageType != VK_IMAGE_TYPE_2D || ci->arrayLayers != 1 || ci->mipLevels != 1 || ci->samples != VK_SAMPLE_COUNT_1_BIT) return VK_ERROR_FORMAT_NOT_SUPPORTED;
+    if (!bpp || ci->imageType != VK_IMAGE_TYPE_2D || ci->arrayLayers != 1 || ci->mipLevels != 1 || ci->samples != VK_SAMPLE_COUNT_1_BIT) {
+        ahb_why("vkCreateImage", "format / type / layers / mips / samples not supported", (unsigned long)ci->format, ci->arrayLayers, ci->mipLevels);
+        return VK_ERROR_FORMAT_NOT_SUPPORTED;
+    }
     VkImageCreateInfo c = *ci;
     c.pNext = 0; c.usage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     VkResult r = gen_vkCreateImage(device, &c, a, out);
-    if (r != VK_SUCCESS) return r;
+    if (r != VK_SUCCESS) { ahb_why("vkCreateImage", "the phone's driver refused the image (VkResult, format, usage)", (unsigned long)r, (unsigned long)ci->format, (unsigned long)ci->usage); return r; }
     ahbrec *rec = (ahbrec *)calloc(1, sizeof *rec);
     if (!rec) { gen_vkDestroyImage(device, *out, a); *out = 0; return VK_ERROR_OUT_OF_HOST_MEMORY; }
     rec->image = (uint64_t)*out; rec->dev = vkb_obj_id(device); rec->format = ci->format; rec->w = ci->extent.width; rec->h = ci->extent.height; rec->bpp = bpp; rec->fd = -1;
@@ -1873,11 +2053,11 @@ static VkResult ahb_create_image(VkDevice device, const VkImageCreateInfo *ci, c
 static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkGetAndroidHardwareBufferPropertiesANDROID(VkDevice device, const void *buffer, ahb_props_t *p) {
     struct aemu_obj *d = (struct aemu_obj *)device;
     ahb_desc_t desc;
-    if (!buffer || !p || !ahb_load()) return VK_ERROR_INVALID_EXTERNAL_HANDLE;
+    if (!buffer || !p || !ahb_load()) { ahb_why("vkGetAndroidHardwareBufferPropertiesANDROID", "no buffer / no output / libnativewindow functions not found", buffer != 0, p != 0, g_ahb_handle != 0 && g_ahb_describe != 0); return VK_ERROR_INVALID_EXTERNAL_HANDLE; }
     memset(&desc, 0, sizeof desc);
     g_ahb_describe(buffer, &desc);
     VkFormat f = ahb_vkformat(desc.format);
-    if (f == VK_FORMAT_UNDEFINED || !desc.width || !desc.height) return VK_ERROR_INVALID_EXTERNAL_HANDLE;
+    if (f == VK_FORMAT_UNDEFINED || !desc.width || !desc.height) { ahb_why("vkGetAndroidHardwareBufferPropertiesANDROID", "format the bridge does not map, or an empty buffer (format, width, height)", desc.format, desc.width, desc.height); return VK_ERROR_INVALID_EXTERNAL_HANDLE; }
     uint32_t bits = 0;
     if (d && d->pd && d->pd->mp) for (uint32_t i = 0; i < d->pd->mp->memoryTypeCount; i++) if (d->pd->mp->memoryTypes[i].propertyFlags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) bits |= 1u << i;
     if (!bits && d && d->pd && d->pd->mp) bits = (d->pd->mp->memoryTypeCount >= 32) ? 0xFFFFFFFFu : ((1u << d->pd->mp->memoryTypeCount) - 1);
@@ -1901,18 +2081,24 @@ static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkAllocateMemory(VkDevice device, con
         else if (p->sType == VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO) image = ((const VkMemoryDedicatedAllocateInfo *)p)->image;
     }
     if (!imp) return alloc_memory_plain(device, ai, a, out);
-    if (!out || !imp->buffer || !image || !ahb_load()) return VK_ERROR_INVALID_EXTERNAL_HANDLE;           /* (an import is for one image: the dedicated allocation) */
+    if (!out || !imp->buffer || !image || !ahb_load()) { ahb_why("vkAllocateMemory", "no output / no buffer / no dedicated image / libnativewindow functions not found", out != 0, imp->buffer != 0, image != 0); return VK_ERROR_INVALID_EXTERNAL_HANDLE; }           /* (an import is for one image: the dedicated allocation) */
     ahb_desc_t desc; memset(&desc, 0, sizeof desc);
     g_ahb_describe(imp->buffer, &desc);
-    const struct rgb_note_handle *h = note_handle_of(g_ahb_handle(imp->buffer));
-    if (!h) { static int said; if (said++ < 3) LOGV("a hardware buffer of a gralloc the bridge does not know: it cannot be shared"); return VK_ERROR_INVALID_EXTERNAL_HANDLE; }
+    struct rgb_note_handle nh;
+    const struct rgb_note_handle *h = note_handle_read(g_ahb_handle(imp->buffer), &nh) ? &nh : 0;
+    if (!h) { const int *hw = (const int *)g_ahb_handle(imp->buffer); ahb_why("vkAllocateMemory", "a hardware buffer of a gralloc the bridge does not know (version, fds, ints)", hw ? (unsigned long)hw[0] : 0, hw ? (unsigned long)hw[1] : 0, hw ? (unsigned long)hw[2] : 0); return VK_ERROR_INVALID_EXTERNAL_HANDLE; }
     pthread_once(&g_once, init_lock);
     pthread_mutex_lock(&G.mu);
     ahbrec *rec = ahb_find((uint64_t)image);
     VkResult r = VK_ERROR_INVALID_EXTERNAL_HANDLE;
+    if (!rec) ahb_why("vkAllocateMemory", "the dedicated image is not a hardware-buffer image of this driver", 0, 0, 0);
+    else if (rec->fd >= 0) ahb_why("vkAllocateMemory", "the image already has a buffer", 0, 0, 0);
+    else if (desc.width != rec->w || desc.height != rec->h || ahb_vkformat(desc.format) != rec->format || desc.stride < desc.width)
+        ahb_why("vkAllocateMemory", "buffer and image disagree (buffer w/h, image w/h, buffer stride)", desc.width * 65536ul + desc.height, rec->w * 65536ul + rec->h, desc.stride);
     if (rec && rec->fd < 0 && desc.width == rec->w && desc.height == rec->h && ahb_vkformat(desc.format) == rec->format && desc.stride >= desc.width) {
         uint64_t need = (uint64_t)desc.stride * rec->bpp * (rec->h - 1) + (uint64_t)rec->w * rec->bpp + (uint32_t)h->offset;
         int fd = h->fd >= 0 && (uint64_t)h->size >= need ? dup(h->fd) : -1;
+        if (fd < 0) ahb_why("vkAllocateMemory", "no usable fd in the buffer's handle (fd, size, size needed)", (unsigned long)h->fd, (unsigned long)h->size, (unsigned long)need);
         if (fd >= 0) {
             VkMemoryRequirements rq; memset(&rq, 0, sizeof rq);
             gen_vkGetImageMemoryRequirements(device, image, &rq);
@@ -1928,7 +2114,7 @@ static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkAllocateMemory(VkDevice device, con
                  * being seen to write it: a barrier into a write layout, a render pass, a copy / blit / clear (here and in aemu_vkCmdBeginRenderPass / ahb_cmd_writes). */
                 rec->producer = 0;
                 { static int n; if (n++ < 12) LOGV("hardware buffer %ux%u stride %u format %u usage 0x%llx: %s", desc.width, desc.height, desc.stride, desc.format, (unsigned long long)desc.usage, ((desc.usage & AHB_USAGE_GPU_COLOR) != 0 || rec->colorusage) ? "window (copied back once the GPU is seen writing it)" : "texture (copied in)"); }
-            } else close(fd);
+            } else { ahb_why("vkAllocateMemory", "the phone's driver refused the memory (VkResult, size)", (unsigned long)r, (unsigned long)c.allocationSize, 0); close(fd); }
         }
     }
     pthread_mutex_unlock(&G.mu);
@@ -1945,6 +2131,27 @@ static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkBindImageMemory(VkDevice device, Vk
     return r;
 }
 static int qf_foreign(uint32_t q) { return q == QF_EXTERNAL || q == QF_FOREIGN; }
+/* G.mu held: what an image barrier says about a hardware-buffer image */
+static void ahb_barrier(VkCommandBuffer cb, ahbrec *rec, VkImage image, VkAccessFlags2 srcAccess, VkImageLayout *oldLayout, VkImageLayout newLayout) {
+                    if (*oldLayout == VK_IMAGE_LAYOUT_UNDEFINED && rec->bound && rec->layout != VK_IMAGE_LAYOUT_UNDEFINED) *oldLayout = rec->layout;   /* (the content is kept: the spec's word for a transfer from the foreign queue - and Impeller's first use of an imported texture says UNDEFINED from no queue family at all, which lets the phone's driver drop what the bind has just filled in) */
+                    /* An image the GPU writes goes back into its gralloc buffer. Window buffers are known by their usage; but hwui's hardware-bitmap uploader
+                     * (SkImages::TextureFromAHardwareBufferWithData) makes a buffer with GPU_SAMPLED_IMAGE only (usage 0x100), writes the bitmap into it with a transfer and
+                     * waits on a fence: it was taken for a texture (copied in, never out), so every bitmap made that way - Launcher3's icons - was empty. What decides
+                     * is the layout the barrier moves the image to: a write layout makes it a producer. */
+                    /* A barrier is a sign of a WRITE only when it makes one visible (a write access in its source mask) or moves the image from / to a layout it is written in. The sampled use of an
+                     * image (an acquire from the foreign queue into SHADER_READ_ONLY, with no source access) is not: marking every barrier on a window buffer made a consumer's import copy its
+                     * stale pixels back over the producer's frame. The first write seen makes the image a producer (see the import). */
+                    {
+                        static const VkAccessFlags2 WR = VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT | VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_MEMORY_WRITE_BIT | VK_ACCESS_HOST_WRITE_BIT;
+                        #define WRITE_LAYOUT(l) ((l) == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL || (l) == VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL || (l) == VK_IMAGE_LAYOUT_GENERAL || (l) == VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL)
+                        if ((srcAccess & WR) || WRITE_LAYOUT(*oldLayout) || WRITE_LAYOUT(newLayout)) {
+                            if (!rec->producer) { rec->producer = 1; static int said; if (said++ < 12) LOGV("hardware buffer image %ux%u is written by the GPU (layout %d): copied back after the submit", rec->w, rec->h, (int)newLayout); }
+                            cbw_add(cb, (uint64_t)image);   /* (copied back after the submit that carries this command buffer) */
+                        }
+                        #undef WRITE_LAYOUT
+                    }
+                    if (newLayout != VK_IMAGE_LAYOUT_UNDEFINED && newLayout != VK_IMAGE_LAYOUT_PREINITIALIZED) { rec->layout = newLayout; cbt_add(cb, (uint64_t)image, newLayout); }
+                }
 static VKAPI_ATTR void VKAPI_CALL aemu_vkCmdPipelineBarrier(VkCommandBuffer cb, VkPipelineStageFlags src, VkPipelineStageFlags dst, VkDependencyFlags df, uint32_t nm, const VkMemoryBarrier *pm,
         uint32_t nb, const VkBufferMemoryBarrier *pb, uint32_t ni, const VkImageMemoryBarrier *pi) {
     VkImageMemoryBarrier small[16], *fix = small;
@@ -1958,26 +2165,7 @@ static VKAPI_ATTR void VKAPI_CALL aemu_vkCmdPipelineBarrier(VkCommandBuffer cb, 
             for (uint32_t i = 0; i < ni; i++) {
                 VkImageMemoryBarrier *b = &fix[i];
                 ahbrec *rec = g_ahb ? ahb_find((uint64_t)b->image) : 0;
-                if (rec) {
-                    if (b->oldLayout == VK_IMAGE_LAYOUT_UNDEFINED && rec->bound && rec->layout != VK_IMAGE_LAYOUT_UNDEFINED) b->oldLayout = rec->layout;   /* (the content is kept: the spec's word for a transfer from the foreign queue - and Impeller's first use of an imported texture says UNDEFINED from no queue family at all, which lets the phone's driver drop what the bind has just filled in) */
-                    /* An image the GPU writes goes back into its gralloc buffer. Window buffers are known by their usage; but hwui's hardware-bitmap uploader
-                     * (SkImages::TextureFromAHardwareBufferWithData) makes a buffer with GPU_SAMPLED_IMAGE only (usage 0x100), writes the bitmap into it with a transfer and
-                     * waits on a fence: it was taken for a texture (copied in, never out), so every bitmap made that way - Launcher3's icons - was empty. What decides
-                     * is the layout the barrier moves the image to: a write layout makes it a producer. */
-                    /* A barrier is a sign of a WRITE only when it makes one visible (a write access in its source mask) or moves the image from / to a layout it is written in. The sampled use of an
-                     * image (an acquire from the foreign queue into SHADER_READ_ONLY, with no source access) is not: marking every barrier on a window buffer made a consumer's import copy its
-                     * stale pixels back over the producer's frame. The first write seen makes the image a producer (see the import). */
-                    {
-                        static const VkAccessFlags WR = VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_MEMORY_WRITE_BIT | VK_ACCESS_HOST_WRITE_BIT;
-                        #define WRITE_LAYOUT(l) ((l) == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL || (l) == VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL || (l) == VK_IMAGE_LAYOUT_GENERAL)
-                        if ((b->srcAccessMask & WR) || WRITE_LAYOUT(b->oldLayout) || WRITE_LAYOUT(b->newLayout)) {
-                            if (!rec->producer) { rec->producer = 1; static int said; if (said++ < 12) LOGV("hardware buffer image %ux%u is written by the GPU (layout %d): copied back after the submit", rec->w, rec->h, (int)b->newLayout); }
-                            cbw_add(cb, (uint64_t)b->image);   /* (copied back after the submit that carries this command buffer) */
-                        }
-                        #undef WRITE_LAYOUT
-                    }
-                    if (b->newLayout != VK_IMAGE_LAYOUT_UNDEFINED && b->newLayout != VK_IMAGE_LAYOUT_PREINITIALIZED) { rec->layout = b->newLayout; cbt_add(cb, (uint64_t)b->image, b->newLayout); }
-                }
+                if (rec) ahb_barrier(cb, rec, b->image, b->srcAccessMask, &b->oldLayout, b->newLayout);
                 if (qf_foreign(b->srcQueueFamilyIndex) || qf_foreign(b->dstQueueFamilyIndex)) b->srcQueueFamilyIndex = b->dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
             }
             pthread_mutex_unlock(&G.mu);
@@ -2034,6 +2222,8 @@ static VKAPI_ATTR void VKAPI_CALL aemu_vkDestroyImageView(VkDevice device, VkIma
     gen_vkDestroyImageView(device, view, a);
 }
 static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkCreateFramebuffer(VkDevice device, const VkFramebufferCreateInfo *ci, const VkAllocationCallbacks *a, VkFramebuffer *pFb) {
+    VkFramebufferCreateInfo own;
+    if (ci && (ci->flags & VK_FRAMEBUFFER_CREATE_IMAGELESS_BIT)) { own = *ci; own.pAttachments = 0; ci = &own; }   /* (ignored by the API: may hold anything) */
     VkResult r = gen_vkCreateFramebuffer(device, ci, a, pFb);
     if (r == VK_SUCCESS && ci && pFb && ci->pAttachments && ci->attachmentCount && g_vw) {
         pthread_once(&g_once, init_lock);
@@ -2092,7 +2282,20 @@ static void ahb_cmd_writes(VkCommandBuffer cb, uint64_t image, const char *how) 
     cbw_add(cb, image);
 }
 static int layout_known(VkImageLayout l) { return l != VK_IMAGE_LAYOUT_UNDEFINED && l != VK_IMAGE_LAYOUT_PREINITIALIZED; }
-static VKAPI_ATTR void VKAPI_CALL aemu_vkCmdBeginRenderPass(VkCommandBuffer cb, const VkRenderPassBeginInfo *bi, VkSubpassContents contents) {
+static void ahb_view_written(VkCommandBuffer cb, VkImageView view, VkImageLayout layout);
+static void ahb_renderpass_begins(VkCommandBuffer cb, const VkRenderPassBeginInfo *bi) {
+    for (const VkBaseInStructure *s = bi && g_vw ? (const VkBaseInStructure *)bi->pNext : 0; s; s = s->pNext)
+        if (s->sType == VK_STRUCTURE_TYPE_RENDER_PASS_ATTACHMENT_BEGIN_INFO) {        /* imageless: the views come now */
+            const VkRenderPassAttachmentBeginInfo *at = (const VkRenderPassAttachmentBeginInfo *)s;
+            pthread_once(&g_once, init_lock);
+            pthread_mutex_lock(&G.mu);
+            rprec *rp = 0; for (rprec *p = g_rp; p; p = p->next) if (p->rp == (uint64_t)bi->renderPass) { rp = p; break; }
+            for (uint32_t i = 0; i < at->attachmentCount; i++) {
+                if (rp && i < rp->n) { ahb_view_written(cb, at->pAttachments[i], rp->a[i].init); ahb_view_written(cb, at->pAttachments[i], rp->a[i].fin); }
+                else ahb_view_written(cb, at->pAttachments[i], VK_IMAGE_LAYOUT_UNDEFINED);
+            }
+            pthread_mutex_unlock(&G.mu);
+        }
     if (bi && g_fb) {
         pthread_once(&g_once, init_lock);
         pthread_mutex_lock(&G.mu);
@@ -2112,6 +2315,9 @@ static VKAPI_ATTR void VKAPI_CALL aemu_vkCmdBeginRenderPass(VkCommandBuffer cb, 
         }
         pthread_mutex_unlock(&G.mu);
     }
+}
+static VKAPI_ATTR void VKAPI_CALL aemu_vkCmdBeginRenderPass(VkCommandBuffer cb, const VkRenderPassBeginInfo *bi, VkSubpassContents contents) {
+    ahb_renderpass_begins(cb, bi);
     gen_vkCmdBeginRenderPass(cb, bi, contents);
 }
 #define DST_WRITES(cb, img, how) do { pthread_once(&g_once, init_lock); pthread_mutex_lock(&G.mu); if (g_ahb) ahb_cmd_writes((cb), (uint64_t)(img), (how)); pthread_mutex_unlock(&G.mu); } while (0)
@@ -2193,6 +2399,218 @@ static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkImportSemaphoreFdKHR(VkDevice devic
     return gen_vkQueueSubmit(q, 1, &si, 0);
 }
 
+/* ---- timeline semaphores, render pass 2, synchronization2, dynamic rendering ---- */
+static uint64_t now_ns(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (uint64_t)t.tv_sec * 1000000000ull + (uint64_t)t.tv_nsec; }
+/* All threads share one connection and the lock is held until the host answers, so a wait that only another thread's vkSignalSemaphore can end must not
+ * sit in the host: ask with a timeout of 0, let the lock go, sleep, ask again. */
+static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkWaitSemaphores(VkDevice d, const VkSemaphoreWaitInfo *wi, uint64_t timeout) {
+    uint64_t waited_ms = 0;
+    for (;;) {
+        VkResult r = gen_vkWaitSemaphores(d, wi, 0);
+        if (r == VK_SUCCESS) { mem_pull_all(); ahb_sync(); return r; }
+        if (r != VK_TIMEOUT || !timeout || (timeout != UINT64_MAX && waited_ms * 1000000ull >= timeout)) return r;
+        poll(0, 0, 1); waited_ms++;
+    }
+}
+/* the same for fences on a device that uses timeline semaphores: the submit the fence belongs to may be waiting for a signal from another thread */
+static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkWaitForFences(VkDevice d, uint32_t n, const VkFence *f, VkBool32 all, uint64_t timeout) {
+    if (!d || !((struct aemu_obj *)d)->timeline) return gen_vkWaitForFences(d, n, f, all, timeout);
+    uint64_t waited_ms = 0;
+    for (;;) {
+        VkResult r = gen_vkWaitForFences(d, n, f, all, 0);
+        if (r != VK_TIMEOUT || !timeout || (timeout != UINT64_MAX && waited_ms * 1000000ull >= timeout)) return r;
+        poll(0, 0, 1); waited_ms++;
+    }
+}
+static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkSignalSemaphore(VkDevice d, const VkSemaphoreSignalInfo *si) {
+    mem_push_all();          /* (work waiting for this signal reads what the program wrote up to now) */
+    return gen_vkSignalSemaphore(d, si);
+}
+static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkGetSemaphoreCounterValue(VkDevice d, VkSemaphore s, uint64_t *v) {
+    VkResult r = gen_vkGetSemaphoreCounterValue(d, s, v);
+    if (r == VK_SUCCESS) { mem_pull_all(); ahb_sync(); }
+    return r;
+}
+static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkQueueSubmit2(VkQueue q, uint32_t n, const VkSubmitInfo2 *s, VkFence f) {
+    mem_push_all(); ahb_refresh(); pf_tick();
+    VkResult r = gen_vkQueueSubmit2(q, n, s, f);
+    for (uint32_t i = 0; r == VK_SUCCESS && s && i < n; i++)
+        for (uint32_t j = 0; j < s[i].commandBufferInfoCount; j++) {
+            VkSubmitInfo one; memset(&one, 0, sizeof one);
+            one.commandBufferCount = 1; one.pCommandBuffers = &s[i].pCommandBufferInfos[j].commandBuffer;
+            ahb_submitted(1, &one);
+        }
+    return r;
+}
+static VKAPI_ATTR void VKAPI_CALL aemu_vkCmdPipelineBarrier2(VkCommandBuffer cb, const VkDependencyInfo *di) {
+    if (!di) return;
+    VkDependencyInfo d = *di;
+    VkImageMemoryBarrier2 *img = 0; VkBufferMemoryBarrier2 *buf = 0;
+    if (d.imageMemoryBarrierCount && (img = (VkImageMemoryBarrier2 *)malloc(d.imageMemoryBarrierCount * sizeof *img))) {
+        memcpy(img, d.pImageMemoryBarriers, d.imageMemoryBarrierCount * sizeof *img);
+        pthread_once(&g_once, init_lock);
+        pthread_mutex_lock(&G.mu);
+        for (uint32_t i = 0; i < d.imageMemoryBarrierCount; i++) {
+            VkImageMemoryBarrier2 *b = &img[i];
+            ahbrec *rec = g_ahb ? ahb_find((uint64_t)b->image) : 0;
+            if (rec) ahb_barrier(cb, rec, b->image, b->srcAccessMask, &b->oldLayout, b->newLayout);
+            if (qf_foreign(b->srcQueueFamilyIndex) || qf_foreign(b->dstQueueFamilyIndex)) b->srcQueueFamilyIndex = b->dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        }
+        pthread_mutex_unlock(&G.mu);
+        d.pImageMemoryBarriers = img;
+    }
+    if (d.bufferMemoryBarrierCount && (buf = (VkBufferMemoryBarrier2 *)malloc(d.bufferMemoryBarrierCount * sizeof *buf))) {
+        memcpy(buf, d.pBufferMemoryBarriers, d.bufferMemoryBarrierCount * sizeof *buf);
+        for (uint32_t i = 0; i < d.bufferMemoryBarrierCount; i++) if (qf_foreign(buf[i].srcQueueFamilyIndex) || qf_foreign(buf[i].dstQueueFamilyIndex)) buf[i].srcQueueFamilyIndex = buf[i].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        d.pBufferMemoryBarriers = buf;
+    }
+    gen_vkCmdPipelineBarrier2(cb, &d);
+    free(img); free(buf);
+}
+static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkCreateRenderPass2(VkDevice device, const VkRenderPassCreateInfo2 *ci, const VkAllocationCallbacks *a, VkRenderPass *pRp) {
+    VkResult r = gen_vkCreateRenderPass2(device, ci, a, pRp);
+    if (r == VK_SUCCESS && ci && pRp && ci->pAttachments && ci->attachmentCount) {
+        rprec *p = (rprec *)calloc(1, sizeof *p);
+        if (p) {
+            p->rp = (uint64_t)*pRp; p->n = ci->attachmentCount < VW_MAX_ATT * 2 ? ci->attachmentCount : VW_MAX_ATT * 2;
+            for (uint32_t i = 0; i < p->n; i++) { p->a[i].init = ci->pAttachments[i].initialLayout; p->a[i].fin = ci->pAttachments[i].finalLayout; }
+            pthread_once(&g_once, init_lock);
+            pthread_mutex_lock(&G.mu);
+            p->next = g_rp; g_rp = p;
+            pthread_mutex_unlock(&G.mu);
+        }
+    }
+    return r;
+}
+static VKAPI_ATTR void VKAPI_CALL aemu_vkCmdBeginRenderPass2(VkCommandBuffer cb, const VkRenderPassBeginInfo *bi, const VkSubpassBeginInfo *sb) {
+    ahb_renderpass_begins(cb, bi);
+    gen_vkCmdBeginRenderPass2(cb, bi, sb);
+}
+/* G.mu held: dynamic rendering draws into this view */
+static void ahb_view_written(VkCommandBuffer cb, VkImageView view, VkImageLayout layout) {
+    for (vwrec *v = g_vw; view && v; v = v->next)
+        if (v->view == (uint64_t)view) {
+            ahb_cmd_writes(cb, v->image, "dynamic rendering");
+            ahbrec *rec = ahb_find(v->image);
+            if (rec && layout_known(layout)) { cbt_add(cb, v->image, layout); rec->layout = layout; }
+            break;
+        }
+}
+static VKAPI_ATTR void VKAPI_CALL aemu_vkCmdBeginRendering(VkCommandBuffer cb, const VkRenderingInfo *ri) {
+    if (ri && g_vw) {
+        pthread_once(&g_once, init_lock);
+        pthread_mutex_lock(&G.mu);
+        const VkRenderingAttachmentInfo *x;
+        for (uint32_t i = 0; i < ri->colorAttachmentCount + 2; i++) {
+            x = i < ri->colorAttachmentCount ? &ri->pColorAttachments[i] : i == ri->colorAttachmentCount ? ri->pDepthAttachment : ri->pStencilAttachment;
+            if (!x || !x->imageView) continue;
+            ahb_view_written(cb, x->imageView, x->imageLayout);
+            if (x->resolveMode) ahb_view_written(cb, x->resolveImageView, x->resolveImageLayout);
+        }
+        pthread_mutex_unlock(&G.mu);
+    }
+    gen_vkCmdBeginRendering(cb, ri);
+}
+
+/* ---- the rest of Vulkan 1.2 / 1.3 ---- */
+static VKAPI_ATTR VkDeviceAddress VKAPI_CALL aemu_vkGetBufferDeviceAddress(VkDevice d, const VkBufferDeviceAddressInfo *i) {
+    VkDeviceAddress a = 0;
+    pthread_once(&g_once, init_lock);
+    pthread_mutex_lock(&G.mu);
+    Wr *w = vkb_begin(VKB_OP_BUFFER_ADDRESS, 1);
+    if (w && i) {
+        wr_u64(w, vkb_obj_id(d)); wr_u64(w, (uint64_t)i->buffer);
+        Rd *r = vkb_call();
+        if (r) { a = rd_u64(r); vkb_done(r); }
+    }
+    pthread_mutex_unlock(&G.mu);
+    return a;
+}
+/* capture / replay is not offered */
+static VKAPI_ATTR uint64_t VKAPI_CALL aemu_vkGetBufferOpaqueCaptureAddress(VkDevice d, const VkBufferDeviceAddressInfo *i) { (void)d; (void)i; return 0; }
+static VKAPI_ATTR uint64_t VKAPI_CALL aemu_vkGetDeviceMemoryOpaqueCaptureAddress(VkDevice d, const VkDeviceMemoryOpaqueCaptureAddressInfo *i) { (void)d; (void)i; return 0; }
+static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkGetPhysicalDeviceToolProperties(VkPhysicalDevice pd, uint32_t *n, VkPhysicalDeviceToolProperties *p) { (void)pd; (void)p; if (n) *n = 0; return VK_SUCCESS; }
+/* private data never leaves the guest */
+typedef struct pdata { struct pdata *next; uint64_t object, slot, value; } pdata;
+static pdata *g_pdata; static uint64_t g_pslot;
+static pthread_mutex_t g_pmu = PTHREAD_MUTEX_INITIALIZER;
+static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkCreatePrivateDataSlot(VkDevice d, const VkPrivateDataSlotCreateInfo *ci, const VkAllocationCallbacks *a, VkPrivateDataSlot *out) {
+    (void)d; (void)ci; (void)a;
+    pthread_mutex_lock(&g_pmu); *out = (VkPrivateDataSlot)(uintptr_t)++g_pslot; pthread_mutex_unlock(&g_pmu);
+    return VK_SUCCESS;
+}
+static VKAPI_ATTR void VKAPI_CALL aemu_vkDestroyPrivateDataSlot(VkDevice d, VkPrivateDataSlot slot, const VkAllocationCallbacks *a) {
+    (void)d; (void)a;
+    pthread_mutex_lock(&g_pmu);
+    for (pdata **pp = &g_pdata; *pp;) if ((*pp)->slot == (uint64_t)slot) { pdata *x = *pp; *pp = x->next; free(x); } else pp = &(*pp)->next;
+    pthread_mutex_unlock(&g_pmu);
+}
+static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkSetPrivateData(VkDevice d, VkObjectType type, uint64_t object, VkPrivateDataSlot slot, uint64_t value) {
+    (void)d; (void)type;
+    VkResult r = VK_SUCCESS;
+    pthread_mutex_lock(&g_pmu);
+    pdata *x = g_pdata; while (x && (x->object != object || x->slot != (uint64_t)slot)) x = x->next;
+    if (!x && (x = (pdata *)calloc(1, sizeof *x))) { x->object = object; x->slot = (uint64_t)slot; x->next = g_pdata; g_pdata = x; }
+    if (x) x->value = value; else r = VK_ERROR_OUT_OF_HOST_MEMORY;
+    pthread_mutex_unlock(&g_pmu);
+    return r;
+}
+static VKAPI_ATTR void VKAPI_CALL aemu_vkGetPrivateData(VkDevice d, VkObjectType type, uint64_t object, VkPrivateDataSlot slot, uint64_t *value) {
+    (void)d; (void)type;
+    *value = 0;
+    pthread_mutex_lock(&g_pmu);
+    for (pdata *x = g_pdata; x; x = x->next) if (x->object == object && x->slot == (uint64_t)slot) { *value = x->value; break; }
+    pthread_mutex_unlock(&g_pmu);
+}
+/* maintenance4: make the object, ask, destroy it */
+static VKAPI_ATTR void VKAPI_CALL aemu_vkGetDeviceBufferMemoryRequirements(VkDevice d, const VkDeviceBufferMemoryRequirements *i, VkMemoryRequirements2 *out) {
+    VkBuffer b = 0;
+    if (gen_vkCreateBuffer(d, i->pCreateInfo, 0, &b) != VK_SUCCESS) return;
+    VkBufferMemoryRequirementsInfo2 q = { VK_STRUCTURE_TYPE_BUFFER_MEMORY_REQUIREMENTS_INFO_2, 0, b };
+    aemu_vkGetBufferMemoryRequirements2(d, &q, out);
+    gen_vkDestroyBuffer(d, b, 0);
+}
+static VKAPI_ATTR void VKAPI_CALL aemu_vkGetDeviceImageMemoryRequirements(VkDevice d, const VkDeviceImageMemoryRequirements *i, VkMemoryRequirements2 *out) {
+    VkImage m = 0;
+    if (aemu_vkCreateImage(d, i->pCreateInfo, 0, &m) != VK_SUCCESS) return;
+    VkImageMemoryRequirementsInfo2 q = { VK_STRUCTURE_TYPE_IMAGE_MEMORY_REQUIREMENTS_INFO_2, 0, m };
+    aemu_vkGetImageMemoryRequirements2(d, &q, out);
+    aemu_vkDestroyImage(d, m, 0);
+}
+static VKAPI_ATTR void VKAPI_CALL aemu_vkGetDeviceImageSparseMemoryRequirements(VkDevice d, const VkDeviceImageMemoryRequirements *i, uint32_t *n, VkSparseImageMemoryRequirements2 *p) {
+    (void)d; (void)i; (void)p; if (n) *n = 0;      /* (sparse images are not offered) */
+}
+/* creation feedback is an output nobody fills: say "no feedback" */
+static void no_feedback(const void *pNext) {
+    for (const VkBaseInStructure *s = (const VkBaseInStructure *)pNext; s; s = s->pNext)
+        if (s->sType == VK_STRUCTURE_TYPE_PIPELINE_CREATION_FEEDBACK_CREATE_INFO) {
+            const VkPipelineCreationFeedbackCreateInfo *f = (const VkPipelineCreationFeedbackCreateInfo *)s;
+            if (f->pPipelineCreationFeedback) memset(f->pPipelineCreationFeedback, 0, sizeof *f->pPipelineCreationFeedback);
+            if (f->pPipelineStageCreationFeedbacks) memset(f->pPipelineStageCreationFeedbacks, 0, f->pipelineStageCreationFeedbackCount * sizeof *f->pPipelineStageCreationFeedbacks);
+        }
+}
+static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkCreateGraphicsPipelines(VkDevice d, VkPipelineCache c, uint32_t n, const VkGraphicsPipelineCreateInfo *ci, const VkAllocationCallbacks *a, VkPipeline *out) {
+    for (uint32_t i = 0; i < n; i++) no_feedback(ci[i].pNext);
+    return gen_vkCreateGraphicsPipelines(d, c, n, ci, a, out);
+}
+static VKAPI_ATTR VkResult VKAPI_CALL aemu_vkCreateComputePipelines(VkDevice d, VkPipelineCache c, uint32_t n, const VkComputePipelineCreateInfo *ci, const VkAllocationCallbacks *a, VkPipeline *out) {
+    for (uint32_t i = 0; i < n; i++) no_feedback(ci[i].pNext);
+    return gen_vkCreateComputePipelines(d, c, n, ci, a, out);
+}
+/* the copies that write an image: the hardware-buffer tracking hears of them as with the 1.0 ones */
+#define COPY_TO_IMAGE(name, T) static VKAPI_ATTR void VKAPI_CALL aemu_##name(VkCommandBuffer cb, const T *i) { \
+    if (g_ahb && i) { pthread_once(&g_once, init_lock); pthread_mutex_lock(&G.mu); ahb_cmd_writes(cb, (uint64_t)i->dstImage, #name); pthread_mutex_unlock(&G.mu); } \
+    gen_##name(cb, i); }
+COPY_TO_IMAGE(vkCmdCopyImage2, VkCopyImageInfo2)
+COPY_TO_IMAGE(vkCmdBlitImage2, VkBlitImageInfo2)
+COPY_TO_IMAGE(vkCmdResolveImage2, VkResolveImageInfo2)
+COPY_TO_IMAGE(vkCmdCopyBufferToImage2, VkCopyBufferToImageInfo2)
+
+/* one line per process that loads this driver: which build, and what it will say */
+__attribute__((constructor)) static void aemu_loaded(void) {
+    LOGV("driver loaded in pid %d: wire hash %08x, diag build 4", (int)getpid(), VKB_COMMAND_HASH);
+}
+
 /* ---- finding functions ---- */
 typedef struct { const char *name; PFN_vkVoidFunction fn; } entry;
 static const entry g_table[] = {
@@ -2210,6 +2628,9 @@ static const entry g_table[] = {
     Y(vkCmdCopyImage) Y(vkCmdBlitImage) Y(vkCmdResolveImage) Y(vkCmdCopyBufferToImage) Y(vkCmdClearColorImage) Y(vkBeginCommandBuffer) Y(vkResetCommandBuffer)
     Y(vkGetSemaphoreFdKHR) Y(vkImportSemaphoreFdKHR) Y(vkGetAndroidHardwareBufferPropertiesANDROID) Y(vkGetMemoryAndroidHardwareBufferANDROID)
     Y(vkGetPipelineCacheData) Y(vkGetImageSparseMemoryRequirements) Y(vkQueueBindSparse)
+    Y(vkEnumeratePhysicalDevices) Y(vkWaitForFences) Y(vkCreateRenderPass2) Y(vkCmdBeginRenderPass2) Y(vkWaitSemaphores) Y(vkSignalSemaphore) Y(vkGetSemaphoreCounterValue)
+    Y(vkQueueSubmit2) Y(vkCmdPipelineBarrier2) Y(vkCmdBeginRendering)
+    Y(vkGetBufferDeviceAddress) Y(vkGetBufferOpaqueCaptureAddress) Y(vkGetDeviceMemoryOpaqueCaptureAddress) Y(vkGetPhysicalDeviceToolProperties) Y(vkCreatePrivateDataSlot) Y(vkDestroyPrivateDataSlot) Y(vkSetPrivateData) Y(vkGetPrivateData) Y(vkGetDeviceBufferMemoryRequirements) Y(vkGetDeviceImageMemoryRequirements) Y(vkGetDeviceImageSparseMemoryRequirements) Y(vkCreateGraphicsPipelines) Y(vkCreateComputePipelines) Y(vkCmdCopyImage2) Y(vkCmdBlitImage2) Y(vkCmdResolveImage2) Y(vkCmdCopyBufferToImage2)
     /* Vulkan 1.1's device commands (core names; the _KHR names below are the same functions) */
     Y(vkBindBufferMemory2) Y(vkBindImageMemory2) Y(vkGetImageMemoryRequirements2) Y(vkGetBufferMemoryRequirements2) Y(vkGetImageSparseMemoryRequirements2)
     Y(vkTrimCommandPool) Y(vkGetDeviceQueue2) Y(vkGetDeviceGroupPeerMemoryFeatures) Y(vkCmdSetDeviceMask) Y(vkCmdDispatchBase)
@@ -2236,7 +2657,25 @@ static const entry g_table[] = {
     Z(vkGetBufferMemoryRequirements2KHR, vkGetBufferMemoryRequirements2) Z(vkGetImageSparseMemoryRequirements2KHR, vkGetImageSparseMemoryRequirements2)
 #define W(khr, core) { #khr, (PFN_vkVoidFunction)gen_##core },   /* (the _KHR name of a generated command) */
     W(vkCreateSamplerYcbcrConversionKHR, vkCreateSamplerYcbcrConversion) W(vkDestroySamplerYcbcrConversionKHR, vkDestroySamplerYcbcrConversion)
+    W(vkCmdNextSubpass2KHR, vkCmdNextSubpass2)
+    W(vkCmdEndRenderPass2KHR, vkCmdEndRenderPass2)
+    W(vkCmdSetEvent2KHR, vkCmdSetEvent2)
+    W(vkCmdResetEvent2KHR, vkCmdResetEvent2)
+    W(vkCmdWaitEvents2KHR, vkCmdWaitEvents2)
+    W(vkCmdWriteTimestamp2KHR, vkCmdWriteTimestamp2)
+    W(vkCmdEndRenderingKHR, vkCmdEndRendering)
 #undef W
+    Z(vkCreateRenderPass2KHR, vkCreateRenderPass2)
+    Z(vkCmdBeginRenderPass2KHR, vkCmdBeginRenderPass2)
+    Z(vkWaitSemaphoresKHR, vkWaitSemaphores)
+    Z(vkSignalSemaphoreKHR, vkSignalSemaphore)
+    Z(vkGetSemaphoreCounterValueKHR, vkGetSemaphoreCounterValue)
+    Z(vkQueueSubmit2KHR, vkQueueSubmit2)
+    Z(vkCmdPipelineBarrier2KHR, vkCmdPipelineBarrier2)
+    Z(vkCmdBeginRenderingKHR, vkCmdBeginRendering)
+    Z(vkCreateDescriptorUpdateTemplateKHR, vkCreateDescriptorUpdateTemplate)
+    Z(vkDestroyDescriptorUpdateTemplateKHR, vkDestroyDescriptorUpdateTemplate)
+    Z(vkUpdateDescriptorSetWithTemplateKHR, vkUpdateDescriptorSetWithTemplate)
     Z(vkTrimCommandPoolKHR, vkTrimCommandPool) Z(vkGetDescriptorSetLayoutSupportKHR, vkGetDescriptorSetLayoutSupport)
 #undef Z
 };
@@ -2244,6 +2683,7 @@ static const entry g_table[] = {
 static PFN_vkVoidFunction find_proc(const char *name) {
     PFN_vkVoidFunction f = 0;
     for (size_t i = sizeof g_table / sizeof g_table[0]; i-- > 0;) if (!strcmp(g_table[i].name, name)) { f = g_table[i].fn; break; }
+    if (!f && name) { static int said; if (said++ < 24) LOGV("no function named %s", name); }
     return f;
 }
 static VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL aemu_vkGetDeviceProcAddr(VkDevice d, const char *name) {

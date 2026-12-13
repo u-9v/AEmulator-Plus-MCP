@@ -193,6 +193,8 @@ class Importer(
         // x86 5.x/6.0 firmware of real devices has no libGLES_android.so: libEGL then aborts SurfaceFlinger
         X86SoftwareGles.ensure(ctx, root, img.api, log)
         TreeFixer(ctx, paths, img, log).sanitize()
+        // now, not at the first start: the phone's ART clean-up can delete the precompiled code of a VM that waits overnight
+        TreeFixer(ctx, paths, img, log).run { shelterOat(); keepOatCopies() }
         ImageStore.save(ctx, img.copy(sizeBytes = ImageStore.du(paths.dir)))
         onProgress(lt(R.string.import_ready), 1f)
         log("import: $files files, ${bytes shr 20} MB")
@@ -520,7 +522,7 @@ class Importer(
             isTar(h) || ImageCodecs.detect(h, base) != null || FirmwareToolset.isHtcContainer(h) ||
             (h.size >= 6 && String(h, 0, 5, Charsets.US_ASCII) == "07070") ||
             CrxContainer.probe(h) || WimReader.probe(h) || HuaweiApp.probe(h) || AcerBin.probe(h) ||
-            (s.size > (1L shl 20) && (GptDisk.probe(h) || MbrDisk.probe(h))) || s.use { Iso9660.probe(it) }
+            (s.size > (1L shl 20) && (GptDisk.probe(h) || MbrDisk.probe(h))) || s.use { Iso9660.probe(it) } || Qcow2Source.probe(h)
     }
 
     /** A piece that is no partition (a nested archive, a firmware container): read like any file that was picked. */
@@ -618,6 +620,9 @@ class Importer(
         src.read(0, head); head.flip()
         val h = ByteArray(head.remaining()).also { head.get(it) }
         if (h.size < 2) throw LocalizedIOException("empty or truncated firmware file", R.string.imp_empty_or_truncated_firmware_file)
+        // Added for AEmulator Plus (2026-12-12): a QEMU QCOW2 disk image is read as the raw disk it holds (before every other probe: none of
+        // them can see through the cluster table)
+        if (Qcow2Source.probe(h)) { importQcow2(src, name, depth); return }
         // Odin's own "Orion.ops" (a ~100 byte settings file shipped next to Odin Multi Downloader) is not an OPPO .ops firmware
         if (depth > 0 && name.endsWith(".ops", true) && src.size < 0x200) { log("skipped $name: too small to be an OPS firmware container"); return }
         // a bare ramdisk (ramdisk.img of an SDK emulator package, initrd.gz, ramdisk.cpio): no boot image around it, so the
@@ -2580,6 +2585,21 @@ class Importer(
         importStaged(listOf(SourceStaged("$name.img", src).also { it.hint = PartKinds.logical(name); it.origin = 1 }), name, 0)
 
     /** Random-access full dump (plain .img, nested file): partitions are used in place, nothing is copied. */
+    /**
+     * Added for AEmulator Plus (2026-12-12): a QCOW2 image (an Android-x86 / emulator / QEMU disk) is opened as the raw disk it stands
+     * for and goes through [handle] again under a raw name ("android.qcow2" -> "android.img"), so a disk with a partition table, a
+     * bare partition and an Android sparse image all take their usual routes. Nothing is expanded to a temporary file.
+     */
+    private fun importQcow2(src: RandomSource, name: String, depth: Int) {
+        val q = Qcow2Source(src)
+        log("qcow2: ${q.describe()}")
+        q.backingFile?.let {
+            log("qcow2: the image is an overlay of '$it', which is not part of this import; what the overlay does not hold reads as zeros " +
+                "(merge the chain first: qemu-img convert -O qcow2 overlay.qcow2 full.qcow2)")
+        }
+        handle(q, null, Qcow2Source.rawName(name), depth + 1)
+    }
+
     private fun importGptDisk(src: RandomSource, name: String) {
         val first = ByteBuffer.allocate(8192)
         src.read(0, first)

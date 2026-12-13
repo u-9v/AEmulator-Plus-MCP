@@ -272,7 +272,7 @@ run on a device or in qemu (only the two drivers were built, not loaded in a gue
 
 ## 2026-12-01 (second change): Vulkan bridge, device creation, GPU identity, hwui over Vulkan
 
-- **2026-12-01**: Vulkan programs still drew nothing on Android 17 (OnePlus PLR110 log, "Vulkan Android Test" and others). Cause, from the guest's logcat: Android's loader asks the
+- **2026-12-01**: Vulkan programs still drew nothing on Android 17 (seen with "Vulkan Android Test" and others). Cause, from the guest's logcat: Android's loader asks the
   driver for every Vulkan 1.0 device command when a program makes a device and fails `vkCreateDevice` with `VK_ERROR_INITIALIZATION_FAILED` when one is missing
   (`E vulkan: missing dev proc: vkGetDeviceMemoryCommitment` ... 22 lines: events, query pools, sparse, pipeline cache data and merging, render area granularity); the bridge's driver
   had 99 of the 121. `native/vkbridge/gen.py` now generates 19 more commands (`vkCreate/Destroy/Get/Set/ResetEvent`, `vkCmdSet/Reset/WaitEvents`, `vkCreate/DestroyQueryPool`,
@@ -289,9 +289,9 @@ run on a device or in qemu (only the two drivers were built, not loaded in a gue
 - Rebuilt with `build-host-zig.sh` (libaemuvk.so; its libc stand-in list gained `pthread_mutex_lock/unlock`) and `build-guest-zig.sh`. Kotlin was compiled only for `VkIdentity.kt`
   (standalone, run against sample GPU strings); nothing was built with Gradle and nothing was run on a phone or in qemu.
 - **2026-12-01**: `host.c`: a physical device is now an entry of ONE instance (`tbl_find_real_in`, `vkh_remove_ent`, `Conn.last_pd`), so a phone driver that answers two instances with the same
-  physical device handle gives the guest two objects, and destroying one instance no longer frees what the other still uses. Reason: with `libvulkan.so` of the guest (uploaded; disassembled:
+  physical device handle gives the guest two objects, and destroying one instance no longer frees what the other still uses. Reason: with `libvulkan.so` of the guest (disassembled:
   `GetPhysicalDeviceProperties2` reads the table through the first word of the physical device object and calls slot 424, then slot 432) the Chrome GPU-process crash at pc 0 is a table that is
-  not the live instance's; the loader fills those slots from the driver unconditionally, and the driver in that log (192464 bytes) does return both names. This is the best explanation found,
+  not the live instance's; the loader fills those slots from the driver unconditionally, and the bridge driver does return both names. This is the best explanation found,
   NOT confirmed (needs the phone). `tests/e2e.c` `instances_case`: two live instances, destroy the first, use the second.
 
 
@@ -498,4 +498,8 @@ exited with 137. Bluetooth stays an optional VM setting (off by default). Not bu
 
 - `TrebleSpoof.kt` (new), `GuestImage.kt`, `GuestVm.kt`, `TreeFixer.kt`, `SettingsSheet.kt`, `strings`: two optional VM settings for Android 8.1+ images.
 - `native/guest64/26..37/bclient.c`: a closed binder descriptor is removed from the runner's table. The `libaemu64_*.so` binaries need rebuilding.
-
+- **2026-12-12**: MediaTek 5.x/6.0 mediaserver crash (Fly FS408): added the `AEMU_MTK_TAIL` build of
+  `native/audiohal/audio_hal.c` (`audio.primary.aosp-mtk.so`, built with `build-zig.sh`) and its selection in
+  `TreeFixer.kt`.
+- **2026-12-12**: `TreeFixer.kt`: software GL is linked as `libGLES.so` on ARM 5.x/6.0 with the Phone GPU off; the graphics
+  allocator stays declared when MediaTek's `merged_hal_service` serves it.

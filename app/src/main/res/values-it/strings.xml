@@ -748,7 +748,7 @@
 
 
     <string name="vs_vulkan">Renderer Vulkan</string>
-    <string name="vs_vulkan_sub">Fornisce agli ospiti Android 7.0+ a 64 bit un driver Vulkan 1.0 che gira sulla GPU del telefono. Sperimentale: non ancora testato su un telefono reale. Ha effetto al prossimo avvio.</string>
+    <string name="vs_vulkan_sub">Fornisce agli ospiti Android 7.0+ a 64 bit un driver Vulkan 1.0 che gira sulla GPU del telefono. Sperimentale. Ha effetto al prossimo avvio.</string>
     <string name="vs_wifi_emulated_ssid_sub">Fino a 32 unità UTF-16, o 96 byte UTF-8 per alcuni nomi Unicode</string>
     <string name="m_sms_sender_hint">Inserisci un numero di telefono o un nome mittente. I nomi oltre i limiti del modem vanno direttamente nella posta in arrivo dell\'ospite.</string>
     <string name="m_sms_inbox_saved">SMS aggiunto alla posta in arrivo dell\'ospite</string>
@@ -928,4 +928,34 @@
     <string name="nfc_log_empty">Ancora niente. Qui compare l\'output del guest (ciò che scrive, invia o chiede al tag).</string>
     <string name="nfc_copy">Copia</string>
     <string name="nfc_clear">Cancella</string>
+    <string name="submit_ip_locked_text">Questo sito vincola i download a un solo indirizzo IP. Il link può funzionare per te, ma nessun altro può scaricare il file, quindi non possiamo elaborare l’invio.\n\nCarica la ROM in un posto con un link diretto pubblico. Consigliamo archive.org.</string>
+    <string name="submit_ip_locked_title">Questo link non può essere usato</string>
+    <string name="vi_gamepad">Gamepad</string>
+    <string name="vi_gamepad_left_stick">Levetta sinistra</string>
+    <string name="vi_gamepad_right_stick">Levetta destra</string>
+    <string name="vi_gamepad_sub">Registra nel guest un controller di gioco esterno (AEmulator Gamepad), come se un pad fosse collegato al telefono, e aggiunge alla barra di navigazione un pulsante che apre un controller mobile: croce direzionale, A, B, X, Y, L1, R1, grilletti analogici L2 e R2, L3, R3, Select, Mode, Start e due levette analogiche. Anche un controller fisico collegato a questo telefono lo comanda. È un dispositivo a sé, quindi tocco e tasti continuano a funzionare e si può combinare con gli altri metodi di input. Richiede Android 3.1 o successivo e un riavvio completo della VM.</string>
+    <string name="vi_gamepad_title">Gamepad</string>
+    <string name="vi_gamepad_toggle">Gamepad</string>
+    <string name="vkd_automatic">Ripristina automatico</string>
+    <string name="vkd_cancel">Annulla</string>
+    <string name="vkd_extensions">Estensioni</string>
+    <string name="vkd_extensions_hint">Un’estensione che la GPU del telefono non supporta viene esclusa anche se selezionata.</string>
+    <string name="vkd_hwui_gl">⚠ Con queste impostazioni HWUI funzionerà tramite GL.</string>
+    <string name="vkd_instance">Estensione di istanza</string>
+    <string name="vkd_required">Necessaria a hwui su Vulkan</string>
+    <string name="vkd_save">Salva</string>
+    <string name="vkd_save_failed">Impossibile salvare le impostazioni del driver.</string>
+    <string name="vkd_sub">Versione ed estensioni viste dal guest. Salvate per questo sistema, usate dal prossimo avvio.</string>
+    <string name="vkd_title">Editor del driver Vulkan</string>
+    <string name="vkd_version">Versione dichiarata: %1$s</string>
+    <string name="vkd_version_hint">Le versioni in grigio non sono disponibili per questa versione di Android (la 1.4 non è implementata dal bridge). Su un telefono senza driver Vulkan 1.3, le versioni 1.2 e 1.3 sono mostrate come 1.1. Spostando il cursore si reimposta l’elenco sotto.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Disattivato</string>
+    <string name="vs_selinux_disabled_sub">Il kernel del guest non ha affatto SELinux: nessun criterio, nessuna etichetta. Per i firmware che si avviano meglio senza. Ha effetto dopo un riavvio completo della VM.</string>
+    <string name="vs_selinux_enforcing">Enforcing</string>
+    <string name="vs_selinux_enforcing_sub">I criteri vengono applicati davvero, come su un telefono in commercio. È più rigido di quanto testato con l’emulazione, quindi alcune app o servizi potrebbero essere rifiutati. Ha effetto dopo un riavvio completo della VM.</string>
+    <string name="vs_selinux_permissive">Permissive</string>
+    <string name="vs_selinux_permissive_sub">I criteri SELinux del firmware vengono caricati e consultati, ma nulla viene mai negato; le violazioni sono solo registrate. Ha effetto dopo un riavvio completo della VM.</string>
+    <string name="storage_ignore_title">Vuoi davvero ignorare?</string>
+    <string name="storage_ignore_text">Questo potrebbe causare problemi imprevisti</string>
 </resources>

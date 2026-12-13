@@ -845,7 +845,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">مُصيِّر Vulkan</string>
-    <string name="vs_vulkan_sub">يمنح أنظمة Android 7.0+ بنظام 64 بت (الضيف) برنامج تشغيل Vulkan 1.0 يعمل على وحدة معالجة الرسومات في الهاتف. تجريبي: لم يُختبر بعد على هاتف حقيقي. يسري عند التشغيل التالي.</string>
+    <string name="vs_vulkan_sub">يمنح أنظمة Android 7.0+ بنظام 64 بت (الضيف) برنامج تشغيل Vulkan 1.0 يعمل على وحدة معالجة الرسومات في الهاتف. تجريبي. يسري عند التشغيل التالي.</string>
     <string name="vs_wifi_emulated_ssid_sub">حتى 32 وحدة UTF-16، أو 96 بايت UTF-8 لبعض أسماء Unicode</string>
     <string name="m_sms_sender_hint">أدخل رقم هاتف أو اسم مُرسِل. الأسماء التي تتجاوز حدود المودم تذهب مباشرة إلى صندوق وارد الضيف.</string>
     <string name="m_sms_inbox_saved">أُضيفت الرسالة النصية إلى صندوق وارد الضيف</string>
@@ -1025,4 +1025,34 @@
     <string name="nfc_log_empty">لا شيء بعد. يظهر هنا ما يصدر عن الضيف (ما يكتبه أو يرسله أو يسأل الوسم عنه).</string>
     <string name="nfc_copy">نسخ</string>
     <string name="nfc_clear">مسح</string>
+    <string name="submit_ip_locked_text">يربط هذا الموقع تنزيلاته بعنوان IP واحد. قد يعمل الرابط لديك، لكن لا يستطيع أي شخص آخر تنزيل الملف، لذا لا يمكننا معالجة الإرسال.\n\nيرجى رفع ROM إلى مكان يوفر رابطًا مباشرًا عامًا. نوصي بـ archive.org.</string>
+    <string name="submit_ip_locked_title">لا يمكن استخدام هذا الرابط</string>
+    <string name="vi_gamepad">ذراع تحكم</string>
+    <string name="vi_gamepad_left_stick">العصا اليسرى</string>
+    <string name="vi_gamepad_right_stick">العصا اليمنى</string>
+    <string name="vi_gamepad_sub">يسجّل وحدة تحكم ألعاب خارجية (AEmulator Gamepad) في النظام الضيف، كما لو كانت ذراع موصولة بالهاتف، ويضيف إلى شريط التنقل زرًا يفتح وحدة تحكم عائمة: أسهم الاتجاهات وA وB وX وY وL1 وR1 والزنادين التناظريين L2 وR2 وL3 وR3 وSelect وMode وStart وعصاتين تناظريتين. كما تتحكم بها وحدة تحكم فعلية موصولة بهذا الهاتف. إنها جهاز مستقل، لذا يستمر اللمس والمفاتيح في العمل ويمكن دمجها مع طرق الإدخال الأخرى. تتطلب Android 3.1 أو أحدث وإعادة تشغيل كاملة للجهاز الافتراضي.</string>
+    <string name="vi_gamepad_title">ذراع تحكم</string>
+    <string name="vi_gamepad_toggle">ذراع تحكم</string>
+    <string name="vkd_automatic">إعادة الضبط إلى التلقائي</string>
+    <string name="vkd_cancel">إلغاء</string>
+    <string name="vkd_extensions">الإضافات</string>
+    <string name="vkd_extensions_hint">تُستبعد الإضافة التي لا يدعمها معالج رسوميات الهاتف حتى لو كانت محددة.</string>
+    <string name="vkd_hwui_gl">⚠ مع هذه الإعدادات سيعمل HWUI عبر GL.</string>
+    <string name="vkd_instance">إضافة المثيل</string>
+    <string name="vkd_required">مطلوبة لـ hwui على Vulkan</string>
+    <string name="vkd_save">حفظ</string>
+    <string name="vkd_save_failed">تعذّر حفظ إعدادات برنامج التشغيل.</string>
+    <string name="vkd_sub">الإصدار والإضافات التي يراها الضيف. تُحفظ لهذا النظام وتُستخدم اعتبارًا من التشغيل التالي.</string>
+    <string name="vkd_title">محرر برنامج تشغيل Vulkan</string>
+    <string name="vkd_version">الإصدار المُبلَّغ: %1$s</string>
+    <string name="vkd_version_hint">الإصدارات الرمادية غير متاحة لإصدار Android هذا (الجسر لا ينفّذ 1.4). على هاتف بلا برنامج تشغيل Vulkan 1.3 يظهر 1.2 و1.3 على أنهما 1.1. يؤدي تحريك شريط التمرير إلى إعادة ضبط القائمة أدناه.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">معطَّل</string>
+    <string name="vs_selinux_disabled_sub">نواة الضيف لا تحتوي على SELinux إطلاقًا: لا سياسة ولا تسميات. للبرامج الثابتة التي تقلع بشكل أفضل بدونه. يسري بعد إعادة تشغيل كاملة للجهاز الافتراضي.</string>
+    <string name="vs_selinux_enforcing">إلزامي</string>
+    <string name="vs_selinux_enforcing_sub">تُطبَّق السياسة فعليًا كما في هاتف يُباع في المتاجر. وهذا أشد صرامة مما اختُبرت عليه المحاكاة، لذا قد تُرفض بعض التطبيقات أو الخدمات. يسري بعد إعادة تشغيل كاملة للجهاز الافتراضي.</string>
+    <string name="vs_selinux_permissive">متساهل</string>
+    <string name="vs_selinux_permissive_sub">تُحمَّل سياسة SELinux الخاصة بالبرنامج الثابت ويُرجع إليها، لكن لا يُرفض شيء أبدًا؛ تُسجَّل المخالفات فقط. يسري بعد إعادة تشغيل كاملة للجهاز الافتراضي.</string>
+    <string name="storage_ignore_title">هل أنت متأكد من أنك تريد التجاهل؟</string>
+    <string name="storage_ignore_text">قد يتسبب هذا في مشكلات غير متوقعة</string>
 </resources>

@@ -748,7 +748,7 @@
 
 
     <string name="vs_vulkan">Рендерер Vulkan</string>
-    <string name="vs_vulkan_sub">Надає 64-бітним гостям Android 7.0+ драйвер Vulkan 1.0, що працює на GPU телефона. Експериментально: ще не перевірено на справжньому телефоні. Набирає чинності під час наступного запуску.</string>
+    <string name="vs_vulkan_sub">Надає 64-бітним гостям Android 7.0+ драйвер Vulkan 1.0, що працює на GPU телефона. Експериментально. Набирає чинності під час наступного запуску.</string>
     <string name="vs_wifi_emulated_ssid_sub">До 32 одиниць UTF-16 або 96 байтів UTF-8 для деяких імен Unicode</string>
     <string name="m_sms_sender_hint">Введіть номер телефону або ім’я відправника. Імена, що перевищують обмеження модема, потрапляють просто у вхідні гостя.</string>
     <string name="m_sms_inbox_saved">SMS додано до вхідних гостя</string>
@@ -928,4 +928,34 @@
     <string name="nfc_log_empty">Поки нічого. Тут з’являється вивід гостя (що він записує, надсилає чи запитує в мітки).</string>
     <string name="nfc_copy">Копіювати</string>
     <string name="nfc_clear">Очистити</string>
+    <string name="submit_ip_locked_text">Цей сайт прив’язує завантаження до однієї IP-адреси. У вас посилання може працювати, але більше ніхто не зможе завантажити файл, тому ми не можемо обробити заявку.\n\nВикладіть прошивку там, де є загальнодоступне пряме посилання. Радимо archive.org.</string>
+    <string name="submit_ip_locked_title">Це посилання не можна використати</string>
+    <string name="vi_gamepad">Геймпад</string>
+    <string name="vi_gamepad_left_stick">Лівий стік</string>
+    <string name="vi_gamepad_right_stick">Правий стік</string>
+    <string name="vi_gamepad_sub">Реєструє в гостьовій системі зовнішній ігровий контролер (AEmulator Gamepad), ніби геймпад під’єднано до телефону, і додає на панель навігації кнопку, що відкриває плаваючий контролер: хрестовина, A, B, X, Y, L1, R1, аналогові тригери L2 і R2, L3, R3, Select, Mode, Start і два аналогові стіки. Фізичний контролер, під’єднаний до цього телефону, також керує ним. Це окремий пристрій, тому дотики й клавіші продовжують працювати і його можна поєднувати з іншими способами введення. Потрібен Android 3.1 або новіший і повний перезапуск ВМ.</string>
+    <string name="vi_gamepad_title">Геймпад</string>
+    <string name="vi_gamepad_toggle">Геймпад</string>
+    <string name="vkd_automatic">Повернути автоматичний режим</string>
+    <string name="vkd_cancel">Скасувати</string>
+    <string name="vkd_extensions">Розширення</string>
+    <string name="vkd_extensions_hint">Розширення, яке не підтримує GPU телефону, не вмикається, навіть якщо позначене.</string>
+    <string name="vkd_hwui_gl">⚠ З цими налаштуваннями HWUI працюватиме через GL.</string>
+    <string name="vkd_instance">Розширення екземпляра</string>
+    <string name="vkd_required">Потрібне для hwui на Vulkan</string>
+    <string name="vkd_save">Зберегти</string>
+    <string name="vkd_save_failed">Не вдалося зберегти налаштування драйвера.</string>
+    <string name="vkd_sub">Версія та розширення, які бачить гостьова система. Зберігаються для цієї системи й застосовуються з наступного запуску.</string>
+    <string name="vkd_title">Редактор драйвера Vulkan</string>
+    <string name="vkd_version">Повідомлювана версія: %1$s</string>
+    <string name="vkd_version_hint">Сірі версії недоступні для цієї версії Android (1.4 не реалізовано в мості). На телефоні без драйвера Vulkan 1.3 версії 1.2 та 1.3 показуються як 1.1. Переміщення повзунка скидає список нижче.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Вимкнено</string>
+    <string name="vs_selinux_disabled_sub">У ядрі гостьової системи взагалі немає SELinux: ні політики, ні міток. Для прошивок, які краще завантажуються без нього. Набуває чинності після повного перезапуску ВМ.</string>
+    <string name="vs_selinux_enforcing">Примусовий</string>
+    <string name="vs_selinux_enforcing_sub">Політика справді застосовується, як на серійному телефоні. Це суворіше за умови, в яких тестувалася емуляція, тому деяким застосункам або службам може бути відмовлено. Набуває чинності після повного перезапуску ВМ.</string>
+    <string name="vs_selinux_permissive">Дозвільний</string>
+    <string name="vs_selinux_permissive_sub">Власна політика SELinux прошивки завантажується та перевіряється, але ніщо не забороняється; порушення лише записуються в журнал. Набуває чинності після повного перезапуску ВМ.</string>
+    <string name="storage_ignore_title">Ви впевнені, що хочете проігнорувати?</string>
+    <string name="storage_ignore_text">Це може спричинити непередбачені проблеми</string>
 </resources>

@@ -192,8 +192,10 @@ static void kf_store(void) {
 }
 
 // Reads the answers for this kernel, or finds them out (once per kernel build) and keeps them. force: AEMU64_KF_MISSING or 0.
+static char g_kf_force_s[160];          // AEMU64_KF_MISSING as given, handed on to the programs this one starts (do_exec)
 static void kf_init(const char *force) {
     g_kf_force = 0;
+    { u64 n = 0; while (force && force[n] && n < sizeof g_kf_force_s - 1) { g_kf_force_s[n] = force[n]; n++; } g_kf_force_s[n] = 0; }
     for (const char *s = force; s && *s; ) {
         for (int i = 0; i < KF_COUNT; i++) { u64 k = slen(kf_names[i]); if (pre(s, kf_names[i]) && (s[k] == ',' || !s[k])) g_kf_force |= 1u << i; }
         while (*s && *s != ',') s++;
@@ -432,6 +434,14 @@ static void kf_set_custom(const char *s) {
     while (s && s[n] && n < sizeof g_kf_custom - 1) { g_kf_custom[n] = s[n]; n++; }
     g_kf_custom[n] = 0;
 }
+// Added 2026-12-09: the version field of uname() ("#1 SMP PREEMPT <build date>", QEMU_UNAME_VERSION), so that `uname -v` shows the same
+// build counter, flags and date as /proc/version. Without it the field stayed the phone's own kernel's (its real build date).
+static char g_kf_version[65];
+static void kf_set_version(const char *s) {
+    u64 n = 0;
+    while (s && s[n] && n < sizeof g_kf_version - 1) { g_kf_version[n] = s[n]; n++; }
+    g_kf_version[n] = 0;
+}
 static u32 kf_kver(const char *s) {
     u32 v[3] = { 0, 0, 0 }; int n = 0;
     while (n < 3 && *s >= '0' && *s <= '9') {
@@ -443,12 +453,42 @@ static u32 kf_kver(const char *s) {
     return n >= 2 ? (v[0] << 24) + (v[1] << 16) + v[2] : 0;
 }
 // rel: the release field of a utsname (65 bytes). 1: rewritten
+// (the version field follows the release in a utsname: rel + 65)
 static int kf_release_floor(char *rel) {
+    int did = 0;
+    if (g_kf_version[0]) { memcpy(rel + 65, g_kf_version, slen(g_kf_version) + 1); did = 1; }
     if (g_kf_custom[0]) { memcpy(rel, g_kf_custom, slen(g_kf_custom) + 1); return 1; }
     u32 kv = kf_kver(rel);
-    if (!kv || kv >= kf_kver(KF_FLOOR)) return 0;
+    if (!kv || kv >= kf_kver(KF_FLOOR)) return did;
     memcpy(rel, KF_FLOOR, slen(KF_FLOOR) + 1);
     return 1;
+}
+
+// ---------------------------------------------------------------------------------------------------- the spoofer across an exec
+// 2026-12-12 (Termux: neofetch / uname -r showed the phone's own kernel, other apps and adb showed the spoofed one). The settings
+// spoofer arrives as QEMU_UNAME / QEMU_UNAME_VERSION (and the forced-missing list as AEMU64_KF_MISSING) in the environment of the
+// program the app started. A program that builds its own environment for what it starts (Termux's shell, su, env -i) drops them,
+// and the runner of the next program found nothing and showed the real release. They now travel with the rest of the runner's state
+// under names the guest never sees (AEMU64_*), and are read back when the guest's own environment has no QEMU_UNAME.
+static const char *kf_getenv(char **envp, const char *k) {
+    u64 n = slen(k);
+    for (; envp && *envp; envp++) if (pre(*envp, k) && (*envp)[n] == '=') return *envp + n + 1;
+    return 0;
+}
+// out: room for 3 pointers. Returns how many entries it put there (static storage: valid until the next call)
+static int kf_env_export(char **out) {
+    static char ku[100], kv[100], kf[200];
+    int n = 0;
+    if (g_kf_custom[0]) { memcpy(ku, "AEMU64_UNAME=", 13); memcpy(ku + 13, g_kf_custom, slen(g_kf_custom) + 1); out[n++] = ku; }
+    if (g_kf_version[0]) { memcpy(kv, "AEMU64_UNAME_VERSION=", 21); memcpy(kv + 21, g_kf_version, slen(g_kf_version) + 1); out[n++] = kv; }
+    if (g_kf_force_s[0]) { memcpy(kf, "AEMU64_KF_MISSING=", 18); memcpy(kf + 18, g_kf_force_s, slen(g_kf_force_s) + 1); out[n++] = kf; }
+    return n;
+}
+// at the start of a program: the guest's own QEMU_UNAME wins, else what the program that started this one had
+static void kf_env_import(char **envp) {
+    const char *ku = kf_getenv(envp, "QEMU_UNAME"), *kv = kf_getenv(envp, "QEMU_UNAME_VERSION");
+    kf_set_custom(ku ? ku : kf_getenv(envp, "AEMU64_UNAME"));
+    kf_set_version(kv ? kv : kf_getenv(envp, "AEMU64_UNAME_VERSION"));
 }
 
 #endif

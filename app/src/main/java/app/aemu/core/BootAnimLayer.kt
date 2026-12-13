@@ -2,7 +2,7 @@ package app.aemu.core
 
 /** Parses `dumpsys SurfaceFlinger` to find out which layer is on top of the screen, and whether it is really drawn. */
 internal object BootAnimLayer {
-    private val layerLine = Regex("""^\+ \S+(?: 0x[0-9a-fA-F]+)? \((.+)\)\s*$""")
+    private val layerLine = Regex("""^\+ \S+(?: 0x[0-9a-fA-F]+)? \((.+)\)(?:\s+id=\d+)?\s*$""")
     private val flagsRe = Regex("""\bflags=0x([0-9a-fA-F]+)""")
     private val alphaHexRe = Regex("""\balpha=0x([0-9a-fA-F]+)""")
     private val alphaDecRe = Regex("""\balpha=([0-9]*\.[0-9]+)""")
@@ -43,6 +43,18 @@ internal object BootAnimLayer {
 
     /** True when the topmost layer of the list belongs to the boot animation (it may still be invisible: see [coverage]). */
     fun topIsBootAnim(dump: String): Boolean = visibleLayers(dump).lastOrNull()?.let(::isBootAnim) == true
+
+    /**
+     * Added for AEmulator Plus (2026-12-09): whether the real UI has put windows into SurfaceFlinger yet. While the system is still
+     * starting its status bar, keyguard and launcher, the animation's layer is legitimately the only thing there (or the only thing
+     * above the wallpaper), so "the boot animation is on top" says nothing until one of these exists. Dim layers, the focus frame
+     * and the wallpaper are drawn before any real window exists and do not count.
+     */
+    fun uiUp(layers: List<Layer>): Boolean = layers.any { l ->
+        val n = l.name
+        !isBootAnim(n) && !n.contains("DimLayer", true) && !n.contains("FocusedStackFrame", true) && !n.contains("Wallpaper", true) &&
+            (n.equals("StatusBar", true) || n.equals("NavigationBar", true) || n.equals("Keyguard", true) || n.contains('/'))
+    }
 
     /** Result of [coverage]: [covers] is null when the dump has none of the fields needed to tell. */
     class Coverage(val covers: Boolean?, val reason: String)

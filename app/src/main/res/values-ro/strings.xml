@@ -846,7 +846,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Randare Vulkan</string>
-    <string name="vs_vulkan_sub">Oferă oaspeților Android 7.0+ pe 64 de biți un driver Vulkan 1.0 care rulează pe GPU-ul telefonului. Experimental: încă netestat pe un telefon real. Se aplică la următoarea pornire.</string>
+    <string name="vs_vulkan_sub">Oferă oaspeților Android 7.0+ pe 64 de biți un driver Vulkan 1.0 care rulează pe GPU-ul telefonului. Experimental. Se aplică la următoarea pornire.</string>
     <string name="vs_wifi_emulated_ssid_sub">Până la 32 de unități UTF-16 sau 96 de octeți UTF-8 pentru unele nume Unicode</string>
     <string name="m_sms_sender_hint">Introdu un număr de telefon sau un nume de expeditor. Numele care depășesc limitele modemului ajung direct în Mesaje primite ale oaspetelui.</string>
     <string name="m_sms_inbox_saved">SMS adăugat în mesajele primite ale oaspetelui</string>
@@ -1026,4 +1026,34 @@
     <string name="nfc_log_empty">Încă nimic. Ieșirea invitatului (ce scrie, trimite sau întreabă eticheta) apare aici.</string>
     <string name="nfc_copy">Copiază</string>
     <string name="nfc_clear">Golește</string>
+    <string name="submit_ip_locked_text">Acest site își leagă descărcările de o singură adresă IP. Linkul poate funcționa pentru dvs., dar nimeni altcineva nu poate descărca fișierul, așa că nu putem procesa trimiterea.\n\nÎncărcați ROM-ul într-un loc cu link direct public. Recomandăm archive.org.</string>
+    <string name="submit_ip_locked_title">Acest link nu poate fi folosit</string>
+    <string name="vi_gamepad">Gamepad</string>
+    <string name="vi_gamepad_left_stick">Stick stâng</string>
+    <string name="vi_gamepad_right_stick">Stick drept</string>
+    <string name="vi_gamepad_sub">Înregistrează în sistemul invitat un controler de joc extern (AEmulator Gamepad), ca și cum un gamepad ar fi conectat la telefon, și adaugă în bara de navigare un buton care deschide un controler flotant: cruce direcțională, A, B, X, Y, L1, R1, trăgace analogice L2 și R2, L3, R3, Select, Mode, Start și două stickuri analogice. Îl comandă și un controler fizic conectat la acest telefon. Este un dispozitiv separat, deci atingerea și tastele funcționează în continuare și poate fi combinat cu celelalte metode de introducere. Necesită Android 3.1 sau mai nou și repornirea completă a VM.</string>
+    <string name="vi_gamepad_title">Gamepad</string>
+    <string name="vi_gamepad_toggle">Gamepad</string>
+    <string name="vkd_automatic">Resetează la automat</string>
+    <string name="vkd_cancel">Anulează</string>
+    <string name="vkd_extensions">Extensii</string>
+    <string name="vkd_extensions_hint">O extensie pe care GPU-ul telefonului nu o poate rula este omisă chiar dacă e bifată.</string>
+    <string name="vkd_hwui_gl">⚠ Cu aceste setări, HWUI va rula prin GL.</string>
+    <string name="vkd_instance">Extensie de instanță</string>
+    <string name="vkd_required">Necesară pentru hwui pe Vulkan</string>
+    <string name="vkd_save">Salvează</string>
+    <string name="vkd_save_failed">Setările driverului nu au putut fi salvate.</string>
+    <string name="vkd_sub">Versiunea și extensiile pe care le vede invitatul. Salvate pentru acest sistem, folosite de la următoarea pornire.</string>
+    <string name="vkd_title">Editor pentru driverul Vulkan</string>
+    <string name="vkd_version">Versiune raportată: %1$s</string>
+    <string name="vkd_version_hint">Versiunile estompate nu sunt disponibile pentru această versiune de Android (1.4 nu este implementată de punte). Pe un telefon fără driver Vulkan 1.3, versiunile 1.2 și 1.3 sunt afișate ca 1.1. Mutarea cursorului resetează lista de mai jos.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Dezactivat</string>
+    <string name="vs_selinux_disabled_sub">Kernelul invitatului nu are deloc SELinux: nici politică, nici etichete. Pentru firmware care pornește mai bine fără el. Se aplică după repornirea completă a VM.</string>
+    <string name="vs_selinux_enforcing">Impunere</string>
+    <string name="vs_selinux_enforcing_sub">Politica este aplicată cu adevărat, ca pe un telefon din comerț. E mai strict decât condițiile în care a fost testată emularea, deci unele aplicații sau servicii pot fi refuzate. Se aplică după repornirea completă a VM.</string>
+    <string name="vs_selinux_permissive">Permisiv</string>
+    <string name="vs_selinux_permissive_sub">Politica SELinux proprie a firmware-ului este încărcată și consultată, dar nimic nu este refuzat; încălcările sunt doar înregistrate. Se aplică după repornirea completă a VM.</string>
+    <string name="storage_ignore_title">Sigur vrei să ignori?</string>
+    <string name="storage_ignore_text">Acest lucru poate cauza probleme neașteptate</string>
 </resources>

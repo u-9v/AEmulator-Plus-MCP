@@ -63,6 +63,11 @@ struct hctx {
     int unit;
     uint32_t root;                  /* the id of the first context of its share group: programs and shaders are its */
     GLuint prog; int prog_ext;      /* the program in use, and whether one of its shaders sampled an external texture */
+    GLint vp[4]; int vp_set;        /* last glViewport set on this context */
+    GLint frame_vp[4]; int frame_vp_valid;
+    GLint last_vp[4]; int last_vp_valid;
+    GLint cand_vp[4]; int cand_surf_w, cand_surf_h, cand_frames;
+    GLint active_vp[4]; int active_surf_w, active_surf_h, active_valid;
     char *ext; char **extv; int extn;
     struct hctx *next;
 };
@@ -82,6 +87,7 @@ struct conn {
     EGLSurface psurf;
     unsigned pgen;
     GLuint pprog;
+    GLint prect_loc;
     struct { uint64_t id; unsigned long serial, use; GLuint tex; } ptex[4];
     EGLSurface framebuffer_surface;
     unsigned framebuffer_generation;
@@ -99,6 +105,24 @@ static ANativeWindow *g_win;
 static unsigned g_win_gen;
 static uint64_t g_presented;
 static int g_listen = -1;
+/* active display rect observed from compositor viewport (Android top-left coords) and optional explicit host crop */
+static pthread_mutex_t g_disp_lock = PTHREAD_MUTEX_INITIALIZER;
+static int g_disp_gen, g_disp_surf_w, g_disp_surf_h, g_disp_l, g_disp_t, g_disp_w, g_disp_h;
+static int g_crop_l, g_crop_t, g_crop_w, g_crop_h;
+static int g_pres_cand_sw, g_pres_cand_sh, g_pres_cand_l, g_pres_cand_t, g_pres_cand_w, g_pres_cand_h, g_pres_cand_frames;
+static int g_pres_active_sw, g_pres_active_sh, g_pres_active_l, g_pres_active_t, g_pres_active_w, g_pres_active_h, g_pres_active_valid;
+
+static void disp_publish(int surf_w, int surf_h, int l, int t, int w, int h) {
+    if (surf_w <= 0 || surf_h <= 0 || w <= 0 || h <= 0) return;
+    pthread_mutex_lock(&g_disp_lock);
+    if (g_disp_surf_w != surf_w || g_disp_surf_h != surf_h ||
+        g_disp_l != l || g_disp_t != t || g_disp_w != w || g_disp_h != h) {
+        g_disp_surf_w = surf_w; g_disp_surf_h = surf_h;
+        g_disp_l = l; g_disp_t = t; g_disp_w = w; g_disp_h = h;
+        g_disp_gen++;
+    }
+    pthread_mutex_unlock(&g_disp_lock);
+}
 /* the GLES 3 minor version the guest is told: 1 when the phone's contexts are 3.1 or newer (every 3.1 entry point
  * is carried; 3.2's are not), else 0 */
 static int g_minor;
@@ -438,6 +462,7 @@ static void no_external(char *s) {
 struct hbuf {
     uint64_t id, gen, frame;        /* gen: the guest's write count its pixels were last taken at; frame: the last frame drawn here */
     int w, h, gpu;                  /* gpu: drawn into since the guest last read it */
+    int vp_x, vp_y, vp_w, vp_h, vp_valid; /* active framebuffer-0 viewport in Android top-left coords */
     AHardwareBuffer *ahb; EGLImageKHR img; EGLSyncKHR sync;
     unsigned long use, serial;
 };
@@ -521,24 +546,52 @@ static void hd_glVertexAttribIPointer(const uint8_t *p, uint32_t len) {
     (void)len;
     glVertexAttribIPointer(index, size, type, stride, (const void *)(uintptr_t)rd64(&p));
 }
+static void h_glViewport(GLint x, GLint y, GLsizei w, GLsizei h) {
+    struct hctx *c = C->ctx;
+    if (c) {
+        c->vp[0] = x; c->vp[1] = y; c->vp[2] = w; c->vp[3] = h;
+        c->vp_set = 1;
+    }
+    glViewport(x, y, w, h);
+}
+static void note_fb0_draw(void) {
+    struct hctx *x = C->ctx;
+    struct surf *s = C->surf;
+    if (!x || x->draw_fb || !s || !x->vp_set) return;
+    GLint vx = x->vp[0], vy = x->vp[1], vw = x->vp[2], vh = x->vp[3];
+    if (vw <= 0 || vh <= 0) return;
+    int x0 = vx < 0 ? 0 : vx;
+    int y0 = vy < 0 ? 0 : vy;
+    int x1 = vx + vw > s->w ? s->w : vx + vw;
+    int y1 = vy + vh > s->h ? s->h : vy + vh;
+    if (x1 <= x0 || y1 <= y0) return;
+    int cw = x1 - x0, ch = y1 - y0;
+    if (!x->frame_vp_valid || (long long)cw * ch > (long long)x->frame_vp[2] * x->frame_vp[3]) {
+        x->frame_vp[0] = x0; x->frame_vp[1] = y0; x->frame_vp[2] = cw; x->frame_vp[3] = ch;
+        x->frame_vp_valid = 1;
+    }
+}
 static void fix_units(void);
-static void hd_glDrawArrays(const uint8_t *p, uint32_t len) { GLenum m = rd32(&p); GLint f = (GLint)rd32(&p); (void)len; fix_units(); glDrawArrays(m, f, (GLsizei)rd32(&p)); }
+static void hd_glDrawArrays(const uint8_t *p, uint32_t len) { GLenum m = rd32(&p); GLint f = (GLint)rd32(&p); (void)len; fix_units(); note_fb0_draw(); glDrawArrays(m, f, (GLsizei)rd32(&p)); }
 static void hd_glDrawArraysInstanced(const uint8_t *p, uint32_t len) {
     GLenum m = rd32(&p); GLint f = (GLint)rd32(&p); GLsizei c = (GLsizei)rd32(&p);
     (void)len;
     fix_units();
+    note_fb0_draw();
     glDrawArraysInstanced(m, f, c, (GLsizei)rd32(&p));
 }
 static void hd_glDrawElements(const uint8_t *p, uint32_t len) {
     GLenum m = rd32(&p); GLsizei c = (GLsizei)rd32(&p); GLenum t = rd32(&p);
     (void)len;
     fix_units();
+    note_fb0_draw();
     glDrawElements(m, c, t, (const void *)(uintptr_t)rd64(&p));
 }
 static void hd_glDrawElementsInstanced(const uint8_t *p, uint32_t len) {
     GLenum m = rd32(&p); GLsizei c = (GLsizei)rd32(&p); GLenum t = rd32(&p); const void *o = (const void *)(uintptr_t)rd64(&p);
     (void)len;
     fix_units();
+    note_fb0_draw();
     glDrawElementsInstanced(m, c, t, o, (GLsizei)rd32(&p));
 }
 /* Shaders and programs that sampled an external texture before no_external() made it a 2D one. A texture unit has
@@ -823,7 +876,11 @@ static uint32_t make_current(uint32_t id, uint32_t key, int w, int h, int sample
     }
     if (!x->draw_fb) glBindFramebuffer(GL_DRAW_FRAMEBUFFER, real_fb(0));
     if (!x->read_fb) glBindFramebuffer(GL_READ_FRAMEBUFFER, real_fb(0));
-    if (x->fresh && key) { x->fresh = 0; glViewport(0, 0, w, h); glScissor(0, 0, w, h); }
+    if (x->fresh && key) {
+        x->fresh = 0;
+        x->vp[0] = 0; x->vp[1] = 0; x->vp[2] = w; x->vp[3] = h; x->vp_set = 1;
+        glViewport(0, 0, w, h); glScissor(0, 0, w, h);
+    }
     return 1;
 }
 /* contexts with a reset notification (GL_LOSE_CONTEXT_ON_RESET), when the phone's EGL can make them: WebGL of an
@@ -1127,11 +1184,27 @@ static void swap_buf(int w, int h, uint64_t id, uint64_t gen, uint64_t frame) {
         if (scissor) glEnable(GL_SCISSOR_TEST);
         EGLSyncKHR done = eglCreateSyncKHR(g_dpy, EGL_SYNC_FENCE_KHR, 0);
         glFlush();
+        int vpx = 0, vpy = 0, vpw = 0, vph = 0, vp_ok = 0;
+        if (x->frame_vp_valid) {
+            for (int k = 0; k < 4; k++) x->last_vp[k] = x->frame_vp[k];
+            x->last_vp_valid = 1;
+            x->frame_vp_valid = 0;
+        }
+        if (x->last_vp_valid && x->last_vp[2] > 0 && x->last_vp[3] > 0 &&
+            x->last_vp[0] >= 0 && x->last_vp[1] >= 0 &&
+            x->last_vp[0] + x->last_vp[2] <= w && x->last_vp[1] + x->last_vp[3] <= h) {
+            vpx = x->last_vp[0];
+            vpy = h - (x->last_vp[1] + x->last_vp[3]);
+            vpw = x->last_vp[2];
+            vph = x->last_vp[3];
+            vp_ok = 1;
+        }
         pthread_mutex_lock(&g_lock);
         if (b->id == id) {
             EGLSyncKHR was = b->sync;
             b->sync = done; done = was;
             b->gen = gen; b->gpu = 1;
+            b->vp_x = vpx; b->vp_y = vpy; b->vp_w = vpw; b->vp_h = vph; b->vp_valid = vp_ok;
             if (frame > b->frame) b->frame = frame;
         }
         pthread_cond_broadcast(&g_cond);
@@ -1190,11 +1263,11 @@ static void present_drop(void) {
     eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
     if (C->psurf != EGL_NO_SURFACE) eglDestroySurface(g_dpy, C->psurf);
     eglDestroyContext(g_dpy, C->pctx);
-    C->pctx = EGL_NO_CONTEXT; C->psurf = EGL_NO_SURFACE; C->pprog = 0;
+    C->pctx = EGL_NO_CONTEXT; C->psurf = EGL_NO_SURFACE; C->pprog = 0; C->prect_loc = -1;
     memset(C->ptex, 0, sizeof(C->ptex));
 }
 static GLuint present_program(void) {
-    static const char *vs = "attribute vec2 p; varying vec2 t; void main() { t = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5); gl_Position = vec4(p, 0.0, 1.0); }";
+    static const char *vs = "attribute vec2 p; uniform vec4 uRect; varying vec2 t; void main() { t = uRect.xy + vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5) * uRect.zw; gl_Position = vec4(p, 0.0, 1.0); }";
     static const char *fs = "precision mediump float; uniform sampler2D s; varying vec2 t; void main() { gl_FragColor = vec4(texture2D(s, t).rgb, 1.0); }";
     GLuint v = glCreateShader(GL_VERTEX_SHADER), f = glCreateShader(GL_FRAGMENT_SHADER), pr = glCreateProgram();
     glShaderSource(v, 1, &vs, 0); glCompileShader(v);
@@ -1209,6 +1282,7 @@ static uint32_t present(uint64_t id, int w, int h) {
     static const EGLint ca[] = { EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE };
     static const GLfloat quad[] = { -1, -1, 1, -1, -1, 1, 1, 1 };
     uint32_t known = 0;
+    int bvx = 0, bvy = 0, bvw = 0, bvh = 0, bvok = 0;
     if (C->ctx) return 0;       /* (a drawing thread: not the composer) */
     pthread_mutex_lock(&g_win_lock);
     if (C->pctx == EGL_NO_CONTEXT) C->pctx = eglCreateContext(g_dpy, g_cfg, EGL_NO_CONTEXT, ca);
@@ -1231,7 +1305,7 @@ static uint32_t present(uint64_t id, int w, int h) {
         static unsigned long use;
         GLuint tex = 0;
         int k = 0;
-        if (!C->pprog) C->pprog = present_program();
+        if (!C->pprog) { C->pprog = present_program(); C->prect_loc = glGetUniformLocation(C->pprog, "uRect"); }
         pthread_mutex_lock(&g_lock);
         for (int i = 0; i < 512; i++) if (g_buf[i].id == id && g_buf[i].w == w && g_buf[i].h == h) {
             struct hbuf *b = &g_buf[i];
@@ -1252,14 +1326,55 @@ static uint32_t present(uint64_t id, int w, int h) {
             }
             C->ptex[k].use = ++use;
             b->use = ++g_use;
+            bvx = b->vp_x; bvy = b->vp_y; bvw = b->vp_w; bvh = b->vp_h; bvok = b->vp_valid;
             known = 1;
             break;
         }
         pthread_mutex_unlock(&g_lock);
+        int rl = 0, rt = 0, rw = w, rh = h;
+        if (known && w > 0 && h > 0) {
+            int cl = 0, ct = 0, cw = w, ch = h;
+            if (bvok && bvw >= 160 && bvh >= 160 && bvx >= 0 && bvy >= 0 && bvx + bvw <= w && bvy + bvh <= h) {
+                cl = bvx; ct = bvy; cw = bvw; ch = bvh;
+            }
+            pthread_mutex_lock(&g_disp_lock);
+            if (g_pres_cand_sw == w && g_pres_cand_sh == h &&
+                g_pres_cand_l == cl && g_pres_cand_t == ct && g_pres_cand_w == cw && g_pres_cand_h == ch) {
+                if (g_pres_cand_frames < 2) g_pres_cand_frames++;
+            } else {
+                g_pres_cand_sw = w; g_pres_cand_sh = h;
+                g_pres_cand_l = cl; g_pres_cand_t = ct; g_pres_cand_w = cw; g_pres_cand_h = ch;
+                g_pres_cand_frames = 1;
+            }
+            if (g_pres_cand_frames >= 2) {
+                if (!g_pres_active_valid || g_pres_active_sw != w || g_pres_active_sh != h ||
+                    g_pres_active_l != cl || g_pres_active_t != ct || g_pres_active_w != cw || g_pres_active_h != ch) {
+                    g_pres_active_sw = w; g_pres_active_sh = h;
+                    g_pres_active_l = cl; g_pres_active_t = ct; g_pres_active_w = cw; g_pres_active_h = ch;
+                    g_pres_active_valid = 1;
+                    if (g_disp_surf_w != w || g_disp_surf_h != h ||
+                        g_disp_l != cl || g_disp_t != ct || g_disp_w != cw || g_disp_h != ch) {
+                        g_disp_surf_w = w; g_disp_surf_h = h;
+                        g_disp_l = cl; g_disp_t = ct; g_disp_w = cw; g_disp_h = ch;
+                        g_disp_gen++;
+                    }
+                }
+            }
+            if (g_crop_w > 0 && g_crop_h > 0 && g_crop_l >= 0 && g_crop_t >= 0 &&
+                g_crop_l + g_crop_w <= w && g_crop_t + g_crop_h <= h) {
+                rl = g_crop_l; rt = g_crop_t; rw = g_crop_w; rh = g_crop_h;
+            } else if (g_pres_active_valid && g_pres_active_sw == w && g_pres_active_sh == h) {
+                rl = g_pres_active_l; rt = g_pres_active_t; rw = g_pres_active_w; rh = g_pres_active_h;
+            }
+            pthread_mutex_unlock(&g_disp_lock);
+        }
         if (known && live) {
             EGLint sw = 0, sh = 0;
             eglQuerySurface(g_dpy, C->psurf, EGL_WIDTH, &sw); eglQuerySurface(g_dpy, C->psurf, EGL_HEIGHT, &sh);
             glViewport(0, 0, sw, sh);
+            if (C->prect_loc >= 0 && w > 0 && h > 0) {
+                glUniform4f(C->prect_loc, (float)rl / (float)w, (float)rt / (float)h, (float)rw / (float)w, (float)rh / (float)h);
+            }
             glBindTexture(GL_TEXTURE_2D, tex);
             glEnableVertexAttribArray(0);
             glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, quad);
@@ -1275,6 +1390,33 @@ static uint32_t present(uint64_t id, int w, int h) {
     return known;
 }
 
+static void clear_fbo_outside(struct surf *s, int sx0, int sy0, int sx1, int sy1) {
+    if (!s || !s->fbo) return;
+    if (sx0 <= 0 && sy0 <= 0 && sx1 >= s->w && sy1 >= s->h) return;
+    GLfloat cc[4]; GLboolean cm[4]; GLint sb[4], dr = 0; GLboolean sc = glIsEnabled(GL_SCISSOR_TEST);
+    glGetFloatv(GL_COLOR_CLEAR_VALUE, cc);
+    glGetBooleanv(GL_COLOR_WRITEMASK, cm);
+    glGetIntegerv(GL_SCISSOR_BOX, sb);
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &dr);
+    glEnable(GL_SCISSOR_TEST);
+    glColorMask(1, 1, 1, 1);
+    glClearColor(0, 0, 0, 0);
+    GLuint fbos[2] = { s->fbo, s->msfbo };
+    for (int i = 0; i < 2; i++) {
+        if (!fbos[i]) continue;
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fbos[i]);
+        if (sx0 > 0) { glScissor(0, 0, sx0, s->h); glClear(GL_COLOR_BUFFER_BIT); }
+        if (sx1 < s->w) { glScissor(sx1, 0, s->w - sx1, s->h); glClear(GL_COLOR_BUFFER_BIT); }
+        if (sy0 > 0 && sx1 > sx0) { glScissor(sx0, 0, sx1 - sx0, sy0); glClear(GL_COLOR_BUFFER_BIT); }
+        if (sy1 < s->h && sx1 > sx0) { glScissor(sx0, sy1, sx1 - sx0, s->h - sy1); glClear(GL_COLOR_BUFFER_BIT); }
+    }
+    glClearColor(cc[0], cc[1], cc[2], cc[3]);
+    glColorMask(cm[0], cm[1], cm[2], cm[3]);
+    glScissor(sb[0], sb[1], sb[2], sb[3]);
+    if (!sc) glDisable(GL_SCISSOR_TEST);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, (GLuint)dr);
+}
+
 static uint32_t present_framebuffer(int width, int height) {
     struct hctx *ctx = C->ctx;
     struct surf *surf = C->surf;
@@ -1288,6 +1430,57 @@ static uint32_t present_framebuffer(int width, int height) {
         __atomic_store_n(&g_presented, 0, __ATOMIC_RELAXED);
         return 0;
     }
+    if (ctx->frame_vp_valid) {
+        for (int k = 0; k < 4; k++) ctx->last_vp[k] = ctx->frame_vp[k];
+        ctx->last_vp_valid = 1;
+        ctx->frame_vp_valid = 0;
+    }
+    if (ctx->last_vp_valid && ctx->last_vp[2] >= 160 && ctx->last_vp[3] >= 160 &&
+        ctx->last_vp[0] >= 0 && ctx->last_vp[1] >= 0 &&
+        ctx->last_vp[0] + ctx->last_vp[2] <= width && ctx->last_vp[1] + ctx->last_vp[3] <= height) {
+        if (ctx->cand_surf_w == width && ctx->cand_surf_h == height &&
+            ctx->cand_vp[0] == ctx->last_vp[0] && ctx->cand_vp[1] == ctx->last_vp[1] &&
+            ctx->cand_vp[2] == ctx->last_vp[2] && ctx->cand_vp[3] == ctx->last_vp[3]) {
+            if (ctx->cand_frames < 2) ctx->cand_frames++;
+        } else {
+            for (int k = 0; k < 4; k++) ctx->cand_vp[k] = ctx->last_vp[k];
+            ctx->cand_surf_w = width; ctx->cand_surf_h = height;
+            ctx->cand_frames = 1;
+        }
+        if (ctx->cand_frames >= 2) {
+            int changed = !ctx->active_valid || ctx->active_surf_w != width || ctx->active_surf_h != height ||
+                ctx->active_vp[0] != ctx->cand_vp[0] || ctx->active_vp[1] != ctx->cand_vp[1] ||
+                ctx->active_vp[2] != ctx->cand_vp[2] || ctx->active_vp[3] != ctx->cand_vp[3];
+            if (changed) {
+                for (int k = 0; k < 4; k++) ctx->active_vp[k] = ctx->cand_vp[k];
+                ctx->active_surf_w = width; ctx->active_surf_h = height;
+                ctx->active_valid = 1;
+                clear_fbo_outside(surf, ctx->active_vp[0], ctx->active_vp[1],
+                    ctx->active_vp[0] + ctx->active_vp[2], ctx->active_vp[1] + ctx->active_vp[3]);
+                disp_publish(width, height, ctx->active_vp[0], height - (ctx->active_vp[1] + ctx->active_vp[3]),
+                    ctx->active_vp[2], ctx->active_vp[3]);
+            }
+        }
+    }
+
+    int cl = 0, ct = 0, cw = 0, ch = 0;
+    pthread_mutex_lock(&g_disp_lock);
+    cl = g_crop_l; ct = g_crop_t; cw = g_crop_w; ch = g_crop_h;
+    pthread_mutex_unlock(&g_disp_lock);
+
+    int sx0 = 0, sy0 = 0, sx1 = width, sy1 = height;
+    if (cw > 0 && ch > 0 && cl >= 0 && ct >= 0 && cl + cw <= width && ct + ch <= height) {
+        sx0 = cl;
+        sy0 = height - (ct + ch);
+        sx1 = cl + cw;
+        sy1 = height - ct;
+    } else if (ctx->active_valid && ctx->active_surf_w == width && ctx->active_surf_h == height) {
+        sx0 = ctx->active_vp[0];
+        sy0 = ctx->active_vp[1];
+        sx1 = sx0 + ctx->active_vp[2];
+        sy1 = sy0 + ctx->active_vp[3];
+    }
+
     pthread_mutex_lock(&g_win_lock);
     if (C->framebuffer_generation != g_win_gen) {
         if (C->framebuffer_surface != EGL_NO_SURFACE) eglDestroySurface(g_dpy, C->framebuffer_surface);
@@ -1303,8 +1496,9 @@ static uint32_t present_framebuffer(int width, int height) {
     if (C->framebuffer_surface != EGL_NO_SURFACE &&
         eglQuerySurface(g_dpy, C->framebuffer_surface, EGL_WIDTH, &window_width) &&
         eglQuerySurface(g_dpy, C->framebuffer_surface, EGL_HEIGHT, &window_height) &&
-        window_width == width && window_height == height &&
+        window_width > 0 && window_height > 0 &&
         eglMakeCurrent(g_dpy, C->framebuffer_surface, C->framebuffer_surface, ctx->egl)) {
+        GLenum filter = (sx1 - sx0 == window_width && sy1 - sy0 == window_height) ? GL_NEAREST : GL_LINEAR;
         if (!C->framebuffer_swap_interval_set) {
             eglSwapInterval(g_dpy, 0);
             C->framebuffer_swap_interval_set = 1;
@@ -1314,7 +1508,7 @@ static uint32_t present_framebuffer(int width, int height) {
         if (scissor) glDisable(GL_SCISSOR_TEST);
         glBindFramebuffer(GL_READ_FRAMEBUFFER, surf->fbo);
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-        glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        glBlitFramebuffer(sx0, sy0, sx1, sy1, 0, 0, window_width, window_height, GL_COLOR_BUFFER_BIT, filter);
         glBindFramebuffer(GL_READ_FRAMEBUFFER, real_fb(ctx->read_fb));
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, real_fb(ctx->draw_fb));
         if (scissor) glEnable(GL_SCISSOR_TEST);
@@ -1434,6 +1628,7 @@ static void draw_client(const uint8_t *p) {
     }
     glBindBuffer(GL_ARRAY_BUFFER, (GLuint)array);
     fix_units();
+    note_fb0_draw();
     if (!type) {
         if (instanced) glDrawArraysInstanced(mode, 0, count, instances); else glDrawArrays(mode, 0, count);
         return;
@@ -1758,6 +1953,15 @@ JNIEXPORT jstring JNICALL Java_app_aemu_core_GlHost_nativeStart(JNIEnv *env, jcl
     for (int i = 0; i < 512; i++) if (g_buf[i].id) buf_drop(&g_buf[i]);     /* (a new guest numbers its buffers anew) */
     __atomic_store_n(&g_presented, 0, __ATOMIC_RELAXED);
     pthread_mutex_unlock(&g_lock);
+    pthread_mutex_lock(&g_disp_lock);
+    g_disp_gen = 0; g_disp_surf_w = 0; g_disp_surf_h = 0;
+    g_disp_l = 0; g_disp_t = 0; g_disp_w = 0; g_disp_h = 0;
+    g_crop_l = 0; g_crop_t = 0; g_crop_w = 0; g_crop_h = 0;
+    g_pres_cand_sw = 0; g_pres_cand_sh = 0;
+    g_pres_cand_l = 0; g_pres_cand_t = 0; g_pres_cand_w = 0; g_pres_cand_h = 0; g_pres_cand_frames = 0;
+    g_pres_active_sw = 0; g_pres_active_sh = 0;
+    g_pres_active_l = 0; g_pres_active_t = 0; g_pres_active_w = 0; g_pres_active_h = 0; g_pres_active_valid = 0;
+    pthread_mutex_unlock(&g_disp_lock);
     unlink(a.sun_path);
     int ls = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
     pthread_t t;
@@ -1842,6 +2046,36 @@ JNIEXPORT jstring JNICALL Java_app_aemu_core_GlHost_nativeTraceDump(JNIEnv *env,
     jstring r = (*env)->NewStringUTF(env, out);
     free(out);
     return r;
+}
+JNIEXPORT jintArray JNICALL Java_app_aemu_core_GlHost_nativeActiveDisplayRect(JNIEnv *env, jclass cls) {
+    jint vals[7];
+    int valid;
+    (void)cls;
+    pthread_mutex_lock(&g_disp_lock);
+    valid = g_disp_gen > 0 && g_disp_surf_w > 0 && g_disp_surf_h > 0 && g_disp_w > 0 && g_disp_h > 0;
+    vals[0] = g_disp_gen;
+    vals[1] = g_disp_surf_w;
+    vals[2] = g_disp_surf_h;
+    vals[3] = g_disp_l;
+    vals[4] = g_disp_t;
+    vals[5] = g_disp_w;
+    vals[6] = g_disp_h;
+    pthread_mutex_unlock(&g_disp_lock);
+    if (!valid) return 0;
+    jintArray out = (*env)->NewIntArray(env, 7);
+    if (!out) return 0;
+    (*env)->SetIntArrayRegion(env, out, 0, 7, vals);
+    return out;
+}
+JNIEXPORT void JNICALL Java_app_aemu_core_GlHost_nativeSetDisplayCrop(JNIEnv *env, jclass cls, jint left, jint top, jint width, jint height) {
+    (void)env; (void)cls;
+    pthread_mutex_lock(&g_disp_lock);
+    if (width > 0 && height > 0 && left >= 0 && top >= 0) {
+        g_crop_l = left; g_crop_t = top; g_crop_w = width; g_crop_h = height;
+    } else {
+        g_crop_l = 0; g_crop_t = 0; g_crop_w = 0; g_crop_h = 0;
+    }
+    pthread_mutex_unlock(&g_disp_lock);
 }
 JNIEXPORT void JNICALL Java_app_aemu_core_GlHost_nativeStop(JNIEnv *env, jclass cls) {
     (void)env; (void)cls;

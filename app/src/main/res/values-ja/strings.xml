@@ -748,7 +748,7 @@
 
 
     <string name="vs_vulkan">Vulkan レンダラー</string>
-    <string name="vs_vulkan_sub">Android 7.0 以降の 64 ビットゲストに、スマートフォンの GPU で動作する Vulkan 1.0 ドライバーを提供します。実験的機能: 実機ではまだテストされていません。次回の起動時に反映されます。</string>
+    <string name="vs_vulkan_sub">Android 7.0 以降の 64 ビットゲストに、スマートフォンの GPU で動作する Vulkan 1.0 ドライバーを提供します。実験的機能。次回の起動時に反映されます。</string>
     <string name="vs_wifi_emulated_ssid_sub">UTF-16 で最大 32 単位、または一部の Unicode 名では UTF-8 で 96 バイトまで</string>
     <string name="m_sms_sender_hint">電話番号または送信者名を入力してください。モデムの制限を超える名前は、ゲストの受信トレイに直接届きます。</string>
     <string name="m_sms_inbox_saved">SMS をゲストの受信トレイに追加しました</string>
@@ -928,4 +928,34 @@
     <string name="nfc_log_empty">まだ何もありません。ゲストの出力（書き込み、送信、タグへの要求内容）がここに表示されます。</string>
     <string name="nfc_copy">コピー</string>
     <string name="nfc_clear">クリア</string>
+    <string name="submit_ip_locked_text">このウェブサイトはダウンロードを1つのIPアドレスに固定しています。お手元ではリンクが使えても、他の人はファイルをダウンロードできないため、投稿を処理できません。\n\n公開の直接リンクがある場所にROMをアップロードしてください。archive.orgをおすすめします。</string>
+    <string name="submit_ip_locked_title">このリンクは使用できません</string>
+    <string name="vi_gamepad">ゲームパッド</string>
+    <string name="vi_gamepad_left_stick">左スティック</string>
+    <string name="vi_gamepad_right_stick">右スティック</string>
+    <string name="vi_gamepad_sub">ゲストに外部ゲームコントローラー（AEmulator Gamepad）を、スマートフォンにパッドを接続したかのように登録し、ナビゲーションバーにフローティングコントローラーを開くボタンを追加します。十字キー、A、B、X、Y、L1、R1、アナログトリガーL2とR2、L3、R3、Select、Mode、Start、アナログスティック2本を備えています。このスマートフォンに接続した物理コントローラーでも操作できます。独立したデバイスなので、タッチやキーはそのまま使え、他の入力方法と併用できます。Android 3.1以降と、VMの完全な再起動が必要です。</string>
+    <string name="vi_gamepad_title">ゲームパッド</string>
+    <string name="vi_gamepad_toggle">ゲームパッド</string>
+    <string name="vkd_automatic">自動に戻す</string>
+    <string name="vkd_cancel">キャンセル</string>
+    <string name="vkd_extensions">拡張機能</string>
+    <string name="vkd_extensions_hint">スマートフォンのGPUが対応していない拡張機能は、チェックしても除外されます。</string>
+    <string name="vkd_hwui_gl">⚠ この設定では、HWUIはGL経由で動作します。</string>
+    <string name="vkd_instance">インスタンス拡張機能</string>
+    <string name="vkd_required">Vulkan上のhwuiに必要</string>
+    <string name="vkd_save">保存</string>
+    <string name="vkd_save_failed">ドライバー設定を保存できませんでした。</string>
+    <string name="vkd_sub">ゲストから見えるバージョンと拡張機能です。このシステム用に保存され、次回の起動から使われます。</string>
+    <string name="vkd_title">Vulkanドライバーエディター</string>
+    <string name="vkd_version">報告バージョン: %1$s</string>
+    <string name="vkd_version_hint">グレー表示のバージョンは、このAndroidバージョンでは使用できません（1.4はブリッジに実装されていません）。Vulkan 1.3ドライバーのないスマートフォンでは、1.2と1.3は1.1として表示されます。スライダーを動かすと下の一覧がリセットされます。</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">無効</string>
+    <string name="vs_selinux_disabled_sub">ゲストのカーネルにSELinuxがまったくありません。ポリシーもラベルもありません。SELinuxなしのほうがうまく起動するファームウェア向けです。VMの完全な再起動後に反映されます。</string>
+    <string name="vs_selinux_enforcing">Enforcing</string>
+    <string name="vs_selinux_enforcing_sub">市販のスマートフォンと同様に、ポリシーが実際に適用されます。エミュレーションのテスト時より厳しいため、一部のアプリやサービスが拒否される可能性があります。VMの完全な再起動後に反映されます。</string>
+    <string name="vs_selinux_permissive">Permissive</string>
+    <string name="vs_selinux_permissive_sub">ファームウェア独自のSELinuxポリシーを読み込んで参照しますが、何も拒否せず、違反はログに記録されるだけです。VMの完全な再起動後に反映されます。</string>
+    <string name="storage_ignore_title">本当に無視しますか？</string>
+    <string name="storage_ignore_text">予期しない問題が発生する可能性があります</string>
 </resources>

@@ -237,6 +237,15 @@ internal class BtEmuBackend(
     override fun attachEvents(sink: BtEvents?) { events = sink; peers.events = sink }
     override fun visible(address: String) = fake.owns(address) || exposed(address) || peers.owns(address)
 
+    override fun services(address: String): List<BtService> {
+        val spp = BtService(UUID.fromString(BtUuid.SPP), "Serial Port")
+        store.state().deviceAt(address)?.let { d ->
+            val own = d.spp.map { BtService(it.uuid, it.name) }
+            return own.ifEmpty { if (d.hasClassic) listOf(spp) else emptyList() }
+        }
+        return hostFor(address)?.services(address) ?: listOf(spp)
+    }
+
     override fun bonded(): List<BtDevice> {
         val own = fake.bonded() + peers.bonded()
         val hostBonded = hostAccess().backend?.let { h -> runCatching { h.bonded() }.getOrDefault(emptyList()).filter { exposed(it.address) } }.orEmpty()

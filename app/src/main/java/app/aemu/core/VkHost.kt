@@ -27,6 +27,14 @@ object VkHost {
         true
     }.getOrDefault(false)
 
+    /** one line on what the phone's Vulkan does for a guest's instance (this library's wire hash, levels, device count); for the log */
+    fun probe(): String = if (ok) runCatching { nativeProbe() }.getOrElse { "probe failed: $it" } else ""
+
+    /** what the host saw from guests (connections, handshakes, the first messages of each with their results), for the log bundle */
+    fun stats(): String = if (ok) runCatching { nativeStats() }.getOrElse { "stats failed: $it" } else "bridge not running"
+
+    @JvmStatic private external fun nativeStats(): String
+    @JvmStatic private external fun nativeProbe(): String
     @JvmStatic private external fun nativeStart(socket: String): String
     @JvmStatic private external fun nativeStop()
     @JvmStatic private external fun nativeIdentity(vendorId: Int, deviceId: Int, driverVersion: Int, deviceType: Int, name: String)

@@ -844,7 +844,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Renderer Vulkan</string>
-    <string name="vs_vulkan_sub">Δίνει στους 64-bit επισκέπτες Android 7.0+ ένα πρόγραμμα οδήγησης Vulkan 1.0 που τρέχει στη GPU του τηλεφώνου. Πειραματικό: δεν έχει δοκιμαστεί ακόμη σε πραγματικό τηλέφωνο. Ισχύει στην επόμενη εκκίνηση.</string>
+    <string name="vs_vulkan_sub">Δίνει στους 64-bit επισκέπτες Android 7.0+ ένα πρόγραμμα οδήγησης Vulkan 1.0 που τρέχει στη GPU του τηλεφώνου. Πειραματικό. Ισχύει στην επόμενη εκκίνηση.</string>
     <string name="vs_wifi_emulated_ssid_sub">Έως 32 μονάδες UTF-16 ή 96 byte UTF-8 για ορισμένα ονόματα Unicode</string>
     <string name="m_sms_sender_hint">Εισαγάγετε έναν αριθμό τηλεφώνου ή όνομα αποστολέα. Ονόματα πέρα από τα όρια του μόντεμ πηγαίνουν απευθείας στα εισερχόμενα του επισκέπτη.</string>
     <string name="m_sms_inbox_saved">Το SMS προστέθηκε στα εισερχόμενα του επισκέπτη</string>
@@ -1024,4 +1024,34 @@
     <string name="nfc_log_empty">Τίποτα ακόμη. Η έξοδος του επισκέπτη (τι γράφει, στέλνει ή ρωτά την ετικέτα) εμφανίζεται εδώ.</string>
     <string name="nfc_copy">Αντιγραφή</string>
     <string name="nfc_clear">Εκκαθάριση</string>
+    <string name="submit_ip_locked_text">Αυτός ο ιστότοπος κλειδώνει τις λήψεις του σε μία διεύθυνση IP. Ο σύνδεσμος μπορεί να λειτουργεί για εσάς, αλλά κανείς άλλος δεν μπορεί να κατεβάσει το αρχείο, οπότε δεν μπορούμε να επεξεργαστούμε την υποβολή.\n\nΑνεβάστε τη ROM κάπου με δημόσιο άμεσο σύνδεσμο. Προτείνουμε το archive.org.</string>
+    <string name="submit_ip_locked_title">Αυτός ο σύνδεσμος δεν μπορεί να χρησιμοποιηθεί</string>
+    <string name="vi_gamepad">Χειριστήριο</string>
+    <string name="vi_gamepad_left_stick">Αριστερός μοχλός</string>
+    <string name="vi_gamepad_right_stick">Δεξιός μοχλός</string>
+    <string name="vi_gamepad_sub">Καταχωρεί στον επισκέπτη ένα εξωτερικό χειριστήριο παιχνιδιών (AEmulator Gamepad), σαν να ήταν συνδεδεμένο στο τηλέφωνο, και προσθέτει στη γραμμή πλοήγησης ένα κουμπί που ανοίγει αιωρούμενο χειριστήριο: σταυρό κατεύθυνσης, A, B, X, Y, L1, R1, αναλογικές σκανδάλες L2 και R2, L3, R3, Select, Mode, Start και δύο αναλογικούς μοχλούς. Το οδηγεί επίσης ένα φυσικό χειριστήριο συνδεδεμένο σε αυτό το τηλέφωνο. Είναι ξεχωριστή συσκευή, οπότε η αφή και τα πλήκτρα συνεχίζουν να λειτουργούν και μπορεί να συνδυαστεί με τις άλλες μεθόδους εισόδου. Απαιτεί Android 3.1 ή νεότερο και πλήρη επανεκκίνηση της VM.</string>
+    <string name="vi_gamepad_title">Χειριστήριο</string>
+    <string name="vi_gamepad_toggle">Χειριστήριο</string>
+    <string name="vkd_automatic">Επαναφορά σε αυτόματο</string>
+    <string name="vkd_cancel">Ακύρωση</string>
+    <string name="vkd_extensions">Επεκτάσεις</string>
+    <string name="vkd_extensions_hint">Μια επέκταση που δεν υποστηρίζει η GPU του τηλεφώνου παραλείπεται ακόμη κι αν είναι επιλεγμένη.</string>
+    <string name="vkd_hwui_gl">⚠ Με αυτές τις ρυθμίσεις το HWUI θα εκτελείται μέσω GL.</string>
+    <string name="vkd_instance">Επέκταση instance</string>
+    <string name="vkd_required">Απαιτείται από το hwui σε Vulkan</string>
+    <string name="vkd_save">Αποθήκευση</string>
+    <string name="vkd_save_failed">Δεν ήταν δυνατή η αποθήκευση των ρυθμίσεων του προγράμματος οδήγησης.</string>
+    <string name="vkd_sub">Έκδοση και επεκτάσεις που βλέπει ο επισκέπτης. Αποθηκεύονται για αυτό το σύστημα και ισχύουν από την επόμενη εκκίνηση.</string>
+    <string name="vkd_title">Επεξεργαστής προγράμματος οδήγησης Vulkan</string>
+    <string name="vkd_version">Αναφερόμενη έκδοση: %1$s</string>
+    <string name="vkd_version_hint">Οι γκρίζες εκδόσεις δεν είναι διαθέσιμες για αυτή την έκδοση Android (η 1.4 δεν υλοποιείται από τη γέφυρα). Σε τηλέφωνο χωρίς πρόγραμμα οδήγησης Vulkan 1.3, οι 1.2 και 1.3 εμφανίζονται ως 1.1. Η μετακίνηση του ρυθμιστικού επαναφέρει την παρακάτω λίστα.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Απενεργοποιημένο</string>
+    <string name="vs_selinux_disabled_sub">Ο πυρήνας του επισκέπτη δεν έχει καθόλου SELinux: ούτε πολιτική ούτε ετικέτες. Για υλικολογισμικό που εκκινεί καλύτερα χωρίς αυτό. Ισχύει μετά από πλήρη επανεκκίνηση της VM.</string>
+    <string name="vs_selinux_enforcing">Επιβολής</string>
+    <string name="vs_selinux_enforcing_sub">Η πολιτική επιβάλλεται πραγματικά, όπως σε τηλέφωνο του εμπορίου. Είναι αυστηρότερο από τις συνθήκες στις οποίες δοκιμάστηκε η εξομοίωση, οπότε ορισμένες εφαρμογές ή υπηρεσίες μπορεί να απορριφθούν. Ισχύει μετά από πλήρη επανεκκίνηση της VM.</string>
+    <string name="vs_selinux_permissive">Ανεκτικό</string>
+    <string name="vs_selinux_permissive_sub">Η πολιτική SELinux του ίδιου του υλικολογισμικού φορτώνεται και ελέγχεται, αλλά τίποτα δεν απορρίπτεται ποτέ· οι παραβιάσεις μόνο καταγράφονται. Ισχύει μετά από πλήρη επανεκκίνηση της VM.</string>
+    <string name="storage_ignore_title">Θέλετε σίγουρα να γίνει παράβλεψη;</string>
+    <string name="storage_ignore_text">Αυτό μπορεί να προκαλέσει απρόσμενα προβλήματα</string>
 </resources>

@@ -2,6 +2,7 @@
  * GPL-3.0; see LICENSE and NOTICE.md. */
 package app.aemu.importer
 
+import app.aemu.core.DefaultResolution
 import app.aemu.core.GuestService
 import app.aemu.core.LegacyFirmware
 import app.aemu.core.ImportWarnings
@@ -122,20 +123,22 @@ class Analyzer(private val ctx: Context, private val paths: VmPaths, private val
 
         val density = all["ro.sf.lcd_density"]?.toIntOrNull() ?: 240
         val engine = Engine.forApi(api)
+        // Modified for AEmulator Plus (2026-12-09): the size follows the Android version and the phone's screen (see DefaultResolution)
+        val host = runCatching { DefaultResolution.hostPortrait(ctx) }.getOrDefault(Triple(1080, 2400, 420))
+        val pick = DefaultResolution.pick(api, legacy, host.first, host.second, host.third)
         val baseSettings = when {
             // the 2007 framework was built for 320x480 at 160 dpi and has no other layouts
-            legacy -> VmSettings(width = 320, height = 480, density = 160, fbHz = 60, touchHz = 60)
-            engine == Engine.GB || api < 14 -> VmSettings(width = 480, height = 800, density = 240, fbHz = 60, touchHz = 60)
-            // 540×960 — лучший баланс скорости и чёткости под эмуляцией; поменять можно в настройках
-            density <= 160 -> VmSettings(width = 480, height = 800, density = 240, hostResolution = true)
+            legacy -> VmSettings(width = pick.width, height = pick.height, density = pick.density, fbHz = 60, touchHz = 60)
+            api < 14 -> VmSettings(width = pick.width, height = pick.height, density = pick.density, fbHz = 60, touchHz = 60)
             // a firmware made for a QHD panel (560 dpi and up) may have no layout that fits an hdpi screen: the Galaxy
-            // S6 launcher on 5.x gets a zero-wide item at 540×960/240 and dies in a loop; 720×1280/320 is the smallest
+            // S6 launcher on 5.x gets a zero-wide item at 540x960/240 and dies in a loop; 720x1280/320 is the smallest
             // screen it was checked on
-            density >= 560 -> VmSettings(width = 720, height = 1280, density = 320, hostResolution = true)
+            density >= 560 && (pick.width < 720 || pick.height < 1280) -> VmSettings(width = 720, height = 1280, density = 320)
+            density <= 160 && pick.height > 800 -> VmSettings(width = 480, height = 800, density = 240)
             // MIUI's live icons (Calendar, Weather: fancy_icons in the icon theme) have pictures for 440/480 only and
-            // draw nothing at 240; its phones are xxhdpi, so it gets the phone's own screen
-            skin.startsWith("MIUI") && api >= 21 -> VmSettings(width = 1080, height = 1920, density = 480, hostResolution = true)
-            else -> VmSettings(width = 540, height = 960, density = 240, hostResolution = true)
+            // draw nothing at 240; its phones are xxhdpi
+            skin.startsWith("MIUI") && api >= 21 -> VmSettings(width = pick.width, height = pick.height, density = 480)
+            else -> VmSettings(width = pick.width, height = pick.height, density = pick.density)
         }
 
         // kernel version of the firmware: read from the boot.img the importer stored (kernel banner -> /proc/version, uname -r)
@@ -178,7 +181,7 @@ class Analyzer(private val ctx: Context, private val paths: VmPaths, private val
     }
 
     companion object {
-        const val VERSION = 25   // 25: buildWinsOverDefault also reads the partition sdk props (HyperOS image taken for Android 11 from the ramdisk sdk 30), images imported earlier are re-analysed once; 24: on Android 10+ system/build.prop overrides the ramdisk prop.default (an Android 13 system on an older boot ramdisk was taken for Android 12), images imported earlier are re-analysed once; 23: the storage list is read from every res/xml*/storage_list.xml of framework-res.apk (a Rockchip tablet image was stored with sdcardPath /mnt/sdcard and no volumes, MountService then died on the unknown path), images imported earlier are re-analysed once; 22: the property area follows the x86 guest libc's legacy record layout (LibcPropLayout), images imported earlier are re-analysed once; 21: a firmware of release 12+ whose sdk is one level behind (ColorOS 11.3 / Android 12 with sdk 30) is re-analysed as the release says; 20: an x86-64 firmware is recognised (GuestArch.X86_64, translated on the native engine), images imported earlier as "ARM" are re-analysed once; 19: "Desktop" tag from ro.product.system.device=desktop; 18: ICS developer builds (sdk 13, codename IceCreamSandwich) are API 14; 17: guest architecture (GuestArch) detected from the ELF files
+        const val VERSION = 26   // 26: ro.secure and ro.adb.secure are 1, as on a retail phone, images imported earlier are re-analysed once; 25: buildWinsOverDefault also reads the partition sdk props (HyperOS image taken for Android 11 from the ramdisk sdk 30), images imported earlier are re-analysed once; 24: on Android 10+ system/build.prop overrides the ramdisk prop.default (an Android 13 system on an older boot ramdisk was taken for Android 12), images imported earlier are re-analysed once; 23: the storage list is read from every res/xml*/storage_list.xml of framework-res.apk (a Rockchip tablet image was stored with sdcardPath /mnt/sdcard and no volumes, MountService then died on the unknown path), images imported earlier are re-analysed once; 22: the property area follows the x86 guest libc's legacy record layout (LibcPropLayout), images imported earlier are re-analysed once; 21: a firmware of release 12+ whose sdk is one level behind (ColorOS 11.3 / Android 12 with sdk 30) is re-analysed as the release says; 20: an x86-64 firmware is recognised (GuestArch.X86_64, translated on the native engine), images imported earlier as "ARM" are re-analysed once; 19: "Desktop" tag from ro.product.system.device=desktop; 18: ICS developer builds (sdk 13, codename IceCreamSandwich) are API 14; 17: guest architecture (GuestArch) detected from the ELF files
 
         /**
          * Form-factor tag from ro.build.characteristics: if the line contains "tv" it is Google TV below API 18 and
@@ -431,8 +434,8 @@ class Analyzer(private val ctx: Context, private val paths: VmPaths, private val
         val base = LinkedHashMap<String, String>()
         fun add(k: String, v: String) { if (!(k.startsWith("ro.") && base.containsKey(k))) base[k] = v }
         // то, что обычно выставляет init из командной строки ядра
-        add("ro.secure", "0")
-        add("ro.adb.secure", "0")
+        add("ro.secure", "1")
+        add("ro.adb.secure", "1")
         add("ro.debuggable", "0")
         add("ro.serialno", "0123456789abcdef")
         add("ro.bootmode", "unknown")
@@ -461,6 +464,7 @@ class Analyzer(private val ctx: Context, private val paths: VmPaths, private val
         if (api >= 31) for (k in listOf("ro.build.version.sdk", "ro.system.build.version.sdk"))
             base[k]?.toIntOrNull()?.takeIf { it < api }?.let { base[k] = api.toString() }
         base.remove("ro.sf.lcd_density")
+        base.remove("qemu.sf.lcd_density")   // emulator-only prop: never carried over from the firmware's build.prop / init.rc
         base.remove("ro.kernel.qemu")
         base.remove("ro.kernel.qemu.gles")
         base["persist.sys.usb.config"] = "none"

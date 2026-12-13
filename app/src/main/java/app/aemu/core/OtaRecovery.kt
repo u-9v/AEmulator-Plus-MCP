@@ -29,6 +29,7 @@ object OtaRecovery {
     fun pending(paths: VmPaths): Pending? {
         val command = commandFile(paths)
         val text = runCatching { command.takeIf { it.isFile && it.length() <= 64 * 1024 }?.readText(Charsets.UTF_8) }.getOrNull() ?: return null
+        if (RecoveryFailStaging.isFailUpdateBypassed(paths.bin, text)) return null
         val args = args(text)
         val arg = args.firstOrNull { it.startsWith(UPDATE) }?.removePrefix(UPDATE) ?: return null
         val sdcard = runCatching { File(File(paths.bin, "sdcard.path").readText().trim()).takeIf { it.isDirectory } }.getOrNull()

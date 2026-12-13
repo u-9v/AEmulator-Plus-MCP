@@ -47,7 +47,20 @@
     <string name="vs_gpu">Phone GPU</string>
     <string name="vs_gpu_sub">Hardware graphics through the GL bridge. Turn off if the picture breaks.</string>
     <string name="vs_vulkan">Vulkan renderer</string>
-    <string name="vs_vulkan_sub">Gives Android 7.0+ 64-bit guests a Vulkan 1.0 driver that runs on the phone\'s GPU. Experimental: not yet tested on a real phone. Takes effect at the next start.</string>
+    <string name="vs_vulkan_sub">Gives Android 7.0+ 64-bit guests a Vulkan 1.0 driver that runs on the phone\'s GPU. Experimental. Takes effect at the next start.</string>
+    <string name="vkd_title">Vulkan driver editor</string>
+    <string name="vkd_sub">Version and extensions the guest sees. Saved for this system, used from the next start.</string>
+    <string name="vkd_version">Reported version: %1$s</string>
+    <string name="vkd_version_hint">Greyed versions are not available for this Android version (1.4 is not implemented by the bridge). On a phone without a Vulkan 1.3 driver, 1.2 and 1.3 are shown as 1.1. Moving the slider resets the list below.</string>
+    <string name="vkd_extensions">Extensions</string>
+    <string name="vkd_extensions_hint">An extension the phone\'s GPU cannot do is left out even when ticked.</string>
+    <string name="vkd_instance">Instance extension</string>
+    <string name="vkd_required">Needed by hwui on Vulkan</string>
+    <string name="vkd_hwui_gl">⚠ HWUI will run via GL with these settings.</string>
+    <string name="vkd_automatic">Reset to automatic</string>
+    <string name="vkd_cancel">Cancel</string>
+    <string name="vkd_save">Save</string>
+    <string name="vkd_save_failed">Could not save the driver settings.</string>
     <string name="vs_hwui">App hardware acceleration (hwui)</string>
     <string name="vs_hwui_sub">Smoother, but some firmware shows artifacts.</string>
     <string name="vs_jit">Dalvik JIT</string>
@@ -111,6 +124,13 @@
     <string name="vs_memory_light_sub">Background apps are stopped only when the phone itself is nearly out of memory. Fewest restarts; uses the most memory. Takes effect after a full VM restart.</string>
     <string name="vs_memory_medium_sub">Balanced: keeps a moderate number of background apps and stops the rest when free memory gets low. Takes effect after a full VM restart.</string>
     <string name="vs_memory_aggressive_sub">Keeps few background apps and checks often, so memory is freed early. Uses the least memory, but apps restart more often. Takes effect after a full VM restart.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_permissive">Permissive</string>
+    <string name="vs_selinux_enforcing">Enforcing</string>
+    <string name="vs_selinux_disabled">Disabled</string>
+    <string name="vs_selinux_permissive_sub">The firmware’s own SELinux policy is loaded and consulted, but nothing is ever denied; violations are only logged. Takes effect after a full VM restart.</string>
+    <string name="vs_selinux_enforcing_sub">The policy is enforced for real, like on a retail phone. Stricter than the emulation was tested with, so some apps or services may be refused. Takes effect after a full VM restart.</string>
+    <string name="vs_selinux_disabled_sub">The guest’s kernel has no SELinux at all: no policy, no labels. For firmware that boots better without it. Takes effect after a full VM restart.</string>
     <string name="vs_netdebug">HTTP debugger</string>
     <string name="vs_netdebug_sub">Logs the guest’s HTTP and HTTPS requests and can answer or change them (menu › HTTP debugger). Puts a debugging CA into the guest’s trust store. Applies at the next full start.</string>
     <string name="vs_vpn">VPN apps</string>
@@ -834,4 +854,6 @@
     <string name="nfc_log_empty">Nothing yet. Output of the guest (what it writes, sends or asks the tag) appears here.</string>
     <string name="nfc_copy">Copy</string>
     <string name="nfc_clear">Clear</string>
+    <string name="storage_ignore_title">Are you sure you want to ignore?</string>
+    <string name="storage_ignore_text">This might cause unexpected issues</string>
 </resources>

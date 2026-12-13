@@ -845,7 +845,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">ตัวเรนเดอร์ Vulkan</string>
-    <string name="vs_vulkan_sub">ให้ผู้เยี่ยม Android 7.0 ขึ้นไปแบบ 64 บิตมีไดรเวอร์ Vulkan 1.0 ที่ทำงานบน GPU ของโทรศัพท์ เป็นฟีเจอร์ทดลอง: ยังไม่เคยทดสอบบนโทรศัพท์จริง มีผลเมื่อเริ่มต้นครั้งถัดไป</string>
+    <string name="vs_vulkan_sub">ให้ผู้เยี่ยม Android 7.0 ขึ้นไปแบบ 64 บิตมีไดรเวอร์ Vulkan 1.0 ที่ทำงานบน GPU ของโทรศัพท์ เป็นฟีเจอร์ทดลอง มีผลเมื่อเริ่มต้นครั้งถัดไป</string>
     <string name="vs_wifi_emulated_ssid_sub">สูงสุด 32 หน่วย UTF-16 หรือ 96 ไบต์ UTF-8 สำหรับชื่อ Unicode บางชื่อ</string>
     <string name="m_sms_sender_hint">ป้อนหมายเลขโทรศัพท์หรือชื่อผู้ส่ง ชื่อที่เกินขีดจำกัดของโมเด็มจะเข้ากล่องจดหมายเข้าของผู้เยี่ยมโดยตรง</string>
     <string name="m_sms_inbox_saved">เพิ่ม SMS ลงในกล่องจดหมายเข้าของผู้เยี่ยมแล้ว</string>
@@ -1025,4 +1025,34 @@
     <string name="nfc_log_empty">ยังไม่มีอะไร ผลลัพธ์จากเกสต์ (สิ่งที่เขียน ส่ง หรือถามแท็ก) จะปรากฏที่นี่</string>
     <string name="nfc_copy">คัดลอก</string>
     <string name="nfc_clear">ล้าง</string>
+    <string name="submit_ip_locked_text">เว็บไซต์นี้ผูกการดาวน์โหลดไว้กับที่อยู่ IP เดียว ลิงก์อาจใช้ได้สำหรับคุณ แต่คนอื่นดาวน์โหลดไฟล์ไม่ได้ เราจึงดำเนินการกับรายการที่ส่งมาไม่ได้\n\nโปรดอัปโหลด ROM ไปยังที่ที่มีลิงก์ตรงแบบสาธารณะ เราแนะนำ archive.org</string>
+    <string name="submit_ip_locked_title">ใช้ลิงก์นี้ไม่ได้</string>
+    <string name="vi_gamepad">เกมแพด</string>
+    <string name="vi_gamepad_left_stick">ก้านซ้าย</string>
+    <string name="vi_gamepad_right_stick">ก้านขวา</string>
+    <string name="vi_gamepad_sub">ลงทะเบียนคอนโทรลเลอร์เกมภายนอก (AEmulator Gamepad) ในระบบเกสต์ เหมือนมีแพดเสียบอยู่กับโทรศัพท์ และเพิ่มปุ่มในแถบนำทางสำหรับเปิดคอนโทรลเลอร์แบบลอย: ปุ่มทิศทาง, A, B, X, Y, L1, R1, ไกอนาล็อก L2 และ R2, L3, R3, Select, Mode, Start และก้านอนาล็อกสองอัน คอนโทรลเลอร์จริงที่เชื่อมต่อกับโทรศัพท์เครื่องนี้ก็ควบคุมได้ด้วย เป็นอุปกรณ์แยกต่างหาก การสัมผัสและปุ่มจึงยังใช้งานได้ และใช้ร่วมกับวิธีป้อนข้อมูลอื่นได้ ต้องใช้ Android 3.1 ขึ้นไปและรีสตาร์ต VM ทั้งหมด</string>
+    <string name="vi_gamepad_title">เกมแพด</string>
+    <string name="vi_gamepad_toggle">เกมแพด</string>
+    <string name="vkd_automatic">รีเซ็ตเป็นอัตโนมัติ</string>
+    <string name="vkd_cancel">ยกเลิก</string>
+    <string name="vkd_extensions">ส่วนขยาย</string>
+    <string name="vkd_extensions_hint">ส่วนขยายที่ GPU ของโทรศัพท์ทำไม่ได้จะถูกตัดออกแม้จะเลือกไว้</string>
+    <string name="vkd_hwui_gl">⚠ ด้วยการตั้งค่านี้ HWUI จะทำงานผ่าน GL</string>
+    <string name="vkd_instance">ส่วนขยายอินสแตนซ์</string>
+    <string name="vkd_required">hwui บน Vulkan จำเป็นต้องใช้</string>
+    <string name="vkd_save">บันทึก</string>
+    <string name="vkd_save_failed">บันทึกการตั้งค่าไดรเวอร์ไม่ได้</string>
+    <string name="vkd_sub">เวอร์ชันและส่วนขยายที่เกสต์มองเห็น บันทึกไว้สำหรับระบบนี้และใช้ตั้งแต่การเริ่มครั้งถัดไป</string>
+    <string name="vkd_title">ตัวแก้ไขไดรเวอร์ Vulkan</string>
+    <string name="vkd_version">เวอร์ชันที่รายงาน: %1$s</string>
+    <string name="vkd_version_hint">เวอร์ชันสีเทาใช้กับ Android เวอร์ชันนี้ไม่ได้ (บริดจ์ยังไม่รองรับ 1.4) บนโทรศัพท์ที่ไม่มีไดรเวอร์ Vulkan 1.3 เวอร์ชัน 1.2 และ 1.3 จะแสดงเป็น 1.1 การเลื่อนแถบเลื่อนจะรีเซ็ตรายการด้านล่าง</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">ปิดใช้</string>
+    <string name="vs_selinux_disabled_sub">เคอร์เนลของเกสต์ไม่มี SELinux เลย: ไม่มีนโยบายและไม่มีป้ายกำกับ สำหรับเฟิร์มแวร์ที่บูตได้ดีกว่าเมื่อไม่มี มีผลหลังรีสตาร์ต VM ทั้งหมด</string>
+    <string name="vs_selinux_enforcing">บังคับใช้</string>
+    <string name="vs_selinux_enforcing_sub">บังคับใช้นโยบายจริงเหมือนโทรศัพท์ที่วางขาย เข้มงวดกว่าเงื่อนไขที่ใช้ทดสอบการจำลอง แอปหรือบริการบางอย่างจึงอาจถูกปฏิเสธ มีผลหลังรีสตาร์ต VM ทั้งหมด</string>
+    <string name="vs_selinux_permissive">ผ่อนปรน</string>
+    <string name="vs_selinux_permissive_sub">โหลดและตรวจสอบนโยบาย SELinux ของเฟิร์มแวร์เอง แต่ไม่ปฏิเสธสิ่งใดเลย เพียงบันทึกการละเมิดไว้ มีผลหลังรีสตาร์ต VM ทั้งหมด</string>
+    <string name="storage_ignore_title">แน่ใจหรือไม่ว่าต้องการละเว้น</string>
+    <string name="storage_ignore_text">การทำเช่นนี้อาจทำให้เกิดปัญหาที่ไม่คาดคิด</string>
 </resources>

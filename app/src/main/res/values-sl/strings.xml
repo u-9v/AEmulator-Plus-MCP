@@ -847,7 +847,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Upodabljalnik Vulkan</string>
-    <string name="vs_vulkan_sub">64-bitnim gostom Android 7.0+ omogoči gonilnik Vulkan 1.0, ki teče na GPE telefona. Eksperimentalno: še ni preizkušeno na pravem telefonu. Začne veljati ob naslednjem zagonu.</string>
+    <string name="vs_vulkan_sub">64-bitnim gostom Android 7.0+ omogoči gonilnik Vulkan 1.0, ki teče na GPE telefona. Eksperimentalno. Začne veljati ob naslednjem zagonu.</string>
     <string name="vs_wifi_emulated_ssid_sub">Do 32 enot UTF-16 ali 96 bajtov UTF-8 pri nekaterih imenih Unicode</string>
     <string name="m_sms_sender_hint">Vnesite telefonsko številko ali ime pošiljatelja. Imena, ki presegajo omejitve modema, gredo neposredno v prejeto pošto gosta.</string>
     <string name="m_sms_inbox_saved">SMS dodan v prejeto pošto gosta</string>
@@ -1027,4 +1027,34 @@
     <string name="nfc_log_empty">Zaenkrat nič. Tukaj se prikaže izhod gosta (kaj piše, pošilja ali sprašuje značko).</string>
     <string name="nfc_copy">Kopiraj</string>
     <string name="nfc_clear">Počisti</string>
+    <string name="submit_ip_locked_text">To spletno mesto veže prenose na en sam naslov IP. Povezava morda deluje pri vas, a datoteke ne more prenesti nihče drug, zato prispevka ne moremo obdelati.\n\nNaložite ROM nekam z javno neposredno povezavo. Priporočamo archive.org.</string>
+    <string name="submit_ip_locked_title">Te povezave ni mogoče uporabiti</string>
+    <string name="vi_gamepad">Igralni plošček</string>
+    <string name="vi_gamepad_left_stick">Leva palica</string>
+    <string name="vi_gamepad_right_stick">Desna palica</string>
+    <string name="vi_gamepad_sub">V gostu registrira zunanji igralni krmilnik (AEmulator Gamepad), kot da bi bil plošček priključen na telefon, in v vrstico za krmarjenje doda gumb, ki odpre lebdeči krmilnik: smerni križ, A, B, X, Y, L1, R1, analogna sprožilca L2 in R2, L3, R3, Select, Mode, Start in dve analogni palici. Upravlja ga tudi fizični krmilnik, povezan s tem telefonom. To je samostojna naprava, zato dotik in tipke delujejo naprej in ga je mogoče kombinirati z drugimi načini vnosa. Zahteva Android 3.1 ali novejši in popoln ponovni zagon VM.</string>
+    <string name="vi_gamepad_title">Igralni plošček</string>
+    <string name="vi_gamepad_toggle">Igralni plošček</string>
+    <string name="vkd_automatic">Ponastavi na samodejno</string>
+    <string name="vkd_cancel">Prekliči</string>
+    <string name="vkd_extensions">Razširitve</string>
+    <string name="vkd_extensions_hint">Razširitev, ki je grafični procesor telefona ne zmore, se izpusti, tudi če je označena.</string>
+    <string name="vkd_hwui_gl">⚠ S temi nastavitvami bo HWUI deloval prek GL.</string>
+    <string name="vkd_instance">Razširitev primerka</string>
+    <string name="vkd_required">Potrebuje jo hwui na Vulkanu</string>
+    <string name="vkd_save">Shrani</string>
+    <string name="vkd_save_failed">Nastavitev gonilnika ni bilo mogoče shraniti.</string>
+    <string name="vkd_sub">Različica in razširitve, ki jih vidi gost. Shranjeno za ta sistem, uporabljeno od naslednjega zagona.</string>
+    <string name="vkd_title">Urejevalnik gonilnika Vulkan</string>
+    <string name="vkd_version">Sporočena različica: %1$s</string>
+    <string name="vkd_version_hint">Zasivljene različice za to različico Androida niso na voljo (most ne podpira 1.4). Na telefonu brez gonilnika Vulkan 1.3 sta 1.2 in 1.3 prikazani kot 1.1. Premik drsnika ponastavi spodnji seznam.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Onemogočen</string>
+    <string name="vs_selinux_disabled_sub">Jedro gosta sploh nima SELinux: ni pravilnika ne oznak. Za strojno-programsko opremo, ki se brez njega bolje zažene. Velja po popolnem ponovnem zagonu VM.</string>
+    <string name="vs_selinux_enforcing">Uveljavljanje</string>
+    <string name="vs_selinux_enforcing_sub">Pravilnik se zares uveljavlja, kot na telefonu iz trgovine. To je strožje od pogojev, v katerih je bila emulacija preizkušena, zato so lahko nekatere aplikacije ali storitve zavrnjene. Velja po popolnem ponovnem zagonu VM.</string>
+    <string name="vs_selinux_permissive">Permisivno</string>
+    <string name="vs_selinux_permissive_sub">Lastni pravilnik SELinux strojno-programske opreme se naloži in preverja, a nič se ne zavrne; kršitve se le beležijo. Velja po popolnem ponovnem zagonu VM.</string>
+    <string name="storage_ignore_title">Ali res želite prezreti?</string>
+    <string name="storage_ignore_text">To lahko povzroči nepričakovane težave</string>
 </resources>

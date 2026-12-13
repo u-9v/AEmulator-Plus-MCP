@@ -1,10 +1,13 @@
-/* Modified for AEmulator Plus, 2026-12-05: BtBackend.attachEvents/visible for the emulated adapter. GPL-3.0; see LICENSE and NOTICE.md. */
+/* Modified for AEmulator Plus, 2026-12-05: BtBackend.attachEvents/visible for the emulated adapter; 2026-12-09: BtBackend.services. GPL-3.0; see LICENSE and NOTICE.md. */
 package app.aemu.core
 
 import java.util.UUID
 import app.aemu.core.BluetoothProtocol as P
 
 data class BtDevice(val address: String, val name: String, val kind: Int, val deviceClass: Int = 0)
+
+/** Added for AEmulator Plus (2026-12-09): a serial (RFCOMM) service a remote device offers; the BlueZ guest's SDP answers list these. */
+data class BtService(val uuid: UUID, val name: String)
 
 data class BtGattAttr(val id: Int, val kind: Int, val uuid: UUID, val parent: Int, val props: Int)
 
@@ -83,6 +86,8 @@ interface BtBackend {
     fun removeBond(address: String): Int = P.ENODEV
     /** Start listening for RFCOMM connections to [uuid] (the SDP service record is published as [name]). Null on failure. */
     fun listenSpp(name: String, uuid: UUID, secure: Boolean, listener: BtAcceptListener): BtListenLink? = null
+    /** Added for AEmulator Plus (2026-12-09): the serial services [address] offers (what SDP lists for it); the serial port profile unless a backend knows more. */
+    fun services(address: String): List<BtService> = listOf(BtService(UUID.fromString(BtUuid.SPP), "Serial Port"))
     /** Added for AEmulator Plus (2026-12-05): where a backend that makes its own bond/adapter changes reports them; null detaches. */
     fun attachEvents(sink: BtEvents?) {}
     /** Added for AEmulator Plus (2026-12-05): false for a host device the guest was not given, so its bond changes are not forwarded. */

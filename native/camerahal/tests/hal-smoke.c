@@ -156,12 +156,13 @@ int main(void) {
     camera_state *cs = test.device->priv;
     CHECK(cs->pw == 320 && cs->ph == 240 && cs->picw == 640 && cs->vw == 320 && cs->fps_lo == 15000 && cs->fps_hi == 30000);
     /* only what the host lists */
-    CHECK(ops->set_parameters(test.device, "preview-size=1920x1080") == -EINVAL);
-    CHECK(ops->set_parameters(test.device, "picture-size=8160x6120") == -EINVAL);
-    CHECK(ops->set_parameters(test.device, "preview-fps-range=120000,120000") == -EINVAL);
-    CHECK(ops->set_parameters(test.device, "zoom=4") == -EINVAL && ops->set_parameters(test.device, "exposure-compensation=5") == -EINVAL);
-    CHECK(ops->set_parameters(test.device, "flash-mode=on") == -EINVAL && ops->set_parameters(test.device, "focus-mode=infinity") == -EINVAL);
-    CHECK(ops->set_parameters(test.device, "rotation=45") == -EINVAL);
+    /* a value the host does not offer is ignored, not an error: Samsung's Camera app throws "setParameters failed" and dies on an error (2026-12-09) */
+    CHECK(ops->set_parameters(test.device, "preview-size=1920x1080") == 0);
+    CHECK(ops->set_parameters(test.device, "picture-size=8160x6120") == 0);
+    CHECK(ops->set_parameters(test.device, "preview-fps-range=120000,120000") == 0);
+    CHECK(ops->set_parameters(test.device, "zoom=4") == 0 && ops->set_parameters(test.device, "exposure-compensation=5") == 0);
+    CHECK(ops->set_parameters(test.device, "flash-mode=on") == 0 && ops->set_parameters(test.device, "focus-mode=infinity") == 0);
+    CHECK(ops->set_parameters(test.device, "rotation=45") == 0);
     CHECK(cs->pw == 320 && cs->zoom_pct == 100);          /* nothing of a rejected set is kept */
     CHECK(!ops->set_parameters(test.device, "preview-size=640x480;picture-size=320x240;preview-fps-range=30000,30000;zoom=1;"
         "focus-mode=auto;flash-mode=off;rotation=90;jpeg-quality=80;exposure-compensation=2"));

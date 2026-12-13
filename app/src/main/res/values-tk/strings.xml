@@ -846,7 +846,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Vulkan renderleýjisi</string>
-    <string name="vs_vulkan_sub">Android 7.0+ 64-bitli myhmanlara telefonyň GPU-synda işleýän Vulkan 1.0 draýwerini berýär. Synag: entek hakyky telefonda barlanylmady. Indiki başlanda güýje girýär.</string>
+    <string name="vs_vulkan_sub">Android 7.0+ 64-bitli myhmanlara telefonyň GPU-synda işleýän Vulkan 1.0 draýwerini berýär. Synag. Indiki başlanda güýje girýär.</string>
     <string name="vs_wifi_emulated_ssid_sub">32 UTF-16 birlige çenli ýa-da käbir Unicode atlary üçin 96 UTF-8 baýt</string>
     <string name="m_sms_sender_hint">Telefon belgisini ýa-da iberijiniň adyny giriziň. Modemiň çäklerinden geçýän atlar gönüden-göni myhmanyň gelen hatlaryna düşýär.</string>
     <string name="m_sms_inbox_saved">SMS myhmanyň gelen hatlaryna goşuldy</string>
@@ -1026,4 +1026,34 @@
     <string name="nfc_log_empty">Entek hiç zat ýok. Myhman ulgamyň çykaryşy (belgä näme ýazýar, iberýär ýa-da soraýar) şu ýerde görünýär.</string>
     <string name="nfc_copy">Göçür</string>
     <string name="nfc_clear">Arassala</string>
+    <string name="submit_ip_locked_text">Bu sahypa göçürip almalary bir IP salgysyna baglaýar. Baglanyşyk sizde işläp biler, ýöne faýly başga hiç kim göçürip bilmez, şonuň üçin ugradylany işläp bilmeýäris.\n\nROM-y köpçülige açyk göni baglanyşygy bolan ýere ýükläň. archive.org-y maslahat berýäris.</string>
+    <string name="submit_ip_locked_title">Bu baglanyşygy ulanyp bolmaýar</string>
+    <string name="vi_gamepad">Oýun pulty</string>
+    <string name="vi_gamepad_left_stick">Çep taýajyk</string>
+    <string name="vi_gamepad_right_stick">Sag taýajyk</string>
+    <string name="vi_gamepad_sub">Myhmanda daşarky oýun kontrollerini (AEmulator Gamepad), pult telefona dakylan ýaly, hasaba alýar we nawigasiýa paneline ýüzýän kontrolleri açýan düwme goşýar: ugur düwmeleri, A, B, X, Y, L1, R1, L2 we R2 analog triggerleri, L3, R3, Select, Mode, Start we iki analog taýajyk. Bu telefona birikdirilen fiziki kontroller hem ony dolandyrýar. Ol aýratyn enjam, şonuň üçin degmek we düwmeler işlemegini dowam edýär we beýleki giriziş usullary bilen utgaşdyryp bolýar. Android 3.1 ýa-da täzesi we VM-i doly täzeden işe girizmek talap edilýär.</string>
+    <string name="vi_gamepad_title">Oýun pulty</string>
+    <string name="vi_gamepad_toggle">Oýun pulty</string>
+    <string name="vkd_automatic">Awtomatik ýagdaýa gaýtar</string>
+    <string name="vkd_cancel">Ýatyr</string>
+    <string name="vkd_extensions">Giňeltmeler</string>
+    <string name="vkd_extensions_hint">Telefonyň GPU-synyň başarmaýan giňeltmesi bellenen bolsa-da goşulmaýar.</string>
+    <string name="vkd_hwui_gl">⚠ Bu sazlamalar bilen HWUI GL arkaly işlär.</string>
+    <string name="vkd_instance">Nusga (instance) giňeltmesi</string>
+    <string name="vkd_required">Vulkan-da hwui üçin gerek</string>
+    <string name="vkd_save">Ýatda sakla</string>
+    <string name="vkd_save_failed">Draýwer sazlamalaryny ýatda saklap bolmady.</string>
+    <string name="vkd_sub">Myhmanyň görýän wersiýasy we giňeltmeleri. Bu ulgam üçin saklanýar, indiki işe girizişden ulanylýar.</string>
+    <string name="vkd_title">Vulkan draýweriniň redaktory</string>
+    <string name="vkd_version">Habar berilýän wersiýa: %1$s</string>
+    <string name="vkd_version_hint">Çal wersiýalar bu Android wersiýasy üçin elýeterli däl (1.4 köpride amala aşyrylmadyk). Vulkan 1.3 draýweri bolmadyk telefonda 1.2 we 1.3 wersiýalary 1.1 hökmünde görkezilýär. Süýşürijini süýşürmek aşakdaky sanawy başky ýagdaýa getirýär.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Öçürilen</string>
+    <string name="vs_selinux_disabled_sub">Myhmanyň ýadrosynda SELinux asla ýok: syýasat hem, bellikler hem ýok. Onsuz gowurak açylýan proşiwkalar üçin. VM doly täzeden işe girizilenden soň güýje girýär.</string>
+    <string name="vs_selinux_enforcing">Mejbury</string>
+    <string name="vs_selinux_enforcing_sub">Syýasat dükandan alnan telefondaky ýaly hakykatdan ulanylýar. Bu emulýasiýanyň synalan şertlerinden has berk, şonuň üçin käbir programmalar ýa-da hyzmatlar ret edilip bilner. VM doly täzeden işe girizilenden soň güýje girýär.</string>
+    <string name="vs_selinux_permissive">Rugsat beriji</string>
+    <string name="vs_selinux_permissive_sub">Proşiwkanyň öz SELinux syýasaty ýüklenýär we barlanýar, ýöne hiç zat gadagan edilmeýär; düzgün bozmalar diňe žurnala ýazylýar. VM doly täzeden işe girizilenden soň güýje girýär.</string>
+    <string name="storage_ignore_title">Üns bermezlik etmek isleýändigiňize ynanýarsyňyzmy?</string>
+    <string name="storage_ignore_text">Bu garaşylmadyk meselelere sebäp bolup biler</string>
 </resources>

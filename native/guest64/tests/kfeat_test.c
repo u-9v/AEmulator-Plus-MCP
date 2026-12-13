@@ -212,6 +212,32 @@ void aemu_main(u64 *sp) {
     char c3[65] = "6.6.30";
     CHECK(!kf_release_floor(c3) && seq(c3, "6.6.30"));
 
+
+    // 7. the spoofer across an exec (Termux builds a clean environment for its shell: only what it chooses, none of our variables)
+    kf_set_custom("4.4.1-mine"); kf_set_version("#7 SMP PREEMPT Mon Jan 1 00:00:00 UTC 2024"); kf_init("close_range,clone3");
+    char *ex[3]; int nx = kf_env_export(ex);
+    CHECK(nx == 3 && pre(ex[0], "AEMU64_UNAME=4.4.1-mine") && pre(ex[1], "AEMU64_UNAME_VERSION=#7 SMP") && seq(ex[2], "AEMU64_KF_MISSING=close_range,clone3"));
+    char *clean[6] = { "HOME=/x", ex[0], ex[1], ex[2], 0, 0 };       // what the next runner is given: the guest's own variables and ours
+    kf_set_custom(0); kf_set_version(0); g_kf_force_s[0] = 0;          // a new process image: nothing is left
+    kf_env_import(clean); kf_init(kf_getenv(clean, "AEMU64_KF_MISSING"));
+    char u1[65] = "6.6.30-android15", u2[130] = "";
+    CHECK(kf_release_floor(u1) && seq(u1, "4.4.1-mine"));              // before this fix: the phone's own 6.6.30-android15
+    CHECK(g_kf_force == ((1u << 2) | (1u << 7)) && seq(g_kf_force_s, "close_range,clone3"));
+    memcpy(u2 + 0, "x", 2); { char vv[65 * 2] = "r"; kf_release_floor(vv); CHECK(seq(vv + 65, "#7 SMP PREEMPT Mon Jan 1 00:00:00 UTC 2024")); }
+    // the guest's own QEMU_UNAME (an app that passes the environment on) wins over the carried one
+    char *own[3] = { "QEMU_UNAME=5.5.5-own", ex[0], 0 };
+    kf_env_import(own);
+    char u3[65] = "6.6.30";
+    CHECK(kf_release_floor(u3) && seq(u3, "5.5.5-own"));
+    // nothing set anywhere: the phone's release is left alone
+    char *none[2] = { "HOME=/x", 0 };
+    kf_env_import(none); kf_set_version(0);
+    char u4[65] = "6.6.30";
+    CHECK(!kf_release_floor(u4) && seq(u4, "6.6.30"));
+    // nothing to export when nothing is set
+    g_kf_force_s[0] = 0;
+    CHECK(kf_env_export(ex) == 0);
+
     say(fails ? "kfeat_test: FAILED\n" : "kfeat_test: ok\n");
     S1(NR_exit_group, fails ? 1 : 0);
 }

@@ -15,5 +15,5 @@ framebuffer window. `Layer::onDraw` is pointed at the engine gralloc's CPU addre
 **Layers:** normal (linear) surfaces are first converted by `tileConvertRequest` into a GPU-tiled "GE buffer"; here that conversion is a row copy (`Layer::reloadTexture` hands over stride + gralloc handle), and `TextureCompose` reads the linear copy.
 
 **Tested here:** blit logic (`native/sfv3d/test.sh`, ARM under qemu-arm); patched library entry points executed in an ARM emulator.
-**Not tested:** a real boot. Byte offsets are exact-match for the supplied library only; other builds are skipped.
+**Not tested:** a real boot. Byte offsets are exact-match for the library the patch was developed against; other builds are skipped.
 Regenerate the table with `tools/patch_sf_v3d.py --kotlin app/src/main/java/app/aemu/core/V3dSoftTable.kt <libsurfaceflinger.so>`.

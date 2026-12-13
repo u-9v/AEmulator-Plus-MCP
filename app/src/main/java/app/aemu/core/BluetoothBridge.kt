@@ -50,8 +50,11 @@ class BluetoothBridge(
     private val label: () -> String = { "VM" },
     /** Emulated mode: true for a watch image, which then advertises itself as a wrist watch. */
     private val wear: () -> Boolean = { false },
+    /** Added for AEmulator Plus (2026-12-09): the firmware has the BlueZ 4 stack, which the guest runs itself on [BlueZKernel] (no guest-side service of ours). */
+    private val blueZ: () -> Boolean = { false },
 ) {
     private val host = AndroidBtBackend(ctx, log)
+    private val blueZHost = BlueZHost(paths.root, { backend }, { mode() == BtMode.HOST }, log)
     @Volatile private var backend: BtBackend? = null
     /** The emulated adapter while the bridge serves in emulated mode; the manager works on it. */
     @Volatile internal var emulated: BtEmuBackend? = null
@@ -87,7 +90,7 @@ class BluetoothBridge(
                 backend = emu
             }
         }
-        val ok = server.start(log)
+        val ok = if (blueZ()) blueZHost.start().also { if (it) backend?.attachEvents(blueZHost.events) } else server.start(log)
         if (ok) registerStateReceiver()
         log("bluetooth: bridge ${if (ok) "ready" else "unavailable"} (${mode().name.lowercase()}); host adapter ${if (host.enabled()) "on" else "off"}")
         if (!ok) { emulated?.close(); emulated = null; backend = null }
@@ -97,6 +100,7 @@ class BluetoothBridge(
     fun stop() {
         unregisterStateReceiver()
         server.stop()
+        blueZHost.stop()
         val (s, c) = synchronized(lock) { Pair(session, client).also { session = null; client = null } }
         s?.close()
         runCatching { c?.close() }
@@ -147,8 +151,11 @@ class BluetoothBridge(
                     val now = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR)
                     val prev = intent.getIntExtra(BluetoothDevice.EXTRA_PREVIOUS_BOND_STATE, BluetoothDevice.ERROR)
                     // Emulated mode forwards bond changes only for phone devices the person put on the host list.
-                    if (device != null && now in 10..12 && backend?.visible(device.address) != false) synchronized(lock) { session }
-                        ?.bondState(device.address, now, if (prev in 10..12) prev else BluetoothDevice.BOND_NONE)
+                    if (device != null && now in 10..12 && backend?.visible(device.address) != false) {
+                        val before = if (prev in 10..12) prev else BluetoothDevice.BOND_NONE
+                        synchronized(lock) { session }?.bondState(device.address, now, before)
+                        blueZHost.events?.bondChanged(device.address, now, before)
+                    }
                     return
                 }
                 if (intent.action != BluetoothAdapter.ACTION_STATE_CHANGED) return
@@ -198,6 +205,14 @@ internal class AndroidBtBackend(private val ctx: Context, private val log: (Stri
 
     private fun <T> guard(fallback: T, block: () -> T): T =
         try { block() } catch (_: SecurityException) { fallback } catch (_: Exception) { fallback }
+
+    // Added for AEmulator Plus (2026-12-09): what SDP lists for a phone device is what the phone has cached for it (the serial port profile if nothing).
+    override fun services(address: String): List<BtService> = guard(emptyList<BtService>()) {
+        val spp = UUID.fromString(BtUuid.SPP)
+        val found = adapter?.getRemoteDevice(address)?.uuids.orEmpty().map { it.uuid }
+        // (only what the phone's SDP cache says; the serial port profile when it has nothing, a device the guest wants to talk to is mostly a serial one)
+        (found.ifEmpty { listOf(spp) }).map { BtService(it, if (it == spp) "Serial Port" else "Service") }
+    }.ifEmpty { listOf(BtService(UUID.fromString(BtUuid.SPP), "Serial Port")) }
 
     // The phone shows its own pairing dialog; removing a bond is deliberately not offered to the guest.
     override fun createBond(address: String): Int {

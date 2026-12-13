@@ -10,6 +10,7 @@ STUB=$(mktemp -d); trap 'rm -rf "$STUB"' EXIT
 echo 'int hw_get_module(const char *id, const void **m) { (void)id; (void)m; return -1; }' > "$STUB/hw.c"
 cat > "$STUB/libc.c" <<'EOF'
 int __system_property_get(const char *n, char *v) { (void)n; (void)v; return 0; }
+int getpid(void) { return 0; }
 int open(const char *p, int f, ...) { (void)p; (void)f; return -1; }
 void __aeabi_memclr8(void *d, unsigned long n) { (void)d; (void)n; }
 int ioctl(int fd, unsigned long r, ...) { (void)fd; (void)r; return -1; }
@@ -28,7 +29,7 @@ int clock_gettime(int c, void *t) { (void)c; (void)t; return -1; }
 int clock_nanosleep(int c, int f, const void *r, void *m) { (void)c; (void)f; (void)r; (void)m; return -1; }
 EOF
 cat > "$STUB/libc.map" <<'EOF'
-LIBC { global: __system_property_get; open; ioctl; lseek; mmap; close; malloc; pthread_create; memcpy; memset; write; read; socket; connect; clock_gettime; clock_nanosleep; };
+LIBC { global: getpid; __system_property_get; open; ioctl; lseek; mmap; close; malloc; pthread_create; memcpy; memset; write; read; socket; connect; clock_gettime; clock_nanosleep; };
 LIBC_N { global: __aeabi_memclr8; } LIBC;
 EOF
 T="--target=thumb-linux-musleabi -mcpu=cortex_a8 -mfloat-abi=softfp -mfpu=neon -fPIC -shared -nostdlib -ffreestanding -fno-builtin"

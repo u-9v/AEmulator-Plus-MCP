@@ -1,4 +1,4 @@
-/* Modified for AEmulator Plus, 2026-11-25: Xperia Play input method (slider switch and gamepad keys). */
+/* Modified for AEmulator Plus, 2026-11-25: Xperia Play input method (slider switch and gamepad keys); 2026-12-09: generic gamepad input method. */
 package app.aemu.core
 
 import java.nio.ByteBuffer
@@ -10,6 +10,7 @@ import java.nio.ByteOrder
  *  - "Keyboard": an emulated keyboard device ([KeyboardLatch]); never touches the touch screen or the mouse;
  *  - "Keypad": feature-phone keys sent through the ordinary key device ([Keypad]); never disables touch.
  *  - "S-Pen": an extra pen digitizer ([SPenProtocol]); a toggle decides whether touches go to it or to the touch screen.
+ *  - "Gamepad": an extra external game controller ([GamepadProtocol]); never touches the touch screen or the keys.
  */
 object VirtualKeys {
     const val ESC = 1; const val BACKSPACE = 14; const val TAB = 15; const val ENTER = 28
@@ -168,6 +169,180 @@ class SliderProtocol {
         private const val EV_SYN = 0; private const val EV_SW = 5
         private const val SYN_REPORT = 0
     }
+}
+
+/**
+ * The generic gamepad (input method "Gamepad"): an emulated external game controller, an evdev device named "AEmulator Gamepad"
+ * (emulated in the guest shim / native runner, see native/guestshim/vinput.h) that the guest's EventHub takes for a USB or
+ * Bluetooth pad plugged into the phone. Unlike the Xperia Play pad above it is a device of its own, so the guest sees real
+ * joystick axes (two analog sticks, two analog triggers, a hat) next to the buttons, and the phone's own keys and touch screen
+ * are left alone. The layout is the one Android's Generic.kl gives every ordinary pad: BTN_A/B/X/Y (south, east, west, north on
+ * an Xbox-style pad), the shoulders and thumb clicks, Select/Start/Mode, left stick ABS_X/ABS_Y, right stick ABS_Z/ABS_RZ,
+ * triggers ABS_BRAKE/ABS_GAS and the D-pad as ABS_HAT0X/ABS_HAT0Y. The triggers also press BTN_TL2/BTN_TR2, as many pads do, so
+ * a game that only reads buttons sees them. Keep the codes and ranges in step with vinput.h and the runner's gamepad_ioctl().
+ */
+class GamepadProtocol {
+    private val down = HashSet<Int>()
+    private val axisValue = HashMap<Int, Int>()
+
+    /** Events for [code] going down or up (a BTN_* of [BUTTONS]), or an empty array when nothing changes. */
+    fun button(code: Int, pressed: Boolean, nanos: Long): ByteArray {
+        if (code !in BUTTONS) return ByteArray(0)
+        if (pressed == (code in down)) return ByteArray(0)
+        if (pressed) down.add(code) else down.remove(code)
+        val w = Writer(2, nanos)
+        w.put(EV_KEY, code, if (pressed) 1 else 0); w.syn()
+        return w.bytes()
+    }
+
+    /**
+     * New values for some axes (keys are ABS_* of [AXES], values are clamped into the axis's range). Only the axes that
+     * changed are sent, in one frame; an empty array when none did.
+     */
+    fun axes(values: Map<Int, Int>, nanos: Long): ByteArray {
+        val w = Writer(values.size + 1, nanos)
+        for ((axis, raw) in values) {
+            val range = AXES[axis] ?: continue
+            val v = raw.coerceIn(range.first, range.last)
+            if (v == (axisValue[axis] ?: 0)) continue
+            axisValue[axis] = v
+            w.put(EV_ABS, axis, v)
+        }
+        if (w.count == 0) return ByteArray(0)
+        w.syn()
+        return w.bytes()
+    }
+
+    /** One frame that lets go of every button and centres every axis, for a window that closes or a pad that goes away. */
+    fun releaseAll(nanos: Long): ByteArray {
+        val w = Writer(down.size + axisValue.size + 1, nanos)
+        for (c in down.toList()) w.put(EV_KEY, c, 0)
+        for ((a, v) in axisValue.toList()) if (v != 0) w.put(EV_ABS, a, 0)
+        down.clear(); axisValue.clear()
+        if (w.count == 0) return ByteArray(0)
+        w.syn()
+        return w.bytes()
+    }
+
+    val isIdle: Boolean get() = down.isEmpty() && axisValue.values.all { it == 0 }
+
+    private class Writer(events: Int, private val nanos: Long) {
+        private val b = ByteBuffer.allocate(events * EV + EV).order(ByteOrder.LITTLE_ENDIAN)
+        var count = 0
+            private set
+        fun put(type: Int, code: Int, value: Int) {
+            b.putInt((nanos / 1_000_000_000).toInt()).putInt(((nanos % 1_000_000_000) / 1000).toInt())
+            b.putShort(type.toShort()).putShort(code.toShort()).putInt(value)
+            count++
+        }
+        fun syn() = put(EV_SYN, SYN_REPORT, 0)
+        fun bytes(): ByteArray = b.array().copyOf(b.position())
+    }
+
+    companion object {
+        const val NODE_NAME = "AEmulator Gamepad"
+        /** The device's file name in the guest's key layout and input device configuration directories (the name with every odd character an underscore). */
+        const val LAYOUT_NAME = "AEmulator_Gamepad"
+
+        const val BTN_A = 304; const val BTN_B = 305; const val BTN_X = 307; const val BTN_Y = 308
+        const val BTN_TL = 310; const val BTN_TR = 311; const val BTN_TL2 = 312; const val BTN_TR2 = 313
+        const val BTN_SELECT = 314; const val BTN_START = 315; const val BTN_MODE = 316
+        const val BTN_THUMBL = 317; const val BTN_THUMBR = 318
+
+        const val ABS_X = 0; const val ABS_Y = 1; const val ABS_Z = 2; const val ABS_RZ = 5
+        const val ABS_GAS = 9; const val ABS_BRAKE = 10; const val ABS_HAT0X = 16; const val ABS_HAT0Y = 17
+
+        /** The buttons the device declares, with the label each one gets in the guest (see [keyLayout]). */
+        val BUTTONS: Map<Int, String> = linkedMapOf(
+            BTN_A to "BUTTON_A", BTN_B to "BUTTON_B", BTN_X to "BUTTON_X", BTN_Y to "BUTTON_Y",
+            BTN_TL to "BUTTON_L1", BTN_TR to "BUTTON_R1", BTN_TL2 to "BUTTON_L2", BTN_TR2 to "BUTTON_R2",
+            BTN_SELECT to "BUTTON_SELECT", BTN_START to "BUTTON_START", BTN_MODE to "BUTTON_MODE",
+            BTN_THUMBL to "BUTTON_THUMBL", BTN_THUMBR to "BUTTON_THUMBR",
+        )
+
+        const val STICK_MIN = -32768
+        const val STICK_MAX = 32767
+        const val STICK_FLAT = 1024
+        const val STICK_FUZZ = 16
+        const val TRIGGER_MAX = 255
+
+        /** Every axis the device declares: its range (min..max). The label each gets in the guest is in [AXIS_LABELS]. */
+        val AXES: Map<Int, IntRange> = linkedMapOf(
+            ABS_X to STICK_MIN..STICK_MAX, ABS_Y to STICK_MIN..STICK_MAX,
+            ABS_Z to STICK_MIN..STICK_MAX, ABS_RZ to STICK_MIN..STICK_MAX,
+            ABS_GAS to 0..TRIGGER_MAX, ABS_BRAKE to 0..TRIGGER_MAX,
+            ABS_HAT0X to -1..1, ABS_HAT0Y to -1..1,
+        )
+        val AXIS_LABELS: Map<Int, String> = linkedMapOf(
+            ABS_X to "X", ABS_Y to "Y", ABS_Z to "Z", ABS_RZ to "RZ",
+            ABS_GAS to "GAS", ABS_BRAKE to "BRAKE", ABS_HAT0X to "HAT_X", ABS_HAT0Y to "HAT_Y",
+        )
+
+        /**
+         * First API level that reads joystick axes from a key layout (Android 3.1, which also added the pad keycodes' AXIS_GAS and
+         * AXIS_BRAKE): an older layout parser drops the whole file at the first `axis` line, and older input stacks have no
+         * joystick class at all.
+         */
+        const val MIN_API = 12
+
+        /** A stick or trigger position (host side, -1..1) on the stick axis. */
+        fun stick(v: Float): Int = if (v.isNaN()) 0 else Math.round(v.coerceIn(-1f, 1f) * STICK_MAX)
+        /** A trigger position (host side, 0..1) on the trigger axis. */
+        fun trigger(v: Float): Int = if (v.isNaN()) 0 else Math.round(v.coerceIn(0f, 1f) * TRIGGER_MAX)
+        /** A host hat or D-pad direction (-1, 0, 1) on a hat axis. */
+        fun hat(v: Float): Int = if (v.isNaN()) 0 else if (v < -0.5f) -1 else if (v > 0.5f) 1 else 0
+
+        /**
+         * The key layout the guest loads for the device ("AEmulator_Gamepad.kl", written next to the other emulated layouts by
+         * [InputService]): the same labels Android's Generic.kl gives a gamepad, spelled out so a firmware whose Generic.kl is
+         * older or has been edited (and every 3.x/4.0 one) still labels them. [withAxes] is false for a guest before
+         * [MIN_API]; its keys would still work, the axes would make the parser reject the whole file.
+         */
+        fun keyLayout(withAxes: Boolean = true): String = buildString {
+            append("# AEmulator: generic gamepad (input method \"Gamepad\")\n")
+            for ((code, label) in BUTTONS) append("key $code $label\n")
+            if (withAxes) for ((axis, label) in AXIS_LABELS) append("axis 0x${axis.toString(16).padStart(2, '0')} $label\n")
+        }
+
+        /** The input device configuration: an external device, so the guest treats it as a pad someone plugged in. */
+        const val DEVICE_CONFIG = "device.internal = 0\n"
+
+        private const val EV = 16
+        private const val EV_SYN = 0; private const val EV_KEY = 1; private const val EV_ABS = 3
+        private const val SYN_REPORT = 0
+    }
+}
+
+/**
+ * What a physical controller connected to the host phone sends, as the codes of [GamepadProtocol]. Android reports its buttons as
+ * KEYCODE_BUTTON_* key events and its sticks, triggers and hat as joystick motion events; the numbers below are those constants.
+ * D-pad keys of a pad arrive as KEYCODE_DPAD_* and are turned into the hat by [InputService.padDpad].
+ */
+object HostGamepad {
+    private const val KEYCODE_DPAD_UP = 19; private const val KEYCODE_DPAD_DOWN = 20
+    private const val KEYCODE_DPAD_LEFT = 21; private const val KEYCODE_DPAD_RIGHT = 22
+    private val buttons: Map<Int, Int> = mapOf(
+        96 to GamepadProtocol.BTN_A, 97 to GamepadProtocol.BTN_B, 99 to GamepadProtocol.BTN_X, 100 to GamepadProtocol.BTN_Y,
+        102 to GamepadProtocol.BTN_TL, 103 to GamepadProtocol.BTN_TR, 104 to GamepadProtocol.BTN_TL2, 105 to GamepadProtocol.BTN_TR2,
+        106 to GamepadProtocol.BTN_THUMBL, 107 to GamepadProtocol.BTN_THUMBR,
+        108 to GamepadProtocol.BTN_START, 109 to GamepadProtocol.BTN_SELECT, 110 to GamepadProtocol.BTN_MODE,
+    )
+
+    /** The pad button of a KEYCODE_BUTTON_* host key, or null for any other key. */
+    fun button(keyCode: Int): Int? = buttons[keyCode]
+
+    /** Which way a host D-pad key points: 0 up, 1 down, 2 left, 3 right, or null for any other key. */
+    fun dpad(keyCode: Int): Int? = when (keyCode) {
+        KEYCODE_DPAD_UP -> 0; KEYCODE_DPAD_DOWN -> 1; KEYCODE_DPAD_LEFT -> 2; KEYCODE_DPAD_RIGHT -> 3
+        else -> null
+    }
+
+    /** Is this host input device a game controller (pad or joystick), as opposed to a keyboard or the touch screen? */
+    fun isController(sources: Int): Boolean =
+        (sources and SOURCE_GAMEPAD) == SOURCE_GAMEPAD || (sources and SOURCE_JOYSTICK) == SOURCE_JOYSTICK
+
+    private const val SOURCE_GAMEPAD = 0x00000401
+    private const val SOURCE_JOYSTICK = 0x01000010
 }
 
 /**
@@ -399,6 +574,14 @@ object VirtualInputPolicy {
      */
     fun spenSupported(recovery: Boolean, nativeUi: Boolean, preRelease: Boolean, api: Int): Boolean =
         !recovery && !nativeUi && !preRelease && api >= 14
+
+    /**
+     * The generic gamepad ([GamepadProtocol]) is an evdev node of its own like the S-Pen's: the guest shim provides it on the qemu
+     * engines and the runner on the native arm64 engine. The guest needs the joystick support of Android 3.1
+     * ([GamepadProtocol.MIN_API]). Any machine may have it.
+     */
+    fun gamepadSupported(recovery: Boolean, nativeUi: Boolean, preRelease: Boolean, api: Int): Boolean =
+        !recovery && !nativeUi && !preRelease && api >= GamepadProtocol.MIN_API
 
     /**
      * Only an R800 machine (Sony Ericsson Xperia Play: R800i, R800a, R800at, R800x ...) is offered the Xperia Play input

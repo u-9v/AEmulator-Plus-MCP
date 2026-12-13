@@ -53,13 +53,64 @@ vkCmdSetEvent vkCmdResetEvent vkCmdWaitEvents
 vkCreateQueryPool vkDestroyQueryPool vkGetQueryPoolResults
 vkCmdBeginQuery vkCmdEndQuery vkCmdResetQueryPool vkCmdWriteTimestamp vkCmdCopyQueryPoolResults
 vkGetDeviceMemoryCommitment vkGetRenderAreaGranularity vkMergePipelineCaches
+vkCreateRenderPass2 vkCmdBeginRenderPass2 vkCmdNextSubpass2 vkCmdEndRenderPass2
+vkGetSemaphoreCounterValue vkWaitSemaphores vkSignalSemaphore
+vkCmdSetEvent2 vkCmdResetEvent2 vkCmdWaitEvents2 vkCmdPipelineBarrier2 vkCmdWriteTimestamp2 vkQueueSubmit2
+vkCmdBeginRendering vkCmdEndRendering
+vkCmdDrawIndirectCount vkCmdDrawIndexedIndirectCount vkResetQueryPool
+vkCmdCopyBuffer2 vkCmdCopyImage2 vkCmdCopyBufferToImage2 vkCmdCopyImageToBuffer2 vkCmdBlitImage2 vkCmdResolveImage2
+vkCmdSetCullMode vkCmdSetFrontFace vkCmdSetPrimitiveTopology vkCmdSetViewportWithCount vkCmdSetScissorWithCount vkCmdBindVertexBuffers2
+vkCmdSetDepthTestEnable vkCmdSetDepthWriteEnable vkCmdSetDepthCompareOp vkCmdSetDepthBoundsTestEnable vkCmdSetStencilTestEnable vkCmdSetStencilOp
+vkCmdSetRasterizerDiscardEnable vkCmdSetDepthBiasEnable vkCmdSetPrimitiveRestartEnable
 '''.split()
+
+# Commands a phone may not have: not counted as missing, resolved again once a device exists, refused while there is no function.
+OPTIONAL = set(COMMANDS[COMMANDS.index('vkCreateRenderPass2'):])
+# the chained structures that are carried, per structure (each: u32 present, then its body)
+PNEXT = {'VkSemaphoreCreateInfo': ['VkSemaphoreTypeCreateInfo'],
+         'VkSubmitInfo': ['VkTimelineSemaphoreSubmitInfo'],
+         'VkSubpassDescription2': ['VkSubpassDescriptionDepthStencilResolve'],
+         'VkSubpassDependency2': ['VkMemoryBarrier2'],
+         'VkGraphicsPipelineCreateInfo': ['VkPipelineRenderingCreateInfo'],
+         'VkCommandBufferInheritanceInfo': ['VkCommandBufferInheritanceRenderingInfo']}
+for _s, _c in {
+        'VkRenderPassCreateInfo': ['VkRenderPassMultiviewCreateInfo', 'VkRenderPassInputAttachmentAspectCreateInfo'],
+        'VkRenderPassCreateInfo2': [], 'VkAttachmentDescription2': ['VkAttachmentDescriptionStencilLayout'],
+        'VkAttachmentReference2': ['VkAttachmentReferenceStencilLayout'],
+        'VkRenderPassBeginInfo': ['VkRenderPassAttachmentBeginInfo'], 'VkFramebufferCreateInfo': ['VkFramebufferAttachmentsCreateInfo'],
+        'VkImageCreateInfo': ['VkImageFormatListCreateInfo', 'VkImageStencilUsageCreateInfo'],
+        'VkImageViewCreateInfo': ['VkSamplerYcbcrConversionInfo', 'VkImageViewUsageCreateInfo'],
+        'VkSamplerCreateInfo': ['VkSamplerYcbcrConversionInfo', 'VkSamplerReductionModeCreateInfo'],
+        'VkMemoryAllocateInfo': ['VkMemoryAllocateFlagsInfo', 'VkMemoryDedicatedAllocateInfo'],
+        'VkDescriptorSetLayoutCreateInfo': ['VkDescriptorSetLayoutBindingFlagsCreateInfo'],
+        'VkDescriptorSetAllocateInfo': ['VkDescriptorSetVariableDescriptorCountAllocateInfo'],
+        'VkDescriptorPoolCreateInfo': ['VkDescriptorPoolInlineUniformBlockCreateInfo'],
+        'VkPipelineShaderStageCreateInfo': ['VkPipelineShaderStageRequiredSubgroupSizeCreateInfo'],
+        'VkPipelineTessellationStateCreateInfo': ['VkPipelineTessellationDomainOriginStateCreateInfo']}.items():
+    if _c:
+        PNEXT[_s] = _c
+# a chained array count the driver indexes by the parent's count: (parent, chain, chain member, parent member)
+CHAIN_COUNTS = [('VkRenderPassCreateInfo', 'VkRenderPassMultiviewCreateInfo', 'subpassCount', 'subpassCount'),
+                ('VkRenderPassCreateInfo', 'VkRenderPassMultiviewCreateInfo', 'dependencyCount', 'dependencyCount'),
+                ('VkDescriptorSetLayoutCreateInfo', 'VkDescriptorSetLayoutBindingFlagsCreateInfo', 'bindingCount', 'bindingCount'),
+                ('VkDescriptorSetAllocateInfo', 'VkDescriptorSetVariableDescriptorCountAllocateInfo', 'descriptorSetCount', 'descriptorSetCount')]
+# what the host asks the phone about, sent back to the guest as they are
+INFO13 = ['VkPhysicalDeviceVulkan%s%s' % (v, k) for k in ('Features', 'Properties') for v in ('11', '12', '13')]
+CHAINED = {c for v in PNEXT.values() for c in v}
+# (with a render pass the chained rendering info is ignored by the API and may hold anything: not read then)
+CHAIN_IF = {'VkPipelineRenderingCreateInfo': '!s->renderPass'}
+# members the host insists on although newer registries mark them optional
+OPTIONAL_MEMBERS = {('VkFramebufferCreateInfo', 'pAttachments')}   # imageless: checked below
+REQUIRED = {('VkDeviceQueueCreateInfo', 'pQueuePriorities'), ('VkGraphicsPipelineCreateInfo', 'layout')}
 
 # Entry points the guest answers with a function of its own (guest.c: it filters what is sent, or answers itself); the
 # generated gen_<name> is still there for it to call.
 CUSTOM_GUEST = {'vkCreateInstance', 'vkCreateDevice', 'vkGetPhysicalDeviceProperties', 'vkGetPhysicalDeviceFeatures',
                 'vkGetPhysicalDeviceQueueFamilyProperties', 'vkCreateImage', 'vkDestroyImage', 'vkAllocateMemory',
-                'vkCmdPipelineBarrier', 'vkBindImageMemory'}
+                'vkCmdPipelineBarrier', 'vkBindImageMemory',
+                'vkWaitForFences', 'vkEnumeratePhysicalDevices', 'vkCreateRenderPass2', 'vkCmdBeginRenderPass2', 'vkWaitSemaphores', 'vkSignalSemaphore',
+                'vkGetSemaphoreCounterValue', 'vkQueueSubmit2', 'vkCmdPipelineBarrier2', 'vkCmdBeginRendering',
+                'vkCreateGraphicsPipelines', 'vkCreateComputePipelines', 'vkCmdCopyImage2', 'vkCmdBlitImage2', 'vkCmdResolveImage2', 'vkCmdCopyBufferToImage2'}
 # run on the guest before / after the generated call (guest.c defines vkb_pre_<name> / vkb_post_<name>)
 PRE = {'vkQueueSubmit', 'vkFreeMemory'}
 POST = {'vkGetPhysicalDeviceFormatProperties', 'vkQueueSubmit', 'vkQueueWaitIdle', 'vkDeviceWaitIdle', 'vkWaitForFences', 'vkGetFenceStatus', 'vkAllocateMemory', 'vkFreeCommandBuffers',
@@ -68,10 +119,10 @@ POST = {'vkGetPhysicalDeviceFormatProperties', 'vkQueueSubmit', 'vkQueueWaitIdle
 PARENT = {'vkAllocateCommandBuffers': ('pAllocateInfo->commandPool', 'VkCommandPool'),
           'vkAllocateDescriptorSets': ('pAllocateInfo->descriptorPool', 'VkDescriptorPool')}
 # the host runs vkh_post_<name>(conn, parameters..., result) after the call and its answer (host.c)
-HOST_POST = {'vkAllocateMemory', 'vkCreateImage', 'vkBindImageMemory', 'vkGetDeviceQueue'}
+HOST_POST = {'vkCreateDevice', 'vkAllocateMemory', 'vkCreateImage', 'vkBindImageMemory', 'vkGetDeviceQueue'}
 # the host runs vkh_pre_<n>(conn, parameters...) before the call (host.c)
 # the structures whose pNext may carry a VkSamplerYcbcrConversionInfo (the only chained structure the stream has)
-PNEXT_YCBCR = {'VkSamplerCreateInfo', 'VkImageViewCreateInfo'}
+PNEXT_YCBCR = set()   # (now in PNEXT)
 HOST_PRE = {'vkDestroyDevice', 'vkCreateInstance', 'vkCreateDevice'}
 # the host runs vkh_fix_<n>(conn, parameters...) after the real call and before the answer is written, so it can change what the guest is told (host.c)
 HOST_FIX = {'vkGetPhysicalDeviceProperties'}
@@ -195,7 +246,13 @@ def parse_field(el):
 
 def struct_members(name):
     t = types[canon(name)]
-    return [parse_field(m) for m in t['el'].findall('member') if vulkan_api(m)]
+    out = [parse_field(m) for m in t['el'].findall('member') if vulkan_api(m)]
+    for f in out:
+        if (canon(name), f['name']) in REQUIRED:
+            f['optional'] = None
+        if (canon(name), f['name']) in OPTIONAL_MEMBERS:
+            f['optional'] = 'true'
+    return out
 
 
 cmds = {}
@@ -370,7 +427,6 @@ OVERRIDE_CODE = {
     'VkWriteDescriptorSet': (
         '''    wr_u64(w, VKB_ENC_N(s->dstSet)); wr_u32(w, s->dstBinding); wr_u32(w, s->dstArrayElement);
     wr_u32(w, s->descriptorCount); wr_u32(w, (uint32_t)s->descriptorType);
-    if (s->pNext) vkb_pnext_dropped("VkWriteDescriptorSet");
     /* only the array of the descriptor's type is meant (the others may hold anything) */
     switch (s->descriptorType) {
     case VK_DESCRIPTOR_TYPE_SAMPLER: case VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER: case VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE:
@@ -390,6 +446,12 @@ OVERRIDE_CODE = {
     case VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER: case VK_DESCRIPTOR_TYPE_STORAGE_TEXEL_BUFFER:
         for (uint32_t i = 0; i < s->descriptorCount; i++) wr_u64(w, VKB_ENC_N(s->pTexelBufferView[i]));
         break;
+    case VK_DESCRIPTOR_TYPE_INLINE_UNIFORM_BLOCK: {
+        const VkWriteDescriptorSetInlineUniformBlock *u = 0;
+        for (const VkBaseInStructure *c = (const VkBaseInStructure *)s->pNext; c; c = c->pNext)
+            if (c->sType == VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_INLINE_UNIFORM_BLOCK) u = (const VkWriteDescriptorSetInlineUniformBlock *)c;
+        for (uint32_t i = 0; i < s->descriptorCount; i += 4) { uint32_t v = 0; if (u && u->dataSize >= i + 4) memcpy(&v, (const char *)u->pData + i, 4); wr_u32(w, v); }
+        break; }
     default: break;
     }
 ''',
@@ -416,6 +478,13 @@ OVERRIDE_CODE = {
         VkBufferView *a = (VkBufferView *)rd_alloc(r, (size_t)s->descriptorCount * sizeof(*a));
         for (uint32_t i = 0; a && i < s->descriptorCount; i++) a[i] = VKB_DEC_N(r, K_BufferView, VkBufferView, rd_u64(r));
         s->pTexelBufferView = a; break; }
+    case VK_DESCRIPTOR_TYPE_INLINE_UNIFORM_BLOCK: {
+        VkWriteDescriptorSetInlineUniformBlock *u = (VkWriteDescriptorSetInlineUniformBlock *)rd_alloc(r, sizeof *u);
+        uint32_t *a = (s->descriptorCount & 3) ? 0 : (uint32_t *)rd_alloc(r, s->descriptorCount);
+        if (!u || !a) { r->err = 1; break; }
+        for (uint32_t i = 0; i < s->descriptorCount / 4; i++) a[i] = rd_u32(r);
+        memset(u, 0, sizeof *u); u->sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_INLINE_UNIFORM_BLOCK; u->dataSize = s->descriptorCount; u->pData = a;
+        s->pNext = u; break; }
     default: r->err = 1; break;
     }
 '''),
@@ -433,6 +502,8 @@ def walk_struct(name):
     if name in OVERRIDE:
         struct_order.append(name)
         return
+    for c in PNEXT.get(name, []):
+        walk_struct(c)
     for m in struct_members(name):
         if m['name'] in ('sType', 'pNext'):
             continue
@@ -443,6 +514,9 @@ def walk_struct(name):
             kind_of(m['type'])
     struct_order.append(name)
 
+
+for _a in INFO13:
+    walk_struct(_a)
 
 for n in COMMANDS:
     for p in cmds[n]['params']:
@@ -489,7 +563,33 @@ def struct_codec(name):
           }
       } }''')
                 continue
-            enc.append('    if (s->pNext) vkb_pnext_dropped("%s");' % name)
+            if name in PNEXT:
+                dec.append('    s->pNext = 0;')
+                known = []
+                for ch in PNEXT[name]:
+                    st = struct_members(ch)[0]['values']
+                    known.append('c->sType != %s' % st)
+                    cond = CHAIN_IF.get(ch)
+                    enc.append('''    { const %s *x = 0;
+      for (const VkBaseInStructure *c = (const VkBaseInStructure *)s->pNext; c; c = c->pNext) if (c->sType == %s) { x = (const %s *)c; break; }
+      %swr_u32(w, x != 0); if (x) enc_%s(w, x); }''' % (ch, st, ch, ('if (!(%s)) x = 0;\n      ' % cond) if cond else '', ch))
+                    dec.append('''    if (rd_u32(r)) { %s *x = (%s *)rd_alloc(r, sizeof *x);
+      if (x) { memset(x, 0, sizeof *x); dec_%s(r, x); x->pNext = (void *)s->pNext; s->pNext = (void *)x; } }''' % (ch, ch, ch))
+                enc.append('    for (const VkBaseInStructure *c = (const VkBaseInStructure *)s->pNext; c; c = c->pNext) if (%s) vkb_pnext_dropped("%s");'
+                           % (' && '.join(known), name))
+                if name == 'VkSubmitInfo':
+                    # (the driver reads one value per semaphore: a shorter array from the guest would be read past)
+                    for side in ('wait', 'signal'):
+                        checks.append('for (const VkBaseInStructure *c = (const VkBaseInStructure *)s->pNext; c; c = c->pNext) { const VkTimelineSemaphoreSubmitInfo *t = (const VkTimelineSemaphoreSubmitInfo *)c; if (t->%sSemaphoreValueCount && t->%sSemaphoreValueCount < s->%sSemaphoreCount) r->err = 1; }' % (side, side, side))
+                for parent, ch, cm, pm in CHAIN_COUNTS:
+                    if parent == name:
+                        checks.append('for (const VkBaseInStructure *c = (const VkBaseInStructure *)s->pNext; c; c = c->pNext) if (c->sType == %s) { uint32_t n = ((const %s *)c)->%s; if (n && n < s->%s) r->err = 1; }'
+                                      % (struct_members(ch)[0]['values'], ch, cm, pm))
+                if name == 'VkFramebufferCreateInfo':
+                    checks.append('if (!(s->flags & VK_FRAMEBUFFER_CREATE_IMAGELESS_BIT) && s->attachmentCount && !s->pAttachments) r->err = 1;')
+                continue
+            if name not in CHAINED:
+                enc.append('    if (s->pNext) vkb_pnext_dropped("%s");' % name)
             continue
         L = 's->' + m['name']
         nvar = 'n_' + m['name']
@@ -702,6 +802,8 @@ def host_cmd(cmd):
             checks.append('if (!has_%s) r->err = 1;' % p['name'])
     for ck in checks:
         L.append('    ' + ck)
+    if name in OPTIONAL:
+        L.append('    if (!p_%s) r->err = 1;' % name)
     L.append('    if (r->err) {%s return; }' % (' wr_u32(w, (uint32_t)VK_ERROR_INITIALIZATION_FAILED);' if has_res else ''))
     # the real call
     call_args = ', '.join(('NULL' if p['name'] == 'pAllocator' else p['name']) for p in cmd['params'])
@@ -769,7 +871,10 @@ def host_cmd(cmd):
     if name in HOST_POST:
         L.append('    vkh_post_%s(c, %s%s);' % (name, ', '.join(p['name'] for p in ps), ', res_' if has_res else ''))
     L.append('}')
-    return '\n'.join(L) + '\n'
+    out = '\n'.join(L) + '\n'
+    if name == 'vkCreateInstance':
+        out = out.replace('p_vkCreateInstance(pCreateInfo, NULL, pInstance)', 'vkh_create_instance(pCreateInfo, pInstance)')
+    return out
 
 
 # ------------------------------------------------------------------------------------------------------------------
@@ -829,11 +934,24 @@ with open('g_host.h', 'w') as f:
         f.write('static PFN_%s p_%s;\n' % (n, n))
     f.write('static int vkh_load(void *(*get)(const char *)) {\n    int missing = 0;\n')
     for n in COMMANDS:
-        f.write('    if (!(p_%s = (PFN_%s)get("%s"))) { missing++; vkh_log("missing %s"); }\n' % (n, n, n, n))
-    f.write('    return missing;\n}\n\n')
+        if n in OPTIONAL:
+            f.write('    p_%s = 0;      /* (not the loader\'s export: on a 1.1 instance a newer core name leads nowhere) */\n' % n)
+        else:
+            f.write('    if (!(p_%s = (PFN_%s)get("%s"))) { missing++; vkh_log("missing %s"); }\n' % (n, n, n, n))
+    f.write('    return missing;\n}\n')
+    f.write('/* the optional ones, through a device: the _KHR name of the enabled extension, else the core name */\n')
+    f.write('static void vkh_load_device(PFN_vkGetDeviceProcAddr gdpa, VkDevice d) {\n    PFN_vkVoidFunction f;\n')
+    for n in COMMANDS:
+        if n in OPTIONAL:
+            f.write('    if ((f = gdpa(d, "%sKHR")) || (f = gdpa(d, "%s"))) p_%s = (PFN_%s)f;\n' % (n, n, n, n))
+    f.write('}\n\n')
     for n in COMMANDS:
         f.write(host_src[n] + '\n')
     f.write('/* one call: 0 when the opcode is not a Vulkan command; the answer (if the command has one) is in w */\n')
+    f.write('static const char *vkh_op_name(uint32_t op) {\n    switch (op) {\n')
+    for n in COMMANDS:
+        f.write('    case VKB_OP_%s: return "%s";\n' % (n, n))
+    f.write('    default: return 0;\n    }\n}\n\n')
     f.write('static int vkh_dispatch(Conn *c, uint32_t op, Rd *r, Wr *w, int *answers) {\n    switch (op) {\n')
     for n in COMMANDS:
         f.write('    case VKB_OP_%s: *answers = %d; h_%s(c, r, w); return 1;\n' % (n, 1 if cmds[n]['sync'] else 0, n))
@@ -842,7 +960,38 @@ with open('g_host.h', 'w') as f:
 # Every Vulkan 1.0 device-level command (what Android's loader asks of a driver when it makes a device: one missing and vkCreateDevice fails),
 # for tests/e2e.c. Written only when the tests directory is there (the registry is the source: the list is not typed in).
 import os
-if os.path.isdir('tests'):
+# g_chain.h: the guest's answers for the 1.1 - 1.3 feature and property structures, copied out of the aggregates
+_ind = {'Features': '''16BitStorage Multiview VariablePointers ProtectedMemory SamplerYcbcrConversion ShaderDrawParameters
+    8BitStorage ShaderAtomicInt64 ShaderFloat16Int8 DescriptorIndexing ScalarBlockLayout ImagelessFramebuffer UniformBufferStandardLayout
+    ShaderSubgroupExtendedTypes SeparateDepthStencilLayouts HostQueryReset TimelineSemaphore BufferDeviceAddress VulkanMemoryModel
+    ImageRobustness InlineUniformBlock PipelineCreationCacheControl PrivateData ShaderDemoteToHelperInvocation ShaderTerminateInvocation
+    SubgroupSizeControl Synchronization2 TextureCompressionASTCHDR ZeroInitializeWorkgroupMemory DynamicRendering ShaderIntegerDotProduct Maintenance4''',
+        'Properties': '''ID Subgroup PointClipping Multiview ProtectedMemory Maintenance3 Driver FloatControls DescriptorIndexing DepthStencilResolve
+    SamplerFilterMinmax TimelineSemaphore SubgroupSizeControl InlineUniformBlock ShaderIntegerDotProduct TexelBufferAlignment Maintenance4'''}
+_rename = {'supportedStages': 'subgroupSupportedStages', 'supportedOperations': 'subgroupSupportedOperations', 'quadOperationsInAllStages': 'subgroupQuadOperationsInAllStages'}
+_agg = {}
+for _a in INFO13:
+    for m in struct_members(_a)[2:]:
+        _agg[(_a.endswith('Features'), m['name'])] = 'i->p%s%s' % (_a[len('VkPhysicalDeviceVulkan'):][:2], 'f' if _a.endswith('Features') else 'p')
+with open('g_chain.h', 'w') as f:
+    f.write('/* generated by gen.py */\ntypedef struct { %s } Vk13Info;\n' % ' '.join('%s p%s%s;' % (a, a[22:24], 'f' if a.endswith('Features') else 'p') for a in INFO13))
+    f.write('static int vkb_fill13(VkBaseOutStructure *s, const Vk13Info *i) {\n    switch ((int)s->sType) {\n')
+    for a in INFO13:
+        st = struct_members(a)[0]['values']
+        src = 'i->p%s%s' % (a[22:24], 'f' if a.endswith('Features') else 'p')
+        f.write('    case %s: { void *n = s->pNext; *(%s *)s = %s; s->sType = %s; s->pNext = (VkBaseOutStructure *)n; return 1; }\n' % (st, a, src, st))
+    for kind, names in _ind.items():
+        for n in names.split():
+            t = 'VkPhysicalDevice%s%s' % (n, kind)
+            f.write('    case %s: { %s *o = (%s *)s;\n' % (struct_members(t)[0]['values'], t, t))
+            for m in struct_members(t)[2:]:
+                src = _rename.get(m['name'], m['name']) if n == 'Subgroup' else m['name']
+                where = _agg[(kind == 'Features', src)]
+                f.write('        memcpy(&o->%s, &%s.%s, sizeof o->%s);\n' % (m['name'], where, src, m['name']))
+            f.write('        return 1; }\n')
+    f.write('    default: return 0;\n    }\n}\n')
+
+if os.path.isdir('tests') and not os.path.exists('tests/core10_device.inc'):
     feats = [f for f in root.findall('feature') if f.get('name') in ('VK_VERSION_1_0', 'VK_BASE_VERSION_1_0', 'VK_COMPUTE_VERSION_1_0', 'VK_GRAPHICS_VERSION_1_0')]
     first_type = {}
     for c in root.find('commands').findall('command'):

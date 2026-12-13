@@ -845,7 +845,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Vulkan renderer</string>
-    <string name="vs_vulkan_sub">Daje 64-bitnim Android 7.0+ gostima Vulkan 1.0 drajver koji radi na GPU-u telefona. Eksperimentalno: još nije testirano na pravom telefonu. Stupa na snagu pri sljedećem pokretanju.</string>
+    <string name="vs_vulkan_sub">Daje 64-bitnim Android 7.0+ gostima Vulkan 1.0 drajver koji radi na GPU-u telefona. Eksperimentalno. Stupa na snagu pri sljedećem pokretanju.</string>
     <string name="vs_wifi_emulated_ssid_sub">Do 32 UTF-16 jedinice ili 96 UTF-8 bajtova za neka Unicode imena</string>
     <string name="m_sms_sender_hint">Unesite broj telefona ili ime pošiljaoca. Imena preko ograničenja modema idu direktno u prijemno sanduče gosta.</string>
     <string name="m_sms_inbox_saved">SMS dodat u prijemno sanduče gosta</string>
@@ -1025,4 +1025,34 @@
     <string name="nfc_log_empty">Još ništa. Ovdje se pojavljuje izlaz gosta (šta piše, šalje ili pita oznaku).</string>
     <string name="nfc_copy">Kopiraj</string>
     <string name="nfc_clear">Očisti</string>
+    <string name="submit_ip_locked_text">Ova stranica veže preuzimanja za jednu IP adresu. Link možda radi vama, ali niko drugi ne može preuzeti fajl, pa ne možemo obraditi prijavu.\n\nPostavite ROM negdje s javnim direktnim linkom. Preporučujemo archive.org.</string>
+    <string name="submit_ip_locked_title">Ovaj link se ne može koristiti</string>
+    <string name="vi_gamepad">Gejmped</string>
+    <string name="vi_gamepad_left_stick">Lijeva palica</string>
+    <string name="vi_gamepad_right_stick">Desna palica</string>
+    <string name="vi_gamepad_sub">Registruje spoljni kontroler za igre (AEmulator Gamepad) u gostu, kao da je gejmped priključen na telefon, i dodaje na navigacionu traku dugme koje otvara plutajući kontroler: krstić, A, B, X, Y, L1, R1, analogne okidače L2 i R2, L3, R3, Select, Mode, Start i dvije analogne palice. Njime upravlja i fizički kontroler povezan s ovim telefonom. To je zaseban uređaj, pa dodir i tasteri i dalje rade i može se kombinovati s drugim načinima unosa. Potreban je Android 3.1 ili noviji i potpuno ponovno pokretanje VM-a.</string>
+    <string name="vi_gamepad_title">Gejmped</string>
+    <string name="vi_gamepad_toggle">Gejmped</string>
+    <string name="vkd_automatic">Vrati na automatski</string>
+    <string name="vkd_cancel">Otkaži</string>
+    <string name="vkd_extensions">Proširenja</string>
+    <string name="vkd_extensions_hint">Proširenje koje GPU telefona ne podržava izostavlja se čak i ako je označeno.</string>
+    <string name="vkd_hwui_gl">⚠ Uz ova podešavanja HWUI će raditi preko GL-a.</string>
+    <string name="vkd_instance">Proširenje instance</string>
+    <string name="vkd_required">Potrebno za hwui na Vulkanu</string>
+    <string name="vkd_save">Sačuvaj</string>
+    <string name="vkd_save_failed">Podešavanja drajvera nije moguće sačuvati.</string>
+    <string name="vkd_sub">Verzija i proširenja koje gost vidi. Čuvaju se za ovaj sistem i koriste od sljedećeg pokretanja.</string>
+    <string name="vkd_title">Uređivač Vulkan drajvera</string>
+    <string name="vkd_version">Prijavljena verzija: %1$s</string>
+    <string name="vkd_version_hint">Zasivljene verzije nijesu dostupne za ovu verziju Androida (most ne implementira 1.4). Na telefonu bez Vulkan 1.3 drajvera verzije 1.2 i 1.3 prikazuju se kao 1.1. Pomjeranje klizača resetuje listu ispod.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Onemogućen</string>
+    <string name="vs_selinux_disabled_sub">Jezgro gosta uopšte nema SELinux: nema pravila ni oznaka. Za firmver koji se bolje pokreće bez njega. Primjenjuje se nakon potpunog ponovnog pokretanja VM-a.</string>
+    <string name="vs_selinux_enforcing">Sprovođenje</string>
+    <string name="vs_selinux_enforcing_sub">Pravila se zaista sprovode, kao na telefonu iz prodaje. Strože je od uslova u kojima je emulacija testirana, pa neke aplikacije ili usluge mogu biti odbijene. Primjenjuje se nakon potpunog ponovnog pokretanja VM-a.</string>
+    <string name="vs_selinux_permissive">Permisivno</string>
+    <string name="vs_selinux_permissive_sub">SELinux pravila samog firmvera učitavaju se i provjeravaju, ali ništa se ne odbija; kršenja se samo bilježe. Primjenjuje se nakon potpunog ponovnog pokretanja VM-a.</string>
+    <string name="storage_ignore_title">Da li ste sigurni da želite zanemariti?</string>
+    <string name="storage_ignore_text">Ovo može izazvati neočekivane probleme</string>
 </resources>

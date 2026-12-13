@@ -842,7 +842,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Vulkan-teiknari</string>
-    <string name="vs_vulkan_sub">Gefur 64 bita Android 7.0+ gestum Vulkan 1.0 rekil sem keyrir á GPU símans. Tilraunaeiginleiki: hefur ekki enn verið prófaður í alvöru síma. Tekur gildi við næstu ræsingu.</string>
+    <string name="vs_vulkan_sub">Gefur 64 bita Android 7.0+ gestum Vulkan 1.0 rekil sem keyrir á GPU símans. Tilraunaeiginleiki. Tekur gildi við næstu ræsingu.</string>
     <string name="vs_wifi_emulated_ssid_sub">Allt að 32 UTF-16 einingar, eða 96 UTF-8 bæti fyrir sum Unicode-nöfn</string>
     <string name="m_sms_sender_hint">Sláðu inn símanúmer eða nafn sendanda. Nöfn umfram takmörk mótaldsins fara beint í innhólf gestsins.</string>
     <string name="m_sms_inbox_saved">SMS bætt við innhólf gestsins</string>
@@ -1022,4 +1022,34 @@
     <string name="nfc_log_empty">Ekkert enn. Úttak gestsins (það sem hann skrifar, sendir eða spyr merkið um) birtist hér.</string>
     <string name="nfc_copy">Afrita</string>
     <string name="nfc_clear">Hreinsa</string>
+    <string name="submit_ip_locked_text">Þessi vefsíða bindur niðurhal við eina IP-tölu. Tengillinn virkar kannski hjá þér en enginn annar getur sótt skrána, svo við getum ekki unnið úr innsendingunni.\n\nHladdu ROM-skránni upp einhvers staðar með opinberum beinum tengli. Við mælum með archive.org.</string>
+    <string name="submit_ip_locked_title">Ekki er hægt að nota þennan tengil</string>
+    <string name="vi_gamepad">Leikjafjarstýring</string>
+    <string name="vi_gamepad_left_stick">Vinstri pinni</string>
+    <string name="vi_gamepad_right_stick">Hægri pinni</string>
+    <string name="vi_gamepad_sub">Skráir ytri leikjafjarstýringu (AEmulator Gamepad) í gestakerfinu, eins og fjarstýring væri tengd við símann, og bætir hnappi við leiðsagnarstikuna sem opnar fljótandi fjarstýringu: stefnukross, A, B, X, Y, L1, R1, hliðrænu gikkina L2 og R2, L3, R3, Select, Mode, Start og tvo hliðræna pinna. Raunveruleg fjarstýring sem er tengd þessum síma stýrir henni líka. Þetta er sjálfstætt tæki, svo snerting og lyklar virka áfram og hægt er að nota það með öðrum innsláttaraðferðum. Krefst Android 3.1 eða nýrra og fullrar endurræsingar sýndarvélarinnar.</string>
+    <string name="vi_gamepad_title">Leikjafjarstýring</string>
+    <string name="vi_gamepad_toggle">Leikjafjarstýring</string>
+    <string name="vkd_automatic">Endurstilla á sjálfvirkt</string>
+    <string name="vkd_cancel">Hætta við</string>
+    <string name="vkd_extensions">Viðbætur</string>
+    <string name="vkd_extensions_hint">Viðbót sem GPU símans ræður ekki við er sleppt þótt hakað sé við hana.</string>
+    <string name="vkd_hwui_gl">⚠ Með þessum stillingum keyrir HWUI í gegnum GL.</string>
+    <string name="vkd_instance">Tilviksviðbót</string>
+    <string name="vkd_required">Nauðsynleg fyrir hwui á Vulkan</string>
+    <string name="vkd_save">Vista</string>
+    <string name="vkd_save_failed">Ekki tókst að vista stillingar rekilsins.</string>
+    <string name="vkd_sub">Útgáfa og viðbætur sem gesturinn sér. Vistað fyrir þetta kerfi og notað frá næstu ræsingu.</string>
+    <string name="vkd_title">Ritill fyrir Vulkan-rekil</string>
+    <string name="vkd_version">Uppgefin útgáfa: %1$s</string>
+    <string name="vkd_version_hint">Gráar útgáfur eru ekki í boði fyrir þessa Android-útgáfu (brúin útfærir ekki 1.4). Í síma án Vulkan 1.3-rekils birtast 1.2 og 1.3 sem 1.1. Þegar sleðinn er færður endurstillist listinn fyrir neðan.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Óvirkt</string>
+    <string name="vs_selinux_disabled_sub">Kjarni gestsins er alls ekki með SELinux: engin stefna og engin merki. Fyrir fastbúnað sem ræsist betur án þess. Tekur gildi eftir fulla endurræsingu sýndarvélarinnar.</string>
+    <string name="vs_selinux_enforcing">Framfylgjandi</string>
+    <string name="vs_selinux_enforcing_sub">Stefnunni er framfylgt af alvöru, eins og í síma úr verslun. Það er strangara en hermunin var prófuð með, svo sumum forritum eða þjónustum gæti verið hafnað. Tekur gildi eftir fulla endurræsingu sýndarvélarinnar.</string>
+    <string name="vs_selinux_permissive">Leyfandi</string>
+    <string name="vs_selinux_permissive_sub">SELinux-stefna fastbúnaðarins er hlaðin og skoðuð, en engu er nokkurn tíma hafnað; brot eru aðeins skráð. Tekur gildi eftir fulla endurræsingu sýndarvélarinnar.</string>
+    <string name="storage_ignore_title">Ertu viss um að þú viljir hunsa?</string>
+    <string name="storage_ignore_text">Þetta gæti valdið óvæntum vandamálum</string>
 </resources>

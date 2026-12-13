@@ -48,6 +48,7 @@ fun SubmitRomDialog(apiBase: String, onDismiss: () -> Unit) {
     var sendError by remember { mutableStateOf<String?>(null) }
     var done by rememberSaveable { mutableStateOf(false) }
     var notDirect by remember { mutableStateOf(false) }
+    var ipLocked by remember { mutableStateOf(false) }
 
     LaunchedEffect(apiBase, revision) {
         loadError = null
@@ -80,6 +81,7 @@ fun SubmitRomDialog(apiBase: String, onDismiss: () -> Unit) {
                     device.trim(), by.trim(), normalizedUrl, sizeBytes, emulator.trim().ifEmpty { null }, notes.trim().ifEmpty { null }))
                 done = true
             } catch (e: CancellationException) { throw e }
+            catch (e: IpLockedLinkException) { ipLocked = true }
             catch (e: Exception) { sendError = e.userMessage(ctx) }
             finally { sending = false }
         }
@@ -95,6 +97,13 @@ fun SubmitRomDialog(apiBase: String, onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.submit_not_direct_title)) },
         text = { Text(stringResource(R.string.submit_not_direct_text)) },
         confirmButton = { TextButton(onClick = { notDirect = false }) { Text(stringResource(R.string.ok)) } },
+    )
+
+    if (ipLocked) AlertDialog(
+        onDismissRequest = { ipLocked = false },
+        title = { Text(stringResource(R.string.submit_ip_locked_title)) },
+        text = { Text(stringResource(R.string.submit_ip_locked_text)) },
+        confirmButton = { TextButton(onClick = { ipLocked = false }) { Text(stringResource(R.string.ok)) } },
     )
 
     Dialog(onDismissRequest = { if (!sending) onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {

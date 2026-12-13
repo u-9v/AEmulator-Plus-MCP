@@ -1,6 +1,6 @@
 # Input methods (VM settings › Controls)
 
-Two optional input methods, both off by default, set per VM (and as defaults in App settings).
+Optional input methods, all off by default, set per VM (and as defaults in App settings).
 
 ## Mouse and keyboard
 * The guest gets an emulated **touchpad** (`AEmulator Touchpad`) and **keyboard** (`AEmulator Keyboard`); its
@@ -43,3 +43,28 @@ Two optional input methods, both off by default, set per VM (and as defaults in 
 * **`libaemushim.so` must be rebuilt** for both qemu shims (`native/guestshim/build-zig.sh`, `build-x86.sh`) and copied to
   `app/src/main/assets/engines/common/` and `common-x86/`. Host test: `native/guestshim/tests/vinput-slider-ioctl.c`.
 
+## Gamepad (generic controller)
+* The toggle **Input: Gamepad** is shown for every machine. It gives the guest an extra **external game controller**, as if a pad were
+  plugged into the phone: an evdev device named **`AEmulator Gamepad`** with BTN_A/B/X/Y, BTN_TL/TR (L1/R1), BTN_TL2/TR2 (L2/R2),
+  BTN_SELECT/START/MODE, BTN_THUMBL/THUMBR (L3/R3), two analog sticks (`ABS_X`/`ABS_Y` left, `ABS_Z`/`ABS_RZ` right, -32768..32767,
+  flat 1024), two analog triggers (`ABS_BRAKE` left / `ABS_GAS` right, 0..255) and a hat (`ABS_HAT0X`/`ABS_HAT0Y`, the D-pad). It is
+  the layout of Android's `Generic.kl`; the triggers also press BTN_TL2/BTN_TR2, as many real pads do. It is a device of its own:
+  touch and the keys keep working, and it combines with every other input method (also with the Xperia Play pad, which is a different
+  thing: the keys of one phone model).
+* Needs Android 3.1 (API 12; the first with joystick support) or newer and a full VM restart; works on every engine (the qemu
+  engines through the guest shim, the native arm64 engine through the runner), not in recovery or framework-less boots.
+* Two ways to drive it: a **Gamepad** button in the navigation bar opens a floating on-screen controller (D-pad, A/B/X/Y, L1/R1, L2/R2
+  as analog triggers pressed all the way, L3/R3, Select/Mode/Start, two sticks you drag), and **a physical controller connected to the
+  host phone** (USB or Bluetooth) is forwarded while the VM window is in front: its buttons and D-pad keys, sticks, triggers and hat go
+  to the guest pad instead of the host (`VmActivity.dispatchKeyEvent` / `dispatchGenericMotionEvent`; the right stick is read from
+  Z/RZ, or RX/RY on a pad that has no Z/RZ). Everything held is released when the window closes or the app goes to the background.
+* The guest's key layout and device configuration are written next to the other emulated ones (`system/usr/keylayout/AEmulator_Gamepad.kl`
+  and `system/usr/idc/AEmulator_Gamepad.idc`, `device.internal = 0`: an external pad). The layout names every button and axis itself so a
+  3.x/4.0 firmware, whose `Generic.kl` has no pad entries, labels them too; before API 12 the `axis` lines are left out (that parser
+  rejects the whole file at the first one).
+* Implementation: `native/guestshim/vinput.h` (`VI_GAMEPAD`, node `/dev/input/aemu-gamepad`, socket `/dev/aemu_gamepad`; same technique
+  as the S-Pen), `native/guest64/<api>/run64.c` (`gamepad_ioctl()`, node `aemu-gamepad`, env `AEMU64_GAMEPAD`), `core/InputService.kt`
+  (`serveGamepad`, `gamepadButton`, `padAxes`, `padDpad`, `padTrigger`, `padRelease`), `core/VirtualInput.kt` (`GamepadProtocol`,
+  `HostGamepad`), `ui/VirtualInputUi.kt` (`GamepadWindow`). **`libaemushim.so` (ARM and x86-32) and `libaemu64_<api>.so` must be rebuilt**
+  (`native/guestshim/build-zig.sh`, `build-x86.sh`, `native/guest64/build-zig.sh <api>`). Host tests:
+  `native/guestshim/tests/vinput-gamepad-ioctl.c`, `app/src/test/java/app/aemu/core/GamepadTest.kt`.

@@ -69,32 +69,7 @@ struct gralloc_module {
     int (*unlock)(const struct gralloc_module *m, const void *handle);
 };
 
-struct rect { int l, t, r, b; };
-struct region { size_t n; const struct rect *rects; };
-struct layer {
-    int32_t type;
-    uint32_t hints, flags;
-    const void *handle;
-    uint32_t transform;
-    int32_t blending;
-    struct rect crop, frame;
-    struct region visible;
-    int acquire_fence, release_fence;
-    uint8_t plane_alpha, pad[3];
-    struct region damage;
-#ifdef __LP64__
-    uint8_t reserved[120 - 112];    /* hwcomposer.h pads a layer to 120 bytes (64-bit) / 96 bytes (32-bit) */
-#else
-    uint8_t reserved[96 - 84];
-#endif
-};
-struct contents {
-    int retire_fence;
-    void *dpy, *sur;
-    uint32_t flags;
-    size_t n;
-    struct layer layers[];
-};
+#include "layers.h"
 struct procs {
     void (*invalidate)(const struct procs *p);
     void (*vsync)(const struct procs *p, int disp, int64_t ts);
@@ -127,6 +102,7 @@ struct hwc {
     uint32_t *fb, *back;
     uint32_t *frames;           /* after the screen page: a count of frames, so the viewer shows each one at once */
     int direct, gl;             /* SurfaceFlinger draws on the phone's GPU; the connection to the renderer there */
+    size_t stride;              /* bytes from one layer to the next in this SurfaceFlinger (layers.h); 0: not seen yet */
 };
 
 _Static_assert(__builtin_offsetof(struct hwc, set_cursor_position_async) == __builtin_offsetof(struct hwc, get_attributes) + 3 * sizeof(void *),
@@ -137,11 +113,7 @@ _Static_assert(sizeof(struct hw_device) == (sizeof(void *) == 4 ? 64 : 120), "hw
 _Static_assert(sizeof(struct layer) == (sizeof(void *) == 4 ? 96 : 120), "hwc_layer_1_t");
 _Static_assert(__builtin_offsetof(struct contents, layers) == (sizeof(void *) == 4 ? 20 : 40), "hwc_display_contents_1_t");
 
-enum { L_FRAMEBUFFER = 0, L_OVERLAY = 1, L_BACKGROUND = 2, L_TARGET = 3 };
 #define SKIP_LAYER 1u
-#define BLEND_NONE 0x100
-#define BLEND_PREMULT 0x105
-#define BLEND_COVERAGE 0x405
 #define FMT_RGBA 1
 #define FMT_RGBX 2
 #define FMT_RGB888 3
@@ -178,6 +150,19 @@ static void read_refresh(void) {
     if (t) g_tick_ns = hz_to_ns(t); else if (r) g_tick_ns = g_report_ns;
 }
 
+/* This module has no liblog: why a frame could not be shown goes into the runner's trace file, which the log bundle
+ * carries (dev/aemu-xattr.log). Each reason once. */
+static void say_once(int *said, const char *line) {
+    if (*said) return;
+    *said = 1;
+    int fd = open("/dev/aemu-xattr.log", 01 | 0100 | 02000 /* O_WRONLY | O_CREAT | O_APPEND */, 0666);
+    if (fd < 0) return;
+    unsigned long n = 0;
+    while (line[n]) n++;
+    write(fd, line, n);
+    close(fd);
+}
+
 static void *base_of(struct hwc *d, const void *handle) {
     void *va = 0;
     if (!handle || !d->gralloc) return 0;
@@ -203,7 +188,11 @@ static const struct rgb_note *plain(struct hwc *d, const struct layer *l) {
  * buffer (drawn by the software renderer, or no renderer there at all). */
 static int present(struct hwc *d, const void *handle) {
     struct meta_note *n = meta_note_at(handle);
-    if (!n || n->magic != META_NOTE || !n->id || n->w <= 0 || n->h <= 0) return 0;
+    if (!n || n->magic != META_NOTE || !n->id || n->w <= 0 || n->h <= 0) {
+        static int said;
+        say_once(&said, "hwc: the frame's buffer has no note: not shown by the host\n");
+        return 0;
+    }
     struct { uint32_t op, len; uint64_t id; uint32_t w, h; } __attribute__((packed)) q = { OP_PRESENT, 16, n->id, (uint32_t)n->w, (uint32_t)n->h };
     uint32_t ok = 0;
     for (int tries = 0; tries < 2; tries++) {
@@ -223,17 +212,61 @@ static int present(struct hwc *d, const void *handle) {
     return 0;
 }
 
+/* appends to the trace line being built; hex, as the 32-bit guest has no division helpers */
+static char *put_str(char *o, const char *s) { while (*s) *o++ = *s++; return o; }
+static char *put_hex(char *o, unsigned v) { for (int i = 12; i >= 0; i -= 4) *o++ = "0123456789abcdef"[v >> i & 15]; return o; }
+
+/* The distance between layers, found from the first list of two or more (one layer needs none) and kept. A list that
+ * fits no size is walked as AOSP's, as before, and its first bytes go into the trace so the layout can be read there. */
+static size_t stride_of(struct hwc *d, const struct contents *c) {
+    if (d->stride) return d->stride;
+    if (c->n < 2) return sizeof(struct layer);
+    size_t s = find_stride(c);
+    if (s) {
+        static int said;
+        char line[64], *o = put_str(line, "hwc: layer size 0x");
+        o = put_hex(o, (unsigned)s);
+        *put_str(o, "\n") = 0;
+        say_once(&said, line);
+        d->stride = s;
+        return s;
+    }
+    static int said;
+    if (!said) {
+        char line[1500], *o = put_str(line, "hwc: layer size unknown, layers 0x");
+        o = put_hex(o, (unsigned)c->n);
+        o = put_str(o, ":");
+        size_t n = c->n < 6 ? c->n * sizeof(struct layer) : 640;      /* never past the list: no layer is shorter */
+        const uint8_t *p = (const uint8_t *)c->layers;
+        for (size_t i = 0; i < n; i++) {
+            if (!(i & 7)) *o++ = ' ';
+            *o++ = "0123456789abcdef"[p[i] >> 4];
+            *o++ = "0123456789abcdef"[p[i] & 15];
+        }
+        *put_str(o, "\n") = 0;
+        say_once(&said, line);
+    }
+    return sizeof(struct layer);
+}
+
 static int hwc_prepare(struct hwc *d, size_t nd, struct contents **cs) {
     struct contents *c = nd && cs ? cs[0] : 0;
     if (!c) return 0;
+    size_t s = stride_of(d, c);
     if (d->direct) {
-        for (size_t i = 0; i < c->n; i++) if (c->layers[i].type != L_TARGET) c->layers[i].type = L_FRAMEBUFFER;
+        for (size_t i = 0; i < c->n; i++) {
+            struct layer *l = layer_at(c, i, s);
+            if (l->type != L_TARGET) l->type = L_FRAMEBUFFER;
+        }
         return 0;
     }
     long cut = -1;      /* the topmost layer left to SurfaceFlinger: what is under it goes there too */
-    for (size_t i = 0; i < c->n; i++) if (c->layers[i].type != L_TARGET && !plain(d, &c->layers[i])) cut = (long)i;
     for (size_t i = 0; i < c->n; i++) {
-        struct layer *l = &c->layers[i];
+        const struct layer *l = layer_at(c, i, s);
+        if (l->type != L_TARGET && !plain(d, l)) cut = (long)i;
+    }
+    for (size_t i = 0; i < c->n; i++) {
+        struct layer *l = layer_at(c, i, s);
         if (l->type == L_TARGET) continue;
         l->type = (long)i > cut ? L_OVERLAY : L_FRAMEBUFFER;
     }
@@ -292,11 +325,16 @@ static void draw(struct hwc *d, const struct layer *l, const struct rgb_note *n)
  * goes. A buffer with no note is taken for 32-bit as before, only bounded by that size. 0: nothing to show (black). */
 static int load_target(struct hwc *d, const void *handle) {
     const uint8_t *src = base_of(d, handle);
-    if (!src) return 0;
-    const struct rgb_note_handle *hd = handle;
+    if (!src) {
+        static int said;
+        say_once(&said, "hwc: gralloc would not lock the framebuffer target: black frame\n");
+        return 0;
+    }
+    struct rgb_note_handle hd;
+    if (!note_handle_read(handle, &hd)) hd = *(const struct rgb_note_handle *)handle;     /* (another gralloc's: read as before) */
     const struct rgb_note *n = rgb_note_of(handle);
     size_t bytes = (size_t)d->w * d->h * 4;
-    size_t room = hd && hd->size >= 4096 ? (size_t)hd->size : bytes;
+    size_t room = hd.size >= 4096 ? (size_t)hd.size : bytes;
     int bpp = !n ? 4 : n->format == FMT_RGBA || n->format == FMT_RGBX || n->format == FMT_BGRA ? 4
             : n->format == FMT_RGB888 ? 3 : n->format == FMT_RGB565 ? 2 : 0;
     if (!bpp) return 0;
@@ -334,19 +372,28 @@ static int hwc_set(struct hwc *d, size_t nd, struct contents **cs) {
     if (!c) return 0;
     const struct layer *target = 0;
     int theirs = 0, ours = 0;
+    size_t s = stride_of(d, c);
     for (size_t i = 0; i < c->n; i++) {
-        struct layer *l = &c->layers[i];
+        struct layer *l = layer_at(c, i, s);
         if (l->acquire_fence >= 0) { close(l->acquire_fence); l->acquire_fence = -1; }    /* drawing here is finished when queued */
         l->release_fence = -1;
         if (l->type == L_TARGET) target = l; else if (l->type == L_OVERLAY) ours++; else theirs++;
     }
     c->retire_fence = -1;
-    if (d->direct && target && target->handle && present(d, target->handle)) return 0;
+    if (!target && theirs) {
+        static int said;
+        say_once(&said, "hwc: no framebuffer target among the layers: black frame\n");
+    }
+    if (d->direct && target && target->handle) {
+        static int refused;
+        if (present(d, target->handle)) return 0;
+        say_once(&refused, "hwc: the host did not show the frame: copying guest memory to fb0\n");
+    }
     if (!d->fb) return 0;
     size_t bytes = (size_t)d->w * d->h * 4;
     if (!(target && (theirs || !ours) && load_target(d, target->handle))) memset(d->back, 0, bytes);
     for (size_t i = 0; i < c->n; i++) {
-        const struct layer *l = &c->layers[i];
+        const struct layer *l = layer_at(c, i, s);
         const struct rgb_note *n = l->type == L_OVERLAY ? rgb_note_of(l->handle) : 0;
         if (n) draw(d, l, n);
     }

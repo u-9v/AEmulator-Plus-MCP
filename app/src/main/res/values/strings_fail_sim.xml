@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added for AEmulator Plus, 2026-12-08: firmware-verified device failure scenarios (other languages fall back to these). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation,TypographyDashes">
+    <string name="m_fail_sim">Trigger firmware failure</string>
+    <string name="m_modem_recover">Recover crashed modem</string>
+
+    <string name="fail_title">Trigger firmware failure</string>
+    <string name="fail_subtitle">Triggers the currently open firmware’s own crash, recovery, RIL/Radio HAL, or Verified Boot mechanisms. Options unsupported by this firmware are disabled.</string>
+    <string name="fail_supported_via">Supported: %1$s</string>
+    <string name="fail_unsupported_prefix">Unsupported: %1$s</string>
+
+    <!-- Unsupported reasons -->
+    <string name="fail_unsup_not_android">Only available while booted into Android.</string>
+    <string name="fail_unsup_radio_off">Radio emulation is disabled in VM settings.</string>
+    <string name="fail_unsup_no_telephony">This firmware has no telephony/RIL stack (Wi-Fi-only or ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">This VM has no recovery.img (/sbin/recovery) installed.</string>
+    <string name="fail_unsup_no_prompt_wipe">The installed recovery (%1$s) does not support --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">The installed recovery (%1$s) does not support --update_package.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) requires Android 6.0 (API 23) or newer (this firmware is API %1$d).</string>
+
+    <!-- 1. Modem / CP Crash -->
+    <string name="fail_modem_title">Modem crash (CP crash)</string>
+    <string name="fail_modem_sub">Terminates the guest Radio HAL service (API 26+) or sends RIL_UNSOL_MODEM_RESTART and disconnects /dev/socket/rild so telephony enters its real modem-crash path.</string>
+    <string name="fail_modem_crashed_badge">Modem is currently crashed (No Service)</string>
+    <string name="fail_modem_mode">Crash behavior</string>
+    <string name="fail_modem_mode_ssr">Subsystem restart (auto-recover in 6 s)</string>
+    <string name="fail_modem_mode_permanent">Persistent crash (stay offline until recovered)</string>
+    <string name="fail_modem_trigger">Crash modem</string>
+    <string name="fail_modem_recover">Recover modem</string>
+    <string name="fail_modem_crashed_toast">Modem crash triggered on guest telephony</string>
+    <string name="fail_modem_recovered_toast">Modem recovered</string>
+
+    <!-- 3. Can't load Android system -->
+    <string name="fail_corrupt_title">“Can’t load Android system” recovery</string>
+    <string name="fail_corrupt_sub">Reboots into this firmware’s real /sbin/recovery with --prompt_and_wipe_data and --reason so recovery renders its own corrupt-data prompt.</string>
+    <string name="fail_corrupt_reason">Recovery --reason flag</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Reboot into recovery prompt</string>
+
+    <!-- 4. Android Verified Boot -->
+    <string name="fail_avb_title">Android Verified Boot (AVB)</string>
+    <string name="fail_avb_sub">Sets real bootloader properties (ro.boot.verifiedbootstate, ro.boot.veritymode, ro.boot.flash.locked, ro.boot.vbmeta.device_state) and /proc/cmdline, then reboots Android.</string>
+    <string name="fail_avb_state">Verified boot state</string>
+    <string name="fail_avb_green">Green (verified / locked)</string>
+    <string name="fail_avb_yellow">Yellow (custom key / locked)</string>
+    <string name="fail_avb_orange">Orange (unlocked bootloader)</string>
+    <string name="fail_avb_red">Red (dm-verity eio / corrupt)</string>
+    <string name="fail_avb_apply_reboot">Save &amp; reboot</string>
+
+    <!-- 5. Failed Update Screen -->
+    <string name="fail_update_title">Failed update (real recovery)</string>
+    <string name="fail_update_sub">Stages a failing update package in /cache/recovery/ and reboots into this firmware’s real /sbin/recovery with --update_package so recovery fails natively.</string>
+    <string name="fail_update_kind">Failing package</string>
+    <string name="fail_update_kind_sig">Unsigned OTA zip (signature verification error)</string>
+    <string name="fail_update_kind_corrupt">Corrupt / truncated zip (archive open error)</string>
+    <string name="fail_update_kind_missing">Missing package path (Can’t open file)</string>
+    <string name="fail_update_kind_status7">Updater script exit 7 (ERROR: 7 on custom/eng recovery)</string>
+    <string name="fail_update_trigger">Reboot &amp; fail update in recovery</string>
+
+    <!-- VM Settings (Debug category) -->
+    <string name="vs_avb_state">Android Verified Boot state</string>
+    <string name="vs_avb_state_sub">Sets real ro.boot.verifiedbootstate, ro.boot.veritymode, ro.boot.flash.locked, ro.boot.vbmeta.device_state, and /proc/cmdline flags. Applies on next boot.</string>
+    <string name="vs_avb_state_unsupported">Requires Android 6.0 (API 23) or newer (this firmware is API %1$d).</string>
+</resources>

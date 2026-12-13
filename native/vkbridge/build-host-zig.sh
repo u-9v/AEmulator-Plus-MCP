@@ -19,7 +19,7 @@ cat > "$W/inc/android/log.h" <<'EOT'
 #define ANDROID_LOG_INFO 4
 int __android_log_print(int prio, const char *tag, const char *fmt, ...);
 EOT
-LIBC="fcntl lseek sendmsg syscall __cxa_finalize __cxa_atexit accept4 bind calloc close free listen malloc mmap munmap ftruncate recvmsg fstat getenv memcmp strcmp memcpy memset pthread_attr_destroy pthread_attr_init pthread_attr_setdetachstate pthread_create pthread_detach pthread_mutex_lock pthread_mutex_unlock pthread_once read realloc setsockopt shutdown snprintf socket strerror strncpy unlink vsnprintf write writev"
+LIBC="fcntl lseek sendmsg syscall __cxa_finalize __cxa_atexit accept4 bind calloc close free listen malloc mmap munmap ftruncate recvmsg fstat getenv memcmp strcmp memcpy memset pthread_attr_destroy pthread_attr_init pthread_attr_setdetachstate pthread_create pthread_detach pthread_mutex_lock pthread_mutex_unlock pthread_once read realloc setsockopt getsockopt clock_gettime shutdown snprintf socket strerror strncpy unlink vsnprintf write writev"
 { echo "#define S(n) void n(void) {}"; for s in $LIBC; do echo "S($s)"; done; echo 'int *__errno(void) { return 0; }'; } > "$W/libc.c"
 { printf 'LIBC { global:'; for s in $LIBC; do printf ' %s;' "$s"; done; echo ' __errno; };'; } > "$W/libc.map"
 echo 'void dlopen(void) {} void dlsym(void) {} void dlerror(void) {}' > "$W/dl.c"

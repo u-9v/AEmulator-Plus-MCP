@@ -158,8 +158,8 @@ on x86: its job (installd's xattr calls) is done here, in the library every gues
 
 ## Android 10 x86-64: mediaextractor / media.swcodec abort in Scudo, system_server dies (2026-11-13)
 
-Log of an `Android SDK built for x86_64` (API 29) image on a 39-bit phone (OnePlus Pad 3, Android 17): `mediaextractor` and
-`media.swcodec` abort on every start,
+On phones with a 39-bit address space, Android 10 (API 29) x86-64 images can show `mediaextractor` and
+`media.swcodec` aborting on every start:
 
 ```
 ==N==ERROR: Scudo failed to allocate 0x3000 (12288) bytes of memory at address 0x3fffffff000 (error code: 12)

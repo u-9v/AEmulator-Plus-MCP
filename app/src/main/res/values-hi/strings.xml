@@ -748,7 +748,7 @@
 
 
     <string name="vs_vulkan">Vulkan रेंडरर</string>
-    <string name="vs_vulkan_sub">Android 7.0+ 64-बिट गेस्ट को Vulkan 1.0 ड्राइवर देता है जो फ़ोन के GPU पर चलता है। प्रायोगिक: अभी तक असली फ़ोन पर परखा नहीं गया है। अगली शुरुआत पर लागू होगा।</string>
+    <string name="vs_vulkan_sub">Android 7.0+ 64-बिट गेस्ट को Vulkan 1.0 ड्राइवर देता है जो फ़ोन के GPU पर चलता है। प्रायोगिक। अगली शुरुआत पर लागू होगा।</string>
     <string name="vs_wifi_emulated_ssid_sub">अधिकतम 32 UTF-16 इकाइयाँ, या कुछ Unicode नामों के लिए 96 UTF-8 बाइट</string>
     <string name="m_sms_sender_hint">फ़ोन नंबर या भेजने वाले का नाम दर्ज करें। मॉडेम की सीमा से लंबे नाम सीधे गेस्ट के इनबॉक्स में जाते हैं।</string>
     <string name="m_sms_inbox_saved">SMS गेस्ट के इनबॉक्स में जोड़ा गया</string>
@@ -928,4 +928,34 @@
     <string name="nfc_log_empty">अभी कुछ नहीं। गेस्ट का आउटपुट (वह टैग पर क्या लिखता, भेजता या पूछता है) यहाँ दिखता है।</string>
     <string name="nfc_copy">कॉपी करें</string>
     <string name="nfc_clear">साफ़ करें</string>
+    <string name="submit_ip_locked_text">यह वेबसाइट अपने डाउनलोड को एक IP पते से बाँध देती है। लिंक आपके लिए काम कर सकता है, लेकिन कोई और फ़ाइल डाउनलोड नहीं कर सकता, इसलिए हम इस सबमिशन पर कार्रवाई नहीं कर सकते।\n\nकृपया ROM को ऐसी जगह अपलोड करें जहाँ सार्वजनिक सीधा लिंक हो। हम archive.org की सलाह देते हैं।</string>
+    <string name="submit_ip_locked_title">इस लिंक का उपयोग नहीं किया जा सकता</string>
+    <string name="vi_gamepad">गेमपैड</string>
+    <string name="vi_gamepad_left_stick">बाईं स्टिक</string>
+    <string name="vi_gamepad_right_stick">दाईं स्टिक</string>
+    <string name="vi_gamepad_sub">गेस्ट में एक बाहरी गेम कंट्रोलर (AEmulator Gamepad) रजिस्टर करता है, मानो फ़ोन में पैड लगा हो, और नेविगेशन बार में एक बटन जोड़ता है जो फ़्लोटिंग कंट्रोलर खोलता है: D-pad, A, B, X, Y, L1, R1, एनालॉग ट्रिगर L2 और R2, L3, R3, Select, Mode, Start और दो एनालॉग स्टिक। इस फ़ोन से जुड़ा असली कंट्रोलर भी इसे चलाता है। यह अपने आप में अलग डिवाइस है, इसलिए टच और कुंजियाँ काम करती रहती हैं और इसे दूसरे इनपुट तरीकों के साथ जोड़ा जा सकता है। Android 3.1 या नया और VM का पूरा रीस्टार्ट ज़रूरी है।</string>
+    <string name="vi_gamepad_title">गेमपैड</string>
+    <string name="vi_gamepad_toggle">गेमपैड</string>
+    <string name="vkd_automatic">ऑटोमैटिक पर रीसेट करें</string>
+    <string name="vkd_cancel">रद्द करें</string>
+    <string name="vkd_extensions">एक्सटेंशन</string>
+    <string name="vkd_extensions_hint">जिस एक्सटेंशन को फ़ोन का GPU नहीं चला सकता, वह चुना होने पर भी छोड़ दिया जाता है।</string>
+    <string name="vkd_hwui_gl">⚠ इन सेटिंग के साथ HWUI, GL के ज़रिए चलेगा।</string>
+    <string name="vkd_instance">इंस्टेंस एक्सटेंशन</string>
+    <string name="vkd_required">Vulkan पर hwui के लिए ज़रूरी</string>
+    <string name="vkd_save">सेव करें</string>
+    <string name="vkd_save_failed">ड्राइवर सेटिंग सेव नहीं हो सकीं।</string>
+    <string name="vkd_sub">वर्शन और एक्सटेंशन जो गेस्ट को दिखते हैं। इस सिस्टम के लिए सेव, अगली शुरुआत से लागू।</string>
+    <string name="vkd_title">Vulkan ड्राइवर एडिटर</string>
+    <string name="vkd_version">बताया गया वर्शन: %1$s</string>
+    <string name="vkd_version_hint">धूसर वर्शन इस Android वर्शन के लिए उपलब्ध नहीं हैं (ब्रिज में 1.4 लागू नहीं है)। Vulkan 1.3 ड्राइवर के बिना फ़ोन पर 1.2 और 1.3 को 1.1 दिखाया जाता है। स्लाइडर हिलाने पर नीचे की सूची रीसेट हो जाती है।</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">बंद</string>
+    <string name="vs_selinux_disabled_sub">गेस्ट के कर्नेल में SELinux बिल्कुल नहीं है: न कोई नीति, न लेबल। उन फ़र्मवेयर के लिए जो इसके बिना बेहतर बूट होते हैं। VM के पूरे रीस्टार्ट के बाद लागू होता है।</string>
+    <string name="vs_selinux_enforcing">एन्फ़ोर्सिंग</string>
+    <string name="vs_selinux_enforcing_sub">नीति सच में लागू होती है, जैसे बाज़ार वाले फ़ोन पर। यह उन स्थितियों से सख़्त है जिनमें एम्युलेशन को जाँचा गया था, इसलिए कुछ ऐप या सेवाएँ रोकी जा सकती हैं। VM के पूरे रीस्टार्ट के बाद लागू होता है।</string>
+    <string name="vs_selinux_permissive">परमिसिव</string>
+    <string name="vs_selinux_permissive_sub">फ़र्मवेयर की अपनी SELinux नीति लोड होती है और देखी जाती है, लेकिन कभी कुछ नहीं रोका जाता; उल्लंघन सिर्फ़ लॉग होते हैं। VM के पूरे रीस्टार्ट के बाद लागू होता है।</string>
+    <string name="storage_ignore_title">क्या आप वाकई अनदेखा करना चाहते हैं?</string>
+    <string name="storage_ignore_text">इससे अनपेक्षित समस्याएँ हो सकती हैं</string>
 </resources>

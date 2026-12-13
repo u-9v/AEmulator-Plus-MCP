@@ -93,6 +93,7 @@ extern int *__errno(void);
 static int fail(long r) { *__errno() = (int)-r; return -1; }
 
 #include "uevent.h"
+#include "btsock.h"
 #include "netmgr.h"
 
 static long raw_execve(const char *path, char *const argv[], char *const envp[]) {
@@ -842,7 +843,9 @@ EXPORT int open(const char *path, int flags, ...) {
     if (flags & 0100 /* O_CREAT */) {
         __builtin_va_list ap; __builtin_va_start(ap, flags); mode = __builtin_va_arg(ap, int); __builtin_va_end(ap);
     }
-    long tb = trackball_open(path, flags);
+    long tb = bt_open(path, flags);
+    if (tb != -4096) return tb < 0 ? fail(tb) : (int)tb;
+    tb = trackball_open(path, flags);
     if (tb != -4096) return tb < 0 ? fail(tb) : (int)tb;
     tb = vinput_open(path, flags);
     if (tb != -4096) return tb < 0 ? fail(tb) : (int)tb;
@@ -909,7 +912,8 @@ EXPORT int openat(int dirfd, const char *path, int flags, ...) {
         __builtin_va_list ap; __builtin_va_start(ap, flags); mode = __builtin_va_arg(ap, int); __builtin_va_end(ap);
     }
     if (!(flags & 3)) path = cpuinfo_alias(path);   /* (absolute path: dirfd does not matter) */
-    long r = trackball_open(path, flags);
+    long r = bt_open(path, flags);
+    if (r == -4096) r = trackball_open(path, flags);
     if (r == -4096) r = vinput_open(path, flags);
     if (r == -4096) r = bcmgpu_open(path, flags);
     if (r == -4096) r = adss_open(path, flags);
@@ -1319,6 +1323,8 @@ static long bwr_ordered(int fd, struct bwr *b, int tid) {
 }
 
 EXPORT int ioctl(int fd, int req, void *arg) {
+    { long bt = bt_ioctl(fd, (unsigned)req, arg); if (bt != -4096) return bt < 0 ? (int)fail(bt) : (int)bt; }
+    { long bt = bt_tty_ioctl(fd, (unsigned)req, arg); if (bt != -4096) return bt < 0 ? (int)fail(bt) : (int)bt; }
     { long bg = bcmgpu_ioctl(fd, (unsigned)req, arg); if (bg != -4096) return bg < 0 ? (int)fail(bg) : (int)bg; }
     { long ad = adss_ioctl(fd, (unsigned)req, arg); if (ad != -4096) return ad < 0 ? (int)fail(ad) : (int)ad; }
     if (((unsigned)req >> 8 & 255) == 'E' && trackball_fd(fd)) return trackball_ioctl((unsigned)req, arg);
@@ -1513,6 +1519,7 @@ EXPORT long readlinkat(int dirfd, const char *path, char *buf, unsigned long siz
 }
 struct sockaddr_un_ { unsigned short family; char path[108]; };
 EXPORT int getsockname(int fd, void *addr, unsigned *len) {
+    { long bt = bt_name(fd, 0, addr, len); if (bt != -4096) return bt < 0 ? (int)fail(bt) : 0; }
     int offline = nm_getsockname(fd, addr, len);
     if (offline != -4096) return offline;
     long r = sys3(SYS_getsockname, fd, (long)addr, (long)len);
@@ -1578,7 +1585,46 @@ EXPORT int lsetxattr(const char *p, const char *n, const void *v, unsigned long 
  * is accepted and dropped. */
 EXPORT int setsockopt(int fd, int level, int name, const void *val, unsigned int len) {
     if (level == 1 /* SOL_SOCKET */ && name == 36 /* SO_MARK */) return 0;
+    { long bt = bt_setsockopt(fd, level, name, val, len); if (bt != -4096) return bt < 0 ? fail(bt) : 0; }
     long r = sys5(294 /* setsockopt */, fd, level, name, (long)val, len);
+    return r >= 0 ? (int)r : fail(r);
+}
+/* Added for AEmulator Plus (2026-12-09): the rest of the calls a BlueZ 4 guest makes on its Bluetooth sockets (btsock.h).
+ * Anything that is not one of them goes straight to the kernel. */
+EXPORT int getsockopt(int fd, int level, int name, void *val, unsigned *len) {
+    { long bt = bt_getsockopt(fd, level, name, val, len); if (bt != -4096) return bt < 0 ? fail(bt) : 0; }
+    long r = sys5(295 /* getsockopt */, fd, level, name, (long)val, (long)len);
+    return r >= 0 ? (int)r : fail(r);
+}
+EXPORT int connect(int fd, const void *address, unsigned size) {
+    if (address && size >= 2 && *(const unsigned short *)address == BT_AF) {
+        long bt = bt_addr_op(fd, BT_OP_CONNECT, address, size);
+        if (bt != -4096) return bt < 0 ? fail(bt) : 0;
+    }
+    long r = sys3(283, fd, (long)address, size);
+    return r >= 0 ? (int)r : fail(r);
+}
+EXPORT int listen(int fd, int backlog) {
+    long bt = bt_addr_op(fd, BT_OP_LISTEN, 0, 0);
+    if (bt != -4096) return bt < 0 ? fail(bt) : 0;
+    long r = sys3(284, fd, backlog, 0);
+    return r >= 0 ? (int)r : fail(r);
+}
+EXPORT int accept(int fd, void *addr, unsigned *alen) {
+    long bt = bt_accept(fd, addr, alen, 0);
+    if (bt != -4096) return bt < 0 ? fail(bt) : (int)bt;
+    long r = sys3(285, fd, (long)addr, (long)alen);
+    return r >= 0 ? (int)r : fail(r);
+}
+EXPORT int accept4(int fd, void *addr, unsigned *alen, int flags) {
+    long bt = bt_accept(fd, addr, alen, flags);
+    if (bt != -4096) return bt < 0 ? fail(bt) : (int)bt;
+    long r = sys4(366, fd, (long)addr, (long)alen, flags);
+    return r >= 0 ? (int)r : fail(r);
+}
+EXPORT int getpeername(int fd, void *addr, unsigned *alen) {
+    { long bt = bt_name(fd, 1, addr, alen); if (bt != -4096) return bt < 0 ? fail(bt) : 0; }
+    long r = sys3(287, fd, (long)addr, (long)alen);
     return r >= 0 ? (int)r : fail(r);
 }
 /* 7.0+ media services (mediacodec, mediaextractor) put themselves under a seccomp filter through minijail and abort

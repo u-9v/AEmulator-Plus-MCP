@@ -32,6 +32,43 @@ Each VM is its own Android process, so `BtEmuMesh` uses abstract local sockets n
 every lower slot, so each pair has one connection. Peers whose uid is not the app's are dropped before any data is read. Frames reuse the
 bridge's framing; see `BtEmuMesh.kt`.
 
+## Android 2.3 - 4.1: the guest's own BlueZ 4 stack
+
+These versions have no Bluetooth service for us to stand in for: the framework's `BluetoothService` talks D-Bus to `bluetoothd`
+(BlueZ 4), which talks to the kernel's Bluetooth stack. Nothing is patched or replaced. The guest runs all of it as shipped; the app plays the kernel:
+
+| Guest side | What answers it |
+|---|---|
+| `dbus-daemon --system` (started before zygote), `bluetoothd` (started by libbluedroid's `bt_enable` through `ctl.start`) | the firmware's own programs |
+| `/sys/class/rfkill/rfkill0` (libbluedroid powers the chip through it) | files the tree gets at every start (`BlueZStack.rfkillNodes`) |
+| `hciattach` (`ctl.start hciattach`) | nothing: `hci0` always exists, the start is acknowledged |
+| `socket(AF_BLUETOOTH, ...)`: raw HCI, L2CAP, RFCOMM, SCO, and the HCI ioctls | `libaemushim` (`btsock.h`) turns each into a unix socket to the app; `BlueZKernel` is the other end |
+| the radio | the same adapters as above: the emulated one (default) or the phone's |
+
+`BlueZKernel` is an HCI 2.1 controller (features with SSP, EIR and RSSI inquiry; no LE) behind `hci0`, an L2CAP/SDP server that lists a
+remote device's serial services, RFCOMM channels that map to `BtBackend.openSpp` (client) and `listenSpp` (server), and pairing:
+when the guest's security level asks for a link key and bluetoothd has none, the controller runs Secure Simple Pairing with it
+(IO capability, numeric comparison), so the framework shows its own pairing dialog; once the guest accepts, the adapter bonds the device
+(the emulated adapter, or the phone's own dialog).
+
+- It is on whenever the firmware has `bluetoothd`, `dbus-daemon` and `libbluedroid.so` (ARM, API 9-16). The Bluetooth settings choose the adapter: the
+  emulated one by default, the phone's when "Host Bluetooth" is on. The feature declaration is no longer taken out of the firmware and `aemu-bt`
+  is not started on these images.
+- Two kinds of stack (`BlueZStack.flavor`): AOSP's BlueZ 4, which uses the kernel's Bluetooth sockets (above), and Broadcom's own "BlueDroid" (HTC, some
+  Samsung 2.3 builds; `/system/bin/btld` exists). There `btld` runs the whole stack in user space and drives the chip over `/dev/ttyHS0`: the shim gives it a
+  stream socket for that path (terminal ioctls succeed) and the kernel treats the stream as the HCI UART (H4). The same controller answers; what the kernel
+  does for sockets above, a remote device does here at the packet level (`BlueZRemote.kt`): the L2CAP signalling channel, the SDP server and an RFCOMM acceptor
+  (multiplexer, parameter negotiation with credit-based flow, modem status), whose channels are the remote device's serial services and open `BtBackend.openSpp`.
+  Every ACL packet is answered with a "number of completed packets" event, as a controller must. The VM log shows the first 400 HCI commands the stack sends
+  (`bluetooth: hci command 0x....`) and any L2CAP PSM refused. Not yet there for `btld`: connections from the host to a guest-side server.
+- A guest RFCOMM server's service is found by reading the guest's own SDP database (bluetoothd's unix socket, or an L2CAP connection to its SDP listener),
+  matching the channel the app bound. Audio profiles (HSP/HFP) and SAP are not offered to the adapter; on the phone's adapter only the serial
+  port profile and custom UUIDs are.
+- A remote device offers the services its adapter reports (`BtBackend.services`): the phone's SDP cache for a phone device, the configured serial services of a fake
+  device, the serial port profile for another VM. Custom-UUID connections to another VM therefore need that VM to be reached by its serial port profile.
+- Not there: audio (A2DP/HFP/SCO), HID, PAN (BNEP answers "no connections"), LE.
+- Logs: `bluetooth:` lines in the VM log (`BlueZ kernel ready`, `hci0 up`, `guest RFCOMM channel N serves ...`).
+
 ## Limits (be aware)
 
 - The guest's Bluetooth service has **no GATT server or advertising**. A guest app cannot act as a BLE peripheral toward another VM;

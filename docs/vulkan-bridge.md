@@ -47,7 +47,7 @@ What the robustness test found, all fixed in the generator / host:
 * array sizes read from a count pointer or a structure the guest had not sent.
 
 ## In the app
-Opt-in, because it has not met a real phone yet: the **Vulkan renderer** switch in the VM settings (right under Phone GPU; also in the app
+Opt-in: the **Vulkan renderer** switch in the VM settings (right under Phone GPU; also in the app
 settings as a default for new systems) makes `VulkanBridge` copy the driver to `vendor/lib64/hw/vulkan.default.so` (`system/lib64/hw/` below Android 8.0: from 8.0 on the loader opens it from the sphal namespace, which does not see /system), set `ro.hardware.vulkan=default`, and start `VkHost` on
 `dev/socket/aemu_vk` when the VM starts (needs the GPU option, a 64-bit tree of API 24+, 64-bit engine; ARM64 and x86-64 guests). Without the switch
 the driver is removed again and the guest behaves as before. The log line is `Vulkan bridge (arm): ok` or why not.
@@ -163,3 +163,44 @@ Android 7.x: the 64-bit driver alone, and a 32-bit-only 7.x tree none.
 `sh native/vkbridge/tests/run-desktop.sh --m32` builds the driver and the test application as 32-bit programs and runs the whole suite against the 64-bit host (a 32-bit guest
 talking to a 64-bit host): all pass. The ARM and Android-linked builds are not run: the arm32 call sites were checked in the generated assembly (64-bit offsets in `r2:r3` / the 8-aligned stack pair),
 and nothing ran on a phone.
+
+## 2026-12-11: timeline semaphores, render pass 2, synchronization2, dynamic rendering
+
+On a guest shown Vulkan 1.1 the driver now also lists `VK_KHR_timeline_semaphore`, `VK_KHR_create_renderpass2`, `VK_KHR_depth_stencil_resolve`,
+`VK_KHR_synchronization2`, `VK_KHR_dynamic_rendering` (each only when the phone's driver has it) and `VK_KHR_descriptor_update_template`.
+* The host enables them on every device; their functions are looked up through the device (`vkh_load_device`) and refused while absent.
+* `gen.py` `PNEXT` lists the chained structures carried. `REQUIRED` keeps two non-null checks that vk.xml 1.4.369 would drop.
+* `vkWaitSemaphores` (and `vkWaitForFences` on a device with timeline semaphores) polls from the guest: one connection, so a blocking wait would hold back another thread's signal.
+* The wire hash changed: guest drivers and `libaemuvk.so` must be updated together.
+* Limits: `vkQueueWaitIdle` / `vkDeviceWaitIdle` still block in the host (deadlock if the pending work waits for a later CPU signal); depth/stencil resolve
+  reports SAMPLE_ZERO only. Tested on lavapipe (`modern_case`), not on a phone; the new paths' hardware-buffer tracking has no test.
+
+## 2026-12-11: Vulkan 1.3 on Android 13+
+
+A guest of SDK 33+ is shown Vulkan 1.3 when the phone's loader and GPU are 1.3 (`VKB_PDCAP_VK13`); otherwise devices stay 1.1 as before.
+* The host makes its instance at 1.3, enables the phone's 1.1 - 1.3 features on every device (not protected memory, capture/replay or multi-device
+  addresses) and answers the guest's feature / property queries from the same data (`VKB_OP_VK13_INFO`, generated `g_chain.h`).
+* Guest-only: private data, tool properties (none), maintenance4 queries, descriptor update templates, creation feedback (reported as none).
+* `AEMU_VK_NO13=1` in the host's environment turns 1.3 off.
+* Not verified: the Vulkan CTS, Android's loader, hardware-buffer tracking through the new copy / imageless / dynamic rendering paths.
+* Pipeline cache data is still not carried. `vkQueueWaitIdle` / `vkDeviceWaitIdle` can deadlock on a pending timeline wait-before-signal.
+
+## Troubleshooting: hwui aborts with "Assertion failed: !gpuCount"
+hwui got zero physical devices from `vkEnumeratePhysicalDevices`. Android 12's hwui (VulkanManager.cpp, android-12.0.0_r1) only treats a negative
+`vkCreateInstance` result as fatal and then asserts on the device count.
+
+**Fallback to 1.1:** some phone drivers may show no device to an instance made above 1.1. `host.c vkh_create_instance` enumerates after creating such an
+instance; if none are shown, or `vkCreateInstance` fails at 1.3, it retries at 1.1, logs "instance at 1.x showed no physical device ... Vulkan 1.3 is off"
+and offers no 1.3 device for the run. The guest logs "the host's driver shows no physical device" when it is told zero.
+`run-desktop.sh` has a phase for this (`AEMU_VK_TEST_ZERO13=1`).
+
+**What to check:**
+* The app log line `Vulkan bridge host: wire <hash>, instance asked 1.x[, fell back], created <r>, enumerate <r> -> <n> device(s), GPU '<name>' api x.y.z, 1.3 on|off`
+  (`vkhost_probe`). It shows whether the phone side works. The hash must match the guest driver's.
+* The guest logcat, tag `aemu-vk`: the driver logs one line when loaded (pid, hash, build time), the first `vkCreateInstance` and
+  `vkEnumeratePhysicalDevices` calls, and each name the loader asks for that the driver does not have.
+* The `vulkan host:` lines in `diag.txt` (`vkhost_stats`): connections, hello ok / refused, messages, and the first messages of each connection with
+  their replies. Zero connections means the guest driver never reached the host.
+
+If the host line reports a device but no `aemu-vk` line appears, either the driver is not executed in that process or its log lines do not reach logcat.
+The host's own `aemu-vk` lines go to the phone's logcat, which the diagnostic zip does not include.

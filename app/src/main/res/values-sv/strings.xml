@@ -747,7 +747,7 @@
 
 
     <string name="vs_vulkan">Vulkan-renderare</string>
-    <string name="vs_vulkan_sub">Ger 64-bitars Android 7.0+-gäster en Vulkan 1.0-drivrutin som körs på telefonens GPU. Experimentell: ännu inte testad på en riktig telefon. Gäller vid nästa start.</string>
+    <string name="vs_vulkan_sub">Ger 64-bitars Android 7.0+-gäster en Vulkan 1.0-drivrutin som körs på telefonens GPU. Experimentell. Gäller vid nästa start.</string>
     <string name="vs_wifi_emulated_ssid_sub">Upp till 32 UTF-16-enheter eller 96 UTF-8-byte för vissa Unicode-namn</string>
     <string name="m_sms_sender_hint">Ange ett telefonnummer eller ett avsändarnamn. Namn utöver modemets gränser hamnar direkt i gästens inkorg.</string>
     <string name="m_sms_inbox_saved">SMS har lagts till i gästens inkorg</string>
@@ -927,4 +927,34 @@
     <string name="nfc_log_empty">Inget än. Gästens utdata (vad den skriver, skickar eller frågar taggen) visas här.</string>
     <string name="nfc_copy">Kopiera</string>
     <string name="nfc_clear">Rensa</string>
+    <string name="submit_ip_locked_text">Den här webbplatsen låser sina nedladdningar till en IP-adress. Länken kanske fungerar för dig, men ingen annan kan ladda ned filen, så vi kan inte behandla bidraget.\n\nLadda upp ROM-filen någonstans med en offentlig direktlänk. Vi rekommenderar archive.org.</string>
+    <string name="submit_ip_locked_title">Den här länken kan inte användas</string>
+    <string name="vi_gamepad">Handkontroll</string>
+    <string name="vi_gamepad_left_stick">Vänster spak</string>
+    <string name="vi_gamepad_right_stick">Höger spak</string>
+    <string name="vi_gamepad_sub">Registrerar en extern spelkontroll (AEmulator Gamepad) i gästen, som om en handkontroll var ansluten till telefonen, och lägger till en knapp i navigeringsfältet som öppnar en flytande kontroll: styrkors, A, B, X, Y, L1, R1, analoga avtryckare L2 och R2, L3, R3, Select, Mode, Start och två analoga spakar. En fysisk handkontroll ansluten till den här telefonen styr den också. Det är en egen enhet, så pekskärm och knappar fortsätter fungera och den kan kombineras med de andra inmatningsmetoderna. Kräver Android 3.1 eller senare och en fullständig omstart av VM:en.</string>
+    <string name="vi_gamepad_title">Handkontroll</string>
+    <string name="vi_gamepad_toggle">Handkontroll</string>
+    <string name="vkd_automatic">Återställ till automatiskt</string>
+    <string name="vkd_cancel">Avbryt</string>
+    <string name="vkd_extensions">Tillägg</string>
+    <string name="vkd_extensions_hint">Ett tillägg som telefonens GPU inte klarar utelämnas även om det är markerat.</string>
+    <string name="vkd_hwui_gl">⚠ Med de här inställningarna körs HWUI via GL.</string>
+    <string name="vkd_instance">Instanstillägg</string>
+    <string name="vkd_required">Krävs av hwui på Vulkan</string>
+    <string name="vkd_save">Spara</string>
+    <string name="vkd_save_failed">Det gick inte att spara drivrutinsinställningarna.</string>
+    <string name="vkd_sub">Version och tillägg som gästen ser. Sparas för det här systemet och används från nästa start.</string>
+    <string name="vkd_title">Redigerare för Vulkan-drivrutinen</string>
+    <string name="vkd_version">Rapporterad version: %1$s</string>
+    <string name="vkd_version_hint">Gråa versioner är inte tillgängliga för den här Android-versionen (1.4 är inte implementerad av bryggan). På en telefon utan Vulkan 1.3-drivrutin visas 1.2 och 1.3 som 1.1. Om du flyttar reglaget återställs listan nedan.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Inaktiverat</string>
+    <string name="vs_selinux_disabled_sub">Gästens kärna har inget SELinux alls: ingen policy, inga etiketter. För fast programvara som startar bättre utan det. Börjar gälla efter en fullständig omstart av VM:en.</string>
+    <string name="vs_selinux_enforcing">Tvingande</string>
+    <string name="vs_selinux_enforcing_sub">Policyn tillämpas på riktigt, som på en telefon i handeln. Det är strängare än vad emuleringen testats med, så vissa appar eller tjänster kan nekas. Börjar gälla efter en fullständig omstart av VM:en.</string>
+    <string name="vs_selinux_permissive">Tillåtande</string>
+    <string name="vs_selinux_permissive_sub">Den fasta programvarans egen SELinux-policy läses in och kontrolleras, men inget nekas någonsin; överträdelser loggas bara. Börjar gälla efter en fullständig omstart av VM:en.</string>
+    <string name="storage_ignore_title">Är du säker på att du vill ignorera?</string>
+    <string name="storage_ignore_text">Detta kan orsaka oväntade problem</string>
 </resources>

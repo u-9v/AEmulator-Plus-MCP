@@ -843,7 +843,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Vulkan-ի ռենդերեր</string>
-    <string name="vs_vulkan_sub">Android 7.0+ 64-բիթանոց հյուրերին տալիս է Vulkan 1.0 դրայվեր, որն աշխատում է հեռախոսի GPU-ի վրա։ Փորձնական. դեռ չի փորձարկվել իրական հեռախոսի վրա։ Ուժի մեջ է մտնում հաջորդ գործարկման ժամանակ։</string>
+    <string name="vs_vulkan_sub">Android 7.0+ 64-բիթանոց հյուրերին տալիս է Vulkan 1.0 դրայվեր, որն աշխատում է հեռախոսի GPU-ի վրա։ Փորձնական։ Ուժի մեջ է մտնում հաջորդ գործարկման ժամանակ։</string>
     <string name="vs_wifi_emulated_ssid_sub">Մինչև 32 UTF-16 միավոր կամ որոշ Unicode անունների համար 96 UTF-8 բայթ</string>
     <string name="m_sms_sender_hint">Մուտքագրեք հեռախոսահամար կամ ուղարկողի անուն։ Մոդեմի սահմանները գերազանցող անունները ուղիղ գնում են հյուրի մուտքային արկղ։</string>
     <string name="m_sms_inbox_saved">SMS-ը ավելացվեց հյուրի մուտքային արկղին</string>
@@ -1023,4 +1023,34 @@
     <string name="nfc_log_empty">Դեռ ոչինչ չկա։ Հյուրի ելքը (ինչ նա գրում է, ուղարկում կամ հարցնում է պիտակին) երևում է այստեղ։</string>
     <string name="nfc_copy">Պատճենել</string>
     <string name="nfc_clear">Մաքրել</string>
+    <string name="submit_ip_locked_text">Այս կայքը ներբեռնումները կապում է մեկ IP հասցեի հետ։ Հղումը կարող է աշխատել ձեզ մոտ, բայց ուրիշ ոչ ոք չի կարող ներբեռնել ֆայլը, ուստի չենք կարող մշակել ուղարկվածը։\n\nԽնդրում ենք ROM-ը վերբեռնել այնպիսի տեղ, որտեղ կա հանրային ուղիղ հղում։ Խորհուրդ ենք տալիս archive.org-ը։</string>
+    <string name="submit_ip_locked_title">Այս հղումը հնարավոր չէ օգտագործել</string>
+    <string name="vi_gamepad">Խաղային կառավարիչ</string>
+    <string name="vi_gamepad_left_stick">Ձախ լծակ</string>
+    <string name="vi_gamepad_right_stick">Աջ լծակ</string>
+    <string name="vi_gamepad_sub">Հյուր համակարգում գրանցում է արտաքին խաղային կառավարիչ (AEmulator Gamepad), կարծես կառավարիչը միացված լինի հեռախոսին, և նավիգացիայի գոտում ավելացնում է կոճակ, որը բացում է լողացող կառավարիչ՝ ուղղության խաչուկ, A, B, X, Y, L1, R1, L2 և R2 անալոգային ձգաններ, L3, R3, Select, Mode, Start և երկու անալոգային լծակ։ Այն կառավարվում է նաև այս հեռախոսին միացված ֆիզիկական կառավարիչով։ Սա առանձին սարք է, ուստի հպումն ու ստեղները շարունակում են աշխատել, և այն կարելի է համատեղել մուտքագրման այլ եղանակների հետ։ Պահանջում է Android 3.1 կամ ավելի նոր և ՎՄ-ի ամբողջական վերագործարկում։</string>
+    <string name="vi_gamepad_title">Խաղային կառավարիչ</string>
+    <string name="vi_gamepad_toggle">Խաղային կառավարիչ</string>
+    <string name="vkd_automatic">Վերականգնել ավտոմատը</string>
+    <string name="vkd_cancel">Չեղարկել</string>
+    <string name="vkd_extensions">Ընդլայնումներ</string>
+    <string name="vkd_extensions_hint">Ընդլայնումը, որը հեռախոսի GPU-ն չի աջակցում, բաց է թողնվում, նույնիսկ եթե նշված է։</string>
+    <string name="vkd_hwui_gl">⚠ Այս կարգավորումներով HWUI-ը կաշխատի GL-ի միջոցով։</string>
+    <string name="vkd_instance">Նմուշի ընդլայնում</string>
+    <string name="vkd_required">Անհրաժեշտ է hwui-ին Vulkan-ով</string>
+    <string name="vkd_save">Պահել</string>
+    <string name="vkd_save_failed">Չհաջողվեց պահել դրայվերի կարգավորումները։</string>
+    <string name="vkd_sub">Տարբերակն ու ընդլայնումները, որոնք տեսնում է հյուրը։ Պահվում են այս համակարգի համար և կիրառվում հաջորդ գործարկումից։</string>
+    <string name="vkd_title">Vulkan դրայվերի խմբագիր</string>
+    <string name="vkd_version">Հաղորդվող տարբերակ՝ %1$s</string>
+    <string name="vkd_version_hint">Մոխրագույն տարբերակները հասանելի չեն Android-ի այս տարբերակի համար (կամուրջը չի իրականացնում 1.4-ը)։ Առանց Vulkan 1.3 դրայվերի հեռախոսում 1.2-ն ու 1.3-ը ցուցադրվում են որպես 1.1։ Սահիչը շարժելը վերակայում է ստորև ցանկը։</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Անջատված</string>
+    <string name="vs_selinux_disabled_sub">Հյուրի միջուկում SELinux ընդհանրապես չկա՝ ոչ քաղաքականություն, ոչ պիտակներ։ Այն ծրագրաշարերի համար, որոնք առանց դրա ավելի լավ են բեռնվում։ Գործում է ՎՄ-ի ամբողջական վերագործարկումից հետո։</string>
+    <string name="vs_selinux_enforcing">Հարկադրող</string>
+    <string name="vs_selinux_enforcing_sub">Քաղաքականությունը իսկապես կիրառվում է, ինչպես խանութից գնված հեռախոսում։ Դա ավելի խիստ է, քան այն պայմանները, որոնցում փորձարկվել է էմուլյացիան, ուստի որոշ հավելվածներ կամ ծառայություններ կարող են մերժվել։ Գործում է ՎՄ-ի ամբողջական վերագործարկումից հետո։</string>
+    <string name="vs_selinux_permissive">Թույլատրող</string>
+    <string name="vs_selinux_permissive_sub">Ծրագրաշարի սեփական SELinux քաղաքականությունը բեռնվում և ստուգվում է, բայց ոչինչ երբեք չի մերժվում. խախտումները միայն գրանցվում են։ Գործում է ՎՄ-ի ամբողջական վերագործարկումից հետո։</string>
+    <string name="storage_ignore_title">Վստա՞հ եք, որ ուզում եք անտեսել։</string>
+    <string name="storage_ignore_text">Սա կարող է անսպասելի խնդիրներ առաջացնել</string>
 </resources>

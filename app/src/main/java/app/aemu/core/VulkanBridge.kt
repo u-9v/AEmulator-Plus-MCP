@@ -119,6 +119,7 @@ object VulkanBridge {
             VkHost.start(socket.absolutePath)
         }.getOrElse { it.toString() }
         log("Vulkan bridge (${img.arch.id}, ${targets.joinToString { (d, dst) -> "${d.bits}-bit ${dst.relativeTo(root).path}" }}): $r, shows Vulkan ${guestVulkanVersion(img.api)}")
+        if (r == "ok") log("Vulkan bridge host: ${VkHost.probe()}")
         if (r != "ok") { for ((_, dst) in targets) dst.delete(); return false }       // (no driver is better than one with nothing behind it: the guest sees no Vulkan)
         overrides["ro.hardware.vulkan"] = "default"
         return true

@@ -37,4 +37,6 @@
     <string name="catalog_submitted_by">Submitted by %1$s</string>
     <string name="submit_not_direct_title">Direct link required</string>
     <string name="submit_not_direct_text">Submissions must be direct download links to the ROM file. Links to web pages, or to file hosts that open a page first, are not accepted.\n\nThe recommended place to upload is archive.org.</string>
+    <string name="submit_ip_locked_title">This link can\'t be used</string>
+    <string name="submit_ip_locked_text">This website locks its downloads to one IP address. The link may work for you, but the file can\'t be downloaded by anyone else, so we\'re unable to process the submission.\n\nPlease upload the ROM somewhere with a public direct link. We recommend archive.org.</string>
 </resources>

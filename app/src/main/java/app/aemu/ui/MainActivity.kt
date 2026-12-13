@@ -788,19 +788,41 @@ private fun StorageAccessCard() {
         life.lifecycle.addObserver(obs)
         onDispose { life.lifecycle.removeObserver(obs) }
     }
-    if (granted) return
+    var ignored by remember { mutableStateOf(app.aemu.AppPrefs.storageWarningIgnored(ctx)) }
+    var confirmIgnore by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (granted || ignored) return
+    if (confirmIgnore) {
+        AlertDialog(
+            onDismissRequest = { confirmIgnore = false },
+            title = { Text(stringResource(R.string.storage_ignore_title)) },
+            text = { Text(stringResource(R.string.storage_ignore_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    app.aemu.AppPrefs.setStorageWarningIgnored(ctx, true)
+                    confirmIgnore = false
+                    ignored = true
+                }) { Text(stringResource(R.string.phantom_ignore)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmIgnore = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
     Card(modifier = Modifier.padding(bottom = 12.dp), shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
         Column(Modifier.padding(20.dp)) {
             Text(stringResource(R.string.storage_title), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.storage_text), style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(12.dp))
-            Button(onClick = {
-                runCatching {
-                    ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                        android.net.Uri.parse("package:${ctx.packageName}")))
-                }.onFailure { ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
-            }) { Text(stringResource(R.string.allow)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { confirmIgnore = true }) { Text(stringResource(R.string.phantom_ignore)) }
+                Button(onClick = {
+                    runCatching {
+                        ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                            android.net.Uri.parse("package:${ctx.packageName}")))
+                    }.onFailure { ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
+                }) { Text(stringResource(R.string.allow)) }
+            }
         }
     }
 }

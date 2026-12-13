@@ -1,6 +1,7 @@
 /* Emulator-owned evdev touchpad and keyboard for the "mouse and keyboard" input method, the emulated S-Pen digitizer
  * ("sec_e-pen", input method "S-Pen" in VM settings; see SPenProtocol in the app) and the Xperia Play slider switch
- * ("AEmulator Slider", input method "Xperia Play" in the settings of an R800 VM; see XperiaPlayProtocol in the app).
+ * ("AEmulator Slider", input method "Xperia Play" in the settings of an R800 VM; see XperiaPlayProtocol in the app) and the
+ * generic gamepad ("AEmulator Gamepad", input method "Gamepad"; see GamepadProtocol in the app).
  * Same technique as trackball.h: the guest's EventHub finds an empty node in /dev/input (made by the app), open()
  * returns a socket to the app and the EVIOC* questions are answered here, so no guest binary or file is patched.
  * Self-contained: needs only sys3() and fail() from the including shim. Used by the ARM shim (aemushim.c) and the x86-32 shim
@@ -16,11 +17,14 @@
 #define VI_SPEN_SOCKET "/dev/aemu_spen"
 #define VI_SLIDER_NODE "/dev/input/aemu-slider"
 #define VI_SLIDER_SOCKET "/dev/aemu_slider"
+#define VI_GAMEPAD_NODE "/dev/input/aemu-gamepad"
+#define VI_GAMEPAD_SOCKET "/dev/aemu_gamepad"
 #define VI_NONE 0
 #define VI_PAD 1
 #define VI_KBD 2
 #define VI_SPEN 3
 #define VI_SLIDER 4
+#define VI_GAMEPAD 5
 #define VI_PAD_MAX 4095
 /* The pen digitizer: single-touch "Wacom" protocol. Keep in step with SPenProtocol (VirtualInput.kt). */
 #define VI_SPEN_XY_MAX 16383
@@ -33,6 +37,15 @@
  * before any event) says so, and the app sends the real state as the first event of every connection. Keep in step with
  * XperiaPlayProtocol (VirtualInput.kt). */
 #define VI_SLIDER_SW_LID 0
+/* The gamepad: an external controller with the layout of Android's Generic.kl. Keep in step with GamepadProtocol
+ * (VirtualInput.kt) and the runner's gamepad_ioctl(). Buttons BTN_A/B/X/Y (304 305 307 308), BTN_TL/TR/TL2/TR2 (310..313),
+ * BTN_SELECT/START/MODE (314 315 316), BTN_THUMBL/THUMBR (317 318); axes ABS_X/Y (left stick), ABS_Z/RZ (right stick),
+ * ABS_GAS/BRAKE (triggers), ABS_HAT0X/HAT0Y (D-pad). */
+#define VI_GP_STICK_MIN (-32768)
+#define VI_GP_STICK_MAX 32767
+#define VI_GP_STICK_FUZZ 16
+#define VI_GP_STICK_FLAT 1024
+#define VI_GP_TRIGGER_MAX 255
 
 struct vi_sockaddr { unsigned short family; char path[108]; };
 
@@ -65,11 +78,13 @@ static const char *vi_socket_of(const char *path) {
     if (vi_equal(path, VI_KBD_NODE)) return VI_KBD_SOCKET;
     if (vi_equal(path, VI_SPEN_NODE)) return VI_SPEN_SOCKET;
     if (vi_equal(path, VI_SLIDER_NODE)) return VI_SLIDER_SOCKET;
+    if (vi_equal(path, VI_GAMEPAD_NODE)) return VI_GAMEPAD_SOCKET;
     return 0;
 }
 
 static const char *vi_socket_of_kind(int kind) {
-    return kind == VI_PAD ? VI_PAD_SOCKET : kind == VI_KBD ? VI_KBD_SOCKET : kind == VI_SPEN ? VI_SPEN_SOCKET : VI_SLIDER_SOCKET;
+    return kind == VI_PAD ? VI_PAD_SOCKET : kind == VI_KBD ? VI_KBD_SOCKET : kind == VI_SPEN ? VI_SPEN_SOCKET
+         : kind == VI_GAMEPAD ? VI_GAMEPAD_SOCKET : VI_SLIDER_SOCKET;
 }
 
 /* Raw result; -4096 means the path is not one of ours. */
@@ -98,7 +113,7 @@ static int vinput_fd(int fd) {
     if (vi_getpeername(fd, &addr, &len) < 0 || addr.family != 1) return VI_NONE;
     unsigned n = 0;
     while (n < sizeof(addr.path) && addr.path[n]) n++;
-    for (int kind = VI_PAD; kind <= VI_SLIDER; kind++) {
+    for (int kind = VI_PAD; kind <= VI_GAMEPAD; kind++) {
         const char *suffix = vi_socket_of_kind(kind);
         unsigned sl = 0;
         while (suffix[sl]) sl++;
@@ -123,7 +138,7 @@ static int vinput_ioctl(int kind, unsigned req, void *arg) {
     if (nr == 1 /* EVIOCGVERSION */ && len == 4) { *(unsigned *)b = 0x10001; return 0; }
     if (nr == 2 /* EVIOCGID */ && len == 8) {
         unsigned short *id = arg;
-        id[0] = 6 /* BUS_VIRTUAL */; id[1] = 0; id[2] = (unsigned short)(kind == VI_PAD ? 2 : kind == VI_KBD ? 3 : kind == VI_SPEN ? 4 : 5); id[3] = 1;
+        id[0] = 6 /* BUS_VIRTUAL */; id[1] = 0; id[2] = (unsigned short)(kind == VI_PAD ? 2 : kind == VI_KBD ? 3 : kind == VI_SPEN ? 4 : kind == VI_SLIDER ? 5 : 6); id[3] = 1;
         return 0;
     }
     if (nr >= 6 && nr <= 8) { /* name, physical path, unique ID */
@@ -132,6 +147,7 @@ static int vinput_ioctl(int kind, unsigned req, void *arg) {
         const char *s = kind == VI_PAD ? (nr == 6 ? "AEmulator Touchpad" : nr == 7 ? "aemu/touchpad" : "aemu-touchpad")
                       : kind == VI_SPEN ? (nr == 6 ? "sec_e-pen" : nr == 7 ? "sec_e-pen/input1" : "aemu-spen")
                       : kind == VI_SLIDER ? (nr == 6 ? "AEmulator Slider" : nr == 7 ? "aemu/slider" : "aemu-slider")
+                      : kind == VI_GAMEPAD ? (nr == 6 ? "AEmulator Gamepad" : nr == 7 ? "aemu/gamepad" : "aemu-gamepad")
                                         : (nr == 6 ? "AEmulator Keyboard" : nr == 7 ? "aemu/keyboard" : "aemu-keyboard");
         unsigned i = 0;
         if (!len) return 0;
@@ -153,11 +169,19 @@ static int vinput_ioctl(int kind, unsigned req, void *arg) {
         if (nr == 0x20 + 5 /* SW bits */ && kind == VI_SLIDER) vi_bit(b, len, VI_SLIDER_SW_LID);
         if (nr == 0x21 && kind != VI_SLIDER) { /* KEY bits */
             if (kind == VI_KBD) { for (unsigned k = 1; k < 249; k++) vi_bit(b, len, k); }
+            else if (kind == VI_GAMEPAD) {
+                vi_bit(b, len, 304); vi_bit(b, len, 305); vi_bit(b, len, 307); vi_bit(b, len, 308);      /* BTN_A B X Y */
+                for (unsigned k = 310; k <= 318; k++) vi_bit(b, len, k);   /* TL TR TL2 TR2 SELECT START MODE THUMBL THUMBR */
+            }
             else if (kind == VI_SPEN) { vi_bit(b, len, 320 /* BTN_TOOL_PEN */); vi_bit(b, len, 330 /* BTN_TOUCH */); vi_bit(b, len, 331 /* BTN_STYLUS */); }
             else { vi_bit(b, len, 272 /* BTN_LEFT */); vi_bit(b, len, 273 /* BTN_RIGHT */); vi_bit(b, len, 330 /* BTN_TOUCH */); }
         }
         if (nr == 0x23 && kind == VI_PAD) { /* ABS bits: protocol A multi-touch */
             vi_bit(b, len, 48); vi_bit(b, len, 53); vi_bit(b, len, 54); vi_bit(b, len, 57); vi_bit(b, len, 58);
+        }
+        if (nr == 0x23 && kind == VI_GAMEPAD) { /* ABS bits: X, Y, Z, RZ, GAS, BRAKE, HAT0X, HAT0Y */
+            vi_bit(b, len, 0); vi_bit(b, len, 1); vi_bit(b, len, 2); vi_bit(b, len, 5);
+            vi_bit(b, len, 9); vi_bit(b, len, 10); vi_bit(b, len, 16); vi_bit(b, len, 17);
         }
         if (nr == 0x23 && kind == VI_SPEN) { /* ABS bits: X, Y, PRESSURE, DISTANCE, TILT_X, TILT_Y */
             vi_bit(b, len, 0); vi_bit(b, len, 1); vi_bit(b, len, 24); vi_bit(b, len, 25); vi_bit(b, len, 26); vi_bit(b, len, 27);
@@ -173,6 +197,21 @@ static int vinput_ioctl(int kind, unsigned req, void *arg) {
         else if (axis == 24) a[2] = VI_SPEN_PRESSURE_MAX;
         else if (axis == 25) a[2] = VI_SPEN_DISTANCE_MAX;
         else if (axis == 26 || axis == 27) { a[1] = -VI_SPEN_TILT_MAX; a[2] = VI_SPEN_TILT_MAX; }
+        else return fail(-22 /* EINVAL */);
+        return 0;
+    }
+    if (nr >= 0x40 && nr < 0x80 && kind == VI_GAMEPAD) { /* EVIOCGABS(axis) of the pad: value, min, max, fuzz, flat[, resolution] */
+        int *a = arg;
+        unsigned axis = nr - 0x40, words = len / 4;
+        for (unsigned i = 0; i < words && i < 6; i++) a[i] = 0;
+        if (words < 3) return fail(-22 /* EINVAL */);
+        if (axis == 0 || axis == 1 || axis == 2 || axis == 5) {   /* sticks */
+            a[1] = VI_GP_STICK_MIN; a[2] = VI_GP_STICK_MAX;
+            if (words > 3) a[3] = VI_GP_STICK_FUZZ;
+            if (words > 4) a[4] = VI_GP_STICK_FLAT;
+        }
+        else if (axis == 9 || axis == 10) a[2] = VI_GP_TRIGGER_MAX;   /* triggers */
+        else if (axis == 16 || axis == 17) { a[1] = -1; a[2] = 1; }   /* hat */
         else return fail(-22 /* EINVAL */);
         return 0;
     }

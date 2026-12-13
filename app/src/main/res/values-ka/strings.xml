@@ -843,7 +843,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Vulkan-ის რენდერერი</string>
-    <string name="vs_vulkan_sub">Android 7.0+ 64-ბიტიან სტუმრებს აძლევს Vulkan 1.0 დრაივერს, რომელიც ტელეფონის GPU-ზე მუშაობს. ექსპერიმენტული: ჯერ არ არის გამოცდილი რეალურ ტელეფონზე. ძალაში შედის შემდეგი გაშვებისას.</string>
+    <string name="vs_vulkan_sub">Android 7.0+ 64-ბიტიან სტუმრებს აძლევს Vulkan 1.0 დრაივერს, რომელიც ტელეფონის GPU-ზე მუშაობს. ექსპერიმენტული. ძალაში შედის შემდეგი გაშვებისას.</string>
     <string name="vs_wifi_emulated_ssid_sub">მაქსიმუმ 32 UTF-16 ერთეული, ან 96 UTF-8 ბაიტი ზოგიერთი Unicode სახელისთვის</string>
     <string name="m_sms_sender_hint">შეიყვანეთ ტელეფონის ნომერი ან გამგზავნის სახელი. მოდემის ლიმიტს გადამეტებული სახელები პირდაპირ სტუმრის შემოსულებში ხვდება.</string>
     <string name="m_sms_inbox_saved">SMS დაემატა სტუმრის შემოსულებში</string>
@@ -1023,4 +1023,34 @@
     <string name="nfc_log_empty">ჯერ არაფერია. სტუმრის გამოტანა (რას წერს, აგზავნის ან ეკითხება ტეგს) აქ გამოჩნდება.</string>
     <string name="nfc_copy">კოპირება</string>
     <string name="nfc_clear">გასუფთავება</string>
+    <string name="submit_ip_locked_text">ეს ვებსაიტი ჩამოტვირთვებს ერთ IP მისამართზე აბამს. ბმული შესაძლოა თქვენთან მუშაობდეს, მაგრამ სხვა ვერავინ ჩამოტვირთავს ფაილს, ამიტომ განაცხადს ვერ დავამუშავებთ.\n\nატვირთეთ ROM ისეთ ადგილას, სადაც საჯარო პირდაპირი ბმულია. გირჩევთ archive.org-ს.</string>
+    <string name="submit_ip_locked_title">ამ ბმულის გამოყენება შეუძლებელია</string>
+    <string name="vi_gamepad">გეიმპადი</string>
+    <string name="vi_gamepad_left_stick">მარცხენა სტიკი</string>
+    <string name="vi_gamepad_right_stick">მარჯვენა სტიკი</string>
+    <string name="vi_gamepad_sub">სტუმარ სისტემაში არეგისტრირებს გარე სათამაშო კონტროლერს (AEmulator Gamepad), თითქოს პადი ტელეფონთან იყოს მიერთებული, და ნავიგაციის ზოლში ამატებს ღილაკს, რომელიც მოტივტივე კონტროლერს ხსნის: მიმართულების ჯვარი, A, B, X, Y, L1, R1, ანალოგური ტრიგერები L2 და R2, L3, R3, Select, Mode, Start და ორი ანალოგური სტიკი. მას ამ ტელეფონთან მიერთებული ფიზიკური კონტროლერიც მართავს. ეს ცალკე მოწყობილობაა, ამიტომ შეხება და ღილაკები კვლავ მუშაობს და შეიძლება შეთავსდეს შეყვანის სხვა მეთოდებთან. საჭიროებს Android 3.1-ს ან უფრო ახალს და VM-ის სრულ გადატვირთვას.</string>
+    <string name="vi_gamepad_title">გეიმპადი</string>
+    <string name="vi_gamepad_toggle">გეიმპადი</string>
+    <string name="vkd_automatic">ავტომატურზე დაბრუნება</string>
+    <string name="vkd_cancel">გაუქმება</string>
+    <string name="vkd_extensions">გაფართოებები</string>
+    <string name="vkd_extensions_hint">გაფართოება, რომელსაც ტელეფონის GPU ვერ უზრუნველყოფს, გამოტოვებულია, თუნდაც მონიშნული იყოს.</string>
+    <string name="vkd_hwui_gl">⚠ ამ პარამეტრებით HWUI GL-ის მეშვეობით იმუშავებს.</string>
+    <string name="vkd_instance">ინსტანციის გაფართოება</string>
+    <string name="vkd_required">სჭირდება hwui-ს Vulkan-ზე</string>
+    <string name="vkd_save">შენახვა</string>
+    <string name="vkd_save_failed">დრაივერის პარამეტრების შენახვა ვერ მოხერხდა.</string>
+    <string name="vkd_sub">ვერსია და გაფართოებები, რომლებსაც სტუმარი ხედავს. ინახება ამ სისტემისთვის და გამოიყენება შემდეგი გაშვებიდან.</string>
+    <string name="vkd_title">Vulkan დრაივერის რედაქტორი</string>
+    <string name="vkd_version">გაცხადებული ვერსია: %1$s</string>
+    <string name="vkd_version_hint">ნაცრისფერი ვერსიები Android-ის ამ ვერსიისთვის მიუწვდომელია (1.4 ხიდში არ არის რეალიზებული). Vulkan 1.3 დრაივერის გარეშე ტელეფონზე 1.2 და 1.3 ნაჩვენებია როგორც 1.1. სლაიდერის გადაადგილება ქვემოთ სიას აღადგენს.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">გამორთული</string>
+    <string name="vs_selinux_disabled_sub">სტუმრის ბირთვს SELinux საერთოდ არ აქვს: არც პოლიტიკა, არც ჭდეები. იმ პროგრამული უზრუნველყოფისთვის, რომელიც მის გარეშე უკეთ იტვირთება. ძალაში შედის VM-ის სრული გადატვირთვის შემდეგ.</string>
+    <string name="vs_selinux_enforcing">აღმსრულებელი</string>
+    <string name="vs_selinux_enforcing_sub">პოლიტიკა რეალურად სრულდება, როგორც მაღაზიაში ნაყიდ ტელეფონში. ეს უფრო მკაცრია, ვიდრე პირობები, რომლებშიც ემულაცია შემოწმდა, ამიტომ ზოგ აპს ან სერვისს შესაძლოა უარი ეთქვას. ძალაში შედის VM-ის სრული გადატვირთვის შემდეგ.</string>
+    <string name="vs_selinux_permissive">შემწყნარებელი</string>
+    <string name="vs_selinux_permissive_sub">პროგრამული უზრუნველყოფის საკუთარი SELinux პოლიტიკა იტვირთება და მოწმდება, მაგრამ არაფერი იკრძალება; დარღვევები მხოლოდ ჟურნალში იწერება. ძალაში შედის VM-ის სრული გადატვირთვის შემდეგ.</string>
+    <string name="storage_ignore_title">ნამდვილად გსურთ იგნორირება?</string>
+    <string name="storage_ignore_text">ამან შესაძლოა გაუთვალისწინებელი პრობლემები გამოიწვიოს</string>
 </resources>

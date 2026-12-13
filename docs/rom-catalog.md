@@ -66,6 +66,9 @@ HTTPS redirects cannot silently downgrade to HTTP.
 
 ## Submitting a ROM
 
+Links on `sf*.click`, `yhcres.top` and `sourceforge.net` (and their subdomains) are refused, including links that
+redirect there: these sites lock a download to one IP address, so the file cannot be fetched by anyone else.
+
 The plus button opens a form to share a ROM download link. Submissions are
 reviewed before they appear in the catalog. The categories (variants and
 version categories) come from the server.

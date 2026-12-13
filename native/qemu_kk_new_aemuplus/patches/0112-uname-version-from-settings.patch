@@ -1,0 +1,28 @@
+`uname -v` и `/proc/version` — одна и та же строка сборки (дополнение к 0061).
+
+Симптом (09.12). 0061 ставила `version` в «#1 SMP PREEMPT» без даты, независимо от настроек ядра
+(номер сборки, флаги, дата, баннер boot.img), а `/proc/version` отдавал постоянную строку 2018 года.
+`uname -v` и `cat /proc/version` расходились между собой и с настройками.
+
+Решение. Приложение теперь передаёт QEMU_UNAME_VERSION («#<номер> <флаги> <дата>») — то же, что хвост
+/proc/version (GuestImage.kt: kernelVersion/procVersion). Здесь `version` берётся из неё; без неё остаётся
+прежнее «#1 SMP PREEMPT». /proc/version — guest_fs.c (QEMU_PROC_VERSION). Как и в 0061, только при заданном -r.
+
+--- a/linux-user/syscall.c
++++ b/linux-user/syscall.c
+@@ -20,8 +20,13 @@
+                      * и правда о хозяине не прячется (то же правило, что в
+                      * 0014 и 0019 — подмена не должна включаться сама).
+                      */
+-                    g_strlcpy(buf->version, "#1 SMP PREEMPT",
+-                              sizeof(buf->version));
++                    {
++                        /* ★ 09.12: хвост из настроек (QEMU_UNAME_VERSION): номер сборки, флаги, дата; см. 0112. */
++                        const char *uv = getenv("QEMU_UNAME_VERSION");
++
++                        g_strlcpy(buf->version, uv && *uv ? uv : "#1 SMP PREEMPT",
++                                  sizeof(buf->version));
++                    }
+                     g_strlcpy(buf->nodename, "localhost",
+                               sizeof(buf->nodename));
+                 }

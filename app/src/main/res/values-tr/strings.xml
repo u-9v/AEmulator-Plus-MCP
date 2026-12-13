@@ -748,7 +748,7 @@
 
 
     <string name="vs_vulkan">Vulkan oluşturucu</string>
-    <string name="vs_vulkan_sub">64 bit Android 7.0+ konuklarına telefonun GPU\'sunda çalışan bir Vulkan 1.0 sürücüsü sağlar. Deneysel: henüz gerçek bir telefonda test edilmedi. Bir sonraki başlatmada etkinleşir.</string>
+    <string name="vs_vulkan_sub">64 bit Android 7.0+ konuklarına telefonun GPU\'sunda çalışan bir Vulkan 1.0 sürücüsü sağlar. Deneysel. Bir sonraki başlatmada etkinleşir.</string>
     <string name="vs_wifi_emulated_ssid_sub">En fazla 32 UTF-16 birimi veya bazı Unicode adları için 96 UTF-8 baytı</string>
     <string name="m_sms_sender_hint">Bir telefon numarası veya gönderen adı girin. Modemin sınırlarını aşan adlar doğrudan konuğun gelen kutusuna gider.</string>
     <string name="m_sms_inbox_saved">SMS konuğun gelen kutusuna eklendi</string>
@@ -928,4 +928,34 @@
     <string name="nfc_log_empty">Henüz yok. Misafirin çıktısı (yazdıkları, gönderdikleri veya etikete sordukları) burada görünür.</string>
     <string name="nfc_copy">Kopyala</string>
     <string name="nfc_clear">Temizle</string>
+    <string name="submit_ip_locked_text">Bu site indirmeleri tek bir IP adresine kilitliyor. Bağlantı sizde çalışabilir ama başka hiç kimse dosyayı indiremez, bu yüzden gönderiyi işleyemiyoruz.\n\nLütfen ROM’u herkese açık doğrudan bağlantısı olan bir yere yükleyin. archive.org’u öneririz.</string>
+    <string name="submit_ip_locked_title">Bu bağlantı kullanılamaz</string>
+    <string name="vi_gamepad">Oyun kumandası</string>
+    <string name="vi_gamepad_left_stick">Sol çubuk</string>
+    <string name="vi_gamepad_right_stick">Sağ çubuk</string>
+    <string name="vi_gamepad_sub">Konuk sisteme, telefona bir kumanda takılmış gibi harici bir oyun kumandası (AEmulator Gamepad) kaydeder ve gezinme çubuğuna yüzen kumandayı açan bir düğme ekler: yön tuşları, A, B, X, Y, L1, R1, L2 ve R2 analog tetikler, L3, R3, Select, Mode, Start ve iki analog çubuk. Bu telefona bağlı fiziksel bir kumanda da onu yönetir. Kendi başına bir aygıttır; dokunma ve tuşlar çalışmaya devam eder ve diğer giriş yöntemleriyle birlikte kullanılabilir. Android 3.1 veya üstü ve VM’nin tamamen yeniden başlatılması gerekir.</string>
+    <string name="vi_gamepad_title">Oyun kumandası</string>
+    <string name="vi_gamepad_toggle">Oyun kumandası</string>
+    <string name="vkd_automatic">Otomatiğe sıfırla</string>
+    <string name="vkd_cancel">İptal</string>
+    <string name="vkd_extensions">Uzantılar</string>
+    <string name="vkd_extensions_hint">Telefonun GPU’sunun yapamadığı bir uzantı, işaretli olsa bile dışarıda bırakılır.</string>
+    <string name="vkd_hwui_gl">⚠ Bu ayarlarla HWUI, GL üzerinden çalışacak.</string>
+    <string name="vkd_instance">Örnek (instance) uzantısı</string>
+    <string name="vkd_required">Vulkan üzerinde hwui için gerekli</string>
+    <string name="vkd_save">Kaydet</string>
+    <string name="vkd_save_failed">Sürücü ayarları kaydedilemedi.</string>
+    <string name="vkd_sub">Konuğun gördüğü sürüm ve uzantılar. Bu sistem için kaydedilir, sonraki başlatmadan itibaren kullanılır.</string>
+    <string name="vkd_title">Vulkan sürücü düzenleyicisi</string>
+    <string name="vkd_version">Bildirilen sürüm: %1$s</string>
+    <string name="vkd_version_hint">Gri sürümler bu Android sürümünde kullanılamaz (1.4 köprü tarafından uygulanmıyor). Vulkan 1.3 sürücüsü olmayan bir telefonda 1.2 ve 1.3, 1.1 olarak gösterilir. Kaydırıcıyı oynatmak aşağıdaki listeyi sıfırlar.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Devre dışı</string>
+    <string name="vs_selinux_disabled_sub">Konuk çekirdeğinde hiç SELinux yok: ne politika ne etiket. Onsuz daha iyi açılan yazılımlar için. VM tamamen yeniden başlatıldıktan sonra geçerli olur.</string>
+    <string name="vs_selinux_enforcing">Zorlayıcı</string>
+    <string name="vs_selinux_enforcing_sub">Politika, mağazadan alınan bir telefondaki gibi gerçekten uygulanır. Öykünmenin test edildiği koşullardan daha katıdır, bu yüzden bazı uygulama veya hizmetler reddedilebilir. VM tamamen yeniden başlatıldıktan sonra geçerli olur.</string>
+    <string name="vs_selinux_permissive">İzin verici</string>
+    <string name="vs_selinux_permissive_sub">Yazılımın kendi SELinux politikası yüklenir ve sorgulanır ama hiçbir şey engellenmez; ihlaller yalnızca günlüğe yazılır. VM tamamen yeniden başlatıldıktan sonra geçerli olur.</string>
+    <string name="storage_ignore_title">Yoksaymak istediğinizden emin misiniz?</string>
+    <string name="storage_ignore_text">Bu, beklenmeyen sorunlara neden olabilir</string>
 </resources>

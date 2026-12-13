@@ -1082,6 +1082,43 @@ static void buf_unlock(struct ANativeWindowBuffer *b) {
     else ahb_unlock(ahb_of(b), 0);
 }
 
+
+/* The note of a buffer (note.h), also when the handle's published address cannot be trusted. meta_note_at() answers 0 for an
+ * address this process does not map (note.h's mincore check, added after SurfaceFlinger died reading a stale one) - and then
+ * a buffer the host GPU drew into looks like plain memory, whose zeros were uploaded: nothing rendered. The gralloc locks a
+ * buffer only through a handle that is registered here and answers with its real address in this process, so ask it:
+ * a stale handle is refused (no crash), a good one gets its note back. */
+static struct meta_note *buf_note(struct ANativeWindowBuffer *b) {
+    struct meta_note *n = meta_note_at(b->handle);
+    struct rgb_note_handle p;
+    uint8_t *va;
+    if (n || !b->handle) return n;
+    if (!note_handle_read_raw(b->handle, &p) || p.size < 4096 || (uint64_t)p.size < META_ROOM) return 0;
+    {   /* why the handle's own address was refused (once or twice: this is what the next log has to say) */
+        static int why;
+        if (why++ < 3) {
+            const int *w = (const int *)b->handle;
+            LOG("note refused: handle %d/%d/%d fds %d,%d magic %x tag %x base %llx pid %d (here %d) size %d; msync first %ld last %ld",
+                w[0], w[1], w[2], w[4], w[5], (unsigned)w[6], (unsigned)w[24], (unsigned long long)p.base,
+                w[30], (int)getpid(), p.size,
+                p.base ? note_mincore((unsigned long)p.base & ~4095ul, 4096ul, (unsigned char *)1ul) : -1000L,
+                p.base ? note_mincore(((unsigned long)p.base + (unsigned long)p.size - 1) & ~4095ul, 4096ul, (unsigned char *)1ul) : -1000L);
+        }
+    }
+    if (!(va = buf_lock(b, 0))) return 0;
+    {   static int why2;
+        if (why2++ < 3) LOG("note refused: gralloc lock gives %p, handle says %llx (%s); magic there %x", (void *)va, (unsigned long long)p.base,
+                            (uint64_t)(uintptr_t)va == p.base ? "the same" : "different", (unsigned)((struct meta_note *)(va + (size_t)p.size - META_ROOM))->magic);
+    }
+    n = (struct meta_note *)(va + (size_t)p.size - META_ROOM);
+    if (n->magic != META_NOTE) n = 0;
+    buf_unlock(b);      /* (the mapping stays: the buffer is registered, and the image or window holds a reference) */
+    {   static int said;
+        if (n && said++ < 4) LOG("note of buffer %p found through the gralloc (the handle's own address was refused)", (void *)b);
+    }
+    return n;
+}
+
 /* ---- SwiftShader behind ---- */
 #ifdef __LP64__
 #define LIBDIR "lib64"
@@ -1625,8 +1662,18 @@ static void crash_logger_install(void) {
     int (*sa)(int, const void *, void *) = (int (*)(int, const void *, void *))libc_sym("sigaction");
     if (!sa) return;
     struct bsigaction a = { segv_log, 0, 4 /* SA_SIGINFO */ | 0x80000000u /* SA_RESETHAND */, 0 };
-    sa(11, &a, 0);
-    sa(7, &a, 0);
+    /* Only a signal nobody has taken. ART (5.0+) gets its implicit null checks from SIGSEGV: the fault at address 0 in compiled
+     * Java code is a NullPointerException that its handler (installed when the runtime starts, long before the first
+     * eglCreateContext) turns into a throw. Replacing that handler, and with SA_RESETHAND, made the first NPE of a process kill it:
+     * SystemUI of Samsung 5.1.1 died of "signal 11: fault address 00000000" with the pc in compiled code, three times in a row
+     * (the same pc, lr and registers each time), as soon as its RenderThread had made its GL context. The shim's own crash
+     * reporter (aemu_crash, with the maps and the stack) is on these signals too and is also kept this way. */
+    static const int sigs[] = { 11, 7 };
+    for (int i = 0; i < 2; i++) {
+        struct bsigaction old = { 0, 0, 0, 0 };
+        if (sa(sigs[i], 0, &old) == 0 && old.handler != 0 /* SIG_DFL */) continue;
+        sa(sigs[i], &a, 0);
+    }
 }
 #else
 static void crash_logger_install(void) {}
@@ -2135,7 +2182,7 @@ static EGLBoolean bridge_swap(struct ts *T, struct esurf *s) {
     if (present_framebuffer(T, b)) return queue_bridge_frame(T, s, b);
     /* A buffer of the engine's gralloc stays on the host: the frame is copied into the host's buffer of the same
      * number, and the note tells gralloc to fetch it if a program opens the memory (grallocwrap). */
-    note = meta_note_at(b->handle);
+    note = buf_note(b);
     /* (a framebuffer buffer - 6.0's compositor posting to fb0 - is read back: the screen shows fb0's memory) */
     if (note && note->magic == META_NOTE && note->id && !(note->usage & 0x1000 /* GRALLOC_USAGE_HW_FB */) &&
         (b->format == 1 || b->format == 2 || b->format == 4)) {
@@ -2247,8 +2294,8 @@ static uint8_t *yuv_take(struct ANativeWindowBuffer *b, const struct meta_note *
     uint8_t *va = buf_lock(b, 0);
     int locked = va != 0;
     if (!va) {
-        const struct rgb_note_handle *p = note_handle_of(b->handle);
-        if (p && p->base && p->size > 0 && (uint64_t)p->size >= need) va = (uint8_t *)(uintptr_t)p->base;
+        struct rgb_note_handle p;
+        if (note_handle_read(b->handle, &p) && p.base && p.size > 0 && (uint64_t)p.size >= need) va = (uint8_t *)(uintptr_t)p.base;
         if (va && said < 5) LOG("a YUV buffer would not lock: read through the note's base");
     }
     if (!va) { free(out); return 0; }
@@ -2292,6 +2339,10 @@ static EGLImageKHR own_image(struct ANativeWindowBuffer *b) {
     b->common.incRef(&b->common);
     return h;
 }
+/* 2026-12-11: SwiftShader keeps its images of a display in a red-black tree it does not lock; SurfaceFlinger (RenderEngine and the
+ * buffer queues) creates and destroys images from several threads, and two inserts at once corrupted the tree (SIGSEGV in the
+ * rebalance, libEGL_swiftshader eglCreateImageKHR). One lock for every create/destroy that reaches SwiftShader. */
+static pthread_mutex_t g_ssimg = PTHREAD_MUTEX_INITIALIZER;
 EXPORT EGLImageKHR eglCreateImageKHR(EGLDisplay d, EGLContext context, EGLenum target, EGLClientBuffer buffer, const EGLint *attribs) {
     struct ectx *c = context;
     SSF(EGLImageKHR, CreateImageKHR, (EGLDisplay, EGLContext, EGLenum, EGLClientBuffer, const EGLint *));
@@ -2320,10 +2371,15 @@ EXPORT EGLImageKHR eglCreateImageKHR(EGLDisplay d, EGLContext context, EGLenum t
         if (!h || id) { free(h); t_err = EGL_BAD_ALLOC; return 0; }
         return h;
     }
-    void *img = CreateImageKHR ? CreateImageKHR(d, c ? c->ss : 0, target, buffer, attribs) : 0;
+    void *img = 0;
+    if (CreateImageKHR) {
+        pthread_mutex_lock(&g_ssimg);
+        img = CreateImageKHR(d, c ? c->ss : 0, target, buffer, attribs);
+        pthread_mutex_unlock(&g_ssimg);
+    }
     /* SwiftShader may decline a YUV buffer: the image is then ours, and only carries the buffer to the upload */
     if (!img && target == 0x3140 /* EGL_NATIVE_BUFFER_ANDROID */ && buffer &&
-        yuv_kind_of(buffer, meta_note_at(((struct ANativeWindowBuffer *)buffer)->handle)))
+        yuv_kind_of(buffer, buf_note((struct ANativeWindowBuffer *)buffer)))
         return own_image(buffer);
     if (img && target == 0x3140 /* EGL_NATIVE_BUFFER_ANDROID */) {
         struct ANativeWindowBuffer *b = buffer;
@@ -2349,7 +2405,11 @@ EXPORT EGLBoolean eglDestroyImageKHR(EGLDisplay d, EGLImageKHR img) {
         return 1;
     }
     SSF(EGLBoolean, DestroyImageKHR, (EGLDisplay, EGLImageKHR));
-    return DestroyImageKHR ? DestroyImageKHR(d, img) : 0;
+    if (!DestroyImageKHR) return 0;
+    pthread_mutex_lock(&g_ssimg);
+    EGLBoolean r = DestroyImageKHR(d, img);
+    pthread_mutex_unlock(&g_ssimg);
+    return r;
 }
 static void image_upload(GLenum target, GLeglImageOES image) {
     struct ts *T = TS();
@@ -2364,7 +2424,7 @@ static void image_upload(GLenum target, GLeglImageOES image) {
     /* A buffer of the engine's gralloc has a number and a count of writes (grallocwrap/note.h): the host keeps a
      * buffer of its own under that number, shared by every context that binds it, and the pixels go there only
      * when the guest's memory changed - what a GPU context drew into it stays. */
-    struct meta_note *note = meta_note_at(b->handle);
+    struct meta_note *note = buf_note(b);
     int bpp = b->format == 1 || b->format == 2 ? 4 : b->format == 3 ? 3 : b->format == 4 ? 2 : 0;
     if (note && note->magic == META_NOTE && note->id) {
         uint64_t count = note->pad[0];
@@ -2453,7 +2513,7 @@ static void tex_mirror(GLint x, GLint y, GLsizei w, GLsizei h, GLenum format, GL
     for (int i = 0; i < 256; i++) if (g_img[i].img == img) { b = g_img[i].host ? 0 : g_img[i].buf; break; }
     pthread_mutex_unlock(&g_lock);
     if (!b || x + w > b->width || y + h > b->height || b->stride < x + w || (b->format != 1 && b->format != 2 && b->format != 5)) return;
-    struct meta_note *note = meta_note_at(b->handle);
+    struct meta_note *note = buf_note(b);
     if (note && note->magic == META_NOTE && note->id) return;       /* (the host keeps this buffer's pixels itself) */
     long align = g->u_align < 1 ? 4 : g->u_align, rowlen = g->u_row > 0 ? g->u_row : w;
     long stride = (rowlen * 4 + align - 1) / align * align;

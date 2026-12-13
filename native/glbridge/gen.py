@@ -153,7 +153,7 @@ glActiveTexture glBindTexture glDeleteTextures'''.split()
 # generated encoder, named e0_<name>
 LAZY = '''glBindBuffer glEnableVertexAttribArray glDisableVertexAttribArray'''.split()
 # the host calls its own function of the same signature (host.c)
-HOSTFN = {n: 'h_' + n for n in 'glBindFramebuffer glGetIntegerv glGetError glDeleteFramebuffers glReadBuffer glDrawBuffers glInvalidateFramebuffer glInvalidateSubFramebuffer glActiveTexture glBindTexture glTexParameteri glTexParameterf glTexParameteriv glTexParameterfv glGetTexParameteriv glGetTexParameterfv glGenerateMipmap glDeleteTextures glFramebufferTexture2D glLinkProgram glUseProgram glCopyTexImage2D glCopyTexSubImage2D glCopyTexSubImage3D glBlitFramebuffer'.split()}
+HOSTFN = {n: 'h_' + n for n in 'glBindFramebuffer glGetIntegerv glGetError glDeleteFramebuffers glReadBuffer glDrawBuffers glInvalidateFramebuffer glInvalidateSubFramebuffer glActiveTexture glBindTexture glTexParameteri glTexParameterf glTexParameteriv glTexParameterfv glGetTexParameteriv glGetTexParameterfv glGenerateMipmap glDeleteTextures glFramebufferTexture2D glLinkProgram glUseProgram glCopyTexImage2D glCopyTexSubImage2D glCopyTexSubImage3D glBlitFramebuffer glViewport'.split()}
 # entries of extensions that are core functions under another name, and hand-written extension entries
 ALIAS = {
     'glBindVertexArrayOES': 'glBindVertexArray', 'glDeleteVertexArraysOES': 'glDeleteVertexArrays',
@@ -199,10 +199,23 @@ GETERROR = r'''/* Added for AEmulator Plus, 2026-12-08: glGetError of hwui. A co
  * LOG_ALWAYS_FATAL on any GL error ("GL errors!", SIGABRT in RenderThread). For a caller in libhwui the queue is emptied and
  * only an error that means the context is unusable (out of memory, context lost) is handed on. Every other caller (an app, a
  * game that probes for a feature) gets the driver's answer as it is. */
+static void *aemu_dladdr_fn(void) {
+    /* Fixed 2026-12-12: dladdr is looked up when first needed, not imported. Android 1.x's libdl has no dladdr, so a driver that
+     * imports it fails to load there ("couldn't load <libagl.so> (Cannot find library)": no EGL, SurfaceFlinger dies). Those
+     * releases have no libhwui either, so without dladdr the caller is simply not hwui. */
+    static void *fn; static int done;
+    if (!done) {
+        void *h = dlopen("libdl.so", 2 /* RTLD_NOW */);
+        if (h) fn = dlsym(h, "dladdr");
+        done = 1;
+    }
+    return fn;
+}
 static int aemu_caller_is_hwui(void *ret) {
     static void *hw_base, *other_base;      /* (racy and harmless: a wrong guess is looked up again) */
     Dl_info di;
-    if (!dladdr(ret, &di) || !di.dli_fbase) return 0;
+    int (*da)(const void *, Dl_info *) = (int (*)(const void *, Dl_info *))aemu_dladdr_fn();
+    if (!da || !da(ret, &di) || !di.dli_fbase) return 0;
     if (di.dli_fbase == hw_base) return 1;
     if (di.dli_fbase == other_base) return 0;
     if (di.dli_fname && strstr(di.dli_fname, "libhwui")) { hw_base = di.dli_fbase; return 1; }

@@ -2718,6 +2718,54 @@ static int rescue_off(void) {
 }
 
 /*
+ * Added for AEmulator Plus (2026-12-09): "внутри чужой транзакции" не должно врать из-за буфера, который вернула ДРУГАЯ нить.
+ *
+ * in_txn / inbuf живут у нити, которой выдали BR_TRANSACTION, а снимаются только когда ЭТА ЖЕ нить пришлёт BC_FREE_BUFFER. В
+ * libbinder Parcel с данными может пережить обработчик и быть разрушен в другой нити (оповещение MediaPlayer, односторонняя
+ * IMediaPlayerClient::notify) — буфер возвращён, блок свободен, а у нити-держателя запись остаётся навсегда. Измерено 09.12
+ * (bootanimation, Android 4.4): главная нить пула стоит в ожидании работы, in_txn = 1 «навсегда»; через GUEST_STUCK_MS
+ * страховка «вечное ожидание» решает, что нить застряла внутри чужой транзакции, и отдаёт ей BR_FAILED_REPLY. Нить пула
+ * его не разбирает:
+ *     *** BAD COMMAND 29201 received from Binder driver
+ *     E IPCThreadState: getAndExecuteCommand(fd=5) returned unexpected error -2147483648, aborting
+ * — и bootanimation умирает по SIGABRT (код 134); её слой остаётся на экране поверх интерфейса.
+ *
+ * Держатель сам сверяет свои записи с блоками сессии: буфер, который уже свободен, транзакцией не считается. Вызывать можно
+ * только из нити-владельца `t` (inbuf пишет только она). Буфер, которого в блоках сессии нет (чужая сессия), считаем живым —
+ * как и было.
+ */
+static int buf_state(struct sess *s, uint64_t addr) {      // 1 — занят, 0 — свободен, -1 — такого блока нет
+    int r = -1;
+    pthread_mutex_lock(&s->lock);
+    size_t off = (size_t)(addr - (uint64_t)(uintptr_t)s->map);
+    for (struct blk *b = s->blocks; b; b = b->next) {
+        if (b->off != off) continue;
+        r = b->used ? 1 : 0;
+        break;
+    }
+    pthread_mutex_unlock(&s->lock);
+    return r;
+}
+
+static void inbuf_prune(struct thr *t) {
+    if (!t->s || t->in_txn <= 0) return;
+    for (int k = 0; k < t->in_txn; ) {
+        if (buf_state(t->s, t->inbuf[k]) != 0) { k++; continue; }
+        static int nstale;
+        int n = __atomic_add_fetch(&nstale, 1, __ATOMIC_RELAXED);
+        if (n <= 8 || (n % 100) == 0)
+            bwarn("binder: ★ запись о входящей транзакции (код=%u, буфер 0x%llx) осталась после того, как буфер вернула "
+                  "другая нить — снимаю, нить свободна (всего таких %d)",
+                  (unsigned)t->incode[k], (unsigned long long)t->inbuf[k], n);
+        for (int j = k + 1; j < t->in_txn; j++) {
+            t->inbuf[j - 1] = t->inbuf[j];
+            t->incode[j - 1] = t->incode[j];
+        }
+        t->in_txn--;
+    }
+}
+
+/*
  * ★★★★★ ПОТОК ЗАНЯТ ИЗВЕЩЕНИЕМ О СМЕРТИ — И ЭТО ВИДНО ПО ПОСЫЛКАМ.
  *
  * Одного `in_death` мало: закрывают извещение не все (разбор — у поля), и у
@@ -2752,8 +2800,9 @@ static int in_death_work(const struct thr *t) {
            t->in_death > 0 && t->tx_total > t->tx_at_death;
 }
 
-static int rescue_possible(const struct thr *t) {
+static int rescue_possible(struct thr *t) {
     if (rescue_off()) return 0;
+    inbuf_prune(t);                      // см. inbuf_prune: запись о буфере, который вернула чужая нить, не считается
     if (t->pending_sync > 0) return 0;   // ждёт ответа на свой вызов — законно
     if (t->tx_total == 0) return 0;      // ничего не посылал — ждать ему нечего
     return !t->looper || t->in_txn > 0 || in_death_work(t);
@@ -3048,6 +3097,7 @@ static int binder_write_read(struct thr *t, struct sess *s, struct binder_write_
                  * Его крошечный разборщик такой команды не знает —
                  * «parse: OOPS» — и процесс ушёл, а с ним вся система.
                  */
+                inbuf_prune(t);
                 int fail = !ours && !nofail && (t->in_txn > 0 || in_death_work(t));
                 bwarn("binder: ★★★ ВЕЧНОЕ ОЖИДАНИЕ РАЗОРВАНО — потоку нечего ждать "
                       "(в пуле %d, внутри чужих транзакций %d, внутри извещений о "

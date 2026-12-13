@@ -843,7 +843,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Renderuesi Vulkan</string>
-    <string name="vs_vulkan_sub">I jep të ftuarve Android 7.0+ 64-bit një drejtues Vulkan 1.0 që funksionon në GPU-në e telefonit. Eksperimental: ende i patestuar në një telefon të vërtetë. Hyn në fuqi në nisjen tjetër.</string>
+    <string name="vs_vulkan_sub">I jep të ftuarve Android 7.0+ 64-bit një drejtues Vulkan 1.0 që funksionon në GPU-në e telefonit. Eksperimental. Hyn në fuqi në nisjen tjetër.</string>
     <string name="vs_wifi_emulated_ssid_sub">Deri në 32 njësi UTF-16, ose 96 bajte UTF-8 për disa emra Unicode</string>
     <string name="m_sms_sender_hint">Shkruani një numër telefoni ose emër dërguesi. Emrat që tejkalojnë kufijtë e modemit shkojnë drejt e në kutinë hyrëse të të ftuarit.</string>
     <string name="m_sms_inbox_saved">SMS-ja u shtua në kutinë hyrëse të të ftuarit</string>
@@ -1023,4 +1023,34 @@
     <string name="nfc_log_empty">Ende asgjë. Dalja e mysafirit (çfarë shkruan, dërgon ose i kërkon etiketës) shfaqet këtu.</string>
     <string name="nfc_copy">Kopjo</string>
     <string name="nfc_clear">Pastro</string>
+    <string name="submit_ip_locked_text">Kjo faqe i lidh shkarkimet me një adresë IP të vetme. Lidhja mund të funksionojë për ju, por askush tjetër nuk mund ta shkarkojë skedarin, prandaj nuk mund ta përpunojmë dorëzimin.\n\nNgarkojeni ROM-in diku me lidhje të drejtpërdrejtë publike. Rekomandojmë archive.org.</string>
+    <string name="submit_ip_locked_title">Kjo lidhje nuk mund të përdoret</string>
+    <string name="vi_gamepad">Kontrollues lojërash</string>
+    <string name="vi_gamepad_left_stick">Leva e majtë</string>
+    <string name="vi_gamepad_right_stick">Leva e djathtë</string>
+    <string name="vi_gamepad_sub">Regjistron te mysafiri një kontrollues të jashtëm lojërash (AEmulator Gamepad), sikur të ishte lidhur me telefonin, dhe shton te shiriti i navigimit një buton që hap një kontrollues pluskues: kryqi i drejtimit, A, B, X, Y, L1, R1, këmbëzat analoge L2 dhe R2, L3, R3, Select, Mode, Start dhe dy leva analoge. Atë e drejton edhe një kontrollues fizik i lidhur me këtë telefon. Është pajisje më vete, kështu që prekja dhe tastet vazhdojnë të punojnë dhe mund të kombinohet me metodat e tjera të hyrjes. Kërkon Android 3.1 ose më të ri dhe rinisje të plotë të VM.</string>
+    <string name="vi_gamepad_title">Kontrollues lojërash</string>
+    <string name="vi_gamepad_toggle">Kontrollues lojërash</string>
+    <string name="vkd_automatic">Rikthe në automatik</string>
+    <string name="vkd_cancel">Anulo</string>
+    <string name="vkd_extensions">Zgjerime</string>
+    <string name="vkd_extensions_hint">Një zgjerim që GPU-ja e telefonit nuk e mbështet lihet jashtë edhe kur është i shënuar.</string>
+    <string name="vkd_hwui_gl">⚠ Me këto cilësime, HWUI do të punojë përmes GL.</string>
+    <string name="vkd_instance">Zgjerim instance</string>
+    <string name="vkd_required">I nevojshëm për hwui në Vulkan</string>
+    <string name="vkd_save">Ruaj</string>
+    <string name="vkd_save_failed">Cilësimet e drajverit nuk mund të ruheshin.</string>
+    <string name="vkd_sub">Versioni dhe zgjerimet që sheh mysafiri. Ruhen për këtë sistem dhe përdoren nga nisja tjetër.</string>
+    <string name="vkd_title">Redaktuesi i drajverit Vulkan</string>
+    <string name="vkd_version">Versioni i raportuar: %1$s</string>
+    <string name="vkd_version_hint">Versionet gri nuk ofrohen për këtë version Android (1.4 nuk zbatohet nga ura). Në një telefon pa drajver Vulkan 1.3, 1.2 dhe 1.3 shfaqen si 1.1. Lëvizja e rrëshqitësit rivendos listën më poshtë.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Çaktivizuar</string>
+    <string name="vs_selinux_disabled_sub">Kerneli i mysafirit nuk ka fare SELinux: as politikë, as etiketa. Për firmware që niset më mirë pa të. Hyn në fuqi pas një rinisjeje të plotë të VM.</string>
+    <string name="vs_selinux_enforcing">Zbatues</string>
+    <string name="vs_selinux_enforcing_sub">Politika zbatohet vërtet, si në një telefon nga dyqani. Është më strikte se kushtet me të cilat është testuar emulimi, ndaj disa aplikacione ose shërbime mund të refuzohen. Hyn në fuqi pas një rinisjeje të plotë të VM.</string>
+    <string name="vs_selinux_permissive">Lejues</string>
+    <string name="vs_selinux_permissive_sub">Politika SELinux e vetë firmware-it ngarkohet dhe konsultohet, por asgjë nuk refuzohet kurrë; shkeljet vetëm regjistrohen. Hyn në fuqi pas një rinisjeje të plotë të VM.</string>
+    <string name="storage_ignore_title">Jeni i sigurt që doni ta shpërfillni?</string>
+    <string name="storage_ignore_text">Kjo mund të shkaktojë probleme të papritura</string>
 </resources>

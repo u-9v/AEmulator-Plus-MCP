@@ -44,6 +44,19 @@ internal object HyperOsCompat {
         "rust.runtime_active" to "1",
     )
 
+    /**
+     * The launcher's own Flutter engine (HyperOS 3+/4: com.miui.home runs on Impeller, and the home screen's icons, their
+     * glass/lighting effects and the folder/recents animations are Impeller fragment shaders) reads this property to pick its
+     * backend. The engine is started with --impeller-backend=vulkan, but a value in the property wins over the flag:
+     * "SelectedRenderingAPI: Force ImpellerOpenGLES (debug.flutter.renderer=impelleropengl)". With the Vulkan bridge up
+     * that is the wrong choice: the shaders are built for Vulkan (SPIR-V) and the GLES path of this engine does not draw them.
+     */
+    const val FLUTTER_RENDERER_PROP = "debug.flutter.renderer"
+    const val FLUTTER_RENDERER_VULKAN = "impellervulkan"
+
+    /** the first Android the HyperOS launcher is a Flutter app on: HyperOS 4 / Android 17 */
+    const val FLUTTER_LAUNCHER_API = 37
+
     private val FRAMEWORK_DIRS = listOf("system_ext/framework", "system/system_ext/framework", "system/framework", "product/framework")
 
     /** a MIUI / HyperOS tree: it has miui-framework.jar */
@@ -66,5 +79,14 @@ internal object HyperOsCompat {
         val m = LinkedHashMap<String, String>(BLUR_PROPS)
         if (hasRustRuntime(root)) m.putAll(RUST_PROPS)
         return m
+    }
+
+    /**
+     * The Flutter backend of the launcher. Only when hwui is drawing through the Vulkan bridge ([vulkan]): the property is set
+     * to Vulkan (the caller pins it, a firmware script sets it back to GLES otherwise). Without the bridge nothing is forced.
+     */
+    fun flutterOverrides(root: File, api: Int, n64: Boolean, vulkan: Boolean): Map<String, String> {
+        if (!vulkan || !n64 || api < FLUTTER_LAUNCHER_API || !isMiui(root)) return emptyMap()
+        return mapOf(FLUTTER_RENDERER_PROP to FLUTTER_RENDERER_VULKAN)
     }
 }

@@ -11,9 +11,9 @@ OUT=${1:-$HERE/hwcomposer.default.so}
 STUB=$(mktemp -d); trap 'rm -rf "$STUB"' EXIT
 T="--target=aarch64-linux-musl -fPIC -shared -nostdlib -ffreestanding -fno-builtin"
 echo 'int hw_get_module(const char *id, const void **m) { (void)id; (void)m; return -1; }' > "$STUB/hw.c"
-for f in __system_property_get open ioctl lseek mmap close malloc pthread_create write read socket connect memset memcpy \
+for f in getpid __system_property_get open ioctl lseek mmap close malloc pthread_create write read socket connect memset memcpy \
          clock_gettime clock_nanosleep; do echo "void $f(void) {}"; done > "$STUB/libc.c"
-echo 'LIBC { global: __system_property_get; open; ioctl; lseek; mmap; close; malloc; pthread_create; write; read; socket; connect; memset; memcpy; clock_gettime; clock_nanosleep; };' > "$STUB/libc.map"
+echo 'LIBC { global: getpid; __system_property_get; open; ioctl; lseek; mmap; close; malloc; pthread_create; write; read; socket; connect; memset; memcpy; clock_gettime; clock_nanosleep; };' > "$STUB/libc.map"
 $ZIG cc $T -Os -Wl,-soname,libhardware.so -o "$STUB/libhardware.so" "$STUB/hw.c"
 $ZIG cc $T -Os -Wl,--version-script,"$STUB/libc.map" -Wl,-soname,libc.so -o "$STUB/libc_stub.so" "$STUB/libc.c"
 $ZIG cc --target=aarch64-linux-musl -fPIC -O2 -fno-builtin -fvisibility=hidden -fno-stack-protector -fno-exceptions -fno-unwind-tables \

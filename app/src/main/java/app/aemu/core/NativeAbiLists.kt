@@ -39,9 +39,17 @@ internal object NativeAbiLists {
      * (arm64-only, a compressed stub) failed to install ("The multiArch app's native libs don't support all the natively
      * supported ABIs"), the stub stayed disabled and every app that touches WebView (Aurora Store login) died with
      * "No WebView installed". The value is the ISA itself: nothing else reads the property on 16+ and dexopt keeps compiling for arm.
+     *
+     * Added 2026-12-10: not on vivo firmware ([vivo]). With the property, the natively supported 32-bit list is empty, and
+     * OriginOS 7's own PackageAbiHelperImpl.derivePackageAbi indexed an empty array during the boot scan
+     * (ArrayIndexOutOfBoundsException: length=0; index=0): system_server died and zygote followed with exit code 137.
      */
-    fun translatedIsaProps(arch: GuestArch, has32: Boolean, api: Int): Map<String, String> =
-        if (arch == GuestArch.ARM && has32 && api >= 35) mapOf("ro.dalvik.vm.isa.arm" to "arm") else emptyMap()
+    fun translatedIsaProps(arch: GuestArch, has32: Boolean, api: Int, vivo: Boolean = false): Map<String, String> =
+        if (arch == GuestArch.ARM && has32 && api >= 35 && !vivo) mapOf("ro.dalvik.vm.isa.arm" to "arm") else emptyMap()
+
+    /** A vivo firmware, told by its system/build.prop: it has a property of the ro.product.vivo.* family. */
+    fun isVivo(systemBuildProp: String): Boolean =
+        systemBuildProp.lineSequence().any { it.trimStart().startsWith("ro.product.vivo.") }
 
     /** The 32-bit list of a pure 32-bit tree when the firmware names no ABI it could be taken from. */
     fun pure32Fallback(arch: GuestArch): String = if (arch == GuestArch.X86) "x86" else "armeabi-v7a,armeabi"

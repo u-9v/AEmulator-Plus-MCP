@@ -461,10 +461,10 @@ class Yaffs2Reader(private val src: RandomSource, private val checkCancelled: ()
         private const val CKPT_MAX_STARTS = 8
         private const val MAX_HEADER_HITS = 3000
         /** Candidates for the signature-based detector (page to spare size). */
-        private val PROBE_GEOMETRIES = listOf(2048 to 64, 4096 to 128, 512 to 16, 1024 to 32, 8192 to 256,
+        private val PROBE_GEOMETRIES = listOf(2048 to 64, 2048 to 56, 4096 to 128, 512 to 16, 1024 to 32, 8192 to 256,
             2048 to 128, 4096 to 64, 2048 to 16, 4096 to 218, 4096 to 224, 4096 to 256)
         /** Candidates for the plausibility-scoring fallback detector. */
-        private val GEOMETRIES = listOf(2048 to 64, 4096 to 128, 2048 to 128, 4096 to 218,
+        private val GEOMETRIES = listOf(2048 to 64, 2048 to 56, 4096 to 128, 2048 to 128, 4096 to 218,
             4096 to 224, 4096 to 256, 8192 to 256, 512 to 16, 1024 to 32, 4096 to 64, 2048 to 16)
         private val TAG_OFFSETS = intArrayOf(0, 2, 1, 4, 8, 16, 32, 40)
         private val SEQUENTIAL_PAGES = intArrayOf(2048, 4096, 1024, 512, 8192)

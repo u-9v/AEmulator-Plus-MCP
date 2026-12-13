@@ -172,7 +172,9 @@ static void vkh_post_vkBindImageMemory(Conn *c, VkDevice device, VkImage image, 
 static void vkh_post_vkGetDeviceQueue(Conn *c, VkDevice device, uint32_t queueFamilyIndex, uint32_t queueIndex, VkQueue *pQueue);
 static void vkh_pre_vkDestroyDevice(Conn *c, VkDevice device);
 static void vkh_pre_vkCreateInstance(Conn *c, const VkInstanceCreateInfo *pCreateInfo, VkInstance *pInstance);
+static VkResult vkh_create_instance(const VkInstanceCreateInfo *ci, VkInstance *out);
 static void vkh_pre_vkCreateDevice(Conn *c, VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCreateInfo, VkDevice *pDevice);
+static void vkh_post_vkCreateDevice(Conn *c, VkPhysicalDevice physicalDevice, const VkDeviceCreateInfo *pCreateInfo, VkDevice *pDevice, VkResult res);
 static void vkh_fix_vkGetPhysicalDeviceProperties(Conn *c, VkPhysicalDevice physicalDevice, VkPhysicalDeviceProperties *pProperties);
 
 #include "g_codec.h"
@@ -463,7 +465,8 @@ no:
 static int io_layout_ok(uint32_t l, int may_undefined) {
     if (l == 0) return may_undefined;
     return l == VK_IMAGE_LAYOUT_GENERAL || l == VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL || l == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ||
-           l == VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL || l == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL || l == 1000001002u /* PRESENT_SRC_KHR */;
+           l == VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL || l == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL || l == 1000001002u /* PRESENT_SRC_KHR */ ||
+           l == VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL || l == VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL;
 }
 static int image_io(Conn *c, Rd *r, Wr *w, int write) {
     VkResult fail = VK_ERROR_INITIALIZATION_FAILED;
@@ -547,6 +550,13 @@ static void load_vulkan(void) {
 }
 
 
+static __thread int t_want_address;      /* the allocation being shared was asked for with VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT */
+static const void *with_address(const void *next) {
+    static __thread VkMemoryAllocateFlagsInfo f;
+    if (!t_want_address) return next;
+    memset(&f, 0, sizeof f); f.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_FLAGS_INFO; f.flags = VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT; f.pNext = next;
+    return &f;
+}
 /* ---- memory shared with the guest (VKB_OP_ALLOC_SHARED) ----
  * The guest makes a memfd, maps it, and sends the fd. Here it is mapped too and the pages are imported as the device's memory
  * (VK_EXT_external_memory_host): the guest's mapping, this one and the GPU's are the same bytes, so nothing is diffed or copied. What cannot be
@@ -563,18 +573,49 @@ static int loader_has_11(void) {
     uint32_t v = 0;
     return ev && ev(&v) == VK_SUCCESS && v >= VK_API_VERSION_1_1;
 }
-/* the phone's instance is made at 1.1 when the loader can: Vulkan 1.1 holds what the host-pointer extension builds on */
+/* 1.3 when the loader has it (SPIR-V 1.6 and the core names need it), else 1.1 */
+static int g_instance_fell_back;   /* the phone showed no device to a 1.3 instance: 1.1 from then on */
+static uint32_t loader_level(void) {
+    if (g_instance_fell_back) return VK_API_VERSION_1_1;
+    PFN_vkEnumerateInstanceVersion ev = (PFN_vkEnumerateInstanceVersion)get_proc("vkEnumerateInstanceVersion");
+    uint32_t v = 0;
+    return ev && ev(&v) == VK_SUCCESS && v >= VK_API_VERSION_1_3 && !getenv("AEMU_VK_NO13") ? VK_API_VERSION_1_3 : VK_API_VERSION_1_1;
+}
+/* the phone's instance is made at 1.1 or higher when the loader can: Vulkan 1.1 holds what the host-pointer extension builds on */
+/* vkCreateInstance, and a check that the phone's driver shows a device to it: when an instance made above 1.1 shows none, it is made again at 1.1 (what the
+ * bridge did before 1.3), and 1.3 stays off for the run (log: "instance at 1.x showed no physical device") */
+static VkResult vkh_create_instance(const VkInstanceCreateInfo *ci, VkInstance *out) {
+    VkResult r = p_vkCreateInstance(ci, NULL, out);
+    uint32_t api = ci && ci->pApplicationInfo ? ci->pApplicationInfo->apiVersion : 0;
+    if (r != VK_SUCCESS && out && api > VK_API_VERSION_1_1) {      /* refused at 1.3: the phone's loader / driver is asked again at 1.1 */
+        vkh_log("vkCreateInstance at 1.%u failed (%d): made again at 1.1, Vulkan 1.3 is off", VK_VERSION_MINOR(api), (int)r);
+        g_instance_fell_back = 1;
+        ((VkApplicationInfo *)ci->pApplicationInfo)->apiVersion = VK_API_VERSION_1_1;
+        *out = 0;
+        return p_vkCreateInstance(ci, NULL, out);
+    }
+    if (r != VK_SUCCESS || !out || !*out || api <= VK_API_VERSION_1_1) return r;
+    uint32_t n = 0;
+    VkResult er = p_vkEnumeratePhysicalDevices(*out, &n, NULL);
+    if (getenv("AEMU_VK_TEST_ZERO13")) n = 0;
+    if (er != VK_SUCCESS || n > 0) return r;
+    vkh_log("instance at 1.%u showed no physical device (result %d): made again at 1.1, Vulkan 1.3 is off", VK_VERSION_MINOR(api), (int)er);
+    p_vkDestroyInstance(*out, NULL); *out = 0;
+    g_instance_fell_back = 1;
+    ((VkApplicationInfo *)ci->pApplicationInfo)->apiVersion = VK_API_VERSION_1_1;
+    return p_vkCreateInstance(ci, NULL, out);
+}
 static void vkh_pre_vkCreateInstance(Conn *c, const VkInstanceCreateInfo *ci, VkInstance *out) {
     (void)c; (void)out;
-    if (g_noshare || !ci || !loader_has_11()) return;
+    if (!ci || !loader_has_11()) return;
     VkInstanceCreateInfo *w = (VkInstanceCreateInfo *)ci;   /* (decoded into the message's arena: ours to change) */
     if (w->pApplicationInfo) {
         VkApplicationInfo *ai = (VkApplicationInfo *)w->pApplicationInfo;
-        if (ai->apiVersion < VK_API_VERSION_1_1) ai->apiVersion = VK_API_VERSION_1_1;
+        if (ai->apiVersion < loader_level()) ai->apiVersion = loader_level();
     } else {
         static __thread VkApplicationInfo own;
         memset(&own, 0, sizeof own);
-        own.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO; own.apiVersion = VK_API_VERSION_1_1;
+        own.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO; own.apiVersion = loader_level();
         w->pApplicationInfo = &own;
     }
 }
@@ -594,6 +635,50 @@ static int phys_has_ycbcr(VkPhysicalDevice pd) {
     gf2(pd, &f2);
     return yf.samplerYcbcrConversion == VK_TRUE;
 }
+static int dev_has_ext(VkPhysicalDevice pd, const char *name);
+/* the newer extensions the phone can do (VKB_PDCAP_*): listed by its driver, with the feature on where there is one. AEMU_VK_NOEXT=1: none. */
+static uint32_t phys_ext_caps(VkPhysicalDevice pd) {
+    if (getenv("AEMU_VK_NOEXT") || !pd || !loader_has_11()) return 0;
+    PFN_getFeatures2 gf2 = (PFN_getFeatures2)get_proc("vkGetPhysicalDeviceFeatures2");
+    VkPhysicalDeviceProperties pr; memset(&pr, 0, sizeof pr);
+    p_vkGetPhysicalDeviceProperties(pd, &pr);
+    if (!gf2 || pr.apiVersion < VK_API_VERSION_1_1) return 0;
+    VkPhysicalDeviceTimelineSemaphoreFeatures t; memset(&t, 0, sizeof t); t.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES;
+    VkPhysicalDeviceSynchronization2Features s; memset(&s, 0, sizeof s); s.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SYNCHRONIZATION_2_FEATURES;
+    VkPhysicalDeviceDynamicRenderingFeatures y; memset(&y, 0, sizeof y); y.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES;
+    VkPhysicalDeviceFeatures2 f2; memset(&f2, 0, sizeof f2); f2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+    int ht = dev_has_ext(pd, "VK_KHR_timeline_semaphore"), hs = dev_has_ext(pd, "VK_KHR_synchronization2"), hy = dev_has_ext(pd, "VK_KHR_dynamic_rendering");
+    if (ht) { t.pNext = f2.pNext; f2.pNext = &t; }
+    if (hs) { s.pNext = f2.pNext; f2.pNext = &s; }
+    if (hy) { y.pNext = f2.pNext; f2.pNext = &y; }
+    gf2(pd, &f2);
+    uint32_t c = 0;
+    if (ht && t.timelineSemaphore) c |= VKB_PDCAP_TIMELINE;
+    if (hs && s.synchronization2) c |= VKB_PDCAP_SYNC2;
+    if (dev_has_ext(pd, "VK_KHR_create_renderpass2")) c |= VKB_PDCAP_RP2;
+    if ((c & VKB_PDCAP_RP2) && dev_has_ext(pd, "VK_KHR_depth_stencil_resolve")) c |= VKB_PDCAP_DSR;
+    if ((c & VKB_PDCAP_DSR) && hy && y.dynamicRendering) c |= VKB_PDCAP_DYNREND;
+    return c;
+}
+static int phys_is_13(VkPhysicalDevice pd) {
+    if (!pd || g_instance_fell_back || getenv("AEMU_VK_NOEXT") || loader_level() < VK_API_VERSION_1_3) return 0;
+    VkPhysicalDeviceProperties pr; memset(&pr, 0, sizeof pr);
+    p_vkGetPhysicalDeviceProperties(pd, &pr);
+    return pr.apiVersion >= VK_API_VERSION_1_3 && get_proc("vkGetPhysicalDeviceFeatures2") != 0;
+}
+/* the phone's 1.1 - 1.3 features, less what the bridge cannot carry: what a device is made with and what the guest is told */
+static void features13(VkPhysicalDevice pd, VkPhysicalDeviceVulkan11Features *a, VkPhysicalDeviceVulkan12Features *b, VkPhysicalDeviceVulkan13Features *c) {
+    memset(a, 0, sizeof *a); memset(b, 0, sizeof *b); memset(c, 0, sizeof *c);
+    a->sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES; a->pNext = b;
+    b->sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES; b->pNext = c;
+    c->sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
+    VkPhysicalDeviceFeatures2 f2; memset(&f2, 0, sizeof f2); f2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2; f2.pNext = a;
+    ((PFN_getFeatures2)get_proc("vkGetPhysicalDeviceFeatures2"))(pd, &f2);
+    a->protectedMemory = VK_FALSE;
+    b->bufferDeviceAddressCaptureReplay = b->bufferDeviceAddressMultiDevice = VK_FALSE;
+    if (g_noycbcr) a->samplerYcbcrConversion = VK_FALSE;
+}
+static PFN_vkGetBufferDeviceAddress g_buffer_address;
 static unsigned g_dev_state;   /* bit 0: the loader is 1.1 or newer, bit 1: the phone's device lists VK_EXT_external_memory_host, bit 2: the host asked for it (last vkCreateDevice) */
 static int dev_has_ext(VkPhysicalDevice pd, const char *name) {
     PFN_enumDevExt en = (PFN_enumDevExt)get_proc("vkEnumerateDeviceExtensionProperties");
@@ -610,15 +695,15 @@ static int dev_has_ext(VkPhysicalDevice pd, const char *name) {
  * the host-pointer import (shared memory) and the ycbcr feature */
 static void vkh_pre_vkCreateDevice(Conn *c, VkPhysicalDevice pd, const VkDeviceCreateInfo *ci, VkDevice *out) {
     (void)c; (void)out;
-    static __thread const char *names[8];
+    static __thread const char *names[16];
     static __thread VkPhysicalDeviceSamplerYcbcrConversionFeatures yf;
     if (!pd || !ci || !loader_has_11()) return;
     VkDeviceCreateInfo *w = (VkDeviceCreateInfo *)ci;      /* (decoded into the message's arena: ours to change) */
     g_dev_state = 1;
+    unsigned nn = 0;
     if (!g_noshare && !ci->enabledExtensionCount) {
         int host_ptr = !getenv("AEMU_VK_NOHOSTPTR") && dev_has_ext(pd, EXT_MEMORY_HOST);
         /* the AHardwareBuffer import (the fallback when the guest's pages cannot be imported, alloc_shared_ahb): the extension and what it lists as needed */
-        unsigned nn = 0;
         int ahb_ext = !getenv("AEMU_VK_NOAHB") && dev_has_ext(pd, EXT_AHB);
         if (ahb_ext) {
             g_dev_state |= 32 | 128;
@@ -645,19 +730,80 @@ static void vkh_pre_vkCreateDevice(Conn *c, VkPhysicalDevice pd, const VkDeviceC
         }
         static int said; if (said++ < 4) vkh_log("device: VK_EXT_external_memory_host %s by the phone's driver (state 0x%x)", (g_dev_state & 2) ? "offered" : "NOT offered", g_dev_state);
     }
-    if (!ci->pNext && phys_has_ycbcr(pd)) {
+    /* timeline semaphores, render pass 2, synchronization2, dynamic rendering: on for every device of a phone that has them */
+    uint32_t caps = phys_ext_caps(pd);
+    static const struct { uint32_t cap; const char *name; } more[] = {
+        { VKB_PDCAP_TIMELINE, "VK_KHR_timeline_semaphore" }, { VKB_PDCAP_RP2, "VK_KHR_create_renderpass2" },
+        { VKB_PDCAP_DSR, "VK_KHR_depth_stencil_resolve" }, { VKB_PDCAP_SYNC2, "VK_KHR_synchronization2" },
+        { VKB_PDCAP_DYNREND, "VK_KHR_dynamic_rendering" } };
+    for (size_t i = 0; i < sizeof more / sizeof more[0]; i++)
+        if (caps & more[i].cap) { names[nn++] = more[i].name; w->enabledExtensionCount = nn; w->ppEnabledExtensionNames = names; }
+    static __thread VkPhysicalDeviceTimelineSemaphoreFeatures tf;
+    static __thread VkPhysicalDeviceSynchronization2Features sf;
+    static __thread VkPhysicalDeviceDynamicRenderingFeatures df;
+    const void *chain = ci->pNext;
+    if (phys_is_13(pd)) {
+        static __thread VkPhysicalDeviceVulkan11Features f11; static __thread VkPhysicalDeviceVulkan12Features f12; static __thread VkPhysicalDeviceVulkan13Features f13;
+        features13(pd, &f11, &f12, &f13);
+        f13.pNext = (void *)chain; w->pNext = &f11;
+        return;
+    }
+    if (caps & VKB_PDCAP_TIMELINE) { memset(&tf, 0, sizeof tf); tf.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES; tf.timelineSemaphore = VK_TRUE; tf.pNext = (void *)chain; chain = &tf; }
+    if (caps & VKB_PDCAP_SYNC2) { memset(&sf, 0, sizeof sf); sf.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SYNCHRONIZATION_2_FEATURES; sf.synchronization2 = VK_TRUE; sf.pNext = (void *)chain; chain = &sf; }
+    if (caps & VKB_PDCAP_DYNREND) { memset(&df, 0, sizeof df); df.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES; df.dynamicRendering = VK_TRUE; df.pNext = (void *)chain; chain = &df; }
+    if (phys_has_ycbcr(pd)) {
         memset(&yf, 0, sizeof yf);
         yf.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SAMPLER_YCBCR_CONVERSION_FEATURES; yf.samplerYcbcrConversion = VK_TRUE;
-        w->pNext = &yf;
+        yf.pNext = (void *)chain; chain = &yf;
+    }
+    w->pNext = chain;
+}
+static void vkh_post_vkCreateDevice(Conn *c, VkPhysicalDevice pd, const VkDeviceCreateInfo *ci, VkDevice *out, VkResult res) {
+    (void)c; (void)pd; (void)ci;
+    if (res == VK_SUCCESS && out && p_vkGetDeviceProcAddr) {
+        vkh_load_device(p_vkGetDeviceProcAddr, *out);
+        PFN_vkVoidFunction f = p_vkGetDeviceProcAddr(*out, "vkGetBufferDeviceAddress");
+        if (f) g_buffer_address = (PFN_vkGetBufferDeviceAddress)f;
     }
 }
 /* VKB_OP_PD_CAPS */
+static int vk13_info_op(Conn *c, Rd *r, Wr *w) {
+    uint64_t id = rd_u64(r);
+    ent *e = r->err ? 0 : tbl_find_id(c, id);
+    if (!e || e->kind != K_PhysicalDevice) return -1;
+    VkPhysicalDevice pd = (VkPhysicalDevice)(uintptr_t)e->real;
+    PFN_vkGetPhysicalDeviceProperties2 gp2 = (PFN_vkGetPhysicalDeviceProperties2)get_proc("vkGetPhysicalDeviceProperties2");
+    if (!phys_is_13(pd) || !gp2) { wr_u32(w, 0); return 0; }
+    VkPhysicalDeviceVulkan11Features f11; VkPhysicalDeviceVulkan12Features f12; VkPhysicalDeviceVulkan13Features f13;
+    features13(pd, &f11, &f12, &f13);
+    VkPhysicalDeviceVulkan11Properties a; VkPhysicalDeviceVulkan12Properties b; VkPhysicalDeviceVulkan13Properties d;
+    memset(&a, 0, sizeof a); memset(&b, 0, sizeof b); memset(&d, 0, sizeof d);
+    a.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_PROPERTIES; a.pNext = &b;
+    b.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_PROPERTIES; b.pNext = &d;
+    d.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_PROPERTIES;
+    VkPhysicalDeviceProperties2 p2; memset(&p2, 0, sizeof p2); p2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2; p2.pNext = &a;
+    gp2(pd, &p2);
+    f11.pNext = f12.pNext = f13.pNext = 0; a.pNext = b.pNext = d.pNext = 0;
+    wr_u32(w, 1);
+    enc_VkPhysicalDeviceVulkan11Features(w, &f11); enc_VkPhysicalDeviceVulkan12Features(w, &f12); enc_VkPhysicalDeviceVulkan13Features(w, &f13);
+    enc_VkPhysicalDeviceVulkan11Properties(w, &a); enc_VkPhysicalDeviceVulkan12Properties(w, &b); enc_VkPhysicalDeviceVulkan13Properties(w, &d);
+    return 0;
+}
+static int buffer_address_op(Conn *c, Rd *r, Wr *w) {
+    uint64_t did = rd_u64(r), bid = rd_u64(r);
+    ent *d = r->err ? 0 : tbl_find_id(c, did), *b = r->err ? 0 : tbl_find_id(c, bid);
+    if (!d || d->kind != K_Device || !b || b->kind != K_Buffer) return -1;
+    VkBufferDeviceAddressInfo i; memset(&i, 0, sizeof i); i.sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO; i.buffer = (VkBuffer)b->real;
+    wr_u64(w, g_buffer_address ? g_buffer_address((VkDevice)(uintptr_t)d->real, &i) : 0);
+    return 0;
+}
 static int pd_caps_op(Conn *c, Rd *r, Wr *w) {
     uint64_t id = rd_u64(r);
     if (r->err) return -1;
     ent *e = tbl_find_id(c, id);
     if (!e || e->kind != K_PhysicalDevice) return -1;
-    wr_u32(w, phys_has_ycbcr((VkPhysicalDevice)(uintptr_t)e->real) ? VKB_PDCAP_YCBCR : 0);
+    wr_u32(w, (phys_has_ycbcr((VkPhysicalDevice)(uintptr_t)e->real) ? VKB_PDCAP_YCBCR : 0) | phys_ext_caps((VkPhysicalDevice)(uintptr_t)e->real) |
+               (phys_is_13((VkPhysicalDevice)(uintptr_t)e->real) ? VKB_PDCAP_VK13 : 0));
     return 0;
 }
 
@@ -787,7 +933,7 @@ static int alloc_shared_core(Conn *c, uint64_t devid, uint32_t type, uint64_t si
                                 imp.sType = VK_STRUCTURE_TYPE_IMPORT_MEMORY_HOST_POINTER_INFO_EXT;
                                 imp.handleType = VK_EXTERNAL_MEMORY_HANDLE_TYPE_HOST_ALLOCATION_BIT_EXT; imp.pHostPointer = host;
                                 VkMemoryAllocateInfo ai; memset(&ai, 0, sizeof ai);
-                                ai.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO; ai.pNext = &imp; ai.allocationSize = len; ai.memoryTypeIndex = use;
+                                ai.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO; ai.pNext = with_address(&imp); ai.allocationSize = len; ai.memoryTypeIndex = use;
                                 VkDeviceMemory mem = 0;
                                 VkResult ar = p_vkAllocateMemory(dev, &ai, NULL, &mem);
                                 if (ar != VK_SUCCESS || !mem) { why = SH_ALLOC; detail = ((uint64_t)use << 32) | (uint32_t)ar; }
@@ -905,7 +1051,7 @@ static uint32_t alloc_shared_ahb(Conn *c, uint64_t devid, uint32_t type, uint64_
         else {
             ImportAhbInfo imp; memset(&imp, 0, sizeof imp); imp.sType = (VkStructureType)STYPE_IMPORT_AHB; imp.buffer = ahb;
             VkMemoryAllocateInfo ai; memset(&ai, 0, sizeof ai);
-            ai.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO; ai.pNext = &imp; ai.allocationSize = ap.allocationSize; ai.memoryTypeIndex = use;
+            ai.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO; ai.pNext = with_address(&imp); ai.allocationSize = ap.allocationSize; ai.memoryTypeIndex = use;
             VkResult vr = p_vkAllocateMemory(dev, &ai, NULL, &mem);
             if (vr != VK_SUCCESS || !mem) { code = SH_AHB_VKALLOC; *detail_out = ((uint64_t)use << 32) | (uint32_t)vr; mem = 0; }
             else {
@@ -973,6 +1119,7 @@ static int alloc_shared(Conn *c, Rd *r, Wr *w, int fd) {
     if (r->err || fd < 0 || !size || size > (1ull << 32)) { if (fd >= 0) close(fd); return -1; }
     uint32_t gflags = rd_left(r) >= 4 ? rd_u32(r) : 0;                /* (a guest from before the fallback sends none) */
     uint32_t shared = 0, why = SH_OK; uint64_t memid = 0, detail = 0;
+    t_want_address = (gflags & 2) != 0;
     int force_ahb = getenv("AEMU_VK_AHB") != 0 && (gflags & 1);
     if (force_ahb) { close(fd); fd = -1; }
     else if (alloc_shared_core(c, devid, type, size, fd, &shared, &why, &detail, &memid) < 0) return -1;     /* (closes fd) */
@@ -1097,8 +1244,40 @@ static void conn_cleanup(Conn *c) {
     }
 }
 
+/* ---- what the host saw, for the app's log bundle (vkhost_stats): connections, handshakes, and the first messages of each connection with their results ---- */
+static struct { uint64_t conns, hello_ok, hello_bad, msgs, bad; } g_stats;
+static char g_ring[48][112];
+static unsigned g_ring_n;
+static pthread_mutex_t g_ring_mu = PTHREAD_MUTEX_INITIALIZER;
+static unsigned g_conn_seq;
+static uint64_t now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (uint64_t)t.tv_sec * 1000 + (uint64_t)t.tv_nsec / 1000000; }
+static void vkh_event(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+static void vkh_event(const char *fmt, ...) {
+    static uint64_t t0;
+    pthread_mutex_lock(&g_ring_mu);
+    if (!t0) t0 = now_ms();
+    char *s = g_ring[g_ring_n++ % 48];
+    int k = snprintf(s, 112, "+%llu.%03llus ", (unsigned long long)((now_ms() - t0) / 1000), (unsigned long long)((now_ms() - t0) % 1000));
+    va_list ap; va_start(ap, fmt); vsnprintf(s + k, 112 - k, fmt, ap); va_end(ap);
+    pthread_mutex_unlock(&g_ring_mu);
+}
+/* the last events, oldest first, one per line */
+const char *vkhost_stats(void) {
+    static char b[6000];
+    pthread_mutex_lock(&g_ring_mu);
+    int off = snprintf(b, sizeof b, "connections %llu, hello ok %llu refused %llu, messages %llu, ended badly %llu, wire %08x\n", (unsigned long long)g_stats.conns,
+                       (unsigned long long)g_stats.hello_ok, (unsigned long long)g_stats.hello_bad, (unsigned long long)g_stats.msgs, (unsigned long long)g_stats.bad, VKB_COMMAND_HASH);
+    unsigned first = g_ring_n > 48 ? g_ring_n - 48 : 0;
+    for (unsigned i = first; i < g_ring_n && off < (int)sizeof b - 130; i++) off += snprintf(b + off, sizeof b - off, "%s\n", g_ring[i % 48]);
+    pthread_mutex_unlock(&g_ring_mu);
+    return b;
+}
 static void *serve(void *arg) {
     Conn *c = (Conn *)calloc(1, sizeof(*c));
+    unsigned cid = __atomic_add_fetch(&g_conn_seq, 1, __ATOMIC_RELAXED), nmsg = 0;
+    { struct ucred uc; socklen_t ul = sizeof uc; int fd0 = (int)(intptr_t)arg;
+      if (getsockopt(fd0, SOL_SOCKET, SO_PEERCRED, &uc, &ul) == 0) vkh_event("#%u connected: peer pid %d uid %d", cid, (int)uc.pid, (int)uc.uid); else vkh_event("#%u connected", cid);
+      __atomic_add_fetch(&g_stats.conns, 1, __ATOMIC_RELAXED); }
     c->fd = (int)(intptr_t)arg; c->sendfd = -1;
     pthread_once(&g_once, load_vulkan);
     Wr rep = {0};
@@ -1127,6 +1306,10 @@ static void *serve(void *arg) {
             wr_u32(&rep, 1); answers = 1;
         } else if (op == VKB_OP_ALLOC_SHARED) {
             bad = alloc_shared(c, &r, &rep, rfd) < 0; rfd = -1; answers = 1;
+        } else if (op == VKB_OP_VK13_INFO) {
+            bad = vk13_info_op(c, &r, &rep) < 0; answers = 1;
+        } else if (op == VKB_OP_BUFFER_ADDRESS) {
+            bad = buffer_address_op(c, &r, &rep) < 0; answers = 1;
         } else if (op == VKB_OP_PD_CAPS) {
             bad = pd_caps_op(c, &r, &rep) < 0; answers = 1;
         } else if (op == VKB_OP_MEM_SYNC) {
@@ -1143,8 +1326,19 @@ static void *serve(void *arg) {
             vkh_log("unknown opcode %u", op); bad = 1;
         }
         rd_free(&r);
+        __atomic_add_fetch(&g_stats.msgs, 1, __ATOMIC_RELAXED);
+        if (op == VKB_OP_HELLO) { __atomic_add_fetch(hello ? &g_stats.hello_ok : &g_stats.hello_bad, 1, __ATOMIC_RELAXED); vkh_event("#%u hello: %s", cid, hello ? "ok" : "refused"); }
+        else if (nmsg < 14 || bad || rep.err) {
+            const char *nm = vkh_op_name(op);
+            int32_t res = answers && rep.len >= 8 ? (int32_t)((uint32_t)rep.p[4] | (uint32_t)rep.p[5] << 8 | (uint32_t)rep.p[6] << 16 | (uint32_t)rep.p[7] << 24) : 0;
+            uint32_t a1 = answers && rep.len >= 12 ? (uint32_t)rep.p[8] | (uint32_t)rep.p[9] << 8 | (uint32_t)rep.p[10] << 16 | (uint32_t)rep.p[11] << 24 : 0;
+            uint32_t a2 = answers && rep.len >= 16 ? (uint32_t)rep.p[12] | (uint32_t)rep.p[13] << 8 | (uint32_t)rep.p[14] << 16 | (uint32_t)rep.p[15] << 24 : 0;
+            if (nm) vkh_event("#%u %s (%u bytes) -> %s, first words %d %u %u%s", cid, nm, n, answers ? "reply" : "no reply", res, a1, a2, bad || rep.err ? ", REFUSED" : "");
+            else vkh_event("#%u op %u (%u bytes)%s", cid, op, n, bad || rep.err ? ", REFUSED" : "");
+        }
+        nmsg++;
         if (rfd >= 0) close(rfd);                         /* (a descriptor nobody asked for) */
-        if (bad || rep.err) break;
+        if (bad || rep.err) { __atomic_add_fetch(&g_stats.bad, 1, __ATOMIC_RELAXED); break; }
         if (answers) {
             size_t tl = c->tail ? c->tail_len : 0;
             uint32_t len = (uint32_t)(rep.len - 4 + tl + ((4 - (tl & 3)) & 3));
@@ -1157,6 +1351,7 @@ static void *serve(void *arg) {
         if (c->sendfd >= 0) { close(c->sendfd); c->sendfd = -1; }
     }
     if (c->sendfd >= 0) close(c->sendfd);
+    vkh_event("#%u closed after %u messages%s", cid, nmsg, hello ? "" : " (never said hello)");
     close(c->fd);
     conn_cleanup(c);
     free(c); free(in); free(rep.p);
@@ -1204,6 +1399,35 @@ const char *vkhost_start(const char *path) {
     g_listen = ls;
     return 0;
 }
+/* what the phone's Vulkan does when a guest asks the way a guest does (an instance at the guest's 1.1, raised here), as one line for the app's log */
+const char *vkhost_probe(void) {
+    static char b[400];
+    pthread_once(&g_once, load_vulkan);
+    if (g_missing) { snprintf(b, sizeof b, "wire %08x, no usable Vulkan (%d missing)", VKB_COMMAND_HASH, g_missing); return b; }
+    VkApplicationInfo app; memset(&app, 0, sizeof app);
+    app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO; app.apiVersion = VK_API_VERSION_1_1;
+    VkInstanceCreateInfo ci; memset(&ci, 0, sizeof ci);
+    ci.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO; ci.pApplicationInfo = &app;
+    vkh_pre_vkCreateInstance(0, &ci, 0);
+    uint32_t asked = ((const VkApplicationInfo *)ci.pApplicationInfo)->apiVersion;
+    VkInstance inst = 0;
+    VkResult r = vkh_create_instance(&ci, &inst);
+    int n = 0, off = (int)strlen(b);
+    off = snprintf(b, sizeof b, "wire %08x, instance asked 1.%u%s, created %d", VKB_COMMAND_HASH, VK_VERSION_MINOR(asked), g_instance_fell_back ? " (fell back to 1.1)" : "", (int)r);
+    if (r == VK_SUCCESS && inst) {
+        uint32_t cnt = 0; VkResult er = p_vkEnumeratePhysicalDevices(inst, &cnt, NULL);
+        off += snprintf(b + off, sizeof b - off, ", enumerate %d -> %u device(s)", (int)er, cnt);
+        VkPhysicalDevice pd = 0; uint32_t one = 1;
+        if (er == VK_SUCCESS && cnt && (p_vkEnumeratePhysicalDevices(inst, &one, &pd) == VK_SUCCESS || pd)) {
+            VkPhysicalDeviceProperties pr; memset(&pr, 0, sizeof pr); p_vkGetPhysicalDeviceProperties(pd, &pr);
+            off += snprintf(b + off, sizeof b - off, ", GPU '%s' api %u.%u.%u, 1.3 %s", pr.deviceName, VK_VERSION_MAJOR(pr.apiVersion), VK_VERSION_MINOR(pr.apiVersion), VK_VERSION_PATCH(pr.apiVersion),
+                            phys_is_13(pd) ? "on" : "off");
+        }
+        p_vkDestroyInstance(inst, NULL);
+    }
+    (void)n;
+    return b;
+}
 void vkhost_stop(void) {
     if (g_listen >= 0) { shutdown(g_listen, SHUT_RDWR); close(g_listen); g_listen = -1; }
 }
@@ -1217,6 +1441,8 @@ JNIEXPORT jstring JNICALL Java_app_aemu_core_VkHost_nativeStart(JNIEnv *env, jcl
     (*env)->ReleaseStringUTFChars(env, jpath, path);
     return (*env)->NewStringUTF(env, e ? e : "ok");
 }
+JNIEXPORT jstring JNICALL Java_app_aemu_core_VkHost_nativeProbe(JNIEnv *env, jclass cls) { (void)cls; return (*env)->NewStringUTF(env, vkhost_probe()); }
+JNIEXPORT jstring JNICALL Java_app_aemu_core_VkHost_nativeStats(JNIEnv *env, jclass cls) { (void)cls; return (*env)->NewStringUTF(env, vkhost_stats()); }
 JNIEXPORT void JNICALL Java_app_aemu_core_VkHost_nativeStop(JNIEnv *env, jclass cls) { (void)env; (void)cls; vkhost_stop(); }
 /* VkHost.identity(vendorId, deviceId, driverVersion, deviceType, name): what the guest is told the GPU is (name "" = the phone's own) */
 JNIEXPORT void JNICALL Java_app_aemu_core_VkHost_nativeIdentity(JNIEnv *env, jclass cls, jint vendor, jint device, jint driver, jint type, jstring jname) {

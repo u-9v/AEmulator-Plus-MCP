@@ -746,7 +746,7 @@
 
 
     <string name="vs_vulkan">Vulkan рендерер</string>
-    <string name="vs_vulkan_sub">Им дава на 64-битните гости со Android 7.0+ драјвер Vulkan 1.0 што работи на GPU-то на телефонот. Експериментално: сѐ уште не е тестирано на вистински телефон. Важи при следното стартување.</string>
+    <string name="vs_vulkan_sub">Им дава на 64-битните гости со Android 7.0+ драјвер Vulkan 1.0 што работи на GPU-то на телефонот. Експериментално. Важи при следното стартување.</string>
     <string name="vs_wifi_emulated_ssid_sub">До 32 единици UTF-16 или 96 бајти UTF-8 за некои имиња во Unicode</string>
     <string name="m_sms_sender_hint">Внесете телефонски број или име на испраќач. Имињата што ги надминуваат ограничувањата на модемот одат директно во приемното сандаче на гостинот.</string>
     <string name="m_sms_inbox_saved">SMS е додадена во приемното сандаче на гостинот</string>
@@ -926,4 +926,34 @@
     <string name="nfc_log_empty">Сѐ уште ништо. Овде се појавува излезот на гостинот (што пишува, испраќа или го прашува ознаката).</string>
     <string name="nfc_copy">Копирај</string>
     <string name="nfc_clear">Исчисти</string>
+    <string name="submit_ip_locked_text">Оваа веб-страница ги врзува преземањата за една IP-адреса. Врската можеби работи за вас, но никој друг не може да ја преземе датотеката, па не можеме да го обработиме поднесокот.\n\nПрикачете го ROM-от на место со јавна директна врска. Препорачуваме archive.org.</string>
+    <string name="submit_ip_locked_title">Оваа врска не може да се користи</string>
+    <string name="vi_gamepad">Гејмпед</string>
+    <string name="vi_gamepad_left_stick">Лев стик</string>
+    <string name="vi_gamepad_right_stick">Десен стик</string>
+    <string name="vi_gamepad_sub">Регистрира надворешен контролер за игри (AEmulator Gamepad) во гостинот, како гејмпед да е приклучен на телефонот, и додава на лентата за навигација копче што отвора лебдечки контролер: крстач, A, B, X, Y, L1, R1, аналогни чкрапала L2 и R2, L3, R3, Select, Mode, Start и два аналогни стика. Со него управува и физички контролер поврзан со овој телефон. Тоа е посебен уред, па допирот и копчињата продолжуваат да работат и може да се комбинира со другите начини на внесување. Потребен е Android 3.1 или понов и целосно рестартирање на ВМ.</string>
+    <string name="vi_gamepad_title">Гејмпед</string>
+    <string name="vi_gamepad_toggle">Гејмпед</string>
+    <string name="vkd_automatic">Врати на автоматски</string>
+    <string name="vkd_cancel">Откажи</string>
+    <string name="vkd_extensions">Проширувања</string>
+    <string name="vkd_extensions_hint">Проширување што GPU на телефонот не го поддржува се изоставува дури и ако е штиклирано.</string>
+    <string name="vkd_hwui_gl">⚠ Со овие поставки HWUI ќе работи преку GL.</string>
+    <string name="vkd_instance">Проширување на инстанца</string>
+    <string name="vkd_required">Потребно за hwui на Vulkan</string>
+    <string name="vkd_save">Зачувај</string>
+    <string name="vkd_save_failed">Поставките на драјверот не можеа да се зачуваат.</string>
+    <string name="vkd_sub">Верзија и проширувања што ги гледа гостинот. Зачувани за овој систем, се користат од следното стартување.</string>
+    <string name="vkd_title">Уредувач на Vulkan драјверот</string>
+    <string name="vkd_version">Пријавена верзија: %1$s</string>
+    <string name="vkd_version_hint">Сивите верзии не се достапни за оваа верзија на Android (мостот не ја имплементира 1.4). На телефон без Vulkan 1.3 драјвер, верзиите 1.2 и 1.3 се прикажуваат како 1.1. Поместувањето на лизгачот ја ресетира листата подолу.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Исклучен</string>
+    <string name="vs_selinux_disabled_sub">Јадрото на гостинот воопшто нема SELinux: нема политика ни ознаки. За фирмвер што подобро се подига без него. Важи по целосно рестартирање на ВМ.</string>
+    <string name="vs_selinux_enforcing">Присилен</string>
+    <string name="vs_selinux_enforcing_sub">Политиката навистина се спроведува, како на телефон од продавница. Построго е од условите во кои е тестирана емулацијата, па некои апликации или услуги може да бидат одбиени. Важи по целосно рестартирање на ВМ.</string>
+    <string name="vs_selinux_permissive">Дозволувачки</string>
+    <string name="vs_selinux_permissive_sub">SELinux политиката на самиот фирмвер се вчитува и проверува, но ништо не се одбива; прекршувањата само се евидентираат. Важи по целосно рестартирање на ВМ.</string>
+    <string name="storage_ignore_title">Дали сте сигурни дека сакате да игнорирате?</string>
+    <string name="storage_ignore_text">Ова може да предизвика неочекувани проблеми</string>
 </resources>

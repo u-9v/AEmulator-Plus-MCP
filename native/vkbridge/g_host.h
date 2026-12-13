@@ -126,6 +126,45 @@ static PFN_vkCmdCopyQueryPoolResults p_vkCmdCopyQueryPoolResults;
 static PFN_vkGetDeviceMemoryCommitment p_vkGetDeviceMemoryCommitment;
 static PFN_vkGetRenderAreaGranularity p_vkGetRenderAreaGranularity;
 static PFN_vkMergePipelineCaches p_vkMergePipelineCaches;
+static PFN_vkCreateRenderPass2 p_vkCreateRenderPass2;
+static PFN_vkCmdBeginRenderPass2 p_vkCmdBeginRenderPass2;
+static PFN_vkCmdNextSubpass2 p_vkCmdNextSubpass2;
+static PFN_vkCmdEndRenderPass2 p_vkCmdEndRenderPass2;
+static PFN_vkGetSemaphoreCounterValue p_vkGetSemaphoreCounterValue;
+static PFN_vkWaitSemaphores p_vkWaitSemaphores;
+static PFN_vkSignalSemaphore p_vkSignalSemaphore;
+static PFN_vkCmdSetEvent2 p_vkCmdSetEvent2;
+static PFN_vkCmdResetEvent2 p_vkCmdResetEvent2;
+static PFN_vkCmdWaitEvents2 p_vkCmdWaitEvents2;
+static PFN_vkCmdPipelineBarrier2 p_vkCmdPipelineBarrier2;
+static PFN_vkCmdWriteTimestamp2 p_vkCmdWriteTimestamp2;
+static PFN_vkQueueSubmit2 p_vkQueueSubmit2;
+static PFN_vkCmdBeginRendering p_vkCmdBeginRendering;
+static PFN_vkCmdEndRendering p_vkCmdEndRendering;
+static PFN_vkCmdDrawIndirectCount p_vkCmdDrawIndirectCount;
+static PFN_vkCmdDrawIndexedIndirectCount p_vkCmdDrawIndexedIndirectCount;
+static PFN_vkResetQueryPool p_vkResetQueryPool;
+static PFN_vkCmdCopyBuffer2 p_vkCmdCopyBuffer2;
+static PFN_vkCmdCopyImage2 p_vkCmdCopyImage2;
+static PFN_vkCmdCopyBufferToImage2 p_vkCmdCopyBufferToImage2;
+static PFN_vkCmdCopyImageToBuffer2 p_vkCmdCopyImageToBuffer2;
+static PFN_vkCmdBlitImage2 p_vkCmdBlitImage2;
+static PFN_vkCmdResolveImage2 p_vkCmdResolveImage2;
+static PFN_vkCmdSetCullMode p_vkCmdSetCullMode;
+static PFN_vkCmdSetFrontFace p_vkCmdSetFrontFace;
+static PFN_vkCmdSetPrimitiveTopology p_vkCmdSetPrimitiveTopology;
+static PFN_vkCmdSetViewportWithCount p_vkCmdSetViewportWithCount;
+static PFN_vkCmdSetScissorWithCount p_vkCmdSetScissorWithCount;
+static PFN_vkCmdBindVertexBuffers2 p_vkCmdBindVertexBuffers2;
+static PFN_vkCmdSetDepthTestEnable p_vkCmdSetDepthTestEnable;
+static PFN_vkCmdSetDepthWriteEnable p_vkCmdSetDepthWriteEnable;
+static PFN_vkCmdSetDepthCompareOp p_vkCmdSetDepthCompareOp;
+static PFN_vkCmdSetDepthBoundsTestEnable p_vkCmdSetDepthBoundsTestEnable;
+static PFN_vkCmdSetStencilTestEnable p_vkCmdSetStencilTestEnable;
+static PFN_vkCmdSetStencilOp p_vkCmdSetStencilOp;
+static PFN_vkCmdSetRasterizerDiscardEnable p_vkCmdSetRasterizerDiscardEnable;
+static PFN_vkCmdSetDepthBiasEnable p_vkCmdSetDepthBiasEnable;
+static PFN_vkCmdSetPrimitiveRestartEnable p_vkCmdSetPrimitiveRestartEnable;
 static int vkh_load(void *(*get)(const char *)) {
     int missing = 0;
     if (!(p_vkCreateInstance = (PFN_vkCreateInstance)get("vkCreateInstance"))) { missing++; vkh_log("missing vkCreateInstance"); }
@@ -253,7 +292,89 @@ static int vkh_load(void *(*get)(const char *)) {
     if (!(p_vkGetDeviceMemoryCommitment = (PFN_vkGetDeviceMemoryCommitment)get("vkGetDeviceMemoryCommitment"))) { missing++; vkh_log("missing vkGetDeviceMemoryCommitment"); }
     if (!(p_vkGetRenderAreaGranularity = (PFN_vkGetRenderAreaGranularity)get("vkGetRenderAreaGranularity"))) { missing++; vkh_log("missing vkGetRenderAreaGranularity"); }
     if (!(p_vkMergePipelineCaches = (PFN_vkMergePipelineCaches)get("vkMergePipelineCaches"))) { missing++; vkh_log("missing vkMergePipelineCaches"); }
+    p_vkCreateRenderPass2 = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdBeginRenderPass2 = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdNextSubpass2 = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdEndRenderPass2 = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkGetSemaphoreCounterValue = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkWaitSemaphores = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkSignalSemaphore = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdSetEvent2 = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdResetEvent2 = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdWaitEvents2 = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdPipelineBarrier2 = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdWriteTimestamp2 = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkQueueSubmit2 = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdBeginRendering = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdEndRendering = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdDrawIndirectCount = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdDrawIndexedIndirectCount = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkResetQueryPool = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdCopyBuffer2 = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdCopyImage2 = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdCopyBufferToImage2 = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdCopyImageToBuffer2 = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdBlitImage2 = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdResolveImage2 = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdSetCullMode = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdSetFrontFace = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdSetPrimitiveTopology = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdSetViewportWithCount = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdSetScissorWithCount = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdBindVertexBuffers2 = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdSetDepthTestEnable = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdSetDepthWriteEnable = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdSetDepthCompareOp = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdSetDepthBoundsTestEnable = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdSetStencilTestEnable = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdSetStencilOp = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdSetRasterizerDiscardEnable = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdSetDepthBiasEnable = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
+    p_vkCmdSetPrimitiveRestartEnable = 0;      /* (not the loader's export: on a 1.1 instance a newer core name leads nowhere) */
     return missing;
+}
+/* the optional ones, through a device: the _KHR name of the enabled extension, else the core name */
+static void vkh_load_device(PFN_vkGetDeviceProcAddr gdpa, VkDevice d) {
+    PFN_vkVoidFunction f;
+    if ((f = gdpa(d, "vkCreateRenderPass2KHR")) || (f = gdpa(d, "vkCreateRenderPass2"))) p_vkCreateRenderPass2 = (PFN_vkCreateRenderPass2)f;
+    if ((f = gdpa(d, "vkCmdBeginRenderPass2KHR")) || (f = gdpa(d, "vkCmdBeginRenderPass2"))) p_vkCmdBeginRenderPass2 = (PFN_vkCmdBeginRenderPass2)f;
+    if ((f = gdpa(d, "vkCmdNextSubpass2KHR")) || (f = gdpa(d, "vkCmdNextSubpass2"))) p_vkCmdNextSubpass2 = (PFN_vkCmdNextSubpass2)f;
+    if ((f = gdpa(d, "vkCmdEndRenderPass2KHR")) || (f = gdpa(d, "vkCmdEndRenderPass2"))) p_vkCmdEndRenderPass2 = (PFN_vkCmdEndRenderPass2)f;
+    if ((f = gdpa(d, "vkGetSemaphoreCounterValueKHR")) || (f = gdpa(d, "vkGetSemaphoreCounterValue"))) p_vkGetSemaphoreCounterValue = (PFN_vkGetSemaphoreCounterValue)f;
+    if ((f = gdpa(d, "vkWaitSemaphoresKHR")) || (f = gdpa(d, "vkWaitSemaphores"))) p_vkWaitSemaphores = (PFN_vkWaitSemaphores)f;
+    if ((f = gdpa(d, "vkSignalSemaphoreKHR")) || (f = gdpa(d, "vkSignalSemaphore"))) p_vkSignalSemaphore = (PFN_vkSignalSemaphore)f;
+    if ((f = gdpa(d, "vkCmdSetEvent2KHR")) || (f = gdpa(d, "vkCmdSetEvent2"))) p_vkCmdSetEvent2 = (PFN_vkCmdSetEvent2)f;
+    if ((f = gdpa(d, "vkCmdResetEvent2KHR")) || (f = gdpa(d, "vkCmdResetEvent2"))) p_vkCmdResetEvent2 = (PFN_vkCmdResetEvent2)f;
+    if ((f = gdpa(d, "vkCmdWaitEvents2KHR")) || (f = gdpa(d, "vkCmdWaitEvents2"))) p_vkCmdWaitEvents2 = (PFN_vkCmdWaitEvents2)f;
+    if ((f = gdpa(d, "vkCmdPipelineBarrier2KHR")) || (f = gdpa(d, "vkCmdPipelineBarrier2"))) p_vkCmdPipelineBarrier2 = (PFN_vkCmdPipelineBarrier2)f;
+    if ((f = gdpa(d, "vkCmdWriteTimestamp2KHR")) || (f = gdpa(d, "vkCmdWriteTimestamp2"))) p_vkCmdWriteTimestamp2 = (PFN_vkCmdWriteTimestamp2)f;
+    if ((f = gdpa(d, "vkQueueSubmit2KHR")) || (f = gdpa(d, "vkQueueSubmit2"))) p_vkQueueSubmit2 = (PFN_vkQueueSubmit2)f;
+    if ((f = gdpa(d, "vkCmdBeginRenderingKHR")) || (f = gdpa(d, "vkCmdBeginRendering"))) p_vkCmdBeginRendering = (PFN_vkCmdBeginRendering)f;
+    if ((f = gdpa(d, "vkCmdEndRenderingKHR")) || (f = gdpa(d, "vkCmdEndRendering"))) p_vkCmdEndRendering = (PFN_vkCmdEndRendering)f;
+    if ((f = gdpa(d, "vkCmdDrawIndirectCountKHR")) || (f = gdpa(d, "vkCmdDrawIndirectCount"))) p_vkCmdDrawIndirectCount = (PFN_vkCmdDrawIndirectCount)f;
+    if ((f = gdpa(d, "vkCmdDrawIndexedIndirectCountKHR")) || (f = gdpa(d, "vkCmdDrawIndexedIndirectCount"))) p_vkCmdDrawIndexedIndirectCount = (PFN_vkCmdDrawIndexedIndirectCount)f;
+    if ((f = gdpa(d, "vkResetQueryPoolKHR")) || (f = gdpa(d, "vkResetQueryPool"))) p_vkResetQueryPool = (PFN_vkResetQueryPool)f;
+    if ((f = gdpa(d, "vkCmdCopyBuffer2KHR")) || (f = gdpa(d, "vkCmdCopyBuffer2"))) p_vkCmdCopyBuffer2 = (PFN_vkCmdCopyBuffer2)f;
+    if ((f = gdpa(d, "vkCmdCopyImage2KHR")) || (f = gdpa(d, "vkCmdCopyImage2"))) p_vkCmdCopyImage2 = (PFN_vkCmdCopyImage2)f;
+    if ((f = gdpa(d, "vkCmdCopyBufferToImage2KHR")) || (f = gdpa(d, "vkCmdCopyBufferToImage2"))) p_vkCmdCopyBufferToImage2 = (PFN_vkCmdCopyBufferToImage2)f;
+    if ((f = gdpa(d, "vkCmdCopyImageToBuffer2KHR")) || (f = gdpa(d, "vkCmdCopyImageToBuffer2"))) p_vkCmdCopyImageToBuffer2 = (PFN_vkCmdCopyImageToBuffer2)f;
+    if ((f = gdpa(d, "vkCmdBlitImage2KHR")) || (f = gdpa(d, "vkCmdBlitImage2"))) p_vkCmdBlitImage2 = (PFN_vkCmdBlitImage2)f;
+    if ((f = gdpa(d, "vkCmdResolveImage2KHR")) || (f = gdpa(d, "vkCmdResolveImage2"))) p_vkCmdResolveImage2 = (PFN_vkCmdResolveImage2)f;
+    if ((f = gdpa(d, "vkCmdSetCullModeKHR")) || (f = gdpa(d, "vkCmdSetCullMode"))) p_vkCmdSetCullMode = (PFN_vkCmdSetCullMode)f;
+    if ((f = gdpa(d, "vkCmdSetFrontFaceKHR")) || (f = gdpa(d, "vkCmdSetFrontFace"))) p_vkCmdSetFrontFace = (PFN_vkCmdSetFrontFace)f;
+    if ((f = gdpa(d, "vkCmdSetPrimitiveTopologyKHR")) || (f = gdpa(d, "vkCmdSetPrimitiveTopology"))) p_vkCmdSetPrimitiveTopology = (PFN_vkCmdSetPrimitiveTopology)f;
+    if ((f = gdpa(d, "vkCmdSetViewportWithCountKHR")) || (f = gdpa(d, "vkCmdSetViewportWithCount"))) p_vkCmdSetViewportWithCount = (PFN_vkCmdSetViewportWithCount)f;
+    if ((f = gdpa(d, "vkCmdSetScissorWithCountKHR")) || (f = gdpa(d, "vkCmdSetScissorWithCount"))) p_vkCmdSetScissorWithCount = (PFN_vkCmdSetScissorWithCount)f;
+    if ((f = gdpa(d, "vkCmdBindVertexBuffers2KHR")) || (f = gdpa(d, "vkCmdBindVertexBuffers2"))) p_vkCmdBindVertexBuffers2 = (PFN_vkCmdBindVertexBuffers2)f;
+    if ((f = gdpa(d, "vkCmdSetDepthTestEnableKHR")) || (f = gdpa(d, "vkCmdSetDepthTestEnable"))) p_vkCmdSetDepthTestEnable = (PFN_vkCmdSetDepthTestEnable)f;
+    if ((f = gdpa(d, "vkCmdSetDepthWriteEnableKHR")) || (f = gdpa(d, "vkCmdSetDepthWriteEnable"))) p_vkCmdSetDepthWriteEnable = (PFN_vkCmdSetDepthWriteEnable)f;
+    if ((f = gdpa(d, "vkCmdSetDepthCompareOpKHR")) || (f = gdpa(d, "vkCmdSetDepthCompareOp"))) p_vkCmdSetDepthCompareOp = (PFN_vkCmdSetDepthCompareOp)f;
+    if ((f = gdpa(d, "vkCmdSetDepthBoundsTestEnableKHR")) || (f = gdpa(d, "vkCmdSetDepthBoundsTestEnable"))) p_vkCmdSetDepthBoundsTestEnable = (PFN_vkCmdSetDepthBoundsTestEnable)f;
+    if ((f = gdpa(d, "vkCmdSetStencilTestEnableKHR")) || (f = gdpa(d, "vkCmdSetStencilTestEnable"))) p_vkCmdSetStencilTestEnable = (PFN_vkCmdSetStencilTestEnable)f;
+    if ((f = gdpa(d, "vkCmdSetStencilOpKHR")) || (f = gdpa(d, "vkCmdSetStencilOp"))) p_vkCmdSetStencilOp = (PFN_vkCmdSetStencilOp)f;
+    if ((f = gdpa(d, "vkCmdSetRasterizerDiscardEnableKHR")) || (f = gdpa(d, "vkCmdSetRasterizerDiscardEnable"))) p_vkCmdSetRasterizerDiscardEnable = (PFN_vkCmdSetRasterizerDiscardEnable)f;
+    if ((f = gdpa(d, "vkCmdSetDepthBiasEnableKHR")) || (f = gdpa(d, "vkCmdSetDepthBiasEnable"))) p_vkCmdSetDepthBiasEnable = (PFN_vkCmdSetDepthBiasEnable)f;
+    if ((f = gdpa(d, "vkCmdSetPrimitiveRestartEnableKHR")) || (f = gdpa(d, "vkCmdSetPrimitiveRestartEnable"))) p_vkCmdSetPrimitiveRestartEnable = (PFN_vkCmdSetPrimitiveRestartEnable)f;
 }
 
 static void h_vkCreateInstance(Conn *c, Rd *r, Wr *w) {
@@ -265,7 +386,7 @@ static void h_vkCreateInstance(Conn *c, Rd *r, Wr *w) {
     if (!has_pInstance) r->err = 1;
     if (r->err) { wr_u32(w, (uint32_t)VK_ERROR_INITIALIZATION_FAILED); return; }
     vkh_pre_vkCreateInstance(c, pCreateInfo, pInstance);
-    VkResult res_ = p_vkCreateInstance(pCreateInfo, NULL, pInstance);
+    VkResult res_ = vkh_create_instance(pCreateInfo, pInstance);
     wr_u32(w, (uint32_t)res_);
     if (has_pInstance) wr_u64(w, VKB_ADD(c, K_Instance, (uint64_t)(uintptr_t)st_pInstance, 0));
 }
@@ -415,6 +536,7 @@ static void h_vkCreateDevice(Conn *c, Rd *r, Wr *w) {
     VkResult res_ = p_vkCreateDevice(physicalDevice, pCreateInfo, NULL, pDevice);
     wr_u32(w, (uint32_t)res_);
     if (has_pDevice) wr_u64(w, VKB_ADD(c, K_Device, (uint64_t)(uintptr_t)st_pDevice, vkh_id_of(c, K_PhysicalDevice, (uint64_t)(uintptr_t)(physicalDevice))));
+    vkh_post_vkCreateDevice(c, physicalDevice, pCreateInfo, pDevice, res_);
 }
 
 static void h_vkDestroyDevice(Conn *c, Rd *r, Wr *w) {
@@ -2354,7 +2476,773 @@ static void h_vkMergePipelineCaches(Conn *c, Rd *r, Wr *w) {
     wr_u32(w, (uint32_t)res_);
 }
 
+static void h_vkCreateRenderPass2(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkDevice device; memset(&device, 0, sizeof(device));
+    device = VKB_DEC_D(r, K_Device, __typeof__(device), rd_u64(r));
+    const VkRenderPassCreateInfo2 *pCreateInfo = 0;
+    if (rd_u32(r)) { VkRenderPassCreateInfo2 *a_ = (VkRenderPassCreateInfo2 *)rd_alloc(r, sizeof(VkRenderPassCreateInfo2)); if (a_) { dec_VkRenderPassCreateInfo2(r, &((*a_))); } pCreateInfo = a_; }
+    int has_pRenderPass = (int)rd_u32(r); VkRenderPass st_pRenderPass; memset(&st_pRenderPass, 0, sizeof(st_pRenderPass)); VkRenderPass *pRenderPass = has_pRenderPass ? &st_pRenderPass : 0;
+    if (!device) r->err = 1;
+    if (!pCreateInfo) r->err = 1;
+    if (!has_pRenderPass) r->err = 1;
+    if (!p_vkCreateRenderPass2) r->err = 1;
+    if (r->err) { wr_u32(w, (uint32_t)VK_ERROR_INITIALIZATION_FAILED); return; }
+    VkResult res_ = p_vkCreateRenderPass2(device, pCreateInfo, NULL, pRenderPass);
+    wr_u32(w, (uint32_t)res_);
+    if (has_pRenderPass) wr_u64(w, VKB_ADD(c, K_RenderPass, (uint64_t)(uintptr_t)st_pRenderPass, vkh_id_of(c, K_Device, (uint64_t)(uintptr_t)(device))));
+}
+
+static void h_vkCmdBeginRenderPass2(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    const VkRenderPassBeginInfo *pRenderPassBegin = 0;
+    if (rd_u32(r)) { VkRenderPassBeginInfo *a_ = (VkRenderPassBeginInfo *)rd_alloc(r, sizeof(VkRenderPassBeginInfo)); if (a_) { dec_VkRenderPassBeginInfo(r, &((*a_))); } pRenderPassBegin = a_; }
+    const VkSubpassBeginInfo *pSubpassBeginInfo = 0;
+    if (rd_u32(r)) { VkSubpassBeginInfo *a_ = (VkSubpassBeginInfo *)rd_alloc(r, sizeof(VkSubpassBeginInfo)); if (a_) { dec_VkSubpassBeginInfo(r, &((*a_))); } pSubpassBeginInfo = a_; }
+    if (!commandBuffer) r->err = 1;
+    if (!pRenderPassBegin) r->err = 1;
+    if (!pSubpassBeginInfo) r->err = 1;
+    if (!p_vkCmdBeginRenderPass2) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdBeginRenderPass2(commandBuffer, pRenderPassBegin, pSubpassBeginInfo);
+}
+
+static void h_vkCmdNextSubpass2(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    const VkSubpassBeginInfo *pSubpassBeginInfo = 0;
+    if (rd_u32(r)) { VkSubpassBeginInfo *a_ = (VkSubpassBeginInfo *)rd_alloc(r, sizeof(VkSubpassBeginInfo)); if (a_) { dec_VkSubpassBeginInfo(r, &((*a_))); } pSubpassBeginInfo = a_; }
+    const VkSubpassEndInfo *pSubpassEndInfo = 0;
+    if (rd_u32(r)) { VkSubpassEndInfo *a_ = (VkSubpassEndInfo *)rd_alloc(r, sizeof(VkSubpassEndInfo)); if (a_) { dec_VkSubpassEndInfo(r, &((*a_))); } pSubpassEndInfo = a_; }
+    if (!commandBuffer) r->err = 1;
+    if (!pSubpassBeginInfo) r->err = 1;
+    if (!pSubpassEndInfo) r->err = 1;
+    if (!p_vkCmdNextSubpass2) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdNextSubpass2(commandBuffer, pSubpassBeginInfo, pSubpassEndInfo);
+}
+
+static void h_vkCmdEndRenderPass2(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    const VkSubpassEndInfo *pSubpassEndInfo = 0;
+    if (rd_u32(r)) { VkSubpassEndInfo *a_ = (VkSubpassEndInfo *)rd_alloc(r, sizeof(VkSubpassEndInfo)); if (a_) { dec_VkSubpassEndInfo(r, &((*a_))); } pSubpassEndInfo = a_; }
+    if (!commandBuffer) r->err = 1;
+    if (!pSubpassEndInfo) r->err = 1;
+    if (!p_vkCmdEndRenderPass2) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdEndRenderPass2(commandBuffer, pSubpassEndInfo);
+}
+
+static void h_vkGetSemaphoreCounterValue(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkDevice device; memset(&device, 0, sizeof(device));
+    device = VKB_DEC_D(r, K_Device, __typeof__(device), rd_u64(r));
+    VkSemaphore semaphore; memset(&semaphore, 0, sizeof(semaphore));
+    semaphore = VKB_DEC_N(r, K_Semaphore, __typeof__(semaphore), rd_u64(r));
+    int has_pValue = (int)rd_u32(r); uint64_t st_pValue; memset(&st_pValue, 0, sizeof(st_pValue)); uint64_t *pValue = has_pValue ? &st_pValue : 0;
+    if (!device) r->err = 1;
+    if (!semaphore) r->err = 1;
+    if (!has_pValue) r->err = 1;
+    if (!p_vkGetSemaphoreCounterValue) r->err = 1;
+    if (r->err) { wr_u32(w, (uint32_t)VK_ERROR_INITIALIZATION_FAILED); return; }
+    VkResult res_ = p_vkGetSemaphoreCounterValue(device, semaphore, pValue);
+    wr_u32(w, (uint32_t)res_);
+    if (has_pValue) { wr_u64(w, (uint64_t)(st_pValue)); }
+}
+
+static void h_vkWaitSemaphores(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkDevice device; memset(&device, 0, sizeof(device));
+    device = VKB_DEC_D(r, K_Device, __typeof__(device), rd_u64(r));
+    const VkSemaphoreWaitInfo *pWaitInfo = 0;
+    if (rd_u32(r)) { VkSemaphoreWaitInfo *a_ = (VkSemaphoreWaitInfo *)rd_alloc(r, sizeof(VkSemaphoreWaitInfo)); if (a_) { dec_VkSemaphoreWaitInfo(r, &((*a_))); } pWaitInfo = a_; }
+    uint64_t timeout; memset(&timeout, 0, sizeof(timeout));
+    timeout = (__typeof__(timeout))rd_u64(r);
+    if (!device) r->err = 1;
+    if (!pWaitInfo) r->err = 1;
+    if (!p_vkWaitSemaphores) r->err = 1;
+    if (r->err) { wr_u32(w, (uint32_t)VK_ERROR_INITIALIZATION_FAILED); return; }
+    VkResult res_ = p_vkWaitSemaphores(device, pWaitInfo, timeout);
+    wr_u32(w, (uint32_t)res_);
+}
+
+static void h_vkSignalSemaphore(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkDevice device; memset(&device, 0, sizeof(device));
+    device = VKB_DEC_D(r, K_Device, __typeof__(device), rd_u64(r));
+    const VkSemaphoreSignalInfo *pSignalInfo = 0;
+    if (rd_u32(r)) { VkSemaphoreSignalInfo *a_ = (VkSemaphoreSignalInfo *)rd_alloc(r, sizeof(VkSemaphoreSignalInfo)); if (a_) { dec_VkSemaphoreSignalInfo(r, &((*a_))); } pSignalInfo = a_; }
+    if (!device) r->err = 1;
+    if (!pSignalInfo) r->err = 1;
+    if (!p_vkSignalSemaphore) r->err = 1;
+    if (r->err) { wr_u32(w, (uint32_t)VK_ERROR_INITIALIZATION_FAILED); return; }
+    VkResult res_ = p_vkSignalSemaphore(device, pSignalInfo);
+    wr_u32(w, (uint32_t)res_);
+}
+
+static void h_vkCmdSetEvent2(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    VkEvent event; memset(&event, 0, sizeof(event));
+    event = VKB_DEC_N(r, K_Event, __typeof__(event), rd_u64(r));
+    const VkDependencyInfo *pDependencyInfo = 0;
+    if (rd_u32(r)) { VkDependencyInfo *a_ = (VkDependencyInfo *)rd_alloc(r, sizeof(VkDependencyInfo)); if (a_) { dec_VkDependencyInfo(r, &((*a_))); } pDependencyInfo = a_; }
+    if (!commandBuffer) r->err = 1;
+    if (!event) r->err = 1;
+    if (!pDependencyInfo) r->err = 1;
+    if (!p_vkCmdSetEvent2) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdSetEvent2(commandBuffer, event, pDependencyInfo);
+}
+
+static void h_vkCmdResetEvent2(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    VkEvent event; memset(&event, 0, sizeof(event));
+    event = VKB_DEC_N(r, K_Event, __typeof__(event), rd_u64(r));
+    VkPipelineStageFlags2 stageMask; memset(&stageMask, 0, sizeof(stageMask));
+    stageMask = (__typeof__(stageMask))rd_u64(r);
+    if (!commandBuffer) r->err = 1;
+    if (!event) r->err = 1;
+    if (!p_vkCmdResetEvent2) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdResetEvent2(commandBuffer, event, stageMask);
+}
+
+static void h_vkCmdWaitEvents2(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    uint32_t eventCount; memset(&eventCount, 0, sizeof(eventCount));
+    eventCount = (__typeof__(eventCount))rd_u32(r);
+    const VkEvent *pEvents = 0;
+    uint32_t n_pEvents = 0;
+    if (rd_u32(r)) { uint32_t n_ = rd_count(r); VkEvent *a_ = (VkEvent *)rd_alloc(r, (size_t)n_ * sizeof(VkEvent)); n_pEvents = n_; if (a_) for (uint32_t i0 = 0; i0 < n_; i0++) { a_[i0] = VKB_DEC_N(r, K_Event, __typeof__(a_[i0]), rd_u64(r)); } pEvents = a_; }
+    const VkDependencyInfo *pDependencyInfos = 0;
+    uint32_t n_pDependencyInfos = 0;
+    if (rd_u32(r)) { uint32_t n_ = rd_count(r); VkDependencyInfo *a_ = (VkDependencyInfo *)rd_alloc(r, (size_t)n_ * sizeof(VkDependencyInfo)); n_pDependencyInfos = n_; if (a_) for (uint32_t i0 = 0; i0 < n_; i0++) { dec_VkDependencyInfo(r, &(a_[i0])); } pDependencyInfos = a_; }
+    if (!commandBuffer) r->err = 1;
+    if (pEvents && (uint64_t)(eventCount) > n_pEvents) r->err = 1;
+    if (!pEvents && (uint64_t)(eventCount)) r->err = 1;
+    if (pDependencyInfos && (uint64_t)(eventCount) > n_pDependencyInfos) r->err = 1;
+    if (!pDependencyInfos && (uint64_t)(eventCount)) r->err = 1;
+    if (!p_vkCmdWaitEvents2) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdWaitEvents2(commandBuffer, eventCount, pEvents, pDependencyInfos);
+}
+
+static void h_vkCmdPipelineBarrier2(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    const VkDependencyInfo *pDependencyInfo = 0;
+    if (rd_u32(r)) { VkDependencyInfo *a_ = (VkDependencyInfo *)rd_alloc(r, sizeof(VkDependencyInfo)); if (a_) { dec_VkDependencyInfo(r, &((*a_))); } pDependencyInfo = a_; }
+    if (!commandBuffer) r->err = 1;
+    if (!pDependencyInfo) r->err = 1;
+    if (!p_vkCmdPipelineBarrier2) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdPipelineBarrier2(commandBuffer, pDependencyInfo);
+}
+
+static void h_vkCmdWriteTimestamp2(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    VkPipelineStageFlags2 stage; memset(&stage, 0, sizeof(stage));
+    stage = (__typeof__(stage))rd_u64(r);
+    VkQueryPool queryPool; memset(&queryPool, 0, sizeof(queryPool));
+    queryPool = VKB_DEC_N(r, K_QueryPool, __typeof__(queryPool), rd_u64(r));
+    uint32_t query; memset(&query, 0, sizeof(query));
+    query = (__typeof__(query))rd_u32(r);
+    if (!commandBuffer) r->err = 1;
+    if (!queryPool) r->err = 1;
+    if (!p_vkCmdWriteTimestamp2) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdWriteTimestamp2(commandBuffer, stage, queryPool, query);
+}
+
+static void h_vkQueueSubmit2(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkQueue queue; memset(&queue, 0, sizeof(queue));
+    queue = VKB_DEC_D(r, K_Queue, __typeof__(queue), rd_u64(r));
+    uint32_t submitCount; memset(&submitCount, 0, sizeof(submitCount));
+    submitCount = (__typeof__(submitCount))rd_u32(r);
+    const VkSubmitInfo2 *pSubmits = 0;
+    uint32_t n_pSubmits = 0;
+    if (rd_u32(r)) { uint32_t n_ = rd_count(r); VkSubmitInfo2 *a_ = (VkSubmitInfo2 *)rd_alloc(r, (size_t)n_ * sizeof(VkSubmitInfo2)); n_pSubmits = n_; if (a_) for (uint32_t i0 = 0; i0 < n_; i0++) { dec_VkSubmitInfo2(r, &(a_[i0])); } pSubmits = a_; }
+    VkFence fence; memset(&fence, 0, sizeof(fence));
+    fence = VKB_DEC_N(r, K_Fence, __typeof__(fence), rd_u64(r));
+    if (!queue) r->err = 1;
+    if (pSubmits && (uint64_t)(submitCount) > n_pSubmits) r->err = 1;
+    if (!pSubmits && (uint64_t)(submitCount)) r->err = 1;
+    if (!p_vkQueueSubmit2) r->err = 1;
+    if (r->err) { wr_u32(w, (uint32_t)VK_ERROR_INITIALIZATION_FAILED); return; }
+    VkResult res_ = p_vkQueueSubmit2(queue, submitCount, pSubmits, fence);
+    wr_u32(w, (uint32_t)res_);
+}
+
+static void h_vkCmdBeginRendering(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    const VkRenderingInfo *pRenderingInfo = 0;
+    if (rd_u32(r)) { VkRenderingInfo *a_ = (VkRenderingInfo *)rd_alloc(r, sizeof(VkRenderingInfo)); if (a_) { dec_VkRenderingInfo(r, &((*a_))); } pRenderingInfo = a_; }
+    if (!commandBuffer) r->err = 1;
+    if (!pRenderingInfo) r->err = 1;
+    if (!p_vkCmdBeginRendering) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdBeginRendering(commandBuffer, pRenderingInfo);
+}
+
+static void h_vkCmdEndRendering(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    if (!commandBuffer) r->err = 1;
+    if (!p_vkCmdEndRendering) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdEndRendering(commandBuffer);
+}
+
+static void h_vkCmdDrawIndirectCount(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    VkBuffer buffer; memset(&buffer, 0, sizeof(buffer));
+    buffer = VKB_DEC_N(r, K_Buffer, __typeof__(buffer), rd_u64(r));
+    VkDeviceSize offset; memset(&offset, 0, sizeof(offset));
+    offset = (__typeof__(offset))rd_u64(r);
+    VkBuffer countBuffer; memset(&countBuffer, 0, sizeof(countBuffer));
+    countBuffer = VKB_DEC_N(r, K_Buffer, __typeof__(countBuffer), rd_u64(r));
+    VkDeviceSize countBufferOffset; memset(&countBufferOffset, 0, sizeof(countBufferOffset));
+    countBufferOffset = (__typeof__(countBufferOffset))rd_u64(r);
+    uint32_t maxDrawCount; memset(&maxDrawCount, 0, sizeof(maxDrawCount));
+    maxDrawCount = (__typeof__(maxDrawCount))rd_u32(r);
+    uint32_t stride; memset(&stride, 0, sizeof(stride));
+    stride = (__typeof__(stride))rd_u32(r);
+    if (!commandBuffer) r->err = 1;
+    if (!buffer) r->err = 1;
+    if (!countBuffer) r->err = 1;
+    if (!p_vkCmdDrawIndirectCount) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdDrawIndirectCount(commandBuffer, buffer, offset, countBuffer, countBufferOffset, maxDrawCount, stride);
+}
+
+static void h_vkCmdDrawIndexedIndirectCount(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    VkBuffer buffer; memset(&buffer, 0, sizeof(buffer));
+    buffer = VKB_DEC_N(r, K_Buffer, __typeof__(buffer), rd_u64(r));
+    VkDeviceSize offset; memset(&offset, 0, sizeof(offset));
+    offset = (__typeof__(offset))rd_u64(r);
+    VkBuffer countBuffer; memset(&countBuffer, 0, sizeof(countBuffer));
+    countBuffer = VKB_DEC_N(r, K_Buffer, __typeof__(countBuffer), rd_u64(r));
+    VkDeviceSize countBufferOffset; memset(&countBufferOffset, 0, sizeof(countBufferOffset));
+    countBufferOffset = (__typeof__(countBufferOffset))rd_u64(r);
+    uint32_t maxDrawCount; memset(&maxDrawCount, 0, sizeof(maxDrawCount));
+    maxDrawCount = (__typeof__(maxDrawCount))rd_u32(r);
+    uint32_t stride; memset(&stride, 0, sizeof(stride));
+    stride = (__typeof__(stride))rd_u32(r);
+    if (!commandBuffer) r->err = 1;
+    if (!buffer) r->err = 1;
+    if (!countBuffer) r->err = 1;
+    if (!p_vkCmdDrawIndexedIndirectCount) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdDrawIndexedIndirectCount(commandBuffer, buffer, offset, countBuffer, countBufferOffset, maxDrawCount, stride);
+}
+
+static void h_vkResetQueryPool(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkDevice device; memset(&device, 0, sizeof(device));
+    device = VKB_DEC_D(r, K_Device, __typeof__(device), rd_u64(r));
+    VkQueryPool queryPool; memset(&queryPool, 0, sizeof(queryPool));
+    queryPool = VKB_DEC_N(r, K_QueryPool, __typeof__(queryPool), rd_u64(r));
+    uint32_t firstQuery; memset(&firstQuery, 0, sizeof(firstQuery));
+    firstQuery = (__typeof__(firstQuery))rd_u32(r);
+    uint32_t queryCount; memset(&queryCount, 0, sizeof(queryCount));
+    queryCount = (__typeof__(queryCount))rd_u32(r);
+    if (!device) r->err = 1;
+    if (!queryPool) r->err = 1;
+    if (!p_vkResetQueryPool) r->err = 1;
+    if (r->err) { return; }
+    p_vkResetQueryPool(device, queryPool, firstQuery, queryCount);
+}
+
+static void h_vkCmdCopyBuffer2(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    const VkCopyBufferInfo2 *pCopyBufferInfo = 0;
+    if (rd_u32(r)) { VkCopyBufferInfo2 *a_ = (VkCopyBufferInfo2 *)rd_alloc(r, sizeof(VkCopyBufferInfo2)); if (a_) { dec_VkCopyBufferInfo2(r, &((*a_))); } pCopyBufferInfo = a_; }
+    if (!commandBuffer) r->err = 1;
+    if (!pCopyBufferInfo) r->err = 1;
+    if (!p_vkCmdCopyBuffer2) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdCopyBuffer2(commandBuffer, pCopyBufferInfo);
+}
+
+static void h_vkCmdCopyImage2(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    const VkCopyImageInfo2 *pCopyImageInfo = 0;
+    if (rd_u32(r)) { VkCopyImageInfo2 *a_ = (VkCopyImageInfo2 *)rd_alloc(r, sizeof(VkCopyImageInfo2)); if (a_) { dec_VkCopyImageInfo2(r, &((*a_))); } pCopyImageInfo = a_; }
+    if (!commandBuffer) r->err = 1;
+    if (!pCopyImageInfo) r->err = 1;
+    if (!p_vkCmdCopyImage2) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdCopyImage2(commandBuffer, pCopyImageInfo);
+}
+
+static void h_vkCmdCopyBufferToImage2(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    const VkCopyBufferToImageInfo2 *pCopyBufferToImageInfo = 0;
+    if (rd_u32(r)) { VkCopyBufferToImageInfo2 *a_ = (VkCopyBufferToImageInfo2 *)rd_alloc(r, sizeof(VkCopyBufferToImageInfo2)); if (a_) { dec_VkCopyBufferToImageInfo2(r, &((*a_))); } pCopyBufferToImageInfo = a_; }
+    if (!commandBuffer) r->err = 1;
+    if (!pCopyBufferToImageInfo) r->err = 1;
+    if (!p_vkCmdCopyBufferToImage2) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdCopyBufferToImage2(commandBuffer, pCopyBufferToImageInfo);
+}
+
+static void h_vkCmdCopyImageToBuffer2(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    const VkCopyImageToBufferInfo2 *pCopyImageToBufferInfo = 0;
+    if (rd_u32(r)) { VkCopyImageToBufferInfo2 *a_ = (VkCopyImageToBufferInfo2 *)rd_alloc(r, sizeof(VkCopyImageToBufferInfo2)); if (a_) { dec_VkCopyImageToBufferInfo2(r, &((*a_))); } pCopyImageToBufferInfo = a_; }
+    if (!commandBuffer) r->err = 1;
+    if (!pCopyImageToBufferInfo) r->err = 1;
+    if (!p_vkCmdCopyImageToBuffer2) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdCopyImageToBuffer2(commandBuffer, pCopyImageToBufferInfo);
+}
+
+static void h_vkCmdBlitImage2(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    const VkBlitImageInfo2 *pBlitImageInfo = 0;
+    if (rd_u32(r)) { VkBlitImageInfo2 *a_ = (VkBlitImageInfo2 *)rd_alloc(r, sizeof(VkBlitImageInfo2)); if (a_) { dec_VkBlitImageInfo2(r, &((*a_))); } pBlitImageInfo = a_; }
+    if (!commandBuffer) r->err = 1;
+    if (!pBlitImageInfo) r->err = 1;
+    if (!p_vkCmdBlitImage2) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdBlitImage2(commandBuffer, pBlitImageInfo);
+}
+
+static void h_vkCmdResolveImage2(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    const VkResolveImageInfo2 *pResolveImageInfo = 0;
+    if (rd_u32(r)) { VkResolveImageInfo2 *a_ = (VkResolveImageInfo2 *)rd_alloc(r, sizeof(VkResolveImageInfo2)); if (a_) { dec_VkResolveImageInfo2(r, &((*a_))); } pResolveImageInfo = a_; }
+    if (!commandBuffer) r->err = 1;
+    if (!pResolveImageInfo) r->err = 1;
+    if (!p_vkCmdResolveImage2) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdResolveImage2(commandBuffer, pResolveImageInfo);
+}
+
+static void h_vkCmdSetCullMode(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    VkCullModeFlags cullMode; memset(&cullMode, 0, sizeof(cullMode));
+    cullMode = (__typeof__(cullMode))rd_u32(r);
+    if (!commandBuffer) r->err = 1;
+    if (!p_vkCmdSetCullMode) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdSetCullMode(commandBuffer, cullMode);
+}
+
+static void h_vkCmdSetFrontFace(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    VkFrontFace frontFace; memset(&frontFace, 0, sizeof(frontFace));
+    frontFace = (__typeof__(frontFace))rd_u32(r);
+    if (!commandBuffer) r->err = 1;
+    if (!p_vkCmdSetFrontFace) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdSetFrontFace(commandBuffer, frontFace);
+}
+
+static void h_vkCmdSetPrimitiveTopology(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    VkPrimitiveTopology primitiveTopology; memset(&primitiveTopology, 0, sizeof(primitiveTopology));
+    primitiveTopology = (__typeof__(primitiveTopology))rd_u32(r);
+    if (!commandBuffer) r->err = 1;
+    if (!p_vkCmdSetPrimitiveTopology) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdSetPrimitiveTopology(commandBuffer, primitiveTopology);
+}
+
+static void h_vkCmdSetViewportWithCount(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    uint32_t viewportCount; memset(&viewportCount, 0, sizeof(viewportCount));
+    viewportCount = (__typeof__(viewportCount))rd_u32(r);
+    const VkViewport *pViewports = 0;
+    uint32_t n_pViewports = 0;
+    if (rd_u32(r)) { uint32_t n_ = rd_count(r); VkViewport *a_ = (VkViewport *)rd_alloc(r, (size_t)n_ * sizeof(VkViewport)); n_pViewports = n_; if (a_) for (uint32_t i0 = 0; i0 < n_; i0++) { dec_VkViewport(r, &(a_[i0])); } pViewports = a_; }
+    if (!commandBuffer) r->err = 1;
+    if (pViewports && (uint64_t)(viewportCount) > n_pViewports) r->err = 1;
+    if (!pViewports && (uint64_t)(viewportCount)) r->err = 1;
+    if (!p_vkCmdSetViewportWithCount) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdSetViewportWithCount(commandBuffer, viewportCount, pViewports);
+}
+
+static void h_vkCmdSetScissorWithCount(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    uint32_t scissorCount; memset(&scissorCount, 0, sizeof(scissorCount));
+    scissorCount = (__typeof__(scissorCount))rd_u32(r);
+    const VkRect2D *pScissors = 0;
+    uint32_t n_pScissors = 0;
+    if (rd_u32(r)) { uint32_t n_ = rd_count(r); VkRect2D *a_ = (VkRect2D *)rd_alloc(r, (size_t)n_ * sizeof(VkRect2D)); n_pScissors = n_; if (a_) for (uint32_t i0 = 0; i0 < n_; i0++) { dec_VkRect2D(r, &(a_[i0])); } pScissors = a_; }
+    if (!commandBuffer) r->err = 1;
+    if (pScissors && (uint64_t)(scissorCount) > n_pScissors) r->err = 1;
+    if (!pScissors && (uint64_t)(scissorCount)) r->err = 1;
+    if (!p_vkCmdSetScissorWithCount) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdSetScissorWithCount(commandBuffer, scissorCount, pScissors);
+}
+
+static void h_vkCmdBindVertexBuffers2(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    uint32_t firstBinding; memset(&firstBinding, 0, sizeof(firstBinding));
+    firstBinding = (__typeof__(firstBinding))rd_u32(r);
+    uint32_t bindingCount; memset(&bindingCount, 0, sizeof(bindingCount));
+    bindingCount = (__typeof__(bindingCount))rd_u32(r);
+    const VkBuffer *pBuffers = 0;
+    uint32_t n_pBuffers = 0;
+    if (rd_u32(r)) { uint32_t n_ = rd_count(r); VkBuffer *a_ = (VkBuffer *)rd_alloc(r, (size_t)n_ * sizeof(VkBuffer)); n_pBuffers = n_; if (a_) for (uint32_t i0 = 0; i0 < n_; i0++) { a_[i0] = VKB_DEC_N(r, K_Buffer, __typeof__(a_[i0]), rd_u64(r)); } pBuffers = a_; }
+    const VkDeviceSize *pOffsets = 0;
+    uint32_t n_pOffsets = 0;
+    if (rd_u32(r)) { uint32_t n_ = rd_count(r); VkDeviceSize *a_ = (VkDeviceSize *)rd_alloc(r, (size_t)n_ * sizeof(VkDeviceSize)); n_pOffsets = n_; if (a_) rd_bytes(r, a_, (size_t)n_ * 8); pOffsets = a_; }
+    const VkDeviceSize *pSizes = 0;
+    uint32_t n_pSizes = 0;
+    if (rd_u32(r)) { uint32_t n_ = rd_count(r); VkDeviceSize *a_ = (VkDeviceSize *)rd_alloc(r, (size_t)n_ * sizeof(VkDeviceSize)); n_pSizes = n_; if (a_) rd_bytes(r, a_, (size_t)n_ * 8); pSizes = a_; }
+    const VkDeviceSize *pStrides = 0;
+    uint32_t n_pStrides = 0;
+    if (rd_u32(r)) { uint32_t n_ = rd_count(r); VkDeviceSize *a_ = (VkDeviceSize *)rd_alloc(r, (size_t)n_ * sizeof(VkDeviceSize)); n_pStrides = n_; if (a_) rd_bytes(r, a_, (size_t)n_ * 8); pStrides = a_; }
+    if (!commandBuffer) r->err = 1;
+    if (pBuffers && (uint64_t)(bindingCount) > n_pBuffers) r->err = 1;
+    if (!pBuffers && (uint64_t)(bindingCount)) r->err = 1;
+    if (pOffsets && (uint64_t)(bindingCount) > n_pOffsets) r->err = 1;
+    if (!pOffsets && (uint64_t)(bindingCount)) r->err = 1;
+    if (pSizes && (uint64_t)(bindingCount) > n_pSizes) r->err = 1;
+    if (pStrides && (uint64_t)(bindingCount) > n_pStrides) r->err = 1;
+    if (!p_vkCmdBindVertexBuffers2) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdBindVertexBuffers2(commandBuffer, firstBinding, bindingCount, pBuffers, pOffsets, pSizes, pStrides);
+}
+
+static void h_vkCmdSetDepthTestEnable(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    VkBool32 depthTestEnable; memset(&depthTestEnable, 0, sizeof(depthTestEnable));
+    depthTestEnable = (__typeof__(depthTestEnable))rd_u32(r);
+    if (!commandBuffer) r->err = 1;
+    if (!p_vkCmdSetDepthTestEnable) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdSetDepthTestEnable(commandBuffer, depthTestEnable);
+}
+
+static void h_vkCmdSetDepthWriteEnable(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    VkBool32 depthWriteEnable; memset(&depthWriteEnable, 0, sizeof(depthWriteEnable));
+    depthWriteEnable = (__typeof__(depthWriteEnable))rd_u32(r);
+    if (!commandBuffer) r->err = 1;
+    if (!p_vkCmdSetDepthWriteEnable) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdSetDepthWriteEnable(commandBuffer, depthWriteEnable);
+}
+
+static void h_vkCmdSetDepthCompareOp(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    VkCompareOp depthCompareOp; memset(&depthCompareOp, 0, sizeof(depthCompareOp));
+    depthCompareOp = (__typeof__(depthCompareOp))rd_u32(r);
+    if (!commandBuffer) r->err = 1;
+    if (!p_vkCmdSetDepthCompareOp) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdSetDepthCompareOp(commandBuffer, depthCompareOp);
+}
+
+static void h_vkCmdSetDepthBoundsTestEnable(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    VkBool32 depthBoundsTestEnable; memset(&depthBoundsTestEnable, 0, sizeof(depthBoundsTestEnable));
+    depthBoundsTestEnable = (__typeof__(depthBoundsTestEnable))rd_u32(r);
+    if (!commandBuffer) r->err = 1;
+    if (!p_vkCmdSetDepthBoundsTestEnable) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdSetDepthBoundsTestEnable(commandBuffer, depthBoundsTestEnable);
+}
+
+static void h_vkCmdSetStencilTestEnable(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    VkBool32 stencilTestEnable; memset(&stencilTestEnable, 0, sizeof(stencilTestEnable));
+    stencilTestEnable = (__typeof__(stencilTestEnable))rd_u32(r);
+    if (!commandBuffer) r->err = 1;
+    if (!p_vkCmdSetStencilTestEnable) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdSetStencilTestEnable(commandBuffer, stencilTestEnable);
+}
+
+static void h_vkCmdSetStencilOp(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    VkStencilFaceFlags faceMask; memset(&faceMask, 0, sizeof(faceMask));
+    faceMask = (__typeof__(faceMask))rd_u32(r);
+    VkStencilOp failOp; memset(&failOp, 0, sizeof(failOp));
+    failOp = (__typeof__(failOp))rd_u32(r);
+    VkStencilOp passOp; memset(&passOp, 0, sizeof(passOp));
+    passOp = (__typeof__(passOp))rd_u32(r);
+    VkStencilOp depthFailOp; memset(&depthFailOp, 0, sizeof(depthFailOp));
+    depthFailOp = (__typeof__(depthFailOp))rd_u32(r);
+    VkCompareOp compareOp; memset(&compareOp, 0, sizeof(compareOp));
+    compareOp = (__typeof__(compareOp))rd_u32(r);
+    if (!commandBuffer) r->err = 1;
+    if (!p_vkCmdSetStencilOp) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdSetStencilOp(commandBuffer, faceMask, failOp, passOp, depthFailOp, compareOp);
+}
+
+static void h_vkCmdSetRasterizerDiscardEnable(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    VkBool32 rasterizerDiscardEnable; memset(&rasterizerDiscardEnable, 0, sizeof(rasterizerDiscardEnable));
+    rasterizerDiscardEnable = (__typeof__(rasterizerDiscardEnable))rd_u32(r);
+    if (!commandBuffer) r->err = 1;
+    if (!p_vkCmdSetRasterizerDiscardEnable) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdSetRasterizerDiscardEnable(commandBuffer, rasterizerDiscardEnable);
+}
+
+static void h_vkCmdSetDepthBiasEnable(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    VkBool32 depthBiasEnable; memset(&depthBiasEnable, 0, sizeof(depthBiasEnable));
+    depthBiasEnable = (__typeof__(depthBiasEnable))rd_u32(r);
+    if (!commandBuffer) r->err = 1;
+    if (!p_vkCmdSetDepthBiasEnable) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdSetDepthBiasEnable(commandBuffer, depthBiasEnable);
+}
+
+static void h_vkCmdSetPrimitiveRestartEnable(Conn *c, Rd *r, Wr *w) {
+    (void)c; (void)w;
+    VkCommandBuffer commandBuffer; memset(&commandBuffer, 0, sizeof(commandBuffer));
+    commandBuffer = VKB_DEC_D(r, K_CommandBuffer, __typeof__(commandBuffer), rd_u64(r));
+    VkBool32 primitiveRestartEnable; memset(&primitiveRestartEnable, 0, sizeof(primitiveRestartEnable));
+    primitiveRestartEnable = (__typeof__(primitiveRestartEnable))rd_u32(r);
+    if (!commandBuffer) r->err = 1;
+    if (!p_vkCmdSetPrimitiveRestartEnable) r->err = 1;
+    if (r->err) { return; }
+    p_vkCmdSetPrimitiveRestartEnable(commandBuffer, primitiveRestartEnable);
+}
+
 /* one call: 0 when the opcode is not a Vulkan command; the answer (if the command has one) is in w */
+static const char *vkh_op_name(uint32_t op) {
+    switch (op) {
+    case VKB_OP_vkCreateInstance: return "vkCreateInstance";
+    case VKB_OP_vkDestroyInstance: return "vkDestroyInstance";
+    case VKB_OP_vkEnumeratePhysicalDevices: return "vkEnumeratePhysicalDevices";
+    case VKB_OP_vkGetPhysicalDeviceProperties: return "vkGetPhysicalDeviceProperties";
+    case VKB_OP_vkGetPhysicalDeviceFeatures: return "vkGetPhysicalDeviceFeatures";
+    case VKB_OP_vkGetPhysicalDeviceFormatProperties: return "vkGetPhysicalDeviceFormatProperties";
+    case VKB_OP_vkGetPhysicalDeviceImageFormatProperties: return "vkGetPhysicalDeviceImageFormatProperties";
+    case VKB_OP_vkGetPhysicalDeviceMemoryProperties: return "vkGetPhysicalDeviceMemoryProperties";
+    case VKB_OP_vkGetPhysicalDeviceQueueFamilyProperties: return "vkGetPhysicalDeviceQueueFamilyProperties";
+    case VKB_OP_vkCreateDevice: return "vkCreateDevice";
+    case VKB_OP_vkDestroyDevice: return "vkDestroyDevice";
+    case VKB_OP_vkGetDeviceQueue: return "vkGetDeviceQueue";
+    case VKB_OP_vkQueueSubmit: return "vkQueueSubmit";
+    case VKB_OP_vkQueueWaitIdle: return "vkQueueWaitIdle";
+    case VKB_OP_vkDeviceWaitIdle: return "vkDeviceWaitIdle";
+    case VKB_OP_vkAllocateMemory: return "vkAllocateMemory";
+    case VKB_OP_vkFreeMemory: return "vkFreeMemory";
+    case VKB_OP_vkCreateFence: return "vkCreateFence";
+    case VKB_OP_vkDestroyFence: return "vkDestroyFence";
+    case VKB_OP_vkResetFences: return "vkResetFences";
+    case VKB_OP_vkGetFenceStatus: return "vkGetFenceStatus";
+    case VKB_OP_vkWaitForFences: return "vkWaitForFences";
+    case VKB_OP_vkCreateSemaphore: return "vkCreateSemaphore";
+    case VKB_OP_vkDestroySemaphore: return "vkDestroySemaphore";
+    case VKB_OP_vkCreateBuffer: return "vkCreateBuffer";
+    case VKB_OP_vkDestroyBuffer: return "vkDestroyBuffer";
+    case VKB_OP_vkGetBufferMemoryRequirements: return "vkGetBufferMemoryRequirements";
+    case VKB_OP_vkBindBufferMemory: return "vkBindBufferMemory";
+    case VKB_OP_vkCreateBufferView: return "vkCreateBufferView";
+    case VKB_OP_vkDestroyBufferView: return "vkDestroyBufferView";
+    case VKB_OP_vkCreateImage: return "vkCreateImage";
+    case VKB_OP_vkDestroyImage: return "vkDestroyImage";
+    case VKB_OP_vkGetImageMemoryRequirements: return "vkGetImageMemoryRequirements";
+    case VKB_OP_vkBindImageMemory: return "vkBindImageMemory";
+    case VKB_OP_vkGetImageSubresourceLayout: return "vkGetImageSubresourceLayout";
+    case VKB_OP_vkCreateImageView: return "vkCreateImageView";
+    case VKB_OP_vkDestroyImageView: return "vkDestroyImageView";
+    case VKB_OP_vkCreateSampler: return "vkCreateSampler";
+    case VKB_OP_vkDestroySampler: return "vkDestroySampler";
+    case VKB_OP_vkCreateSamplerYcbcrConversion: return "vkCreateSamplerYcbcrConversion";
+    case VKB_OP_vkDestroySamplerYcbcrConversion: return "vkDestroySamplerYcbcrConversion";
+    case VKB_OP_vkCreateShaderModule: return "vkCreateShaderModule";
+    case VKB_OP_vkDestroyShaderModule: return "vkDestroyShaderModule";
+    case VKB_OP_vkCreatePipelineCache: return "vkCreatePipelineCache";
+    case VKB_OP_vkDestroyPipelineCache: return "vkDestroyPipelineCache";
+    case VKB_OP_vkCreateGraphicsPipelines: return "vkCreateGraphicsPipelines";
+    case VKB_OP_vkCreateComputePipelines: return "vkCreateComputePipelines";
+    case VKB_OP_vkDestroyPipeline: return "vkDestroyPipeline";
+    case VKB_OP_vkCreatePipelineLayout: return "vkCreatePipelineLayout";
+    case VKB_OP_vkDestroyPipelineLayout: return "vkDestroyPipelineLayout";
+    case VKB_OP_vkCreateDescriptorSetLayout: return "vkCreateDescriptorSetLayout";
+    case VKB_OP_vkDestroyDescriptorSetLayout: return "vkDestroyDescriptorSetLayout";
+    case VKB_OP_vkCreateDescriptorPool: return "vkCreateDescriptorPool";
+    case VKB_OP_vkDestroyDescriptorPool: return "vkDestroyDescriptorPool";
+    case VKB_OP_vkResetDescriptorPool: return "vkResetDescriptorPool";
+    case VKB_OP_vkAllocateDescriptorSets: return "vkAllocateDescriptorSets";
+    case VKB_OP_vkFreeDescriptorSets: return "vkFreeDescriptorSets";
+    case VKB_OP_vkUpdateDescriptorSets: return "vkUpdateDescriptorSets";
+    case VKB_OP_vkCreateRenderPass: return "vkCreateRenderPass";
+    case VKB_OP_vkDestroyRenderPass: return "vkDestroyRenderPass";
+    case VKB_OP_vkCreateFramebuffer: return "vkCreateFramebuffer";
+    case VKB_OP_vkDestroyFramebuffer: return "vkDestroyFramebuffer";
+    case VKB_OP_vkCreateCommandPool: return "vkCreateCommandPool";
+    case VKB_OP_vkDestroyCommandPool: return "vkDestroyCommandPool";
+    case VKB_OP_vkResetCommandPool: return "vkResetCommandPool";
+    case VKB_OP_vkAllocateCommandBuffers: return "vkAllocateCommandBuffers";
+    case VKB_OP_vkFreeCommandBuffers: return "vkFreeCommandBuffers";
+    case VKB_OP_vkBeginCommandBuffer: return "vkBeginCommandBuffer";
+    case VKB_OP_vkEndCommandBuffer: return "vkEndCommandBuffer";
+    case VKB_OP_vkResetCommandBuffer: return "vkResetCommandBuffer";
+    case VKB_OP_vkCmdBindPipeline: return "vkCmdBindPipeline";
+    case VKB_OP_vkCmdSetViewport: return "vkCmdSetViewport";
+    case VKB_OP_vkCmdSetScissor: return "vkCmdSetScissor";
+    case VKB_OP_vkCmdSetLineWidth: return "vkCmdSetLineWidth";
+    case VKB_OP_vkCmdSetDepthBias: return "vkCmdSetDepthBias";
+    case VKB_OP_vkCmdSetBlendConstants: return "vkCmdSetBlendConstants";
+    case VKB_OP_vkCmdSetDepthBounds: return "vkCmdSetDepthBounds";
+    case VKB_OP_vkCmdSetStencilCompareMask: return "vkCmdSetStencilCompareMask";
+    case VKB_OP_vkCmdSetStencilWriteMask: return "vkCmdSetStencilWriteMask";
+    case VKB_OP_vkCmdSetStencilReference: return "vkCmdSetStencilReference";
+    case VKB_OP_vkCmdBindDescriptorSets: return "vkCmdBindDescriptorSets";
+    case VKB_OP_vkCmdBindIndexBuffer: return "vkCmdBindIndexBuffer";
+    case VKB_OP_vkCmdBindVertexBuffers: return "vkCmdBindVertexBuffers";
+    case VKB_OP_vkCmdDraw: return "vkCmdDraw";
+    case VKB_OP_vkCmdDrawIndexed: return "vkCmdDrawIndexed";
+    case VKB_OP_vkCmdDrawIndirect: return "vkCmdDrawIndirect";
+    case VKB_OP_vkCmdDrawIndexedIndirect: return "vkCmdDrawIndexedIndirect";
+    case VKB_OP_vkCmdDispatch: return "vkCmdDispatch";
+    case VKB_OP_vkCmdDispatchIndirect: return "vkCmdDispatchIndirect";
+    case VKB_OP_vkCmdCopyBuffer: return "vkCmdCopyBuffer";
+    case VKB_OP_vkCmdCopyImage: return "vkCmdCopyImage";
+    case VKB_OP_vkCmdBlitImage: return "vkCmdBlitImage";
+    case VKB_OP_vkCmdCopyBufferToImage: return "vkCmdCopyBufferToImage";
+    case VKB_OP_vkCmdCopyImageToBuffer: return "vkCmdCopyImageToBuffer";
+    case VKB_OP_vkCmdUpdateBuffer: return "vkCmdUpdateBuffer";
+    case VKB_OP_vkCmdFillBuffer: return "vkCmdFillBuffer";
+    case VKB_OP_vkCmdClearColorImage: return "vkCmdClearColorImage";
+    case VKB_OP_vkCmdClearDepthStencilImage: return "vkCmdClearDepthStencilImage";
+    case VKB_OP_vkCmdClearAttachments: return "vkCmdClearAttachments";
+    case VKB_OP_vkCmdResolveImage: return "vkCmdResolveImage";
+    case VKB_OP_vkCmdPipelineBarrier: return "vkCmdPipelineBarrier";
+    case VKB_OP_vkCmdPushConstants: return "vkCmdPushConstants";
+    case VKB_OP_vkCmdBeginRenderPass: return "vkCmdBeginRenderPass";
+    case VKB_OP_vkCmdNextSubpass: return "vkCmdNextSubpass";
+    case VKB_OP_vkCmdEndRenderPass: return "vkCmdEndRenderPass";
+    case VKB_OP_vkCmdExecuteCommands: return "vkCmdExecuteCommands";
+    case VKB_OP_vkCreateEvent: return "vkCreateEvent";
+    case VKB_OP_vkDestroyEvent: return "vkDestroyEvent";
+    case VKB_OP_vkGetEventStatus: return "vkGetEventStatus";
+    case VKB_OP_vkSetEvent: return "vkSetEvent";
+    case VKB_OP_vkResetEvent: return "vkResetEvent";
+    case VKB_OP_vkCmdSetEvent: return "vkCmdSetEvent";
+    case VKB_OP_vkCmdResetEvent: return "vkCmdResetEvent";
+    case VKB_OP_vkCmdWaitEvents: return "vkCmdWaitEvents";
+    case VKB_OP_vkCreateQueryPool: return "vkCreateQueryPool";
+    case VKB_OP_vkDestroyQueryPool: return "vkDestroyQueryPool";
+    case VKB_OP_vkGetQueryPoolResults: return "vkGetQueryPoolResults";
+    case VKB_OP_vkCmdBeginQuery: return "vkCmdBeginQuery";
+    case VKB_OP_vkCmdEndQuery: return "vkCmdEndQuery";
+    case VKB_OP_vkCmdResetQueryPool: return "vkCmdResetQueryPool";
+    case VKB_OP_vkCmdWriteTimestamp: return "vkCmdWriteTimestamp";
+    case VKB_OP_vkCmdCopyQueryPoolResults: return "vkCmdCopyQueryPoolResults";
+    case VKB_OP_vkGetDeviceMemoryCommitment: return "vkGetDeviceMemoryCommitment";
+    case VKB_OP_vkGetRenderAreaGranularity: return "vkGetRenderAreaGranularity";
+    case VKB_OP_vkMergePipelineCaches: return "vkMergePipelineCaches";
+    case VKB_OP_vkCreateRenderPass2: return "vkCreateRenderPass2";
+    case VKB_OP_vkCmdBeginRenderPass2: return "vkCmdBeginRenderPass2";
+    case VKB_OP_vkCmdNextSubpass2: return "vkCmdNextSubpass2";
+    case VKB_OP_vkCmdEndRenderPass2: return "vkCmdEndRenderPass2";
+    case VKB_OP_vkGetSemaphoreCounterValue: return "vkGetSemaphoreCounterValue";
+    case VKB_OP_vkWaitSemaphores: return "vkWaitSemaphores";
+    case VKB_OP_vkSignalSemaphore: return "vkSignalSemaphore";
+    case VKB_OP_vkCmdSetEvent2: return "vkCmdSetEvent2";
+    case VKB_OP_vkCmdResetEvent2: return "vkCmdResetEvent2";
+    case VKB_OP_vkCmdWaitEvents2: return "vkCmdWaitEvents2";
+    case VKB_OP_vkCmdPipelineBarrier2: return "vkCmdPipelineBarrier2";
+    case VKB_OP_vkCmdWriteTimestamp2: return "vkCmdWriteTimestamp2";
+    case VKB_OP_vkQueueSubmit2: return "vkQueueSubmit2";
+    case VKB_OP_vkCmdBeginRendering: return "vkCmdBeginRendering";
+    case VKB_OP_vkCmdEndRendering: return "vkCmdEndRendering";
+    case VKB_OP_vkCmdDrawIndirectCount: return "vkCmdDrawIndirectCount";
+    case VKB_OP_vkCmdDrawIndexedIndirectCount: return "vkCmdDrawIndexedIndirectCount";
+    case VKB_OP_vkResetQueryPool: return "vkResetQueryPool";
+    case VKB_OP_vkCmdCopyBuffer2: return "vkCmdCopyBuffer2";
+    case VKB_OP_vkCmdCopyImage2: return "vkCmdCopyImage2";
+    case VKB_OP_vkCmdCopyBufferToImage2: return "vkCmdCopyBufferToImage2";
+    case VKB_OP_vkCmdCopyImageToBuffer2: return "vkCmdCopyImageToBuffer2";
+    case VKB_OP_vkCmdBlitImage2: return "vkCmdBlitImage2";
+    case VKB_OP_vkCmdResolveImage2: return "vkCmdResolveImage2";
+    case VKB_OP_vkCmdSetCullMode: return "vkCmdSetCullMode";
+    case VKB_OP_vkCmdSetFrontFace: return "vkCmdSetFrontFace";
+    case VKB_OP_vkCmdSetPrimitiveTopology: return "vkCmdSetPrimitiveTopology";
+    case VKB_OP_vkCmdSetViewportWithCount: return "vkCmdSetViewportWithCount";
+    case VKB_OP_vkCmdSetScissorWithCount: return "vkCmdSetScissorWithCount";
+    case VKB_OP_vkCmdBindVertexBuffers2: return "vkCmdBindVertexBuffers2";
+    case VKB_OP_vkCmdSetDepthTestEnable: return "vkCmdSetDepthTestEnable";
+    case VKB_OP_vkCmdSetDepthWriteEnable: return "vkCmdSetDepthWriteEnable";
+    case VKB_OP_vkCmdSetDepthCompareOp: return "vkCmdSetDepthCompareOp";
+    case VKB_OP_vkCmdSetDepthBoundsTestEnable: return "vkCmdSetDepthBoundsTestEnable";
+    case VKB_OP_vkCmdSetStencilTestEnable: return "vkCmdSetStencilTestEnable";
+    case VKB_OP_vkCmdSetStencilOp: return "vkCmdSetStencilOp";
+    case VKB_OP_vkCmdSetRasterizerDiscardEnable: return "vkCmdSetRasterizerDiscardEnable";
+    case VKB_OP_vkCmdSetDepthBiasEnable: return "vkCmdSetDepthBiasEnable";
+    case VKB_OP_vkCmdSetPrimitiveRestartEnable: return "vkCmdSetPrimitiveRestartEnable";
+    default: return 0;
+    }
+}
+
 static int vkh_dispatch(Conn *c, uint32_t op, Rd *r, Wr *w, int *answers) {
     switch (op) {
     case VKB_OP_vkCreateInstance: *answers = 1; h_vkCreateInstance(c, r, w); return 1;
@@ -2482,6 +3370,45 @@ static int vkh_dispatch(Conn *c, uint32_t op, Rd *r, Wr *w, int *answers) {
     case VKB_OP_vkGetDeviceMemoryCommitment: *answers = 1; h_vkGetDeviceMemoryCommitment(c, r, w); return 1;
     case VKB_OP_vkGetRenderAreaGranularity: *answers = 1; h_vkGetRenderAreaGranularity(c, r, w); return 1;
     case VKB_OP_vkMergePipelineCaches: *answers = 1; h_vkMergePipelineCaches(c, r, w); return 1;
+    case VKB_OP_vkCreateRenderPass2: *answers = 1; h_vkCreateRenderPass2(c, r, w); return 1;
+    case VKB_OP_vkCmdBeginRenderPass2: *answers = 0; h_vkCmdBeginRenderPass2(c, r, w); return 1;
+    case VKB_OP_vkCmdNextSubpass2: *answers = 0; h_vkCmdNextSubpass2(c, r, w); return 1;
+    case VKB_OP_vkCmdEndRenderPass2: *answers = 0; h_vkCmdEndRenderPass2(c, r, w); return 1;
+    case VKB_OP_vkGetSemaphoreCounterValue: *answers = 1; h_vkGetSemaphoreCounterValue(c, r, w); return 1;
+    case VKB_OP_vkWaitSemaphores: *answers = 1; h_vkWaitSemaphores(c, r, w); return 1;
+    case VKB_OP_vkSignalSemaphore: *answers = 1; h_vkSignalSemaphore(c, r, w); return 1;
+    case VKB_OP_vkCmdSetEvent2: *answers = 0; h_vkCmdSetEvent2(c, r, w); return 1;
+    case VKB_OP_vkCmdResetEvent2: *answers = 0; h_vkCmdResetEvent2(c, r, w); return 1;
+    case VKB_OP_vkCmdWaitEvents2: *answers = 0; h_vkCmdWaitEvents2(c, r, w); return 1;
+    case VKB_OP_vkCmdPipelineBarrier2: *answers = 0; h_vkCmdPipelineBarrier2(c, r, w); return 1;
+    case VKB_OP_vkCmdWriteTimestamp2: *answers = 0; h_vkCmdWriteTimestamp2(c, r, w); return 1;
+    case VKB_OP_vkQueueSubmit2: *answers = 1; h_vkQueueSubmit2(c, r, w); return 1;
+    case VKB_OP_vkCmdBeginRendering: *answers = 0; h_vkCmdBeginRendering(c, r, w); return 1;
+    case VKB_OP_vkCmdEndRendering: *answers = 0; h_vkCmdEndRendering(c, r, w); return 1;
+    case VKB_OP_vkCmdDrawIndirectCount: *answers = 0; h_vkCmdDrawIndirectCount(c, r, w); return 1;
+    case VKB_OP_vkCmdDrawIndexedIndirectCount: *answers = 0; h_vkCmdDrawIndexedIndirectCount(c, r, w); return 1;
+    case VKB_OP_vkResetQueryPool: *answers = 0; h_vkResetQueryPool(c, r, w); return 1;
+    case VKB_OP_vkCmdCopyBuffer2: *answers = 0; h_vkCmdCopyBuffer2(c, r, w); return 1;
+    case VKB_OP_vkCmdCopyImage2: *answers = 0; h_vkCmdCopyImage2(c, r, w); return 1;
+    case VKB_OP_vkCmdCopyBufferToImage2: *answers = 0; h_vkCmdCopyBufferToImage2(c, r, w); return 1;
+    case VKB_OP_vkCmdCopyImageToBuffer2: *answers = 0; h_vkCmdCopyImageToBuffer2(c, r, w); return 1;
+    case VKB_OP_vkCmdBlitImage2: *answers = 0; h_vkCmdBlitImage2(c, r, w); return 1;
+    case VKB_OP_vkCmdResolveImage2: *answers = 0; h_vkCmdResolveImage2(c, r, w); return 1;
+    case VKB_OP_vkCmdSetCullMode: *answers = 0; h_vkCmdSetCullMode(c, r, w); return 1;
+    case VKB_OP_vkCmdSetFrontFace: *answers = 0; h_vkCmdSetFrontFace(c, r, w); return 1;
+    case VKB_OP_vkCmdSetPrimitiveTopology: *answers = 0; h_vkCmdSetPrimitiveTopology(c, r, w); return 1;
+    case VKB_OP_vkCmdSetViewportWithCount: *answers = 0; h_vkCmdSetViewportWithCount(c, r, w); return 1;
+    case VKB_OP_vkCmdSetScissorWithCount: *answers = 0; h_vkCmdSetScissorWithCount(c, r, w); return 1;
+    case VKB_OP_vkCmdBindVertexBuffers2: *answers = 0; h_vkCmdBindVertexBuffers2(c, r, w); return 1;
+    case VKB_OP_vkCmdSetDepthTestEnable: *answers = 0; h_vkCmdSetDepthTestEnable(c, r, w); return 1;
+    case VKB_OP_vkCmdSetDepthWriteEnable: *answers = 0; h_vkCmdSetDepthWriteEnable(c, r, w); return 1;
+    case VKB_OP_vkCmdSetDepthCompareOp: *answers = 0; h_vkCmdSetDepthCompareOp(c, r, w); return 1;
+    case VKB_OP_vkCmdSetDepthBoundsTestEnable: *answers = 0; h_vkCmdSetDepthBoundsTestEnable(c, r, w); return 1;
+    case VKB_OP_vkCmdSetStencilTestEnable: *answers = 0; h_vkCmdSetStencilTestEnable(c, r, w); return 1;
+    case VKB_OP_vkCmdSetStencilOp: *answers = 0; h_vkCmdSetStencilOp(c, r, w); return 1;
+    case VKB_OP_vkCmdSetRasterizerDiscardEnable: *answers = 0; h_vkCmdSetRasterizerDiscardEnable(c, r, w); return 1;
+    case VKB_OP_vkCmdSetDepthBiasEnable: *answers = 0; h_vkCmdSetDepthBiasEnable(c, r, w); return 1;
+    case VKB_OP_vkCmdSetPrimitiveRestartEnable: *answers = 0; h_vkCmdSetPrimitiveRestartEnable(c, r, w); return 1;
     default: return 0;
     }
 }

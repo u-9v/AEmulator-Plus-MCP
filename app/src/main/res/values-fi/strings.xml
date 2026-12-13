@@ -844,7 +844,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Vulkan-renderöijä</string>
-    <string name="vs_vulkan_sub">Antaa 64-bittisille Android 7.0+ -vieraille Vulkan 1.0 -ohjaimen, joka toimii puhelimen GPU:lla. Kokeellinen: ei vielä testattu oikealla puhelimella. Tulee voimaan seuraavalla käynnistyksellä.</string>
+    <string name="vs_vulkan_sub">Antaa 64-bittisille Android 7.0+ -vieraille Vulkan 1.0 -ohjaimen, joka toimii puhelimen GPU:lla. Kokeellinen. Tulee voimaan seuraavalla käynnistyksellä.</string>
     <string name="vs_wifi_emulated_ssid_sub">Enintään 32 UTF-16-yksikköä tai 96 UTF-8-tavua joillekin Unicode-nimille</string>
     <string name="m_sms_sender_hint">Anna puhelinnumero tai lähettäjän nimi. Modeemin rajat ylittävät nimet menevät suoraan vieraan saapuneisiin.</string>
     <string name="m_sms_inbox_saved">Tekstiviesti lisätty vieraan saapuneisiin</string>
@@ -1024,4 +1024,34 @@
     <string name="nfc_log_empty">Ei vielä mitään. Vieraan tuloste (mitä se kirjoittaa, lähettää tai kysyy tunnisteelta) näkyy tässä.</string>
     <string name="nfc_copy">Kopioi</string>
     <string name="nfc_clear">Tyhjennä</string>
+    <string name="submit_ip_locked_text">Tämä sivusto sitoo lataukset yhteen IP-osoitteeseen. Linkki voi toimia sinulla, mutta kukaan muu ei voi ladata tiedostoa, joten emme voi käsitellä lähetystä.\n\nLataa ROM paikkaan, jossa on julkinen suora linkki. Suosittelemme archive.org-palvelua.</string>
+    <string name="submit_ip_locked_title">Tätä linkkiä ei voi käyttää</string>
+    <string name="vi_gamepad">Peliohjain</string>
+    <string name="vi_gamepad_left_stick">Vasen sauva</string>
+    <string name="vi_gamepad_right_stick">Oikea sauva</string>
+    <string name="vi_gamepad_sub">Rekisteröi vieraaseen ulkoisen peliohjaimen (AEmulator Gamepad) aivan kuin ohjain olisi liitetty puhelimeen, ja lisää siirtymispalkkiin painikkeen, joka avaa kelluvan ohjaimen: ristiohjain, A, B, X, Y, L1, R1, analogiset liipaisimet L2 ja R2, L3, R3, Select, Mode, Start ja kaksi analogisauvaa. Myös tähän puhelimeen liitetty fyysinen ohjain ohjaa sitä. Se on oma laitteensa, joten kosketus ja näppäimet toimivat edelleen ja sen voi yhdistää muihin syöttötapoihin. Vaatii Android 3.1:n tai uudemman ja VM:n täyden uudelleenkäynnistyksen.</string>
+    <string name="vi_gamepad_title">Peliohjain</string>
+    <string name="vi_gamepad_toggle">Peliohjain</string>
+    <string name="vkd_automatic">Palauta automaattiseksi</string>
+    <string name="vkd_cancel">Peruuta</string>
+    <string name="vkd_extensions">Laajennukset</string>
+    <string name="vkd_extensions_hint">Laajennus, jota puhelimen GPU ei tue, jätetään pois, vaikka se olisi valittu.</string>
+    <string name="vkd_hwui_gl">⚠ Näillä asetuksilla HWUI toimii GL:n kautta.</string>
+    <string name="vkd_instance">Instanssilaajennus</string>
+    <string name="vkd_required">Vulkanilla toimiva hwui tarvitsee</string>
+    <string name="vkd_save">Tallenna</string>
+    <string name="vkd_save_failed">Ajurin asetuksia ei voitu tallentaa.</string>
+    <string name="vkd_sub">Versio ja laajennukset, jotka vieras näkee. Tallennetaan tälle järjestelmälle ja otetaan käyttöön seuraavasta käynnistyksestä.</string>
+    <string name="vkd_title">Vulkan-ajurin muokkain</string>
+    <string name="vkd_version">Ilmoitettu versio: %1$s</string>
+    <string name="vkd_version_hint">Harmaat versiot eivät ole käytettävissä tässä Android-versiossa (silta ei toteuta versiota 1.4). Puhelimessa, jossa ei ole Vulkan 1.3 -ajuria, 1.2 ja 1.3 näkyvät versiona 1.1. Liukusäätimen siirtäminen nollaa alla olevan luettelon.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Pois käytöstä</string>
+    <string name="vs_selinux_disabled_sub">Vieraan ytimessä ei ole lainkaan SELinuxia: ei käytäntöä eikä tunnisteita. Laiteohjelmistoille, jotka käynnistyvät paremmin ilman sitä. Tulee voimaan VM:n täyden uudelleenkäynnistyksen jälkeen.</string>
+    <string name="vs_selinux_enforcing">Pakottava</string>
+    <string name="vs_selinux_enforcing_sub">Käytäntöä valvotaan oikeasti, kuten kaupasta ostetussa puhelimessa. Tämä on tiukempaa kuin mitä emuloinnissa on testattu, joten joiltakin sovelluksilta tai palveluilta voidaan evätä pääsy. Tulee voimaan VM:n täyden uudelleenkäynnistyksen jälkeen.</string>
+    <string name="vs_selinux_permissive">Salliva</string>
+    <string name="vs_selinux_permissive_sub">Laiteohjelmiston oma SELinux-käytäntö ladataan ja sitä tarkistetaan, mutta mitään ei koskaan estetä; rikkomukset vain kirjataan. Tulee voimaan VM:n täyden uudelleenkäynnistyksen jälkeen.</string>
+    <string name="storage_ignore_title">Haluatko varmasti ohittaa?</string>
+    <string name="storage_ignore_text">Tämä voi aiheuttaa odottamattomia ongelmia</string>
 </resources>

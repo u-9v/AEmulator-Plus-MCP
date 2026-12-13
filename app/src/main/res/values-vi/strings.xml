@@ -845,7 +845,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Trình kết xuất Vulkan</string>
-    <string name="vs_vulkan_sub">Cung cấp cho khách Android 7.0+ 64-bit một trình điều khiển Vulkan 1.0 chạy trên GPU của điện thoại. Thử nghiệm: chưa được kiểm tra trên điện thoại thật. Có hiệu lực ở lần khởi động tiếp theo.</string>
+    <string name="vs_vulkan_sub">Cung cấp cho khách Android 7.0+ 64-bit một trình điều khiển Vulkan 1.0 chạy trên GPU của điện thoại. Thử nghiệm. Có hiệu lực ở lần khởi động tiếp theo.</string>
     <string name="vs_wifi_emulated_ssid_sub">Tối đa 32 đơn vị UTF-16, hoặc 96 byte UTF-8 với một số tên Unicode</string>
     <string name="m_sms_sender_hint">Nhập số điện thoại hoặc tên người gửi. Những tên vượt quá giới hạn của modem sẽ đi thẳng vào hộp thư đến của khách.</string>
     <string name="m_sms_inbox_saved">Đã thêm SMS vào hộp thư đến của khách</string>
@@ -1025,4 +1025,34 @@
     <string name="nfc_log_empty">Chưa có gì. Đầu ra của máy khách (những gì nó ghi, gửi hoặc hỏi thẻ) sẽ hiện ở đây.</string>
     <string name="nfc_copy">Sao chép</string>
     <string name="nfc_clear">Xóa sạch</string>
+    <string name="submit_ip_locked_text">Trang web này khóa lượt tải xuống vào một địa chỉ IP. Liên kết có thể hoạt động với bạn, nhưng người khác không tải được tệp, nên chúng tôi không thể xử lý bài gửi.\n\nVui lòng tải ROM lên nơi có liên kết trực tiếp công khai. Chúng tôi khuyên dùng archive.org.</string>
+    <string name="submit_ip_locked_title">Không thể dùng liên kết này</string>
+    <string name="vi_gamepad">Tay cầm chơi game</string>
+    <string name="vi_gamepad_left_stick">Cần trái</string>
+    <string name="vi_gamepad_right_stick">Cần phải</string>
+    <string name="vi_gamepad_sub">Đăng ký một tay cầm chơi game ngoài (AEmulator Gamepad) trong máy khách, như thể tay cầm được cắm vào điện thoại, và thêm vào thanh điều hướng một nút mở tay cầm nổi: phím điều hướng, A, B, X, Y, L1, R1, cò analog L2 và R2, L3, R3, Select, Mode, Start và hai cần analog. Tay cầm vật lý kết nối với điện thoại này cũng điều khiển được. Đây là một thiết bị riêng, nên cảm ứng và phím vẫn hoạt động và có thể kết hợp với các phương thức nhập khác. Cần Android 3.1 trở lên và khởi động lại hoàn toàn máy ảo.</string>
+    <string name="vi_gamepad_title">Tay cầm chơi game</string>
+    <string name="vi_gamepad_toggle">Tay cầm chơi game</string>
+    <string name="vkd_automatic">Đặt lại về tự động</string>
+    <string name="vkd_cancel">Hủy</string>
+    <string name="vkd_extensions">Tiện ích mở rộng</string>
+    <string name="vkd_extensions_hint">Tiện ích mà GPU của điện thoại không hỗ trợ sẽ bị bỏ qua dù đã chọn.</string>
+    <string name="vkd_hwui_gl">⚠ Với các cài đặt này, HWUI sẽ chạy qua GL.</string>
+    <string name="vkd_instance">Tiện ích mở rộng instance</string>
+    <string name="vkd_required">hwui trên Vulkan cần</string>
+    <string name="vkd_save">Lưu</string>
+    <string name="vkd_save_failed">Không thể lưu cài đặt trình điều khiển.</string>
+    <string name="vkd_sub">Phiên bản và tiện ích mở rộng mà máy khách nhìn thấy. Lưu cho hệ thống này, dùng từ lần khởi động tiếp theo.</string>
+    <string name="vkd_title">Trình sửa trình điều khiển Vulkan</string>
+    <string name="vkd_version">Phiên bản báo cáo: %1$s</string>
+    <string name="vkd_version_hint">Các phiên bản màu xám không dùng được cho phiên bản Android này (cầu nối chưa triển khai 1.4). Trên điện thoại không có trình điều khiển Vulkan 1.3, 1.2 và 1.3 hiển thị là 1.1. Di chuyển thanh trượt sẽ đặt lại danh sách bên dưới.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Đã tắt</string>
+    <string name="vs_selinux_disabled_sub">Kernel của máy khách hoàn toàn không có SELinux: không chính sách, không nhãn. Dành cho firmware khởi động tốt hơn khi không có nó. Có hiệu lực sau khi khởi động lại hoàn toàn máy ảo.</string>
+    <string name="vs_selinux_enforcing">Cưỡng chế</string>
+    <string name="vs_selinux_enforcing_sub">Chính sách được thực thi thật, như trên điện thoại bán lẻ. Nghiêm ngặt hơn điều kiện đã thử nghiệm giả lập, nên một số ứng dụng hoặc dịch vụ có thể bị từ chối. Có hiệu lực sau khi khởi động lại hoàn toàn máy ảo.</string>
+    <string name="vs_selinux_permissive">Cho phép</string>
+    <string name="vs_selinux_permissive_sub">Chính sách SELinux của chính firmware được nạp và tra cứu, nhưng không bao giờ từ chối gì; vi phạm chỉ được ghi nhật ký. Có hiệu lực sau khi khởi động lại hoàn toàn máy ảo.</string>
+    <string name="storage_ignore_title">Bạn có chắc muốn bỏ qua không?</string>
+    <string name="storage_ignore_text">Việc này có thể gây ra sự cố không mong muốn</string>
 </resources>

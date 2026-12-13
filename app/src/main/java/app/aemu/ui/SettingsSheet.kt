@@ -63,8 +63,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.aemu.core.CdmaMode
 import app.aemu.core.CpuInfo
+import app.aemu.core.AvbState
 import app.aemu.core.Engine
 import app.aemu.core.GuestImage
+import app.aemu.core.SelinuxMode
 import app.aemu.core.GyroLock
 import app.aemu.core.MemoryMode
 import app.aemu.core.NetworkType
@@ -82,6 +84,7 @@ import app.aemu.core.SocSpec
 import app.aemu.core.SocIsa
 import app.aemu.core.X86Cpu
 import kotlin.math.roundToInt
+import app.aemu.core.VmPaths
 import app.aemu.core.VmSettings
 import app.aemu.core.VmThemes
 import androidx.compose.material.icons.Icons
@@ -291,6 +294,16 @@ fun SettingsSheet(img: GuestImage, onDismiss: () -> Unit, onSave: (VmSettings, S
                 SectionTitle(stringResource(R.string.vs_sec_emulation))
                 Toggle(stringResource(R.string.vs_gpu), stringResource(R.string.vs_gpu_sub), s.gpu) { s = s.copy(gpu = it) }
                 if (s.gpu && img.api >= VulkanBridge.MIN_API) Toggle(stringResource(R.string.vs_vulkan), stringResource(R.string.vs_vulkan_sub), s.vulkan) { s = s.copy(vulkan = it) }
+                if (s.gpu && s.vulkan && img.api >= VulkanBridge.MIN_API) {
+                    var driverEditor by remember { mutableStateOf(false) }
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.vkd_title)) },
+                        supportingContent = { Text(stringResource(R.string.vkd_sub)) },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        modifier = Modifier.fillMaxWidth().clickable { driverEditor = true },
+                    )
+                    if (driverEditor) VulkanDriverWindow(app.aemu.core.VmPaths(ctx, img.id).dir, img.api) { driverEditor = false }
+                }
                 Toggle(stringResource(R.string.vs_jit), stringResource(R.string.vs_jit_sub), s.jit) { s = s.copy(jit = it) }
                 if (img.api >= 21 || img.runtime == "dalvik") Toggle(stringResource(R.string.vs_fulldex), stringResource(R.string.vs_fulldex_sub), s.fullDexopt) { s = s.copy(fullDexopt = it) }
                 if (img.api < 14) Toggle(stringResource(R.string.vs_legacy), stringResource(R.string.vs_legacy_sub), s.legacyEngine) { s = s.copy(legacyEngine = it) }
@@ -362,6 +375,7 @@ fun SettingsSheet(img: GuestImage, onDismiss: () -> Unit, onSave: (VmSettings, S
             if (category == SettingsCategory.ALL || category == SettingsCategory.OS_BEHAVIOR) {
                 SectionTitle(stringResource(R.string.vs_sec_os_behavior))
                 if (img.api >= 21 || app.aemu.core.LPreviewArt.releaseMatches(img.release, img.api)) Toggle(stringResource(R.string.vs_no_dex2oat), stringResource(R.string.vs_no_dex2oat_sub), s.disableDex2oat) { s = s.copy(disableDex2oat = it) }
+                if (img.api >= 21) SelinuxModePicker(SelinuxMode.parse(s.selinuxMode)) { s = s.copy(selinuxMode = it.id) }
                 Toggle(stringResource(R.string.vs_proxy), stringResource(R.string.vs_proxy_sub), s.netProxy) { s = s.copy(netProxy = it) }
                 Toggle(stringResource(R.string.vs_netdebug), stringResource(R.string.vs_netdebug_sub), s.netDebug) { s = s.copy(netDebug = it) }
                 if (img.copy(settings = s).effective().engine == app.aemu.core.Engine.N64)
@@ -414,8 +428,10 @@ fun SettingsSheet(img: GuestImage, onDismiss: () -> Unit, onSave: (VmSettings, S
                     label = { Text(stringResource(R.string.vs_baseband)) }, placeholder = { Text(VmSettings.defaultBaseband(img.api)) },
                     supportingText = { Text(stringResource(R.string.vs_baseband_sub)) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-                OutlinedTextField(value = s.kernel, onValueChange = { v -> s = s.copy(kernel = VmSettings.cleanKernel(v)) },
-                    label = { Text(stringResource(R.string.vs_kernel)) }, placeholder = { Text(VmSettings.DEFAULT_KERNEL) },
+                val guestRoot = remember(img.id) { app.aemu.core.VmPaths(ctx, img.id).root }
+                val guestKernelDate = remember(img.id) { VmSettings.guestBuildDate(guestRoot) }
+                OutlinedTextField(value = s.kernel, onValueChange = { v -> s = s.copy(kernel = VmSettings.cleanKernelField(v)) },
+                    label = { Text(stringResource(R.string.vs_kernel)) }, placeholder = { Text(VmSettings.defaultKernel(img.api, guestRoot)) },
                     supportingText = { Text(stringResource(R.string.vs_kernel_sub)) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                 Text(stringResource(R.string.vs_kernel_build), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
@@ -430,10 +446,10 @@ fun SettingsSheet(img: GuestImage, onDismiss: () -> Unit, onSave: (VmSettings, S
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                     OutlinedTextField(value = s.kernelUser, onValueChange = { v -> s = s.copy(kernelUser = VmSettings.cleanToken(v, VmSettings.TOKEN_MAX)) },
-                        label = { Text(stringResource(R.string.vs_kernel_user), maxLines = 1) }, placeholder = { Text("aemu") }, singleLine = true,
+                        label = { Text(stringResource(R.string.vs_kernel_user), maxLines = 1) }, placeholder = { Text("kleaf") }, singleLine = true,
                         modifier = Modifier.weight(1f))
                     OutlinedTextField(value = s.kernelHost, onValueChange = { v -> s = s.copy(kernelHost = VmSettings.cleanToken(v, 64)) },
-                        label = { Text(stringResource(R.string.vs_kernel_host), maxLines = 1) }, placeholder = { Text("aemu") }, singleLine = true,
+                        label = { Text(stringResource(R.string.vs_kernel_host), maxLines = 1) }, placeholder = { Text(".build-host") }, singleLine = true,
                         modifier = Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
@@ -449,10 +465,10 @@ fun SettingsSheet(img: GuestImage, onDismiss: () -> Unit, onSave: (VmSettings, S
                         label = { Text(stringResource(R.string.vs_kernel_compiler), maxLines = 1) }, placeholder = { Text("gcc version 4.6") }, singleLine = true,
                         modifier = Modifier.weight(1f))
                     OutlinedTextField(value = s.kernelDate, onValueChange = { v -> s = s.copy(kernelDate = VmSettings.cleanText(v, 40)) },
-                        label = { Text(stringResource(R.string.vs_kernel_date), maxLines = 1) }, placeholder = { Text("Thu Jan 1 00:00:00 UTC 2026") }, singleLine = true,
+                        label = { Text(stringResource(R.string.vs_kernel_date), maxLines = 1) }, placeholder = { Text(guestKernelDate) }, singleLine = true,
                         modifier = Modifier.weight(1f))
                 }
-                Text(stringResource(R.string.vs_kernel_preview) + " " + VmSettings.procVersion(s).trim(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+                Text(stringResource(R.string.vs_kernel_preview) + " " + VmSettings.procVersion(s, img.api, guestKernelDate, guestRoot).trim(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
                 StoragePicker(s) { s = it }
                 SdCardPicker(s) { s = it }
                 BatterySpoofSettings(s) { s = it }
@@ -522,6 +538,16 @@ fun SettingsSheet(img: GuestImage, onDismiss: () -> Unit, onSave: (VmSettings, S
                 SectionTitle(stringResource(R.string.vs_sec_debug))
                 if (s.gpu) Toggle(stringResource(R.string.vs_gl_trace), stringResource(R.string.vs_gl_trace_sub), s.glTrace) { s = s.copy(glTrace = it) }
                 if (img.api >= 26) Toggle(stringResource(R.string.vs_sf_tombstone), stringResource(R.string.vs_sf_tombstone_sub), s.sfTombstone) { s = s.copy(sfTombstone = it) }
+                val avbSupported = img.api >= AvbState.MIN_API
+                SettingsChoiceRow(
+                    title = stringResource(R.string.vs_avb_state),
+                    description = if (avbSupported) stringResource(R.string.vs_avb_state_sub)
+                    else stringResource(R.string.vs_avb_state_unsupported, img.api),
+                    value = if (avbSupported) AvbState.fromId(s.avbState) else AvbState.GREEN,
+                    options = AvbState.entries,
+                    label = { avbStateLabel(it) },
+                    enabled = avbSupported,
+                ) { s = s.copy(avbState = it.id) }
                 OutlinedTextField(value = s.qemuArgs, onValueChange = { s = s.copy(qemuArgs = it) },
                     label = { Text(stringResource(R.string.vs_qemu_args)) }, supportingText = { Text(stringResource(R.string.vs_qemu_args_sub)) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
@@ -1141,6 +1167,39 @@ private fun RamTypePicker(s: VmSettings, set: (VmSettings) -> Unit) {
             }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
+}
+
+/** Permissive / enforcing / disabled: what SELinux the guest's kernel has. */
+@Composable
+private fun SelinuxModePicker(mode: SelinuxMode, set: (SelinuxMode) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    fun label(m: SelinuxMode) = when (m) {
+        SelinuxMode.PERMISSIVE -> R.string.vs_selinux_permissive
+        SelinuxMode.ENFORCING -> R.string.vs_selinux_enforcing
+        SelinuxMode.DISABLED -> R.string.vs_selinux_disabled
+    }
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.vs_selinux)) },
+        supportingContent = {
+            Text(stringResource(when (mode) {
+                SelinuxMode.PERMISSIVE -> R.string.vs_selinux_permissive_sub
+                SelinuxMode.ENFORCING -> R.string.vs_selinux_enforcing_sub
+                SelinuxMode.DISABLED -> R.string.vs_selinux_disabled_sub
+            }))
+        },
+        trailingContent = {
+            Box {
+                TextButton(onClick = { open = true }) { Text(stringResource(label(mode))) }
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                    SelinuxMode.entries.forEach { m ->
+                        DropdownMenuItem(text = { Text(stringResource(label(m))) }, onClick = { open = false; set(m) })
+                    }
+                }
+            }
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.fillMaxWidth(),
     )
 }
 

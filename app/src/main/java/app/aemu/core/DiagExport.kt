@@ -28,10 +28,13 @@ object DiagExport {
     fun export(ctx: Context, vm: GuestVm): String {
         val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())
         val name = "aemu-logs-${vm.img.id.take(24)}-$stamp.zip"
-        val (out, where, finish) = openDownloads(ctx, name)
-        writeZip(ctx, vm, out)
-        finish()
-        return where
+        val tmp = buildZip(ctx, vm)
+        try {
+            val (out, where, finish) = openDownloads(ctx, name)
+            deliver(tmp, out)
+            finish()
+            return where
+        } finally { tmp.delete() }
     }
 
     /** Modified for AEmulator Plus: the file name the save picker suggests */
@@ -39,7 +42,48 @@ object DiagExport {
         "aemu-logs-${vm.img.id.take(24)}-${java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())}.zip"
 
     /** Modified for AEmulator Plus: the same zip written to a stream the caller opened (the save picker's file). Closes [out]. Throws. */
-    fun exportTo(ctx: Context, vm: GuestVm, out: OutputStream) = writeZip(ctx, vm, out)
+    fun exportTo(ctx: Context, vm: GuestVm, out: OutputStream) {
+        val tmp = try { buildZip(ctx, vm) } catch (t: Throwable) { runCatching { out.close() }; throw t }
+        try { deliver(tmp, out) } finally { tmp.delete() }
+    }
+
+    /**
+     * Added for AEmulator Plus (2026-12-09): zips that came out cut off in the middle of an entry, with no central directory
+     * ("End-of-central-directory signature not found"). The zip used to be streamed straight into the destination (the save
+     * picker's file or MediaStore) while the logs were still being collected, and collecting takes a while: the guest thread
+     * dump alone sleeps seven seconds, the dumpsys calls wait up to 15 s each, and the destination stream sits idle with a
+     * half-written entry all that time. A stream handed out by a content provider can be closed from the other end in that
+     * time, the app can be killed under memory pressure, an exception can end the export: whatever happens, the picked file
+     * is left cut off and nothing says so. Now the zip is built in the app's cache first, where nothing can interrupt the
+     * writing, opened again to prove it is complete, and only then copied to the destination in one quick pass.
+     */
+    private fun buildZip(ctx: Context, vm: GuestVm): File {
+        ctx.cacheDir.listFiles { f -> f.name.startsWith("aemu-diag-") && f.name.endsWith(".part") }?.forEach { it.delete() }
+        val tmp = File(ctx.cacheDir, "aemu-diag-${System.nanoTime()}.part")
+        try {
+            writeZip(ctx, vm, tmp.outputStream())
+            // a zip is only worth handing out if it reads back from its central directory to the last entry
+            java.util.zip.ZipFile(tmp).use { z ->
+                var n = 0
+                val e = z.entries()
+                while (e.hasMoreElements()) { z.getInputStream(e.nextElement()).use { i -> val b = ByteArray(65536); while (i.read(b) >= 0) { } }; n++ }
+                check(n > 0) { "the log zip has no entries" }
+            }
+        } catch (t: Throwable) {
+            tmp.delete()
+            throw java.io.IOException("log zip was not completed: $t", t)
+        }
+        return tmp
+    }
+
+    /** Copies the finished zip to [out] and closes it; a copy that ends short is an error, not a quiet success. */
+    private fun deliver(tmp: File, out: OutputStream) {
+        out.use { o ->
+            val copied = tmp.inputStream().use { it.copyTo(o, 64 * 1024) }
+            o.flush()
+            check(copied == tmp.length()) { "copied $copied of ${tmp.length()} bytes" }
+        }
+    }
 
     private fun writeZip(ctx: Context, vm: GuestVm, out: OutputStream) {
         out.use { raw ->
@@ -393,6 +437,9 @@ object DiagExport {
         appendLine("host CPU: ${CpuInfo.isaSummary() ?: "features unknown"}, features line: ${CpuInfo.hostFeatures?.joinToString(" ") ?: "unreadable"}")   // 2026-12-04: ARMv8.2-built guests need lse + lrcpc (else the runner emulates them)
         appendLine("image: ${vm.img.name} (id ${vm.img.id}), api ${vm.img.api}")
         appendLine("state: ${vm.state}, nativeBoot=${vm.nativeBoot}, nativeUi=${vm.nativeUi}, recovery=${vm.recoveryMode}")
+        // Added for AEmulator Plus (2026-12-12): what the Vulkan bridge's host side saw from the guest (log 111025: hwui got no physical device and nothing said why)
+        appendLine("vulkan host: " + runCatching { VkHost.probe() }.getOrDefault("?"))
+        for (l in runCatching { VkHost.stats().lines() }.getOrDefault(emptyList())) if (l.isNotBlank()) appendLine("  vulkan host: $l")
         val s = vm.settings
         appendLine("settings: mtMode=${s.mtMode}, touchHz=${s.touchHz}, refreshHz=${s.fbHz}, navButtons=${s.navButtons}")
         appendLine("radio: enabled=${s.radio}, cdma=${s.cdma ?: "auto"}, networkType=${NetworkType.label(s.networkType)}")

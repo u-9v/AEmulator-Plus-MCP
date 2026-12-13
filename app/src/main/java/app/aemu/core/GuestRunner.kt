@@ -123,6 +123,9 @@ class GuestRunner(
             if (jars.isNotEmpty()) e["SYSTEMSERVERCLASSPATH"] = jars.joinToString(":") { "/system/framework/$it" }
         }
         e["HOME"] = "/data"; e["TMPDIR"] = "/data/local/tmp"; e["TZ"] = "UTC"
+        // Added for AEmulator Plus (2026-12-12): a phone's zygote has no TMPDIR. Its children inherited this one, and an
+        // app's in-process Chromium left deleted files of /data/local/tmp open.
+        if (program?.substringAfterLast('/')?.startsWith("app_process") == true) e.remove("TMPDIR")
         e["AEMU64_ROOT"] = paths.root.absolutePath
         e["AEMU64_PROPS"] = paths.props.absolutePath
         e["AEMU64_BINDER"] = paths.binderSock.absolutePath
@@ -137,6 +140,8 @@ class GuestRunner(
         e["AEMU64_KBD"] = File(paths.root, "dev/aemu_keyboard").absolutePath
         // input method "S-Pen": the socket of the emulated sec_e-pen digitizer; opened only when the guest opens the node aemu-spen
         e["AEMU64_SPEN"] = File(paths.root, "dev/aemu_spen").absolutePath
+        // input method "Gamepad": the socket of the emulated external controller; opened only when the guest opens the node aemu-gamepad
+        e["AEMU64_GAMEPAD"] = File(paths.root, "dev/aemu_gamepad").absolutePath
         // 32-bit firmware whose libbinder insists on protocol 7: the guest runner (libaemu64_26/27) answers BINDER_VERSION
         // with it and translates the 32-bit binder structures for those programs (see BinderProtocol)
         BinderProtocol.saved(paths.bin)?.let { e[BinderProtocol.GUEST_ENV] = it.toString() }
@@ -161,7 +166,12 @@ class GuestRunner(
         // guest saw the phone's own kernel even with the firmware's version imported from boot.img. A 32-bit-only Android 14
         // firmware's netd refuses a 32-bit userspace on Linux >= 6.2 ("libnetd_updatable_init: Failed: 32 bit userspace with
         // Kernel version >= 6.2.0 is unsupported") and aborts in a loop; with the imported 5.15.x release it starts.
-        if (VmSettings.kernelCustom(img.settings)) e["QEMU_UNAME"] = VmSettings.kernelRelease(img.settings)
+        e["QEMU_UNAME"] = VmSettings.kernelRelease(img.settings, img.api, paths.root)
+        // Added for AEmulator Plus (2026-12-09): uname -v and /proc/version from the same settings as uname -r. qemu (and the 64-bit runner) only
+        // had the release, so uname -v printed a fixed "#1 SMP PREEMPT" (or the phone's own build date) and /proc/version a fixed 2018 line,
+        // ignoring the build counter, flags and date of the settings / of boot.img's banner.
+        e["QEMU_UNAME_VERSION"] = VmSettings.kernelVersion(img.settings, VmSettings.guestBuildDate(paths.root))
+        e["QEMU_PROC_VERSION"] = VmSettings.procVersion(img.settings, img.api, VmSettings.guestBuildDate(paths.root), paths.root).trim()
         // debugging: run/crash.report makes the runner print pc/lr and their mappings on a fatal signal
         // SurfaceFlinger is C++ only (no ART fault handler that the report would replace), so its fatal signals are
         // always reported: pc/lr, the fault address and the registers go to <root>/dev/aemu_crash.log (and the log export)
@@ -292,7 +302,12 @@ class GuestRunner(
         e["ASHMEM_SHIM_DIR"] = "/data/local/tmp"
         e["TZ"] = "UTC"
         // uname -r / os.version: qemu-user reports this release instead of the host kernel's
-        if (VmSettings.kernelCustom(img.settings)) e["QEMU_UNAME"] = VmSettings.kernelRelease(img.settings)
+        e["QEMU_UNAME"] = VmSettings.kernelRelease(img.settings, img.api, paths.root)
+        // Added for AEmulator Plus (2026-12-09): uname -v and /proc/version from the same settings as uname -r. qemu (and the 64-bit runner) only
+        // had the release, so uname -v printed a fixed "#1 SMP PREEMPT" (or the phone's own build date) and /proc/version a fixed 2018 line,
+        // ignoring the build counter, flags and date of the settings / of boot.img's banner.
+        e["QEMU_UNAME_VERSION"] = VmSettings.kernelVersion(img.settings, VmSettings.guestBuildDate(paths.root))
+        e["QEMU_PROC_VERSION"] = VmSettings.procVersion(img.settings, img.api, VmSettings.guestBuildDate(paths.root), paths.root).trim()
         e["DHD_FB_W"] = s.width.toString()
         e["DHD_FB_H"] = s.height.toString()
         e["DHD_IN_W"] = s.width.toString()

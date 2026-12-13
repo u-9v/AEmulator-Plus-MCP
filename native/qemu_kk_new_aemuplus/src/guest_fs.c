@@ -601,11 +601,25 @@ int guest_fs_try_open(const char *path, int flags, int *fd)
      * правило, что у 0061).
      */
     if (!strcmp(path, "/proc/version") && qemu_uname_release && *qemu_uname_release) {
-        char t[192];
-        int k = snprintf(t, sizeof t, "Linux version %s (android-build@localhost) "
-                         "(gcc version 4.8 (GCC) ) #1 SMP PREEMPT "
-                         "Mon Jan 1 00:00:00 UTC 2018\n", qemu_uname_release);
+        char t[640];
+        const char *full = getenv("QEMU_PROC_VERSION");
+        const char *ver = getenv("QEMU_UNAME_VERSION");
+        int k;
 
+        /*
+         * Исправлено 09.12: строка и `uname -v` расходились — здесь была постоянная «#1 SMP PREEMPT Mon Jan 1 … 2018»,
+         * а `uname -v` (0061/0112) печатал другое. Теперь приложение отдаёт готовую строку (QEMU_PROC_VERSION, из
+         * настроек ядра или баннера boot.img) и хвост `uname -v` (QEMU_UNAME_VERSION: номер сборки, флаги, дата).
+         * Приоритет: готовая строка → release + хвост → прежняя постоянная. «Linux version <release>» в ней
+         * должна совпасть с `uname -r`: иначе берём release из -r.
+         */
+        if (full && !strncmp(full, "Linux version ", 14) && *qemu_uname_release) {
+            k = snprintf(t, sizeof t, "%s\n", full);
+        } else {
+            k = snprintf(t, sizeof t, "Linux version %s (android-build@localhost) "
+                         "(gcc version 4.8 (GCC) ) %s\n", qemu_uname_release,
+                         ver && *ver ? ver : "#1 SMP PREEMPT Mon Jan 1 00:00:00 UTC 2018");
+        }
         return k > 0 && k < (int)sizeof t ? give_text(t, (size_t)k, fd) : 0;
     }
     /*

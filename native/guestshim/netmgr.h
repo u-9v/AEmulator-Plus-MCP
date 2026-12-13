@@ -33,6 +33,11 @@ static int nm_identity(int fd, struct nm_un *addr) {
 }
 static unsigned nm_pid(void) { return (unsigned)sys3(20, 0, 0, 0) & 0x7fffffff; }
 EXPORT int socket(int domain, int type, int protocol) {
+    /* Bluetooth (BlueZ 4 guests): the host plays the kernel's stack, see btsock.h */
+    if (domain == BT_AF) {
+        long b = bt_socket(type, protocol);
+        if (b != -4096) return b < 0 ? fail(b) : (int)b;
+    }
     /* kernel uevents (NETLINK_KOBJECT_UEVENT): served by the app, see uevent.h */
     if (domain == 16 && (type & 15) == 2 && protocol == 15) {
         long u = uev_socket(type);
@@ -73,6 +78,10 @@ EXPORT int socket(int domain, int type, int protocol) {
 }
 EXPORT int bind(int fd, const void *address, unsigned size) {
     struct nm_un own;
+    if (address && size >= 2 && *(const unsigned short *)address == BT_AF) {
+        long bt = bt_addr_op(fd, BT_OP_BIND, address, size);
+        if (bt != -4096) return bt < 0 ? fail(bt) : 0;
+    }
     if (address && size >= 2 && *(const unsigned short *)address == 16 /* AF_NETLINK */ && uev_fd(fd)) return 0;
     if (!nm_identity(fd, &own)) {
         long r = sys3(282, fd, (long)address, size);

@@ -18,6 +18,9 @@ class VmPaths(val ctx: Context, val id: String) {
     val propsTemplate: File get() = File(dir, "props.base")
     val fb: File get() = File(root, "dev/graphics/fb0")
     val binderSock: File get() = File(bin, "binder.sock")
+    /** the SELinux daemon's socket and the labels it keeps for the files of this image */
+    val selinuxSock: File get() = File(bin, "selinux.sock")
+    val selinuxLabels: File get() = File(dir, "selabels")
     // Added for AEmulator Plus (2026-11-28): the emulated TUN hub (native/tund). A per-VM setting (VmSettings.vpn, on by default);
     // while a VPN app's tunnel is up it changes how every guest connection leaves (docs/emulated-vpn.md).
     val tundSock: File get() = File(bin, "tund.sock")

@@ -845,7 +845,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Perender Vulkan</string>
-    <string name="vs_vulkan_sub">Memberi tetamu Android 7.0+ 64-bit pemacu Vulkan 1.0 yang berjalan pada GPU telefon. Eksperimen: belum diuji pada telefon sebenar. Berkuat kuasa pada permulaan seterusnya.</string>
+    <string name="vs_vulkan_sub">Memberi tetamu Android 7.0+ 64-bit pemacu Vulkan 1.0 yang berjalan pada GPU telefon. Eksperimen. Berkuat kuasa pada permulaan seterusnya.</string>
     <string name="vs_wifi_emulated_ssid_sub">Sehingga 32 unit UTF-16, atau 96 bait UTF-8 untuk sesetengah nama Unicode</string>
     <string name="m_sms_sender_hint">Masukkan nombor telefon atau nama penghantar. Nama yang melebihi had modem terus masuk ke peti masuk tetamu.</string>
     <string name="m_sms_inbox_saved">SMS ditambah ke peti masuk tetamu</string>
@@ -1025,4 +1025,34 @@
     <string name="nfc_log_empty">Belum ada apa-apa. Output tetamu (apa yang ditulis, dihantar atau ditanya kepada tag) muncul di sini.</string>
     <string name="nfc_copy">Salin</string>
     <string name="nfc_clear">Kosongkan</string>
+    <string name="submit_ip_locked_text">Laman web ini mengunci muat turunnya kepada satu alamat IP. Pautan itu mungkin berfungsi untuk anda, tetapi orang lain tidak dapat memuat turun fail tersebut, jadi kami tidak dapat memproses serahan ini.\n\nSila muat naik ROM ke tempat yang mempunyai pautan terus awam. Kami mengesyorkan archive.org.</string>
+    <string name="submit_ip_locked_title">Pautan ini tidak boleh digunakan</string>
+    <string name="vi_gamepad">Pad permainan</string>
+    <string name="vi_gamepad_left_stick">Kayu bedik kiri</string>
+    <string name="vi_gamepad_right_stick">Kayu bedik kanan</string>
+    <string name="vi_gamepad_sub">Mendaftarkan pengawal permainan luaran (AEmulator Gamepad) dalam tetamu, seolah-olah pad dipasang pada telefon, dan menambah butang pada bar navigasi yang membuka pengawal terapung: D-pad, A, B, X, Y, L1, R1, picu analog L2 dan R2, L3, R3, Select, Mode, Start dan dua kayu bedik analog. Pengawal fizikal yang disambungkan ke telefon ini turut memacunya. Ia peranti tersendiri, jadi sentuhan dan kekunci terus berfungsi dan boleh digabungkan dengan kaedah input lain. Memerlukan Android 3.1 atau lebih baharu dan mula semula VM sepenuhnya.</string>
+    <string name="vi_gamepad_title">Pad permainan</string>
+    <string name="vi_gamepad_toggle">Pad permainan</string>
+    <string name="vkd_automatic">Tetapkan semula kepada automatik</string>
+    <string name="vkd_cancel">Batal</string>
+    <string name="vkd_extensions">Sambungan</string>
+    <string name="vkd_extensions_hint">Sambungan yang tidak mampu dilakukan GPU telefon akan ditinggalkan walaupun ditandakan.</string>
+    <string name="vkd_hwui_gl">⚠ Dengan tetapan ini, HWUI akan berjalan melalui GL.</string>
+    <string name="vkd_instance">Sambungan tika</string>
+    <string name="vkd_required">Diperlukan oleh hwui pada Vulkan</string>
+    <string name="vkd_save">Simpan</string>
+    <string name="vkd_save_failed">Tetapan pemacu tidak dapat disimpan.</string>
+    <string name="vkd_sub">Versi dan sambungan yang dilihat tetamu. Disimpan untuk sistem ini, digunakan mulai permulaan seterusnya.</string>
+    <string name="vkd_title">Editor pemacu Vulkan</string>
+    <string name="vkd_version">Versi dilaporkan: %1$s</string>
+    <string name="vkd_version_hint">Versi berwarna kelabu tidak tersedia untuk versi Android ini (1.4 tidak dilaksanakan oleh jambatan). Pada telefon tanpa pemacu Vulkan 1.3, 1.2 dan 1.3 dipaparkan sebagai 1.1. Menggerakkan peluncur menetapkan semula senarai di bawah.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Dilumpuhkan</string>
+    <string name="vs_selinux_disabled_sub">Kernel tetamu langsung tiada SELinux: tiada dasar, tiada label. Untuk perisian tegar yang but dengan lebih baik tanpanya. Berkuat kuasa selepas VM dimulakan semula sepenuhnya.</string>
+    <string name="vs_selinux_enforcing">Menguatkuasa</string>
+    <string name="vs_selinux_enforcing_sub">Dasar benar-benar dikuatkuasakan, seperti pada telefon runcit. Lebih ketat daripada keadaan semasa emulasi diuji, jadi sesetengah apl atau perkhidmatan mungkin ditolak. Berkuat kuasa selepas VM dimulakan semula sepenuhnya.</string>
+    <string name="vs_selinux_permissive">Permisif</string>
+    <string name="vs_selinux_permissive_sub">Dasar SELinux perisian tegar itu sendiri dimuatkan dan dirujuk, tetapi tiada apa pun yang pernah dinafikan; pelanggaran hanya dilog. Berkuat kuasa selepas VM dimulakan semula sepenuhnya.</string>
+    <string name="storage_ignore_title">Anda pasti mahu abaikan?</string>
+    <string name="storage_ignore_text">Ini mungkin menyebabkan masalah yang tidak dijangka</string>
 </resources>

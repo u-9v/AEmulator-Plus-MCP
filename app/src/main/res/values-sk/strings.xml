@@ -750,7 +750,7 @@
 
 
     <string name="vs_vulkan">Vykresľovač Vulkan</string>
-    <string name="vs_vulkan_sub">Poskytuje 64-bitovým hosťom Android 7.0+ ovládač Vulkan 1.0, ktorý beží na GPU telefónu. Experimentálne: zatiaľ netestované na skutočnom telefóne. Prejaví sa pri ďalšom spustení.</string>
+    <string name="vs_vulkan_sub">Poskytuje 64-bitovým hosťom Android 7.0+ ovládač Vulkan 1.0, ktorý beží na GPU telefónu. Experimentálne. Prejaví sa pri ďalšom spustení.</string>
     <string name="vs_wifi_emulated_ssid_sub">Až 32 jednotiek UTF-16 alebo 96 bajtov UTF-8 pri niektorých názvoch v Unicode</string>
     <string name="m_sms_sender_hint">Zadajte telefónne číslo alebo meno odosielateľa. Mená presahujúce limity modemu idú priamo do doručenej pošty hosťa.</string>
     <string name="m_sms_inbox_saved">SMS pridaná do doručenej pošty hosťa</string>
@@ -930,4 +930,34 @@
     <string name="nfc_log_empty">Zatiaľ nič. Tu sa zobrazuje výstup hosťovaného systému (čo zapisuje, odosiela alebo sa pýta štítka).</string>
     <string name="nfc_copy">Kopírovať</string>
     <string name="nfc_clear">Vymazať</string>
+    <string name="submit_ip_locked_text">Táto stránka viaže sťahovanie na jednu IP adresu. Vám môže odkaz fungovať, ale nikto iný súbor nestiahne, takže príspevok nemôžeme spracovať.\n\nNahrajte ROM niekam s verejným priamym odkazom. Odporúčame archive.org.</string>
+    <string name="submit_ip_locked_title">Tento odkaz sa nedá použiť</string>
+    <string name="vi_gamepad">Gamepad</string>
+    <string name="vi_gamepad_left_stick">Ľavá páčka</string>
+    <string name="vi_gamepad_right_stick">Pravá páčka</string>
+    <string name="vi_gamepad_sub">Zaregistruje v hosťovskom systéme externý herný ovládač (AEmulator Gamepad), akoby bol gamepad pripojený k telefónu, a pridá na navigačný panel tlačidlo, ktoré otvorí plávajúci ovládač: smerový kríž, A, B, X, Y, L1, R1, analógové spúšte L2 a R2, L3, R3, Select, Mode, Start a dve analógové páčky. Ovláda ho aj fyzický ovládač pripojený k tomuto telefónu. Je to samostatné zariadenie, takže dotyk a klávesy fungujú ďalej a dá sa kombinovať s ostatnými spôsobmi vstupu. Vyžaduje Android 3.1 alebo novší a úplný reštart VM.</string>
+    <string name="vi_gamepad_title">Gamepad</string>
+    <string name="vi_gamepad_toggle">Gamepad</string>
+    <string name="vkd_automatic">Obnoviť automatické</string>
+    <string name="vkd_cancel">Zrušiť</string>
+    <string name="vkd_extensions">Rozšírenia</string>
+    <string name="vkd_extensions_hint">Rozšírenie, ktoré GPU telefónu nezvláda, sa vynechá, aj keď je začiarknuté.</string>
+    <string name="vkd_hwui_gl">⚠ S týmito nastaveniami pobeží HWUI cez GL.</string>
+    <string name="vkd_instance">Rozšírenie inštancie</string>
+    <string name="vkd_required">Vyžaduje ho hwui na Vulkane</string>
+    <string name="vkd_save">Uložiť</string>
+    <string name="vkd_save_failed">Nastavenia ovládača sa nepodarilo uložiť.</string>
+    <string name="vkd_sub">Verzia a rozšírenia, ktoré vidí hosťovský systém. Ukladá sa pre tento systém a použije sa od ďalšieho spustenia.</string>
+    <string name="vkd_title">Editor ovládača Vulkan</string>
+    <string name="vkd_version">Hlásená verzia: %1$s</string>
+    <string name="vkd_version_hint">Sivé verzie nie sú pre túto verziu Androidu dostupné (1.4 most neimplementuje). Na telefóne bez ovládača Vulkan 1.3 sa 1.2 a 1.3 zobrazujú ako 1.1. Posunutím posúvača sa zoznam nižšie obnoví.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Vypnuté</string>
+    <string name="vs_selinux_disabled_sub">Jadro hosťovského systému nemá žiadny SELinux: žiadne zásady ani štítky. Pre firmvér, ktorý bez neho štartuje lepšie. Prejaví sa po úplnom reštarte VM.</string>
+    <string name="vs_selinux_enforcing">Vynucujúci</string>
+    <string name="vs_selinux_enforcing_sub">Zásady sa skutočne vynucujú ako na predávanom telefóne. Je to prísnejšie než podmienky, v ktorých bola emulácia testovaná, takže niektoré aplikácie alebo služby môžu byť odmietnuté. Prejaví sa po úplnom reštarte VM.</string>
+    <string name="vs_selinux_permissive">Permisívny</string>
+    <string name="vs_selinux_permissive_sub">Vlastné zásady SELinux firmvéru sa načítajú a kontrolujú, ale nič sa nikdy nezakáže; porušenia sa iba zaznamenávajú. Prejaví sa po úplnom reštarte VM.</string>
+    <string name="storage_ignore_title">Naozaj chcete ignorovať?</string>
+    <string name="storage_ignore_text">Môže to spôsobiť neočakávané problémy</string>
 </resources>

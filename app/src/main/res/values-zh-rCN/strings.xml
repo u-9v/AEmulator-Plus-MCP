@@ -748,7 +748,7 @@
 
 
     <string name="vs_vulkan">Vulkan 渲染器</string>
-    <string name="vs_vulkan_sub">为 Android 7.0+ 64 位客户机提供在手机 GPU 上运行的 Vulkan 1.0 驱动。实验性功能：尚未在真机上测试。下次启动时生效。</string>
+    <string name="vs_vulkan_sub">为 Android 7.0+ 64 位客户机提供在手机 GPU 上运行的 Vulkan 1.0 驱动。实验性功能。下次启动时生效。</string>
     <string name="vs_wifi_emulated_ssid_sub">最多 32 个 UTF-16 单元，某些 Unicode 名称最多 96 个 UTF-8 字节</string>
     <string name="m_sms_sender_hint">输入电话号码或发件人名称。超出调制解调器限制的名称会直接进入客户机收件箱。</string>
     <string name="m_sms_inbox_saved">短信已添加到客户机收件箱</string>
@@ -928,4 +928,34 @@
     <string name="nfc_log_empty">暂无内容。客户机的输出（写入、发送或向标签请求的内容）将显示在这里。</string>
     <string name="nfc_copy">复制</string>
     <string name="nfc_clear">清除</string>
+    <string name="submit_ip_locked_text">此网站将下载链接锁定到单个 IP 地址。链接对你可能有效，但其他人无法下载该文件，因此我们无法处理此提交。\n\n请将 ROM 上传到提供公开直链的地方。推荐使用 archive.org。</string>
+    <string name="submit_ip_locked_title">此链接无法使用</string>
+    <string name="vi_gamepad">游戏手柄</string>
+    <string name="vi_gamepad_left_stick">左摇杆</string>
+    <string name="vi_gamepad_right_stick">右摇杆</string>
+    <string name="vi_gamepad_sub">在客户机中注册一个外接游戏控制器（AEmulator Gamepad），就像手柄插在手机上一样，并在导航栏添加一个按钮，用于打开悬浮手柄：十字键、A、B、X、Y、L1、R1、模拟扳机 L2 和 R2、L3、R3、Select、Mode、Start 以及两个模拟摇杆。连接到本手机的实体手柄也可以操控它。它是一个独立设备，因此触摸和按键照常工作，并可与其他输入方式组合使用。需要 Android 3.1 或更高版本，并完全重启虚拟机。</string>
+    <string name="vi_gamepad_title">游戏手柄</string>
+    <string name="vi_gamepad_toggle">游戏手柄</string>
+    <string name="vkd_automatic">重置为自动</string>
+    <string name="vkd_cancel">取消</string>
+    <string name="vkd_extensions">扩展</string>
+    <string name="vkd_extensions_hint">手机 GPU 无法支持的扩展即使勾选也不会启用。</string>
+    <string name="vkd_hwui_gl">⚠ 使用这些设置时，HWUI 将通过 GL 运行。</string>
+    <string name="vkd_instance">实例扩展</string>
+    <string name="vkd_required">Vulkan 上的 hwui 需要</string>
+    <string name="vkd_save">保存</string>
+    <string name="vkd_save_failed">无法保存驱动设置。</string>
+    <string name="vkd_sub">客户机看到的版本和扩展。为此系统保存，从下次启动起生效。</string>
+    <string name="vkd_title">Vulkan 驱动编辑器</string>
+    <string name="vkd_version">报告的版本：%1$s</string>
+    <string name="vkd_version_hint">灰色版本在此 Android 版本上不可用（桥接层未实现 1.4）。在没有 Vulkan 1.3 驱动的手机上，1.2 和 1.3 会显示为 1.1。移动滑块会重置下面的列表。</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">已停用</string>
+    <string name="vs_selinux_disabled_sub">客户机内核完全没有 SELinux：没有策略，也没有标签。适用于没有它时启动更顺利的固件。完全重启虚拟机后生效。</string>
+    <string name="vs_selinux_enforcing">强制模式</string>
+    <string name="vs_selinux_enforcing_sub">像零售手机一样真正执行策略。比模拟环境测试时的条件更严格，因此某些应用或服务可能会被拒绝。完全重启虚拟机后生效。</string>
+    <string name="vs_selinux_permissive">宽容模式</string>
+    <string name="vs_selinux_permissive_sub">加载并查询固件自带的 SELinux 策略，但从不拒绝任何操作，只记录违规行为。完全重启虚拟机后生效。</string>
+    <string name="storage_ignore_title">确定要忽略吗？</string>
+    <string name="storage_ignore_text">这可能会导致意外问题</string>
 </resources>

@@ -90,6 +90,7 @@
 #include "guest_fwinit.h"
 #include "guest_selinux.h"
 #include "guest_xattr.h"
+#include "aemusel.h"
 
 #define SELINUX_MAGIC  0xf97cff8cu
 #define SEFS_SUBDIR    "/dev/.selinuxfs"
@@ -101,6 +102,8 @@ extern void (*path_selinuxfs_touch)(const char *rest);
 /* ------------------------------------------------------------------ режим */
 
 static int se_on;
+static bool sd_flag;                    /* daemon mode (see se_setup) */
+static void sd_touch(const char *rest);
 static pthread_once_t se_once = PTHREAD_ONCE_INIT;
 
 static void se_setup(void)
@@ -109,6 +112,21 @@ static void se_setup(void)
 
     /* Ровно «1»: «0», «10», «1x» режим не включают. */
     se_on = guest_fwinit() && e && strcmp(e, "1") == 0;
+    /*
+     * ★ Added for AEmulator Plus (2026-12-09): the daemon mode. With GUEST_SELINUX_SOCK (aemuseld's socket; the app puts it in
+     * the environment of every service, and it travels to the children as the other GUEST_* of the stand) every answer of
+     * this file comes from the daemon, which runs the firmware's own policy: see the "daemon mode" section. Without it
+     * nothing changes. GUEST_SELINUX_MODE=disabled leaves SELinux out of the guest altogether. The same condition is in
+     * util/path.c.
+     */
+    {
+        const char *sock = getenv("GUEST_SELINUX_SOCK"), *mode = getenv("GUEST_SELINUX_MODE");
+
+        if (sock && *sock && !(mode && strcmp(mode, "disabled") == 0)) {
+            sd_flag = true;
+            se_on = true;
+        }
+    }
 }
 
 bool guest_selinux(void)
@@ -994,7 +1012,7 @@ void guest_selinux_start(void)
     guest_selinux_attr_init();
     ensure_tree();
     if (sefs_dir) {
-        path_selinuxfs_touch = sefs_touch;
+        path_selinuxfs_touch = sd_flag ? sd_touch : sefs_touch;
     }
 }
 
@@ -1102,7 +1120,7 @@ void guest_selinux_fstatfs(int fd, struct statfs *st)
  * читает его одним потоком.
  */
 enum { SK_NONE = 0, SK_ACCESS, SK_CONTEXT, SK_CREATE, SK_RELABEL, SK_MEMBER, SK_USER,
-       SK_ATTR };
+       SK_ATTR, SK_DAEMON };
 
 #define SE_FDS 65536                    /* номера у system_server и зиготы — тысячи */
 
@@ -1115,7 +1133,17 @@ typedef struct {
     ino_t ino;
     char *reply;                        /* ответ на последний запрос */
     size_t len, off;
+    aemusel_fh *dh;                     /* SK_DAEMON: the file of the daemon behind this descriptor */
 } SeFd;
+
+static void se_free(SeFd *e)
+{
+    if (e->dh) {
+        aemusel_fs_close(e->dh);
+    }
+    g_free(e->reply);
+    g_free(e);
+}
 
 static SeFd *se_fd[SE_FDS];
 static int se_fd_count;
@@ -1164,8 +1192,7 @@ static bool se_register(int fd, int kind, int flags)
     e->ino = st.st_ino;
     old = __atomic_exchange_n(&se_fd[fd], e, __ATOMIC_ACQ_REL);
     if (old) {
-        g_free(old->reply);
-        g_free(old);
+        se_free(old);
     } else {
         __atomic_add_fetch(&se_fd_count, 1, __ATOMIC_RELAXED);
     }
@@ -1192,9 +1219,373 @@ void guest_selinux_close(int fd)
     old = __atomic_exchange_n(&se_fd[fd], NULL, __ATOMIC_ACQ_REL);
     if (old) {
         __atomic_sub_fetch(&se_fd_count, 1, __ATOMIC_RELAXED);
-        g_free(old->reply);
-        g_free(old);
+        se_free(old);
     }
+}
+
+/* ===================================================================== daemon mode */
+/*
+ * ★ Added for AEmulator Plus (2026-12-09). With GUEST_SELINUX_SOCK the layer above is only the guest-facing shell: the
+ * selinuxfs files, the /proc/<pid>/attr attributes, the security.* xattrs and SO_PEERSEC are answered by aemuseld
+ * (native/aemu_selinux), one daemon for every guest process of the boot, running the firmware's own policy
+ * (permissive or enforcing, see the VM setting "SELinux"). This process is a task of the daemon: it is registered when it
+ * first needs it (a forked child as a child of its parent, a program the app started as a child of init) and the exec
+ * of its program applies the domain transition.
+ *
+ * Not handled here: the label of a file at its creation (the daemon labels files nobody labelled the way restorecon
+ * would, from file_contexts) and the checks the kernel makes on every open/ioctl/socket call.
+ */
+static aemusel *sd_cl;
+static pid_t sd_pid;                    /* the process this image's task was registered for (0: not yet) */
+
+static aemusel *sd_client(void)
+{
+    aemusel *c = __atomic_load_n(&sd_cl, __ATOMIC_ACQUIRE), *none = NULL;
+    const char *sock = getenv("GUEST_SELINUX_SOCK");
+
+    if (c || !sd_flag || !sock || !*sock) {
+        return c;
+    }
+    c = aemusel_client_open(sock);
+    if (!c) {
+        se_warn("aemuseld is not reachable");
+        return NULL;
+    }
+    if (!__atomic_compare_exchange_n(&sd_cl, &none, c, false, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+        aemusel_free(c);                        /* another thread was first */
+        c = none;
+    }
+    return c;
+}
+
+/* This process is a task of the daemon (see above). */
+static void sd_task(aemusel *c)
+{
+    pid_t me = getpid(), parent = sd_pid;
+
+    if (parent == me) {
+        return;
+    }
+    sd_pid = me;
+    if (parent) {                               /* fork: a copy of the parent's state */
+        aemusel_task_add(c, me, parent);
+    } else if (!aemusel_task_exists(c, me)) {   /* started by the app: a child of init */
+        aemusel_task_add(c, me, 1);
+    }                                           /* else: the same process after an execve */
+}
+
+/* Which filesystem the guest sees a path on (genfscon / fs_use rules), and the path inside it. */
+static void sd_fs_of(const char *g, const char **type, const char **inner, char *buf, size_t cap)
+{
+    static const struct { const char *prefix, *type; } fs[] = {
+        { "/sys/fs/selinux", "selinuxfs" }, { "/sys/fs/cgroup", "cgroup" }, { "/sys/kernel/debug", "debugfs" },
+        { "/proc", "proc" }, { "/sys", "sysfs" }, { "/dev/pts", "devpts" }, { "/dev", "tmpfs" },
+    };
+    size_t i;
+
+    *type = "ext4";
+    *inner = NULL;
+    for (i = 0; i < ARRAY_SIZE(fs); i++) {
+        size_t n = strlen(fs[i].prefix);
+
+        if (strncmp(g, fs[i].prefix, n) == 0 && (g[n] == '\0' || g[n] == '/')) {
+            *type = fs[i].type;
+            snprintf(buf, cap, "%s", g[n] ? g + n : "/");
+            *inner = buf;
+            return;
+        }
+    }
+}
+
+static void sd_inode(const struct stat *st, const char *gpath, struct aemusel_inode *in, char *buf, size_t cap)
+{
+    memset(in, 0, sizeof *in);
+    in->path = gpath;
+    in->mode = st->st_mode;
+    in->dev = st->st_dev;
+    in->ino = st->st_ino;
+    sd_fs_of(gpath, &in->fstype, &in->fspath, buf, cap);
+}
+
+/* A process's context as the daemon has it (SO_PEERSEC): one it does not know is init's, as before. */
+static void sd_ctx_of_pid(int pid, char *buf, size_t cap)
+{
+    aemusel *c = sd_client();
+
+    if (!c || aemusel_task_get(c, pid, "current", buf, cap) <= 0) {
+        snprintf(buf, cap, "%s", "u:r:init:s0");
+    }
+}
+
+static size_t sd_attr_text(int pid, const char *name, char *out, size_t cap)
+{
+    aemusel *c = sd_client();
+    int r;
+
+    if (!c) {
+        return 0;
+    }
+    sd_task(c);
+    r = aemusel_task_get(c, pid ? pid : (int)getpid(), name, out, cap);
+    return r > 0 ? (size_t)r : 0;
+}
+
+static bool sd_attr_write(const char *name, const void *buf, size_t n, abi_long *ret)
+{
+    aemusel *c = sd_client();
+    int r;
+
+    if (!c) {
+        errno = ENOSYS;
+        *ret = get_errno(-1);
+        return true;
+    }
+    sd_task(c);
+    r = aemusel_task_set(c, getpid(), getpid(), name, buf, n);
+    if (r < 0) {
+        errno = -r;
+        *ret = get_errno(-1);
+    } else {
+        *ret = (abi_long)n;
+    }
+    return true;
+}
+
+static bool sd_read(SeFd *e, void *buf, size_t n, abi_long *ret)
+{
+    ssize_t r = aemusel_fs_read(e->dh, buf, n, (long long)e->off);
+
+    if (r < 0) {
+        errno = (int)-r;
+        *ret = get_errno(-1);
+    } else {
+        e->off += (size_t)r;
+        *ret = (abi_long)r;
+    }
+    return true;
+}
+
+static bool sd_write(SeFd *e, const void *buf, size_t n, abi_long *ret)
+{
+    ssize_t r = aemusel_fs_write(e->dh, buf, n, 0);
+
+    if (r < 0) {
+        errno = (int)-r;
+        *ret = get_errno(-1);
+    } else {
+        e->off = 0;                             /* the answer to a request is read from its start */
+        *ret = (abi_long)r;
+    }
+    return true;
+}
+
+/* open of a file of selinuxfs (leaf = its name under /sys/fs/selinux): an in-memory descriptor that reads and writes through the daemon */
+static bool sd_try_open(const char *leaf, int flags, int *fd)
+{
+    aemusel *c = sd_client();
+    struct aemusel_stat st;
+    aemusel_fh *h;
+    int rc;
+
+    if (!c) {
+        return false;
+    }
+    rc = aemusel_fs_stat(c, leaf, &st);
+    if (rc == -ENOENT) {
+        errno = ENOENT;
+        *fd = -1;
+        return true;
+    }
+    if (rc || st.is_dir) {
+        return false;                           /* the directories are real (see sd_touch) */
+    }
+    if (strcmp(leaf, "status") == 0) {          /* one page the daemon writes and every process maps */
+        int sfd = aemusel_status_fd(c);
+        char l[48];
+
+        if (sfd < 0) {
+            errno = ENODEV;
+            *fd = -1;
+            return true;
+        }
+        snprintf(l, sizeof l, "/proc/self/fd/%d", sfd);
+        *fd = open(l, O_RDONLY | ((flags & O_CLOEXEC) ? O_CLOEXEC : 0));
+        if (*fd < 0) {
+            *fd = fcntl(sfd, F_DUPFD_CLOEXEC, 3);
+        }
+        return true;
+    }
+    sd_task(c);
+    rc = aemusel_fs_open(c, getpid(), leaf, (flags & O_ACCMODE) != O_RDONLY, &h);
+    if (rc) {
+        errno = -rc;
+        *fd = -1;
+        return true;
+    }
+    *fd = memfd_create("selinux-sd", (flags & O_CLOEXEC) ? MFD_CLOEXEC : 0);
+    se_register_or_fail(fd, SK_DAEMON, flags);
+    if (*fd >= 0 && se_fd[*fd]) {
+        se_fd[*fd]->dh = h;
+    } else {
+        aemusel_fs_close(h);
+    }
+    return true;
+}
+
+/*
+ * The directories of selinuxfs that list what the policy defines (class/, booleans/, policy_capabilities/, initial_contexts/)
+ * are real directories of the guest's dev; their files are placeholders (every open goes to the daemon), made here from the
+ * daemon's listing on the first access to each, and again after the policy changed (a marker file records which).
+ */
+static void sd_sync_dir(aemusel *c, const char *rel, int depth);
+
+struct sd_list { GPtrArray *names; };
+
+static int sd_list_cb(void *u, const char *name, int is_dir)
+{
+    struct sd_list *l = u;
+
+    if (safe_name(name)) {
+        g_ptr_array_add(l->names, g_strdup_printf("%c%s", is_dir ? 'd' : 'f', name));
+    }
+    return 0;
+}
+
+static void sd_sync_dir(aemusel *c, const char *rel, int depth)
+{
+    struct sd_list l = { g_ptr_array_new_with_free_func(g_free) };
+    guint i;
+    int dfd;
+
+    if (depth > 3 || aemusel_fs_readdir(c, rel, sd_list_cb, &l) != 0 || (dfd = sefs_open(rel)) < 0) {
+        g_ptr_array_free(l.names, TRUE);
+        return;
+    }
+    for (i = 0; i < l.names->len; i++) {
+        const char *e = g_ptr_array_index(l.names, i);
+
+        if (e[0] == 'd') {
+            char *sub = g_strdup_printf("%s/%s", rel, e + 1);
+
+            if (put_dir(dfd, e + 1)) {
+                sd_sync_dir(c, sub, depth + 1);
+            }
+            g_free(sub);
+        } else {
+            put_file(dfd, e + 1, 0444, "", 0);  /* exists already: fine */
+        }
+    }
+    close(dfd);
+    g_ptr_array_free(l.names, TRUE);
+}
+
+/* the policy generation (the daemon's status page: policyload) */
+static uint32_t sd_policyload(aemusel *c)
+{
+    aemusel_fh *h;
+    size_t len;
+    const volatile uint32_t *p;
+    uint32_t v = 0;
+
+    if (aemusel_fs_open(c, 0, "status", 0, &h) == 0) {
+        p = aemusel_fs_map(h, &len);
+        if (p && len >= 20) {
+            v = p[3];
+        }
+        aemusel_fs_close(h);
+    }
+    return v;
+}
+
+static void sd_touch(const char *rest)
+{
+    static const char *const tops[] = { "class", "booleans", "policy_capabilities", "initial_contexts" };
+    aemusel *c = sd_client();
+    const char *s = rest;
+    size_t n, i;
+
+    if (!c) {
+        return;
+    }
+    while (*s == '/') {
+        s++;
+    }
+    n = strcspn(s, "/");
+    for (i = 0; i < ARRAY_SIZE(tops); i++) {
+        if (strlen(tops[i]) == n && strncmp(s, tops[i], n) == 0) {
+            char marker[64], cur[16];
+            uint32_t gen = sd_policyload(c);
+            int rfd = sefs_open(NULL), mfd;
+            ssize_t k = 0;
+
+            snprintf(marker, sizeof marker, ".sd_%s", tops[i]);
+            snprintf(cur, sizeof cur, "%u", gen);
+            if (rfd < 0 || gen == 0) {          /* no policy yet: nothing to list */
+                if (rfd >= 0) {
+                    close(rfd);
+                }
+                return;
+            }
+            mfd = openat(rfd, marker, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+            if (mfd >= 0) {
+                char got[16] = { 0 };
+
+                k = read(mfd, got, sizeof got - 1);
+                close(mfd);
+                if (k > 0 && strcmp(got, cur) == 0) {
+                    close(rfd);
+                    return;
+                }
+            }
+            sd_sync_dir(c, tops[i], 0);
+            unlinkat(rfd, marker, 0);
+            put_file(rfd, marker, 0644, cur, strlen(cur));
+            close(rfd);
+            return;
+        }
+    }
+}
+
+/*
+ * The program of this process (after a fork the process is a task already; after an execve the same task runs its new program
+ * and the domain transition happens). The file's label decides: type_transition(current, label, process), or the exec
+ * context the guest set. Denied by an enforcing policy: the program does not run (126), as init would have failed the exec.
+ */
+void guest_selinux_prog(const char *exec_path)
+{
+    aemusel *c;
+    struct aemusel_inode in;
+    struct stat st;
+    char label[512], now[512], fsb[PATH_MAX];
+    char *g;
+    const char *gp;
+    int r;
+
+    if (!guest_selinux() || !sd_flag || !exec_path || !(c = sd_client())) {
+        return;
+    }
+    sd_task(c);
+    g = path_to_guest(exec_path);
+    gp = g && g[0] == '/' ? g : exec_path;
+    if (gp[0] != '/' || stat(path(gp), &st) != 0) {
+        g_free(g);
+        return;
+    }
+    sd_inode(&st, gp, &in, fsb, sizeof fsb);
+    if (aemusel_inode_label(c, &in, label, sizeof label) > 0) {
+        r = aemusel_task_exec(c, getpid(), label, 0, now, sizeof now);
+        if (r == -EACCES) {
+            char msg[PATH_MAX + 96];
+            int k = snprintf(msg, sizeof msg, "qemu-selinux: %s: exec denied by the policy\n", gp);
+
+            if (write(2, msg, (size_t)k) < 0) {
+                /* nothing to do */
+            }
+            g_free(g);
+            _exit(126);
+        }
+    }
+    g_free(g);
 }
 
 /* Гостевой путь под selinuxfs: «/sys/fs/selinux/<имя>» → <имя>; иначе NULL. */
@@ -1227,6 +1618,9 @@ bool guest_selinux_try_open(const char *guest_path, int flags, int *fd)
     }
     if (!sefs_dir || !(leaf = sefs_leaf(guest_path))) {
         return false;
+    }
+    if (sd_flag) {
+        return sd_try_open(leaf, flags, fd);
     }
     for (i = 0; i < ARRAY_SIZE(txn); i++) {
         if (strcmp(leaf, txn[i].name) == 0) {
@@ -1375,6 +1769,9 @@ bool guest_selinux_write(int fd, const void *buf, size_t n, abi_long *ret)
         *ret = get_errno(-1);
         return true;
     }
+    if (e->kind == SK_DAEMON) {
+        return sd_write(e, buf, n, ret);
+    }
     switch (e->kind) {
     case SK_ATTR:
         return attr_write(e, buf, n, ret);
@@ -1448,6 +1845,9 @@ bool guest_selinux_read(int fd, void *buf, size_t n, abi_long *ret)
     if (e->kind == SK_ATTR) {
         *ret = (abi_long)attr_read(e, buf, n);
         return true;
+    }
+    if (e->kind == SK_DAEMON) {
+        return sd_read(e, buf, n, ret);
     }
     k = e->reply && e->off < e->len ? MIN(n, e->len - e->off) : 0;
     if (k) {
@@ -1623,8 +2023,8 @@ int guest_selinux_child_env(char *buf, size_t cap)
 {
     const char *c = attr_get(AT_EXEC);
 
-    if (!guest_selinux()) {
-        return 0;
+    if (!guest_selinux() || sd_flag) {
+        return 0;                               /* daemon mode: the child's context is the daemon's business */
     }
     if (!c) {
         c = attr_get(AT_CURRENT);
@@ -1719,6 +2119,10 @@ static size_t attr_text(const SeFd *e, char *out, size_t cap)
 {
     const char *c;
 
+    if (sd_flag) {
+        return sd_attr_text(e->pid, AT_NAMES[e->attr], out, cap);
+    }
+
     if (e->pid) {
         if (e->attr == AT_CURRENT || e->attr == AT_PREV) {
             ctx_of_pid(e->pid, out, cap - 1);
@@ -1763,6 +2167,9 @@ static bool attr_write(SeFd *e, const void *buf, size_t n, abi_long *ret)
         errno = EACCES;
         *ret = get_errno(-1);
         return true;
+    }
+    if (sd_flag) {
+        return sd_attr_write(AT_NAMES[e->attr], buf, n, ret);
     }
     while (k > 0 && (((const char *)buf)[k - 1] == '\0' ||
                      ((const char *)buf)[k - 1] == '\n')) {
@@ -2078,6 +2485,139 @@ static abi_long xattr_list(int by, abi_ulong a1, abi_ulong lst, abi_ulong size)
     return r;
 }
 
+/*
+ * Added 2026-12-12: the inodes of /proc/<pid> (/proc/self and /proc/thread-self once followed, /proc/<pid>/task/<tid> and the
+ * entries made for the task) carry the SID of the task they describe (the kernel's selinux_task_to_inode). getfilecon("/proc/self")
+ * is the process's own context, the one /proc/self/attr/current shows; it was answered by genfscon ("u:object_r:proc:s0").
+ * Not the task's: the symlinks /proc/self and /proc/thread-self themselves (a no-follow call) and /proc/<pid>/net/...
+ * Returns true if p is such a path; *pid is the pid (0: this process).
+ */
+static bool sd_proc_task_path(const char *p, bool nofollow, int *pid)
+{
+    const char *q;
+    bool self = false;
+    int v = 0;
+
+    if (!p || strncmp(p, "/proc/", 6) != 0) {
+        return false;
+    }
+    q = p + 6;
+    if (strncmp(q, "thread-self", 11) == 0 && (q[11] == '\0' || q[11] == '/')) {
+        q += 11;
+        self = true;
+        *pid = 0;
+    } else if (strncmp(q, "self", 4) == 0 && (q[4] == '\0' || q[4] == '/')) {
+        q += 4;
+        self = true;
+        *pid = 0;
+    } else if (*q >= '1' && *q <= '9') {
+        for (; *q >= '0' && *q <= '9'; q++) {
+            v = v * 10 + (*q - '0');
+        }
+        if (*q && *q != '/') {
+            return false;
+        }
+        *pid = v == (int)getpid() ? 0 : v;
+    } else {
+        return false;
+    }
+    while (*q == '/') {
+        q++;
+    }
+    if (self && nofollow && !*q) {
+        return false;
+    }
+    return !(strncmp(q, "net", 3) == 0 && (q[3] == '\0' || q[3] == '/'));
+}
+
+/*
+ * Daemon mode: the security.* attributes of a file (security.selinux is its label; restorecon_last and the others are kept
+ * as they are). by: GX_BY_PATH / GX_BY_LINK / GX_BY_FD; the value of set is val (size bytes), the buffer of get is val (size).
+ */
+static abi_long sd_xattr(int by, bool get, bool rm, abi_ulong a1, const char *name, abi_ulong val, abi_ulong size)
+{
+    aemusel *c = sd_client();
+    struct aemusel_inode in;
+    struct stat st;
+    char fsb[PATH_MAX], hostb[PATH_MAX] = "";
+    char *gp = NULL, *g = NULL;
+    const char *gpath = "/";
+    abi_long r;
+    int n;
+
+    if (!c) {
+        return -TARGET_ENOSYS;
+    }
+    sd_task(c);
+    if (by == GX_BY_FD) {
+        char link[48];
+        ssize_t k;
+
+        if (fstat((int)a1, &st)) {
+            return get_errno(-1);
+        }
+        snprintf(link, sizeof link, "/proc/self/fd/%d", (int)a1);
+        k = readlink(link, hostb, sizeof hostb - 1);
+        if (k > 0) {
+            hostb[k] = '\0';
+            g = path_to_guest(hostb);
+            if (g && g[0] == '/') {
+                gpath = g;
+            }
+        }
+    } else {
+        gp = lock_user_string(a1);
+        if (!gp) {
+            return -TARGET_EFAULT;
+        }
+        if ((by == GX_BY_LINK ? lstat(path(gp), &st) : stat(path(gp), &st)) != 0) {
+            r = get_errno(-1);
+            unlock_user(gp, a1, 0);
+            return r;
+        }
+        gpath = gp;
+    }
+    sd_inode(&st, gpath, &in, fsb, sizeof fsb);
+
+    if (get) {
+        uint8_t tmp[4096];
+        char tctx[512];
+        int tpid;
+
+        if (strcmp(name, XNAME_SELINUX) == 0 &&
+            sd_proc_task_path(by == GX_BY_FD ? hostb : gpath, by == GX_BY_LINK, &tpid) &&
+            (n = aemusel_task_get(c, tpid ? tpid : (int)getpid(), "current", tctx, sizeof tctx)) > 0) {
+            /* a task the daemon does not know falls through to the file's own label, as before */
+            r = size == 0 ? (abi_long)n : xattr_value(tctx, (size_t)n, val, size);
+        } else {
+            n = aemusel_xattr_get(c, &in, name, tmp, size ? MIN((size_t)size, sizeof tmp) : 0);
+            r = n < 0 ? host_err(n) : size == 0 ? (abi_long)n : xattr_value((const char *)tmp, (size_t)n, val, size);
+        }
+    } else if (rm) {
+        n = aemusel_xattr_remove(c, &in, name);
+        r = n < 0 ? host_err(n) : 0;
+    } else {
+        void *v = size ? lock_user(VERIFY_READ, val, size, 1) : NULL;
+
+        if (size && !v) {
+            r = -TARGET_EFAULT;
+        } else {
+            n = strcmp(name, XNAME_SELINUX) == 0 ?
+                aemusel_inode_set_label(c, getpid(), &in, v, size) :
+                aemusel_xattr_set(c, &in, name, v, size);
+            r = n < 0 ? host_err(n) : 0;
+            if (v) {
+                unlock_user(v, val, 0);
+            }
+        }
+    }
+    if (gp) {
+        unlock_user(gp, a1, 0);
+    }
+    g_free(g);
+    return r;
+}
+
 abi_long guest_selinux_xattr(int op, abi_ulong a1, abi_ulong a2, abi_ulong a3,
                              abi_ulong a4, abi_ulong a5)
 {
@@ -2109,6 +2649,11 @@ abi_long guest_selinux_xattr(int op, abi_ulong a1, abi_ulong a2, abi_ulong a3,
         r = get ? user_get(by, a1, name, a3, a4) :
             rm ? user_remove(by, a1, name) :
             user_set(by, a1, name, a3, a4, a5);
+        unlock_user(name, a2, 0);
+        return r;
+    }
+    if (sd_flag && strncmp(name, "security.", 9) == 0) {
+        r = sd_xattr(by, get, rm, a1, name, a3, a4);
         unlock_user(name, a2, 0);
         return r;
     }
@@ -2178,7 +2723,11 @@ bool guest_selinux_peersec(int sockfd, char *buf, socklen_t *len, abi_long *ret)
         *ret = get_errno(-1);
         return true;
     }
-    ctx_of_pid(cr.pid, ctx, sizeof ctx);
+    if (sd_flag) {
+        sd_ctx_of_pid(cr.pid, ctx, sizeof ctx);
+    } else {
+        ctx_of_pid(cr.pid, ctx, sizeof ctx);
+    }
     need = (socklen_t)strlen(ctx) + 1;
     if (*len < need) {
         *len = need;

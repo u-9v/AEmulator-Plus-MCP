@@ -48,4 +48,20 @@ class HyperOsCompatTest {
         assertTrue(HyperOsCompat.overrides(root, 37, false).isEmpty())
         assertTrue(HyperOsCompat.overrides(root, 24, true).isEmpty())
     }
+
+    @Test fun flutterLauncherGoesOverVulkanOnlyWithTheBridge() {
+        val root = tmp.newFolder()
+        file(root, "system_ext/framework/miui-framework.jar")
+        assertEquals("impellervulkan", HyperOsCompat.flutterOverrides(root, 37, true, true)[HyperOsCompat.FLUTTER_RENDERER_PROP])
+        assertTrue(HyperOsCompat.flutterOverrides(root, 37, true, false).isEmpty())
+        assertTrue(HyperOsCompat.flutterOverrides(root, 37, false, true).isEmpty())
+        assertTrue(HyperOsCompat.flutterOverrides(root, 36, true, true).isEmpty())
+        assertTrue(HyperOsCompat.flutterOverrides(root, 24, true, true).isEmpty())
+    }
+
+    @Test fun flutterRendererLeftAloneOnPlainAosp() {
+        val root = tmp.newFolder()
+        file(root, "system/framework/framework.jar")
+        assertTrue(HyperOsCompat.flutterOverrides(root, 37, true, true).isEmpty())
+    }
 }

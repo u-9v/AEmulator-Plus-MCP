@@ -19,8 +19,15 @@ internal object NandDump {
 
     private val NAME = Regex("(?i)mtd(block)?\\d+(\\.(img|bin|dump))?")
 
-    /** Page size to spare size of the common NAND geometries. */
-    private val GEOMETRIES = listOf(2048 to 64, 4096 to 128, 512 to 16)
+    /**
+     * Page size to spare size of the common NAND geometries. 2048 + 56 is the layout of the T-Mobile G1 / HTC Dream
+     * (Qualcomm MSM7201A NAND controller: 2104 bytes per page, 8 of the 64 spare bytes are not dumped).
+     */
+    private val GEOMETRIES = listOf(2048 to 64, 2048 to 56, 4096 to 128, 512 to 16)
+
+    /** Spare bytes 30..45 hold the YAFFS tags on a 2048+56 device: erased (0xff) when no YAFFS tags were written. */
+    private const val TAG_AREA = 30
+    private const val TAG_AREA_LEN = 16
 
     fun isMtdName(base: String) = NAME.matches(base)
 
@@ -42,7 +49,8 @@ internal object NandDump {
     /**
      * Page and spare size if [raw] keeps the spare area behind every page, else null. In such a dump the two
      * bytes at the start of each spare area (the bad-block marker) are 0xff, page after page; in a plain image
-     * those positions hold ordinary data.
+     * those positions hold ordinary data. The 2048+56 layout of the G1 starts its spare with ECC instead, so
+     * there the erased YAFFS tag area (nothing but a boot image was written) is the evidence.
      */
     fun spareGeometry(raw: ByteArray): Pair<Int, Int>? {
         for ((page, spare) in GEOMETRIES) {
@@ -54,10 +62,17 @@ internal object NandDump {
             for (p in 0 until sample) {
                 val o = p * stride + page
                 if (raw[o] == 0xff.toByte() && raw[o + 1] == 0xff.toByte()) marked++
+                else if (spare == 56 && tagAreaErased(raw, o)) marked++
             }
             if (marked * 10 >= sample * 9) return page to spare
         }
         return null
+    }
+
+    /** True if the tag area of the 56-byte spare starting at [spareStart] is all 0xff (its first bytes are ECC, not a bad-block marker). */
+    private fun tagAreaErased(raw: ByteArray, spareStart: Int): Boolean {
+        for (i in TAG_AREA until TAG_AREA + TAG_AREA_LEN) if (raw[spareStart + i] != 0xff.toByte()) return false
+        return true
     }
 
     /** The page data of a dump that carries the spare area, without the spare bytes. */

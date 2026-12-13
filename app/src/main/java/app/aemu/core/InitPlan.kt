@@ -166,7 +166,7 @@ object InitPlan {
     )
 
     /** Строит план загрузки из разобранных rc-файлов; для отсутствующих служб берёт умолчания. */
-    fun plan(parsed: Rc, api: Int, root: File): List<GuestService> {
+    fun plan(parsed: Rc, api: Int, root: File, bluez: Boolean = false, btld: Boolean = false): List<GuestService> {
         val rc = withProgramsInTree(parsed, root)
         val out = ArrayList<GuestService>()
         for (r in ORDER) {
@@ -229,6 +229,25 @@ object InitPlan {
         out.addAll(sf + hals.size, mmList.map { it.copy(delayMs = 100) })
         val z = out.indexOfFirst { it.name == "zygote" }.let { if (it < 0) out.size else it }
         out.addAll(z, rest)
+        // Added for AEmulator Plus (2026-12-09): firmware with the BlueZ 4 stack (see BlueZStack). The framework's BluetoothService reaches
+        // bluetoothd over the system D-Bus, so the bus is up before zygote; bluetoothd itself is what libbluedroid's bt_enable starts
+        // ("ctl.start bluetoothd") once the adapter is powered. The kernel under both is BlueZKernel.
+        if (bluez) {
+            val at = out.indexOfFirst { it.name == "zygote" }.let { if (it < 0) out.size else it }
+            val dbus = rc.services["dbus"]?.let { GuestService("dbus", it.argv, it.sockets.toMap(), uid = 0, delayMs = 300, waitSocket = "dbus", optional = true) }
+                ?: GuestService("dbus", listOf("/system/bin/dbus-daemon", "--system", "--nofork"), mapOf("dbus" to "0660"), uid = 0, delayMs = 300, waitSocket = "dbus", optional = true)
+            val bluetoothd = rc.services["bluetoothd"]?.let { GuestService("bluetoothd", it.argv, it.sockets.toMap(), uid = 0, delayMs = 100, optional = true, onDemand = true) }
+                ?: GuestService("bluetoothd", listOf("/system/bin/bluetoothd", "-n"), mapOf("bluetooth" to "0660", "dbus_bluetooth" to "0660"), uid = 0, delayMs = 100, optional = true, onDemand = true)
+            out.removeAll { it.name == "dbus" || it.name == "bluetoothd" || it.name == "btld" }
+            if (btld) {
+                // Broadcom's stack: btld is started by libbluedroid (ctl.start btld) and brings up the DTUN interface that bluetoothd talks to
+                val b = rc.services["btld"]?.let { GuestService("btld", it.argv, it.sockets.toMap(), uid = 0, delayMs = 100, optional = true, onDemand = true) }
+                    ?: GuestService("btld", listOf("/system/bin/logwrapper", "/system/bin/btld", "-lpm", "1", "-hb", "3000000"), emptyMap(), uid = 0, delayMs = 100, optional = true, onDemand = true)
+                out.add(out.size, b)
+            }
+            out.add(at.coerceAtMost(out.size), dbus)
+            out.add(out.size.coerceAtMost(at + 1), bluetoothd)
+        }
         // Added for AEmulator Plus (2026-11-24): Marvell PXA Samsung firmware (GT-I8250, 2.3.6). Its mediaserver's audio calibration
         // thread asks the service manager for com.marvell.FileMonitorService once a second, for ever ("Waiting for service
         // com.marvell.FileMonitorService..." 90+ times in a minute, "Reload audio calibration file failed!"). The daemon that
@@ -331,6 +350,15 @@ object InitPlan {
 
     /** Services saved in older imported images that must never run (crash on null binder client). */
     val NEVER_START = setOf("common_time", "tf_daemon")
+
+    /**
+     * Added for AEmulator Plus (2026-12-09). gatekeeperd runs as "system" under init, and keystore takes an auth token only from
+     * that user. Started as root its token was refused ("addAuthToken: permission denied for 0"), so LockSettingsService could not
+     * use the synthetic password key made at the first boot: KeyPermanentlyInvalidatedException, system_server died and zygote
+     * exited with 137 on every later boot (LineageOS 16 GSI).
+     */
+    fun asInitUser(s: GuestService): GuestService =
+        if (s.name == "gatekeeperd") s.copy(uid = 1000, gid = 1000) else s
 
     private val HEALTHD_MODE_FLAGS = Regex("^-[rcn]+$")
 

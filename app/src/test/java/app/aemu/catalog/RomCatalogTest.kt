@@ -76,4 +76,13 @@ class RomCatalogTest {
         assertEquals(4, android.romCount)
         assertEquals(1, catalog.sections.last().romCount)
     }
+
+    @org.junit.Test fun ipLockedHostsAreRecognised() {
+        for (u in listOf("https://a.sf16.click/rom.zip", "https://sfxy.click/f", "https://cdn.yhcres.top/f",
+            "https://downloads.sourceforge.net/project/x/rom.zip", "https://SourceForge.net./projects/x"))
+            org.junit.Assert.assertTrue(u, RomSubmitClient.isIpLocked(u))
+        for (u in listOf("https://archive.org/download/x/rom.zip", "https://notsourceforge.net/f", "https://sf.example.click/f",
+            "https://sourceforge.net.example.com/f", "https://example.com/?u=sourceforge.net"))
+            org.junit.Assert.assertFalse(u, RomSubmitClient.isIpLocked(u))
+    }
 }

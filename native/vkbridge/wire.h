@@ -45,8 +45,16 @@ enum {
                              * The mirror of an AHardwareBuffer image (guest.c "AHardwareBuffer"): the guest copies what the GPU drew into the buffer. */
     VKB_OP_IMAGE_WRITE,     /* u64 queue id, u64 image id, u32 layout the image is in (0: undefined), u32 layout to leave it in, u32 width, u32 height,
                              * u32 bytes per pixel, block: the pixels (tight rows) -> u32 VkResult. The other way: what the guest's CPU put in the buffer. */
+    VKB_OP_VK13_INFO,       /* u64 physical device id -> u32 ok, then the Vulkan 1.1 / 1.2 / 1.3 feature and property structures */
+    VKB_OP_BUFFER_ADDRESS,  /* u64 device id, u64 buffer id -> u64 vkGetBufferDeviceAddress (0: cannot) */
     VKB_OP_FIRST_CMD = 0x100
 };
+#define VKB_PDCAP_TIMELINE 2u /* VK_KHR_timeline_semaphore */
+#define VKB_PDCAP_RP2 4u      /* VK_KHR_create_renderpass2 */
+#define VKB_PDCAP_DSR 8u      /* VK_KHR_depth_stencil_resolve */
+#define VKB_PDCAP_SYNC2 16u   /* VK_KHR_synchronization2 */
+#define VKB_PDCAP_DYNREND 32u /* VK_KHR_dynamic_rendering */
+#define VKB_PDCAP_VK13 64u    /* the phone can be shown to the guest as Vulkan 1.3 */
 #define VKB_PDCAP_YCBCR 1u   /* samplerYcbcrConversion (the host enables it on the device; the guest reports it in Features2) */
 /* what the host's HELLO answer offers (a second u32 after the protocol) */
 #define VKB_CAP_SHARED 1u    /* VKB_OP_ALLOC_SHARED may be tried */

@@ -1,0 +1,53 @@
+SELinux of the guest from a daemon (aemuseld), for every qemu-user process of a boot (AEmulator Plus, 2026-12-09).
+
+With GUEST_SELINUX_SOCK (aemuseld's socket; GUEST_SELINUX_MODE=disabled turns the layer off) guest_selinux.c answers
+selinuxfs, /proc/<pid>/attr, the security.* xattrs and SO_PEERSEC from the daemon, which runs the firmware's own policy
+(native/aemu_selinux): the whole boot shares one policy, one set of process contexts and one status page. The process
+registers as a task of the daemon, and guest_selinux_prog() applies the domain transition of its program's file label
+before the program runs (an enforcing policy that denies it ends the process with 126, as a failed exec would).
+Without the variable nothing changes (the old "everything allowed" layer, GUEST_FWINIT + GUEST_SELINUX).
+
+This patch: the call from main.c, the same condition in util/path.c's selinuxfs redirect (it is written in two places on
+purpose, see the comment there), and the three new sources in linux-user/meson.build (aemusel_client.c, aemusel_sockclass.c: the
+daemon's client library, GPL-2.0-or-later; the daemon itself is a separate process). The rest is src/guest_selinux.c.
+Build qemu WITHOUT libattr (as before): with CONFIG_ATTR the stock xattr calls run and never reach the layer.
+
+--- a/linux-user/main.c
++++ b/linux-user/main.c
+@@ -1130,6 +1130,8 @@ int main(int argc, char **argv, char **envp)
+      * GUEST_FWINIT=1 и GUEST_SELINUX=1.
+      */
+     guest_selinux_start();
++    /* Daemon mode (patch 0113): this process is a task of aemuseld, and its program's domain transition happens here. */
++    guest_selinux_prog(exec_path);
+ 
+     ret = loader_exec(execfd, exec_path, target_argv, target_environ, regs,
+         info, &bprm);
+--- a/linux-user/meson.build
++++ b/linux-user/meson.build
+@@ -25,6 +25,8 @@ linux_user_ss.add(files(
+   'guest_rlimit.c',
+   'guest_script.c',
+   'guest_selinux.c',
++  'aemusel_client.c',
++  'aemusel_sockclass.c',
+   'guest_trace.c',
+   'guest_tls.c',
+   'elfload.c',
+--- a/util/path.c
++++ b/util/path.c
+@@ -686,7 +686,14 @@ static bool selinuxfs_rest(const char *name, const char **rest)
+         const char *fw = getenv("GUEST_FWINIT");
+         const char *se = getenv("GUEST_SELINUX");
+ 
++        const char *sock = getenv("GUEST_SELINUX_SOCK");
++        const char *mode = getenv("GUEST_SELINUX_MODE");
++
+         on = fw && strcmp(fw, "1") == 0 && se && strcmp(se, "1") == 0;
++        /* Daemon mode (patch 0113): aemuseld answers, unless the VM setting is "disabled" */
++        if (sock && *sock && !(mode && strcmp(mode, "disabled") == 0)) {
++            on = 1;
++        }
+     }
+     return on && has_prefix(name, "/sys/fs/selinux", rest);
+ }

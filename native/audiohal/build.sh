@@ -19,6 +19,12 @@ NOE="-fno-exceptions -fno-unwind-tables -fno-asynchronous-unwind-tables"
   -Wl,--hash-style=sysv -Wl,-z,norelro -Wl,--build-id=none -Wl,-soname,audio.primary.default.so \
   -o "$OUT" audio_hal.c -lc
 "$BIN/llvm-strip" "$OUT"
+# MediaTek 5.x/6.0 loading the HAL from hw/: AOSP layout plus stubs for the vendor slots
+"$BIN/clang" --target=armv7a-linux-androideabi21 -march=armv7-a -mthumb -mfloat-abi=softfp -Os -fPIC -shared \
+  -nostdlib -ffreestanding -fno-builtin -fvisibility=hidden -fno-stack-protector $NOE -DAEMU_MTK_TAIL \
+  -Wl,--hash-style=sysv -Wl,-z,norelro -Wl,--build-id=none -Wl,-soname,audio.primary.default.so \
+  -o "$(dirname "$OUT")/audio.primary.aosp-mtk.so" audio_hal.c -lc
+"$BIN/llvm-strip" "$(dirname "$OUT")/audio.primary.aosp-mtk.so"
 # Sony KitKat/CAF QCOM_DIRECTTRACK: standard device ABI, extended stream tail.
 "$BIN/clang" --target=armv7a-linux-androideabi21 -march=armv7-a -mthumb -mfloat-abi=softfp -Os -fPIC -shared \
   -nostdlib -ffreestanding -fno-builtin -fvisibility=hidden -fno-stack-protector $NOE -DAEMU_DIRECTTRACK \

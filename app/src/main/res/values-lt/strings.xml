@@ -847,7 +847,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">„Vulkan“ atvaizdavimo priemonė</string>
-    <string name="vs_vulkan_sub">Suteikia 64 bitų „Android 7.0+“ svečiams „Vulkan 1.0“ tvarkyklę, veikiančią telefono GPU. Eksperimentinė: dar neišbandyta tikrame telefone. Įsigalioja kitą kartą paleidus.</string>
+    <string name="vs_vulkan_sub">Suteikia 64 bitų „Android 7.0+“ svečiams „Vulkan 1.0“ tvarkyklę, veikiančią telefono GPU. Eksperimentinė. Įsigalioja kitą kartą paleidus.</string>
     <string name="vs_wifi_emulated_ssid_sub">Iki 32 UTF-16 vienetų arba 96 UTF-8 baitų kai kuriems „Unicode“ pavadinimams</string>
     <string name="m_sms_sender_hint">Įveskite telefono numerį arba siuntėjo vardą. Vardai, viršijantys modemo ribas, patenka tiesiai į svečio gautuosius.</string>
     <string name="m_sms_inbox_saved">SMS pridėta prie svečio gautųjų</string>
@@ -1027,4 +1027,34 @@
     <string name="nfc_log_empty">Kol kas nieko. Čia rodoma svečio išvestis (ką jis rašo, siunčia ar klausia iš žymos).</string>
     <string name="nfc_copy">Kopijuoti</string>
     <string name="nfc_clear">Išvalyti</string>
+    <string name="submit_ip_locked_text">Ši svetainė susieja atsisiuntimus su vienu IP adresu. Nuoroda gali veikti jums, bet niekas kitas negali atsisiųsti failo, todėl negalime apdoroti pateikimo.\n\nĮkelkite ROM ten, kur yra vieša tiesioginė nuoroda. Rekomenduojame archive.org.</string>
+    <string name="submit_ip_locked_title">Šios nuorodos naudoti negalima</string>
+    <string name="vi_gamepad">Žaidimų pultas</string>
+    <string name="vi_gamepad_left_stick">Kairioji svirtelė</string>
+    <string name="vi_gamepad_right_stick">Dešinioji svirtelė</string>
+    <string name="vi_gamepad_sub">Užregistruoja svečio sistemoje išorinį žaidimų valdiklį (AEmulator Gamepad), lyg pultas būtų prijungtas prie telefono, ir naršymo juostoje prideda mygtuką, atveriantį slankųjį valdiklį: krypčių kryžių, A, B, X, Y, L1, R1, analoginius gaidukus L2 ir R2, L3, R3, Select, Mode, Start ir dvi analogines svirteles. Jį valdo ir prie šio telefono prijungtas fizinis valdiklis. Tai atskiras įrenginys, todėl lietimas ir klavišai veikia toliau ir jį galima derinti su kitais įvesties būdais. Reikia Android 3.1 ar naujesnės versijos ir visiško VM paleidimo iš naujo.</string>
+    <string name="vi_gamepad_title">Žaidimų pultas</string>
+    <string name="vi_gamepad_toggle">Žaidimų pultas</string>
+    <string name="vkd_automatic">Atkurti automatinį</string>
+    <string name="vkd_cancel">Atšaukti</string>
+    <string name="vkd_extensions">Plėtiniai</string>
+    <string name="vkd_extensions_hint">Plėtinys, kurio nepalaiko telefono GPU, praleidžiamas, net jei pažymėtas.</string>
+    <string name="vkd_hwui_gl">⚠ Su šiais nustatymais HWUI veiks per GL.</string>
+    <string name="vkd_instance">Egzemplioriaus plėtinys</string>
+    <string name="vkd_required">Reikalingas hwui su Vulkan</string>
+    <string name="vkd_save">Išsaugoti</string>
+    <string name="vkd_save_failed">Nepavyko išsaugoti tvarkyklės nustatymų.</string>
+    <string name="vkd_sub">Versija ir plėtiniai, kuriuos mato svečias. Išsaugoma šiai sistemai, naudojama nuo kito paleidimo.</string>
+    <string name="vkd_title">Vulkan tvarkyklės rengyklė</string>
+    <string name="vkd_version">Pranešama versija: %1$s</string>
+    <string name="vkd_version_hint">Pilkos versijos šiai Android versijai nepasiekiamos (tiltas neįgyvendina 1.4). Telefone be Vulkan 1.3 tvarkyklės 1.2 ir 1.3 rodomos kaip 1.1. Perkėlus slankiklį, toliau esantis sąrašas atstatomas.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Išjungta</string>
+    <string name="vs_selinux_disabled_sub">Svečio branduolyje visai nėra SELinux: nei strategijos, nei žymių. Programinei aparatinei įrangai, kuri be jo pasileidžia geriau. Įsigalioja visiškai paleidus VM iš naujo.</string>
+    <string name="vs_selinux_enforcing">Vykdomasis</string>
+    <string name="vs_selinux_enforcing_sub">Strategija taikoma iš tikrųjų, kaip parduotuvėje pirktame telefone. Tai griežčiau nei sąlygos, kuriomis emuliacija buvo testuota, todėl kai kurioms programoms ar paslaugoms gali būti atsisakyta. Įsigalioja visiškai paleidus VM iš naujo.</string>
+    <string name="vs_selinux_permissive">Leidžiamasis</string>
+    <string name="vs_selinux_permissive_sub">Pačios programinės aparatinės įrangos SELinux strategija įkeliama ir tikrinama, bet niekas niekada neuždraudžiama; pažeidimai tik registruojami. Įsigalioja visiškai paleidus VM iš naujo.</string>
+    <string name="storage_ignore_title">Ar tikrai norite ignoruoti?</string>
+    <string name="storage_ignore_text">Dėl to gali kilti netikėtų problemų</string>
 </resources>

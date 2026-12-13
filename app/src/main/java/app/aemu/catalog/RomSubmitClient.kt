@@ -35,6 +35,9 @@ data class RomSubmission(
     }
 }
 
+/** A link (or a redirect of it) on a host that ties downloads to one IP address, see [RomSubmitClient.isIpLocked]. */
+class IpLockedLinkException : Exception("Download host locks links to one IP address")
+
 /** Talks to the ROM-submission worker (`GET /api/categories`, `POST /api/submit`). */
 object RomSubmitClient {
     private const val MAX_RESPONSE_BYTES = 256 * 1024
@@ -97,10 +100,28 @@ object RomSubmitClient {
     }
 
     /**
+     * Hosts whose download links only work for the IP address that opened them, so nobody else can fetch the file:
+     * sf*.click, yhcres.top and sourceforge.net, each with all of its subdomains.
+     */
+    fun isIpLocked(url: String): Boolean {
+        val host = runCatching { URL(url.trim()).host }.getOrNull()?.lowercase(Locale.ROOT)?.trimEnd('.') ?: return false
+        val labels = host.split('.')
+        if (labels.size < 2) return false
+        val domain = labels[labels.size - 2]
+        return when (labels.last()) {
+            "click" -> domain.startsWith("sf")
+            "top" -> domain == "yhcres"
+            "net" -> domain == "sourceforge"
+            else -> false
+        }
+    }
+
+    /**
      * True when [url] may be submitted: an archive.org / web.archive.org link, or a link whose server answers with a file
      * (binary, archive, attachment) rather than a page - the same test the catalog's download button uses. Redirects are
      * followed (a share link that redirects to the file passes); only headers are read, the body is never downloaded.
-     * Throws when the server cannot be reached.
+     * Throws [IpLockedLinkException] for a link or redirect target on an IP-locked host (before connecting to it), and
+     * other exceptions when the server cannot be reached.
      */
     suspend fun isDirectFileLink(url: String): Boolean = withContext(Dispatchers.IO) {
         var current = CatalogUrls.valid(url) ?: return@withContext false
@@ -108,6 +129,7 @@ object RomSubmitClient {
         var hop = 0
         while (true) {
             coroutineContext.ensureActive()
+            if (isIpLocked(current)) throw IpLockedLinkException()
             val conn = URL(current).openConnection() as HttpURLConnection
             try {
                 conn.connectTimeout = 15_000

@@ -143,9 +143,15 @@ object DisplaySpoof {
      * native/hwchal) as the display's physical density; ro.aemu.hdr lists the HDR types they report. The SurfaceFlinger
      * property is what Android 8-9 and the display service look at before they ask for the HDR types.
      */
-    fun props(widthPx: Int, heightPx: Int, diagonal10: Int, hdr: HdrSupport?, api: Int): Map<String, String> {
+    fun props(widthPx: Int, heightPx: Int, diagonal10: Int, hdr: HdrSupport?, api: Int, densityDpi: Int = 0): Map<String, String> {
         val m = linkedMapOf<String, String>()
-        val dpi = dpiMilli(widthPx, heightPx, diagonal10)
+        // Changed for AEmulator Plus (2026-12-10): the physical density the composers report is always the guest's own density
+        // (ro.sf.lcd_density). It used to be 160 dpi, or the screen size's pixels-per-inch when one was set. Stock Android never looks
+        // at it, but HyperOS / MIUI's AutoDensity derives a panel size from it and from that a density of its own (160 dpi gave 182
+        // against the system's 476), so Settings and parts of SystemUI drew tiny while the rest drew huge. The chosen screen size
+        // is still the spoofed size; only the density it is reported with is the configured one. Without a usable density
+        // (not 80..960) the size's own pixels-per-inch is the fallback, as before.
+        val dpi = if (densityDpi in 80..960) densityDpi * 1000 else dpiMilli(widthPx, heightPx, diagonal10)
         if (dpi > 0) { m["ro.aemu.dpi_x"] = dpi.toString(); m["ro.aemu.dpi_y"] = dpi.toString() }
         // Display.HdrCapabilities exists from Android 7.0 (24); HDR display support in SurfaceFlinger from 8.0
         if (hdr != null && api >= 24) {

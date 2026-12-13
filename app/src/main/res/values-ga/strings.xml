@@ -848,7 +848,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Rindreálaí Vulkan</string>
-    <string name="vs_vulkan_sub">Tugann sé tiománaí Vulkan 1.0 d\'aíonna 64-giotán Android 7.0+ a ritheann ar GPU an fhóin. Turgnamhach: níl sé tástáilte go fóill ar fhón fíor. Tagann sé i bhfeidhm ag an gcéad tosú eile.</string>
+    <string name="vs_vulkan_sub">Tugann sé tiománaí Vulkan 1.0 d\'aíonna 64-giotán Android 7.0+ a ritheann ar GPU an fhóin. Turgnamhach. Tagann sé i bhfeidhm ag an gcéad tosú eile.</string>
     <string name="vs_wifi_emulated_ssid_sub">Suas le 32 aonad UTF-16, nó 96 bheart UTF-8 do roinnt ainmneacha Unicode</string>
     <string name="m_sms_sender_hint">Cuir isteach uimhir ghutháin nó ainm seoltóra. Téann ainmneacha thar theorainneacha an mhodaim díreach isteach i mbosca isteach an aoi.</string>
     <string name="m_sms_inbox_saved">Cuireadh SMS le bosca isteach an aoi</string>
@@ -1028,4 +1028,34 @@
     <string name="nfc_log_empty">Rud ar bith go fóill. Taispeántar aschur an aoi anseo (an méid a scríobhann sé, a sheolann sé nó a fhiafraíonn sé den chlib).</string>
     <string name="nfc_copy">Cóipeáil</string>
     <string name="nfc_clear">Glan</string>
+    <string name="submit_ip_locked_text">Ceanglaíonn an suíomh seo a chuid íoslódálacha le seoladh IP amháin. D’fhéadfadh an nasc oibriú duitse, ach ní féidir le duine ar bith eile an comhad a íoslódáil, mar sin ní féidir linn an aighneacht a phróiseáil.\n\nUaslódáil an ROM áit éigin a bhfuil nasc díreach poiblí ann. Molaimid archive.org.</string>
+    <string name="submit_ip_locked_title">Ní féidir an nasc seo a úsáid</string>
+    <string name="vi_gamepad">Eochaircheap cluichí</string>
+    <string name="vi_gamepad_left_stick">Maide clé</string>
+    <string name="vi_gamepad_right_stick">Maide deas</string>
+    <string name="vi_gamepad_sub">Cláraíonn sé rialtóir cluichí seachtrach (AEmulator Gamepad) san aoi, amhail is go raibh ceap plugáilte isteach sa fhón, agus cuireann sé cnaipe leis an mbarra nascleanúna a osclaíonn rialtóir ar snámh: cros treo, A, B, X, Y, L1, R1, truicir analógacha L2 agus R2, L3, R3, Select, Mode, Start agus dhá mhaide analógacha. Tiomáineann rialtóir fisiciúil atá ceangailte leis an bhfón seo é freisin. Is gléas ar leith é, mar sin leanann tadhall agus eochracha ag obair agus is féidir é a chomhcheangal leis na modhanna ionchuir eile. Teastaíonn Android 3.1 nó níos nuaí agus atosú iomlán an VM.</string>
+    <string name="vi_gamepad_title">Eochaircheap cluichí</string>
+    <string name="vi_gamepad_toggle">Eochaircheap cluichí</string>
+    <string name="vkd_automatic">Athshocraigh go huathoibríoch</string>
+    <string name="vkd_cancel">Cealaigh</string>
+    <string name="vkd_extensions">Eisínteachtaí</string>
+    <string name="vkd_extensions_hint">Fágtar ar lár eisínteacht nach féidir le GPU an fhóin a dhéanamh, fiú má tá tic léi.</string>
+    <string name="vkd_hwui_gl">⚠ Leis na socruithe seo rithfidh HWUI trí GL.</string>
+    <string name="vkd_instance">Eisínteacht áisc</string>
+    <string name="vkd_required">De dhíth ar hwui ar Vulkan</string>
+    <string name="vkd_save">Sábháil</string>
+    <string name="vkd_save_failed">Níorbh fhéidir socruithe an tiománaí a shábháil.</string>
+    <string name="vkd_sub">An leagan agus na heisínteachtaí a fheiceann an t-aoi. Sábháilte don chóras seo, in úsáid ón gcéad tosú eile.</string>
+    <string name="vkd_title">Eagarthóir an tiománaí Vulkan</string>
+    <string name="vkd_version">Leagan tuairiscithe: %1$s</string>
+    <string name="vkd_version_hint">Níl na leaganacha liatha ar fáil don leagan Android seo (níl 1.4 curtha i bhfeidhm ag an droichead). Ar fhón gan tiománaí Vulkan 1.3, taispeántar 1.2 agus 1.3 mar 1.1. Athshocraíonn bogadh an tsleamhnáin an liosta thíos.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Díchumasaithe</string>
+    <string name="vs_selinux_disabled_sub">Níl SELinux ar chor ar bith ag eithne an aoi: gan pholasaí, gan lipéid. Do dhochtearraí a thosaíonn níos fearr gan é. Téann sé i bhfeidhm tar éis atosú iomlán an VM.</string>
+    <string name="vs_selinux_enforcing">Forfheidhmithe</string>
+    <string name="vs_selinux_enforcing_sub">Cuirtear an polasaí i bhfeidhm dáiríre, mar a dhéantar ar fhón miondíola. Tá sé níos déine ná mar a tástáladh an aithris, mar sin d’fhéadfaí roinnt aipeanna nó seirbhísí a dhiúltú. Téann sé i bhfeidhm tar éis atosú iomlán an VM.</string>
+    <string name="vs_selinux_permissive">Ceadaitheach</string>
+    <string name="vs_selinux_permissive_sub">Lódáiltear polasaí SELinux na ndochtearraí féin agus téitear i gcomhairle leis, ach ní dhiúltaítear rud ar bith riamh; ní dhéantar ach sáruithe a logáil. Téann sé i bhfeidhm tar éis atosú iomlán an VM.</string>
+    <string name="storage_ignore_title">An bhfuil tú cinnte gur mian leat neamhaird a dhéanamh?</string>
+    <string name="storage_ignore_text">D’fhéadfadh fadhbanna gan choinne a bheith mar thoradh air seo</string>
 </resources>

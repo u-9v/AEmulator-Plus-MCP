@@ -37,6 +37,13 @@ class NativeAbiListsTest {
         assertEquals("x86", NativeAbiLists.pure32FromAbi(GuestArch.X86, "x86"))
     }
 
+    // the crash this fixes: OriginOS 7 indexes the empty natively-supported 32-bit list during the package scan
+    @Test fun vivoFirmwareDoesNotGetTheTranslatedIsaProperty() {
+        assertEquals(emptyMap<String, String>(), NativeAbiLists.translatedIsaProps(GuestArch.ARM, true, 37, vivo = true))
+        assertEquals(true, NativeAbiLists.isVivo("ro.product.locale=zh-CN\nro.product.vivo.32_bit_support=true\n"))
+        assertEquals(false, NativeAbiLists.isVivo("# ro.product.vivo.x=1\nro.product.system.brand=google\n"))
+    }
+
     @Test fun translated32BitArmIsNotNative() {
         assertEquals(mapOf("ro.dalvik.vm.isa.arm" to "arm"), NativeAbiLists.translatedIsaProps(GuestArch.ARM, true, 37))
         assertEquals(mapOf("ro.dalvik.vm.isa.arm" to "arm"), NativeAbiLists.translatedIsaProps(GuestArch.ARM, true, 36))

@@ -748,7 +748,7 @@
 
 
     <string name="vs_vulkan">Vulkan 轉譯器</string>
-    <string name="vs_vulkan_sub">為 Android 7.0+ 64 位元客體提供在手機 GPU 上執行的 Vulkan 1.0 驅動程式。實驗性功能：尚未在真機上測試。下次啟動時生效。</string>
+    <string name="vs_vulkan_sub">為 Android 7.0+ 64 位元客體提供在手機 GPU 上執行的 Vulkan 1.0 驅動程式。實驗性功能。下次啟動時生效。</string>
     <string name="vs_wifi_emulated_ssid_sub">最多 32 個 UTF-16 單位，部分 Unicode 名稱最多 96 個 UTF-8 位元組</string>
     <string name="m_sms_sender_hint">輸入電話號碼或寄件者名稱。超出數據機限制的名稱會直接進入客體收件匣。</string>
     <string name="m_sms_inbox_saved">簡訊已新增至客體收件匣</string>
@@ -928,4 +928,34 @@
     <string name="nfc_log_empty">目前沒有內容。客體的輸出（寫入、傳送或向標籤要求的內容）會顯示在這裡。</string>
     <string name="nfc_copy">複製</string>
     <string name="nfc_clear">清除</string>
+    <string name="submit_ip_locked_text">此網站將下載連結鎖定到單一 IP 位址。連結對你可能有效，但其他人無法下載該檔案，因此我們無法處理此投稿。\n\n請將 ROM 上傳到提供公開直接連結的地方。建議使用 archive.org。</string>
+    <string name="submit_ip_locked_title">此連結無法使用</string>
+    <string name="vi_gamepad">遊戲手把</string>
+    <string name="vi_gamepad_left_stick">左搖桿</string>
+    <string name="vi_gamepad_right_stick">右搖桿</string>
+    <string name="vi_gamepad_sub">在客體系統中註冊外接遊戲控制器（AEmulator Gamepad），就像手把插在手機上一樣，並在導覽列新增按鈕以開啟浮動手把：方向鍵、A、B、X、Y、L1、R1、類比扳機 L2 與 R2、L3、R3、Select、Mode、Start 以及兩個類比搖桿。連接到本手機的實體手把也能操控它。它是獨立的裝置，因此觸控和按鍵照常運作，並可與其他輸入方式併用。需要 Android 3.1 以上版本，並完整重新啟動虛擬機器。</string>
+    <string name="vi_gamepad_title">遊戲手把</string>
+    <string name="vi_gamepad_toggle">遊戲手把</string>
+    <string name="vkd_automatic">重設為自動</string>
+    <string name="vkd_cancel">取消</string>
+    <string name="vkd_extensions">擴充功能</string>
+    <string name="vkd_extensions_hint">手機 GPU 無法支援的擴充功能即使勾選也不會啟用。</string>
+    <string name="vkd_hwui_gl">⚠ 使用這些設定時，HWUI 會透過 GL 執行。</string>
+    <string name="vkd_instance">執行個體擴充功能</string>
+    <string name="vkd_required">Vulkan 上的 hwui 需要</string>
+    <string name="vkd_save">儲存</string>
+    <string name="vkd_save_failed">無法儲存驅動程式設定。</string>
+    <string name="vkd_sub">客體系統看到的版本與擴充功能。為此系統儲存，從下次啟動起生效。</string>
+    <string name="vkd_title">Vulkan 驅動程式編輯器</string>
+    <string name="vkd_version">回報的版本：%1$s</string>
+    <string name="vkd_version_hint">灰色版本在此 Android 版本上無法使用（橋接層未實作 1.4）。在沒有 Vulkan 1.3 驅動程式的手機上，1.2 和 1.3 會顯示為 1.1。移動滑桿會重設下方清單。</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">已停用</string>
+    <string name="vs_selinux_disabled_sub">客體核心完全沒有 SELinux：沒有政策，也沒有標籤。適用於沒有它時開機較順利的韌體。完整重新啟動虛擬機器後生效。</string>
+    <string name="vs_selinux_enforcing">強制模式</string>
+    <string name="vs_selinux_enforcing_sub">如同市售手機一樣確實執行政策。比模擬環境測試時的條件更嚴格，因此部分應用程式或服務可能會被拒絕。完整重新啟動虛擬機器後生效。</string>
+    <string name="vs_selinux_permissive">寬容模式</string>
+    <string name="vs_selinux_permissive_sub">載入並查詢韌體本身的 SELinux 政策，但從不拒絕任何操作，只記錄違規行為。完整重新啟動虛擬機器後生效。</string>
+    <string name="storage_ignore_title">確定要略過嗎？</string>
+    <string name="storage_ignore_text">這可能會導致非預期的問題</string>
 </resources>

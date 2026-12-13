@@ -845,7 +845,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Vulkan renderētājs</string>
-    <string name="vs_vulkan_sub">Dod 64 bitu Android 7.0+ viesiem Vulkan 1.0 draiveri, kas darbojas tālruņa GPU. Eksperimentāli: vēl nav pārbaudīts īstā tālrunī. Stājas spēkā nākamajā startēšanas reizē.</string>
+    <string name="vs_vulkan_sub">Dod 64 bitu Android 7.0+ viesiem Vulkan 1.0 draiveri, kas darbojas tālruņa GPU. Eksperimentāli. Stājas spēkā nākamajā startēšanas reizē.</string>
     <string name="vs_wifi_emulated_ssid_sub">Līdz 32 UTF-16 vienībām vai 96 UTF-8 baitiem dažiem Unicode nosaukumiem</string>
     <string name="m_sms_sender_hint">Ievadiet tālruņa numuru vai sūtītāja vārdu. Vārdi, kas pārsniedz modema ierobežojumus, nonāk tieši viesa iesūtnē.</string>
     <string name="m_sms_inbox_saved">SMS pievienota viesa iesūtnei</string>
@@ -1025,4 +1025,34 @@
     <string name="nfc_log_empty">Pagaidām nekā. Šeit parādās viesa izvade (ko tas raksta, sūta vai jautā birkai).</string>
     <string name="nfc_copy">Kopēt</string>
     <string name="nfc_clear">Notīrīt</string>
+    <string name="submit_ip_locked_text">Šī vietne piesaista lejupielādes vienai IP adresei. Saite var darboties jums, bet neviens cits failu nevar lejupielādēt, tāpēc mēs nevaram apstrādāt iesniegumu.\n\nAugšupielādējiet ROM vietā ar publisku tiešo saiti. Iesakām archive.org.</string>
+    <string name="submit_ip_locked_title">Šo saiti nevar izmantot</string>
+    <string name="vi_gamepad">Spēļu kontrolleris</string>
+    <string name="vi_gamepad_left_stick">Kreisā svira</string>
+    <string name="vi_gamepad_right_stick">Labā svira</string>
+    <string name="vi_gamepad_sub">Reģistrē viesī ārēju spēļu kontrolleri (AEmulator Gamepad), it kā tas būtu pievienots tālrunim, un navigācijas joslā pievieno pogu, kas atver peldošu kontrolleri: virzienu krusts, A, B, X, Y, L1, R1, analogie sprūdi L2 un R2, L3, R3, Select, Mode, Start un divas analogās sviras. To vada arī šim tālrunim pievienots fizisks kontrolleris. Tā ir atsevišķa ierīce, tāpēc pieskārieni un taustiņi joprojām darbojas un to var apvienot ar citām ievades metodēm. Nepieciešams Android 3.1 vai jaunāks un pilna VM restartēšana.</string>
+    <string name="vi_gamepad_title">Spēļu kontrolleris</string>
+    <string name="vi_gamepad_toggle">Spēļu kontrolleris</string>
+    <string name="vkd_automatic">Atiestatīt uz automātisko</string>
+    <string name="vkd_cancel">Atcelt</string>
+    <string name="vkd_extensions">Paplašinājumi</string>
+    <string name="vkd_extensions_hint">Paplašinājums, ko tālruņa GPU neatbalsta, tiek izlaists pat tad, ja ir atzīmēts.</string>
+    <string name="vkd_hwui_gl">⚠ Ar šiem iestatījumiem HWUI darbosies caur GL.</string>
+    <string name="vkd_instance">Instances paplašinājums</string>
+    <string name="vkd_required">Nepieciešams hwui ar Vulkan</string>
+    <string name="vkd_save">Saglabāt</string>
+    <string name="vkd_save_failed">Neizdevās saglabāt draivera iestatījumus.</string>
+    <string name="vkd_sub">Versija un paplašinājumi, ko redz viesis. Saglabāts šai sistēmai, tiek izmantots no nākamās palaišanas.</string>
+    <string name="vkd_title">Vulkan draivera redaktors</string>
+    <string name="vkd_version">Paziņotā versija: %1$s</string>
+    <string name="vkd_version_hint">Pelēkotās versijas šai Android versijai nav pieejamas (tilts neīsteno 1.4). Tālrunī bez Vulkan 1.3 draivera 1.2 un 1.3 tiek rādītas kā 1.1. Pārvietojot slīdni, zemāk esošais saraksts tiek atiestatīts.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Atspējots</string>
+    <string name="vs_selinux_disabled_sub">Viesa kodolā SELinux nav vispār: nav politikas un iezīmju. Aparātprogrammatūrai, kas bez tā startē labāk. Stājas spēkā pēc pilnas VM restartēšanas.</string>
+    <string name="vs_selinux_enforcing">Piemērošana</string>
+    <string name="vs_selinux_enforcing_sub">Politika tiek patiešām piemērota, kā veikalā pirktā tālrunī. Tas ir stingrāk par apstākļiem, kuros emulācija testēta, tāpēc dažām lietotnēm vai pakalpojumiem var tikt atteikts. Stājas spēkā pēc pilnas VM restartēšanas.</string>
+    <string name="vs_selinux_permissive">Pieļaujošs</string>
+    <string name="vs_selinux_permissive_sub">Aparātprogrammatūras SELinux politika tiek ielādēta un pārbaudīta, bet nekas netiek liegts; pārkāpumi tiek tikai reģistrēti. Stājas spēkā pēc pilnas VM restartēšanas.</string>
+    <string name="storage_ignore_title">Vai tiešām vēlaties ignorēt?</string>
+    <string name="storage_ignore_text">Tas var izraisīt neparedzētas problēmas</string>
 </resources>

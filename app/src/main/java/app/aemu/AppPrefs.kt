@@ -153,6 +153,9 @@ object AppPrefs {
     fun phantomWarningDisabled(ctx: Context): Boolean = sp(ctx).getBoolean("phantom_warning_never", false)
     fun setPhantomWarningDisabled(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("phantom_warning_never", v).apply()
 
+    fun storageWarningIgnored(ctx: Context): Boolean = sp(ctx).getBoolean("storage_warning_ignored", false)
+    fun setStorageWarningIgnored(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("storage_warning_ignored", v).apply()
+
     fun autoCheckUpdates(ctx: Context): Boolean = sp(ctx).getBoolean("auto_check_updates", true)
     fun setAutoCheckUpdates(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("auto_check_updates", v).apply()
 
@@ -207,6 +210,7 @@ object AppPrefs {
             keyboard = p.getBoolean("def_keyboard", p.getBoolean("def_mouse_keyboard", false)),
             keypad = p.getBoolean("def_keypad", false),
             spen = p.getBoolean("def_spen", false),
+            gamepad = p.getBoolean("def_gamepad", false),
             keepScreenOn = p.getBoolean("def_awake", d.keepScreenOn),
             showLed = p.getBoolean("def_led", d.showLed),
         )
@@ -217,7 +221,7 @@ object AppPrefs {
         .putBoolean("def_nav", s.showNavBar).putBoolean("def_awake", s.keepScreenOn).putBoolean("def_led", s.showLed)
         .putString("def_nav_buttons", s.navButtons).putBoolean("def_trackball", s.trackball)
         .putBoolean("def_trackball_dpad", s.trackballDpad).putInt("def_trackball_step", s.trackballStepDp)
-        .putBoolean("def_mouse", s.mouse).putBoolean("def_keyboard", s.keyboard).putBoolean("def_keypad", s.keypad).putBoolean("def_spen", s.spen).apply()
+        .putBoolean("def_mouse", s.mouse).putBoolean("def_keyboard", s.keyboard).putBoolean("def_keypad", s.keypad).putBoolean("def_spen", s.spen).putBoolean("def_gamepad", s.gamepad).apply()
 
     /** Контекст с выбранным языком — для attachBaseContext каждой активности. */
     /**

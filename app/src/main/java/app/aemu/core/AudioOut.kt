@@ -58,22 +58,47 @@ class AudioOut(
         thread = null
     }
 
+    /**
+     * Added for AEmulator Plus (2026-12-09): audio delay fix.
+     *
+     * The delay was the sum of three queues in series, each of them far bigger than the guest HAL's own period
+     * (1024 frames = ~21 ms, see "HAL output buffer size 1024 frames" in the guest log):
+     *  1. the FIFO /dev/eac: a Linux pipe holds 64 KiB by default = ~340 ms of 48 kHz stereo before the guest's write() blocks;
+     *  2. the AudioTrack: max(4 x min buffer, 64 KiB) = another ~340 ms or more, in the normal (not low-latency) mode;
+     *  3. 4096-byte reads, each followed by up to 4 ms sleeps while the track was full.
+     * Now the FIFO is cut to [PIPE_BYTES], the track runs in low-latency mode with a small buffer, and that buffer grows
+     * by itself (up to [MAX_BUFFER_MS]) only when the phone really underruns, so a slow device trades delay for no crackle.
+     */
     private fun pump() {
+        runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO) }
+        val frameBytes = 4 // 16 bit stereo
         val min = runCatching { AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT) }.getOrDefault(0)
-        val bufSize = maxOf(min * 4, 64 * 1024)
-        val buf = ByteArray(4096)
+        val maxFrames = rate * MAX_BUFFER_MS / 1000
+        val startFrames = rate * START_BUFFER_MS / 1000
+        val buf = ByteArray(2048)
         var track: AudioTrack? = null
+        var curFrames = 0
+        var underruns = 0
         while (!stop) {
             val ins = runCatching { FileInputStream(fifo) }.getOrNull()
             if (ins == null) { Thread.sleep(500); continue }
+            // the pipe exists once both ends are open: shrink it now (F_SETPIPE_SZ = 1031); a failure only costs latency
+            runCatching { Os.fcntlInt(ins.fd, 1031, PIPE_BYTES) }
             if (track == null) {
                 track = runCatching {
                     AudioTrack.Builder()
                         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                         .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
-                        .setBufferSizeInBytes(bufSize)
+                        .setBufferSizeInBytes(maxOf(min, maxFrames * frameBytes))
+                        .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
                         .setTransferMode(AudioTrack.MODE_STREAM)
-                        .build().also { it.play() }
+                        .build().also {
+                            // the allocation stays at the maximum; the part in use starts small and grows on underruns
+                            curFrames = maxOf(startFrames, min / frameBytes)
+                            runCatching { it.setBufferSizeInFrames(curFrames) }
+                            underruns = 0
+                            it.play()
+                        }
                 }.onFailure { log("audio: output failed to open: ${it.message}") }.getOrNull()
             }
             ins.use { s ->
@@ -92,7 +117,14 @@ class AudioOut(
                             if (w > 0) off += w
                             else if (w < 0) { runCatching { t.release() }; track = null; break }
                             else if (SystemClock.uptimeMillis() > until) break
-                            else Thread.sleep(4)
+                            else Thread.sleep(1)
+                        }
+                        val u = runCatching { t.underrunCount }.getOrDefault(0)
+                        if (u > underruns && curFrames < maxFrames) {
+                            underruns = u
+                            curFrames = minOf(maxFrames, curFrames + startFrames / 2)
+                            runCatching { t.setBufferSizeInFrames(curFrames) }
+                            log("audio: underrun, buffer ${curFrames * 1000 / rate} ms")
                         }
                     }
                     played += n
@@ -102,5 +134,12 @@ class AudioOut(
         runCatching { track?.stop(); track?.release() }
     }
 
-    companion object { const val RATE = 48000 }
+    companion object {
+        const val RATE = 48000
+        /** FIFO capacity: 8 KiB = ~43 ms at 48 kHz stereo (the kernel default is 64 KiB = ~340 ms) */
+        const val PIPE_BYTES = 8192
+        /** AudioTrack buffer in use at the start, and the most it may grow to after underruns */
+        const val START_BUFFER_MS = 60
+        const val MAX_BUFFER_MS = 250
+    }
 }

@@ -404,3 +404,12 @@ See `docs/vulkan-bridge.md`. Summary (2026-12-01):
 * Test: `ahb_consumer_refresh_case` (window usage + COLOR_ATTACHMENT import, the application writes three frames, the consumer only samples): failed on the old driver (3 checks), passes now. Suites
   1441 / 1479 / 1482 / 2315 checks, 0 failed, also with --asan.
 * Look for in the next log: `hashtrace refill` lines for the ring of 720x1280 windows in SurfaceFlinger (one per application frame), and SurfaceFlinger's output no longer repeating a 5-cycle.
+
+
+## 2026-12-12: black window in 32-bit apps (Chrome, Android 12L) - VkExternalFormatANDROID read at the 64-bit offset
+* Log (id 9iwsne): `ahb import failed at vkCreateImage: an external format was asked for` with `SkSurface::MakeFromAHardwareBuffer failed` after each one; 32-bit Chrome.
+* Cause: `ahb_create_image` read `externalFormat` at byte 16. That is its offset in a 64-bit program; in a 32-bit one (arm32 and x86) it is at 8, so the driver read
+  whatever followed the structure and refused Skia's ordinary `externalFormat = 0` image. Every window buffer of a 32-bit hwui was affected.
+* Fix (`guest.c`): read the field through its struct (`ahb_extfmt_t`). `tests/e2e.c` `ahb_case` chains the structure with non-zero bytes after it: fails on the old
+  driver with `--m32` (vkCreateImage -> -11), passes now. `run-desktop.sh` and `--m32` pass (lavapipe). All four guest drivers rebuilt (`diag build 4`); host untouched.
+* NOT run on a phone.

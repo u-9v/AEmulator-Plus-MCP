@@ -846,7 +846,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Рендерери Vulkan</string>
-    <string name="vs_vulkan_sub">Ба меҳмонони 64-битаи Android 7.0+ драйвери Vulkan 1.0-ро медиҳад, ки дар GPU-и телефон кор мекунад. Таҷрибавӣ: ҳанӯз дар телефони воқеӣ санҷида нашудааст. Дар оғози навбатӣ эътибор пайдо мекунад.</string>
+    <string name="vs_vulkan_sub">Ба меҳмонони 64-битаи Android 7.0+ драйвери Vulkan 1.0-ро медиҳад, ки дар GPU-и телефон кор мекунад. Таҷрибавӣ. Дар оғози навбатӣ эътибор пайдо мекунад.</string>
     <string name="vs_wifi_emulated_ssid_sub">То 32 воҳиди UTF-16 ё 96 байти UTF-8 барои баъзе номҳои Unicode</string>
     <string name="m_sms_sender_hint">Рақами телефон ё номи фиристандаро ворид кунед. Номҳое, ки аз маҳдудиятҳои модем мегузаранд, мустақиман ба қуттии воридотии меҳмон меафтанд.</string>
     <string name="m_sms_inbox_saved">SMS ба қуттии воридотии меҳмон илова шуд</string>
@@ -1026,4 +1026,34 @@
     <string name="nfc_log_empty">Ҳоло ҳеҷ чиз нест. Натиҷаи меҳмон (он чи менависад, мефиристад ё аз нишона мепурсад) дар ин ҷо пайдо мешавад.</string>
     <string name="nfc_copy">Нусхабардорӣ</string>
     <string name="nfc_clear">Тоза кардан</string>
+    <string name="submit_ip_locked_text">Ин сомона боргириҳоро ба як суроғаи IP мебандад. Пайванд шояд барои шумо кор кунад, аммо каси дигар файлро боргирӣ карда наметавонад, бинобар ин мо пешниҳодро коркард карда наметавонем.\n\nЛутфан ROM-ро ба ҷое бор кунед, ки пайванди мустақими оммавӣ дорад. Мо archive.org-ро тавсия медиҳем.</string>
+    <string name="submit_ip_locked_title">Ин пайвандро истифода бурдан мумкин нест</string>
+    <string name="vi_gamepad">Геймпад</string>
+    <string name="vi_gamepad_left_stick">Стики чап</string>
+    <string name="vi_gamepad_right_stick">Стики рост</string>
+    <string name="vi_gamepad_sub">Дар меҳмон контроллери берунии бозиро (AEmulator Gamepad) ба қайд мегирад, гӯё геймпад ба телефон пайваст бошад, ва ба панели паймоиш тугмае илова мекунад, ки контроллери шинокунандаро мекушояд: тугмаҳои самт, A, B, X, Y, L1, R1, триггерҳои аналогии L2 ва R2, L3, R3, Select, Mode, Start ва ду стики аналогӣ. Контроллери физикии ба ин телефон пайвастшуда низ онро идора мекунад. Ин дастгоҳи алоҳида аст, бинобар ин ламс ва тугмаҳо корро давом медиҳанд ва онро бо усулҳои дигари воридкунӣ якҷоя истифода бурдан мумкин аст. Android 3.1 ё навтар ва аз нав оғоз кардани пурраи ВМ лозим аст.</string>
+    <string name="vi_gamepad_title">Геймпад</string>
+    <string name="vi_gamepad_toggle">Геймпад</string>
+    <string name="vkd_automatic">Баргардонидан ба худкор</string>
+    <string name="vkd_cancel">Бекор кардан</string>
+    <string name="vkd_extensions">Васеъшавиҳо</string>
+    <string name="vkd_extensions_hint">Васеъшавие, ки GPU-и телефон иҷро карда наметавонад, ҳатто агар интихоб шуда бошад ҳам, илова намешавад.</string>
+    <string name="vkd_hwui_gl">⚠ Бо ин танзимот HWUI тавассути GL кор мекунад.</string>
+    <string name="vkd_instance">Васеъшавии инстанс</string>
+    <string name="vkd_required">Барои hwui дар Vulkan лозим аст</string>
+    <string name="vkd_save">Нигоҳ доштан</string>
+    <string name="vkd_save_failed">Танзимоти драйвер нигоҳ дошта нашуд.</string>
+    <string name="vkd_sub">Версия ва васеъшавиҳое, ки меҳмон мебинад. Барои ин система нигоҳ дошта шуда, аз оғози навбатӣ истифода мешаванд.</string>
+    <string name="vkd_title">Муҳаррири драйвери Vulkan</string>
+    <string name="vkd_version">Версияи эълоншуда: %1$s</string>
+    <string name="vkd_version_hint">Версияҳои хокистарӣ барои ин версияи Android дастрас нестанд (1.4 дар пул амалӣ нашудааст). Дар телефон бе драйвери Vulkan 1.3 версияҳои 1.2 ва 1.3 ҳамчун 1.1 нишон дода мешаванд. Ҷунбондани лағжонак рӯйхати поёнро аз нав танзим мекунад.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Хомӯш</string>
+    <string name="vs_selinux_disabled_sub">Дар ядрои меҳмон SELinux тамоман нест: на сиёсат, на нишонаҳо. Барои прошивкаҳое, ки бе он беҳтар бор мешаванд. Пас аз аз нав оғоз кардани пурраи ВМ амал мекунад.</string>
+    <string name="vs_selinux_enforcing">Маҷбурӣ</string>
+    <string name="vs_selinux_enforcing_sub">Сиёсат воқеан татбиқ мешавад, мисли телефони аз мағоза харидашуда. Ин аз шароите, ки эмулятсия санҷида шудааст, сахттар аст, бинобар ин баъзе барномаҳо ё хидматҳо метавонанд рад шаванд. Пас аз аз нав оғоз кардани пурраи ВМ амал мекунад.</string>
+    <string name="vs_selinux_permissive">Иҷозатдиҳанда</string>
+    <string name="vs_selinux_permissive_sub">Сиёсати SELinux-и худи прошивка бор ва санҷида мешавад, аммо ҳеҷ чиз рад намешавад; вайронкуниҳо танҳо сабт мешаванд. Пас аз аз нав оғоз кардани пурраи ВМ амал мекунад.</string>
+    <string name="storage_ignore_title">Мутмаин ҳастед, ки мехоҳед нодида гиред?</string>
+    <string name="storage_ignore_text">Ин метавонад мушкилоти ғайричашмдошт ба вуҷуд орад</string>
 </resources>

@@ -80,6 +80,7 @@ static char *utoa(u64 v, char *end) { *--end = 0; do *--end = (char)('0' + v % 1
 
 static char g_root[512];        // image root on the host, no trailing slash
 static u64 g_rootlen;
+#include "../selinux64_state.h"   // 2026-12-10: g_se, the SELinux daemon of selinux64.h
 static char g_self[512];        // this program
 static char g_props[512];       // host file behind /dev/__properties__
 static char g_exe[PATH_MAX];    // guest view of the running program
@@ -222,7 +223,10 @@ static const char *xl_x(const char *p, char *buf, int *err, int rw) {
     // translated code is slow: the 32-bit zygote starts without its minutes of class preloading
     if (g_is32 && seq(n, "/system/etc/preloaded-classes")) memcpy(n, "/proc/.task1/none", 18);
     if (pre(n, "/dev/") && host_dev(n + 5)) return p;
-    if (g_props[0] && seq(n, "/dev/__properties__")) return g_props;
+    // One file here = bionic's legacy single area. Android 7+ bionic, on a second __system_properties_init() in one
+    // process, checks access() on "<file>/legacy_system_prop_area" and unmaps the area when that fails (ENOTDIR): every
+    // property then reads empty and cached prop_info pointers dangle. Answer that name with the file itself.
+    if (g_props[0] && (seq(n, "/dev/__properties__") || seq(n, "/dev/__properties__/legacy_system_prop_area"))) return g_props;
     if (pre(n, g_root) && (n[g_rootlen] == '/' || !n[g_rootlen])) return p;   // already a host path (our own argv)
     if (g_sdlen) {
         // the guest's card: plain directories for it, the shared folder of the phone underneath
@@ -430,23 +434,66 @@ static int maps_root_at(const char *q) {
     for (u64 i = 1; i < g_rootlen; i++) if (q[i] != g_root[i]) return 0;
     return q[g_rootlen] == '/' || q[g_rootlen] == ' ' || q[g_rootlen] == '\n' || !q[g_rootlen];
 }
-static long maps_open(const char *want) {
-    static char in[65536], out[65536];
-    if (!g_rootlen) return -1;
+// Added for AEmulator Plus (2026-12-12): this runner is not part of the guest, so its image (the loadable segments and
+// the bss after them) is left out of maps and smaps. A phone's process has no such mapping: apps saw an executable
+// library that dl_iterate_phdr does not report, under the phone's path to the emulator.
+extern char __ehdr_start[] __attribute__((visibility("hidden"))), _end[] __attribute__((visibility("hidden")));
+// 1: the line opens a mapping of the runner, 0: a mapping of the guest, -1: not a mapping line (an smaps field)
+static int maps_line_ours(const char *q, u64 len) {
+    u64 lo = 0, i = 0;
+    for (; i < len; i++) {
+        char c = q[i];
+        if (c >= '0' && c <= '9') lo = lo * 16 + (u64)(c - '0');
+        else if (c >= 'a' && c <= 'f') lo = lo * 16 + (u64)(c - 'a' + 10);
+        else break;
+    }
+    if (!i || i >= len || q[i] != '-') return -1;
+    return lo >= ((u64)__ehdr_start & ~0xfffULL) && lo < (((u64)_end + 0xfff) & ~0xfffULL);
+}
+// "/proc/<self or own pid>[/task/<tid>]/maps" or ".../smaps"
+static int is_own_maps(const char *p) {
+    if (!pre(p, "/proc/")) return 0;
+    const char *q = p + 6;
+    if (pre(q, "self/")) q += 5;
+    else if (pre(q, "thread-self/")) q += 12;
+    else {
+        if (*q < '0' || *q > '9' || atou(q) != (u64)S0(172 /*getpid*/)) return 0;
+        while (*q >= '0' && *q <= '9') q++;
+        if (*q++ != '/') return 0;
+    }
+    if (pre(q, "task/")) {
+        q += 5;
+        while (*q >= '0' && *q <= '9') q++;
+        if (*q++ != '/') return 0;
+    }
+    return seq(q, "maps") || seq(q, "smaps");
+}
+// The buffers are each call's own (2026-12-12): apps read maps and smaps from several threads at once, and with one
+// shared pair a thread got lines of another thread's read spliced into its own.
+#define MAPS_BUF 65536
+static long maps_filter(const char *want, char *in, char *out) {
     long src = S4(NR_openat, AT_FDCWD, want, 02000000, 0);
     if (src < 0) return -1;
     long dst = S2(NR_memfd_create, "aemu-maps", 1 /*MFD_CLOEXEC*/);
     if (dst < 0) { S1(NR_close, src); return -1; }
-    u64 have = 0, o = 0; int eof = 0, ok = 1;
+    u64 have = 0, o = 0; int eof = 0, ok = 1, skip = 0;
     while (!eof && ok) {
-        long n = S3(NR_read, src, in + have, sizeof in - 1 - have);
+        long n = S3(NR_read, src, in + have, MAPS_BUF - 1 - have);
         if (n < 0) { ok = 0; break; }
         if (n == 0) eof = 1; else have += (u64)n;
         u64 end = have;
-        if (!eof) { while (end > 0 && in[end - 1] != '\n') end--; if (!end && have >= sizeof in - 1) end = have; }  // a line without a newline: as it is
+        if (!eof) { while (end > 0 && in[end - 1] != '\n') end--; if (!end && have >= MAPS_BUF - 1) end = have; }  // a line without a newline: as it is
+        int bol = 1;
         for (u64 i = 0; i < end; ) {
-            if (o + 2 > sizeof out) { if (S3(NR_write, dst, out, o) != (long)o) { ok = 0; break; } o = 0; }
-            if (i + g_rootlen < end + 1 && maps_root_at(in + i)) { i += g_rootlen; continue; }
+            if (bol) {
+                int ours = maps_line_ours(in + i, end - i);
+                if (ours >= 0) skip = ours;         // the smaps fields that follow go with their mapping
+                bol = 0;
+            }
+            if (skip) { bol = in[i++] == '\n'; continue; }
+            if (o + 2 > MAPS_BUF) { if (S3(NR_write, dst, out, o) != (long)o) { ok = 0; break; } o = 0; }
+            if (g_rootlen && i + g_rootlen < end + 1 && maps_root_at(in + i)) { i += g_rootlen; continue; }
+            bol = in[i] == '\n';
             out[o++] = in[i++];
         }
         if (!ok) break;
@@ -458,6 +505,13 @@ static long maps_open(const char *want) {
     if (!ok) { S1(NR_close, dst); return -1; }
     S3(NR_lseek, dst, 0, 0 /*SEEK_SET*/);
     return dst;
+}
+static long maps_open(const char *want) {
+    long m = S6(NR_mmap, 0, 2 * MAPS_BUF, 3 /*PROT_READ|PROT_WRITE*/, 0x22 /*MAP_PRIVATE|MAP_ANONYMOUS*/, -1, 0);
+    if (m < 0 && m > -4096) return -1;
+    long r = maps_filter(want, (char *)m, (char *)m + MAPS_BUF);
+    S2(NR_munmap, m, 2 * MAPS_BUF);
+    return r;
 }
 
 // ---------------------------------------------------------------------------------------------------- memory budget
@@ -690,6 +744,29 @@ static long status_open(const char *path, char *in, char *out) {
     return fake_memfile("aemu-status", out, o);
 }
 
+// Added for AEmulator Plus (2026-12-11): who owns /proc/<pid> and what is under it. The phone's kernel says the app's uid for every
+// guest process, which fake_owner turns into root, so a program that sorts processes by stat() of their /proc entry (GameGuardian's
+// process list) saw no app at all. The owner is the pair the process left in dev/.aemu-ids (see ids_put); none: left as it is.
+// [path] is absolute, or relative to [dirfd] when that is /proc itself; null: [dirfd] is the opened entry (fstat). 1: [id] filled.
+static int proc_owner_ids(long dirfd, const char *path, u64 id[2]) {
+    char fl[48], t[64], d[24];
+    const char *q = 0;
+    if (path && pre(path, "/proc/")) q = path + 6;
+    else if ((!path || (path[0] >= '1' && path[0] <= '9')) && dirfd >= 0) {
+        char *n = utoa((u64)dirfd, d + sizeof d);
+        memcpy(fl, "/proc/self/fd/", 14); memcpy(fl + 14, n, slen(n) + 1);
+        long r = S4(NR_readlinkat, AT_FDCWD, fl, t, sizeof t - 1);
+        if (r <= 0) return 0;
+        t[r] = 0;
+        if (!path) { if (!pre(t, "/proc/")) return 0; q = t + 6; }
+        else { if (!seq(t, "/proc")) return 0; q = path; }
+    }
+    if (!q || *q < '1' || *q > '9') return 0;
+    const char *e = q; while (*e >= '0' && *e <= '9') e++;
+    if (*e && *e != '/') return 0;
+    return ids_read((long)atou(q), id);
+}
+
 // ---------------------------------------------------------------------------------------------------- netlink emulation
 struct aemu_nlmsghdr {
     u32 len;
@@ -704,11 +781,16 @@ struct aemu_nlmsgerr {
 };
 
 #define MAX_NL 32
-static struct { int fd, peer; } g_nl[MAX_NL];
+// 2026-12-12 (Termux: "touch: failed to close ... Bad file descriptor", so apt-key failed and apt said "The repository ... is not signed"):
+// a free slot used to be one whose fd was 0, and every slot starts as {0, 0}, so close(0) (touch does dup2(fd, 0) ... close(0), and apt runs
+// its children with stdin closed) looked like the close of a netlink socket, nl_close() closed the "peer" 0 of each free slot, i.e. the
+// descriptor itself, and the real close then answered EBADF. A slot is in use only when `used` says so.
+static struct { int fd, peer, used; } g_nl[MAX_NL];
 
 static void nl_register(int fd, int peer) {
     for (int i = 0; i < MAX_NL; i++) {
-        if (!g_nl[i].fd) {
+        if (!g_nl[i].used) {
+            g_nl[i].used = 1;
             g_nl[i].fd = fd;
             g_nl[i].peer = peer;
             return;
@@ -718,24 +800,25 @@ static void nl_register(int fd, int peer) {
 
 static int nl_find_peer(int fd) {
     for (int i = 0; i < MAX_NL; i++) {
-        if (g_nl[i].fd == fd) return g_nl[i].peer;
+        if (g_nl[i].used && g_nl[i].fd == fd) return g_nl[i].peer;
     }
     return -1;
 }
 
 static int is_nl_fd(int fd) {
     for (int i = 0; i < MAX_NL; i++) {
-        if (g_nl[i].fd == fd) return 1;
+        if (g_nl[i].used && g_nl[i].fd == fd) return 1;
     }
     return 0;
 }
 
 static void nl_close(int fd) {
     for (int i = 0; i < MAX_NL; i++) {
-        if (g_nl[i].fd == fd) {
+        if (g_nl[i].used && g_nl[i].fd == fd) {
             if (g_nl[i].peer >= 0) S1(NR_close, g_nl[i].peer);
             g_nl[i].fd = 0;
             g_nl[i].peer = -1;
+            g_nl[i].used = 0;
         }
     }
 }
@@ -836,13 +919,15 @@ static char g_input[108];
 // place of the touch screen. The app leaves two empty nodes in /dev/input (aemu-touchpad, aemu-keyboard) and serves one
 // socket for each (AEMU64_PAD, AEMU64_KBD); both stay empty when the method is off.
 static char g_pad[108], g_kbd[108], g_spen[108];   // g_spen: the S-Pen digitizer (input method "S-Pen"), AEMU64_SPEN
+static char g_gamepad[108];                        // the generic gamepad (input method "Gamepad"), AEMU64_GAMEPAD
 #define IN_TOUCH 0
 #define IN_PAD 1
 #define IN_KBD 2
 #define IN_SPEN 3
+#define IN_GAMEPAD 4
 #define IN_SLOTS 16
 static int g_infds[IN_SLOTS];                   // descriptors + 1
-static unsigned char g_inkind[IN_SLOTS];        // what each one is: IN_TOUCH, IN_PAD, IN_KBD or IN_SPEN
+static unsigned char g_inkind[IN_SLOTS];        // what each one is: IN_TOUCH, IN_PAD, IN_KBD, IN_SPEN or IN_GAMEPAD
 static int g_innext;                            // where the next one goes when the table is full
 
 static int input_kind(int fd) { for (int i = 0; i < IN_SLOTS; i++) if (g_infds[i] == fd + 1) return g_inkind[i] + 1; return 0; }
@@ -983,8 +1068,58 @@ static long spen_ioctl(u32 cmd, u64 arg) {
     return -25; /* ENOTTY */
 }
 
+// The evdev questions of the emulated generic gamepad ("AEmulator Gamepad", input method "Gamepad"): an external controller with
+// the layout of Android's Generic.kl: BTN_A/B/X/Y, shoulders, thumb clicks, Select/Start/Mode, two analog sticks (ABS_X/Y,
+// ABS_Z/RZ), two analog triggers (ABS_BRAKE/GAS) and a hat. Same answers as native/guestshim/vinput.h.
+static long gamepad_ioctl(u32 cmd, u64 arg) {
+    u32 nr = cmd & 0xff, len = (cmd >> 16) & 0x3fff;
+    u8 *out = (u8 *)arg;
+    if (nr == 0x90 || nr == 0xa0 || nr == 0x03) return 0;                        // grab, clock id, repeat
+    if (!arg) return -EFAULT;
+    if (!(cmd & 0x80000000u)) return -25;                                        // ENOTTY: only reads are answered
+    if (nr == 0x01 && len == 4) { *(int *)arg = 0x010001; return 0; }            // EVIOCGVERSION
+    if (nr == 0x02 && len == 8) { u16 *id = (u16 *)arg; id[0] = 6 /* BUS_VIRTUAL */; id[1] = 0; id[2] = 6; id[3] = 1; return 0; }
+    if (nr >= 0x06 && nr <= 0x08) {                                              // name, physical path, unique ID
+        const char *s = nr == 6 ? "AEmulator Gamepad" : nr == 7 ? "aemu/gamepad" : "aemu-gamepad";
+        u32 i = 0;
+        if (!len) return 0;
+        while (i + 1 < len && s[i]) { out[i] = (u8)s[i]; i++; }
+        out[i++] = 0;
+        return (long)i;
+    }
+    if (nr == 0x09 || nr == 0x18 || nr == 0x19 || nr == 0x1a || nr == 0x1b || (nr >= 0x20 && nr <= 0x3f)) {
+        memset(out, 0, len);
+        if (nr == 0x20) { setbit(out, len, 0); setbit(out, len, 1); setbit(out, len, 3); }   // SYN, KEY, ABS
+        if (nr == 0x21) {                                                        // BTN_A B X Y, TL TR TL2 TR2 SELECT START MODE THUMBL THUMBR
+            setbit(out, len, 304); setbit(out, len, 305); setbit(out, len, 307); setbit(out, len, 308);
+            for (u32 k = 310; k <= 318; k++) setbit(out, len, k);
+        }
+        if (nr == 0x23) {                                                        // ABS_X Y Z RZ GAS BRAKE HAT0X HAT0Y
+            setbit(out, len, 0); setbit(out, len, 1); setbit(out, len, 2); setbit(out, len, 5);
+            setbit(out, len, 9); setbit(out, len, 10); setbit(out, len, 16); setbit(out, len, 17);
+        }
+        return (long)len;
+    }
+    if (nr >= 0x40 && nr < 0x80) {                                               // EVIOCGABS(axis): value, min, max, fuzz, flat
+        int *a = (int *)arg; u32 ax = nr - 0x40, words = len / 4;
+        for (u32 i = 0; i < words && i < 6; i++) a[i] = 0;
+        if (words < 3) return -EINVAL;
+        if (ax == 0 || ax == 1 || ax == 2 || ax == 5) {                          // sticks
+            a[1] = -32768; a[2] = 32767;
+            if (words > 3) a[3] = 16;
+            if (words > 4) a[4] = 1024;
+        }
+        else if (ax == 9 || ax == 10) a[2] = 255;                                // triggers
+        else if (ax == 16 || ax == 17) { a[1] = -1; a[2] = 1; }                  // hat
+        else return -EINVAL;
+        return 0;
+    }
+    return -25; /* ENOTTY */
+}
+
 static long input_ioctl(int kind, u32 cmd, u64 arg) {
-    return kind == IN_TOUCH ? touch_ioctl(cmd, arg) : kind == IN_SPEN ? spen_ioctl(cmd, arg) : vinput_ioctl(kind, cmd, arg);
+    return kind == IN_TOUCH ? touch_ioctl(cmd, arg) : kind == IN_SPEN ? spen_ioctl(cmd, arg) : kind == IN_GAMEPAD ? gamepad_ioctl(cmd, arg)
+         : vinput_ioctl(kind, cmd, arg);
 }
 
 // ---------------------------------------------------------------------------------------------------- exec
@@ -1008,7 +1143,7 @@ static long do_exec(const char *path, char *const argv[], char *const envp[]) {
     u64 na = 0, ne = 0;
     if (argv) while (argv[na]) na++;
     if (envp) while (envp[ne]) ne++;
-    u64 need = (na + ne + 26) * sizeof(char *);
+    u64 need = (na + ne + 32) * sizeof(char *);
     char **v = (char **)S6(NR_mmap, 0, need, 3, 0x22, -1, 0);
     if ((u64)v >= (u64)-4095) return -ENOMEM;
     char **a = v, **e;
@@ -1064,10 +1199,11 @@ static long do_exec(const char *path, char *const argv[], char *const envp[]) {
     if (g_crash) *a++ = "AEMU64_CRASH=1";
     static char e_input[130];
     if (g_input[0]) { memcpy(e_input, "AEMU64_INPUT=", 13); memcpy(e_input + 13, g_input, slen(g_input) + 1); *a++ = e_input; }
-    static char e_pad[135], e_kbd[135], e_spen[135];
+    static char e_pad[135], e_kbd[135], e_spen[135], e_gamepad[140];
     if (g_pad[0]) { memcpy(e_pad, "AEMU64_PAD=", 11); memcpy(e_pad + 11, g_pad, slen(g_pad) + 1); *a++ = e_pad; }
     if (g_kbd[0]) { memcpy(e_kbd, "AEMU64_KBD=", 11); memcpy(e_kbd + 11, g_kbd, slen(g_kbd) + 1); *a++ = e_kbd; }
     if (g_spen[0]) { memcpy(e_spen, "AEMU64_SPEN=", 12); memcpy(e_spen + 12, g_spen, slen(g_spen) + 1); *a++ = e_spen; }
+    if (g_gamepad[0]) { memcpy(e_gamepad, "AEMU64_GAMEPAD=", 15); memcpy(e_gamepad + 15, g_gamepad, slen(g_gamepad) + 1); *a++ = e_gamepad; }
     static char e_bproto[32];
     if (g_bproto > 0 && g_bproto < 100) { memcpy(e_bproto, "AEMU64_BINDER_PROTOCOL=", 23); char tb[24], *ts = utoa((u64)g_bproto, tb + sizeof tb); memcpy(e_bproto + 23, ts, slen(ts) + 1); *a++ = e_bproto; }
     static char e_nd[32], e_ns[32];
@@ -1078,7 +1214,13 @@ static long do_exec(const char *path, char *const argv[], char *const envp[]) {
     static char e_qemu64[540];
     if (g_qemu64[0]) { memcpy(e_qemu64, "AEMU64_QEMU64=", 14); memcpy(e_qemu64 + 14, g_qemu64, slen(g_qemu64) + 1); *a++ = e_qemu64; }
     static char e_sd[540];
+    if (g_se.sock[0]) {                                           // 2026-12-10: the SELinux daemon travels to the guest's children
+        static char e_ses[140], e_sem[40];
+        memcpy(e_ses, "AEMU64_SELINUX_SOCK=", 20); memcpy(e_ses + 20, g_se.sock, slen(g_se.sock) + 1); *a++ = e_ses;
+        { const char *ms = g_se.mode ? "AEMU64_SELINUX_MODE=enforcing" : "AEMU64_SELINUX_MODE=permissive"; memcpy(e_sem, ms, slen(ms) + 1); } *a++ = e_sem;
+    }
     if (g_sdlen) { memcpy(e_sd, "AEMU64_SDCARD=", 14); memcpy(e_sd + 14, g_sd, g_sdlen + 1); *a++ = e_sd; }
+    { char *kfe[3]; int nk = kf_env_export(kfe); for (int i = 0; i < nk; i++) *a++ = kfe[i]; }   // the settings spoofer goes on (kfeat.h)
     *a++ = 0;
     r = S3(NR_execve, g_self, v, e);
     S2(NR_munmap, v, need);
@@ -1356,6 +1498,10 @@ static long send_retry(long nr, const long *a0) {
 static long trap2_base(long nr, long *a, void *uc, char **pbp);
 struct kf_cx { void *uc; char **pbp; };
 static long kf_close_cb(int fd, void *p) { struct kf_cx *c = (struct kf_cx *)p; long aa[6] = { fd, 0, 0, 0, 0, 0 }; return trap2_base(NR_close, aa, c->uc, c->pbp); }
+#define IDP_HAVE_IDS 1
+#include "../idpriv.h"
+#include "../selinux64.h"      // Added for AEmulator Plus (2026-12-10): the guest's SELinux from aemuseld (see selinux64.h)
+
 static long trap2_base(long nr, long *a, void *uc, char **pbp) {
     int err = 0;
     switch (nr) {
@@ -1384,13 +1530,15 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
                 if (seq(P(1), "/dev/input/aemu-touchpad")) return input_open_at(g_pad, IN_PAD, a[2]);
                 if (seq(P(1), "/dev/input/aemu-keyboard")) return input_open_at(g_kbd, IN_KBD, a[2]);
                 if (seq(P(1), "/dev/input/aemu-spen")) return input_open_at(g_spen, IN_SPEN, a[2]);
+                if (seq(P(1), "/dev/input/aemu-gamepad")) return input_open_at(g_gamepad, IN_GAMEPAD, a[2]);
                 if (pre(P(1), "/dev/input/event")) return input_open(a[2]);
             }
+            if (g_se.on) { long sr; if (se64_open(P(1), a[2], &sr)) return sr; } else if (pre(P(1), "/sys/fs/selinux/class/service") || pre(P(1), "/sys/fs/selinux/class/hwservice")) se_diag("daemon-off", P(1), 0);     // 2026-12-10: selinuxfs and attr files from aemuseld
             if (seq(P(1), "/proc/meminfo")) { long r = meminfo_open(); if (r >= 0) return r; }
-            if (seq(P(1), "/proc/self/maps")) { long r = maps_open(P(1)); if (r >= 0) return r; }
+            if (is_own_maps(P(1))) { long r = maps_open(P(1)); if (r >= 0) return r; }
             u64 pl = slen(P(1));
             if (pre(P(1), "/proc/") && ((pl >= 13 && seq(P(1) + pl - 13, "/attr/current")) || (pl >= 10 && seq(P(1) + pl - 10, "/attr/exec")))) {
-                return fake_memfile("aemu-attr", "u:r:su:s0\n", 10);
+                { char c[96]; unsigned n = idp_attr_line(c, P(1)); return fake_memfile("aemu-attr", c, n); }   // 2026-12-09: an app is no su (idpriv.h)
             }
             // 11: zygote keeps the trace marker open and stats every descriptor it takes into a fork; the phone lets
             // an app write there but not stat it. Nothing reads the guest's trace: /dev/null (zygote allows that one too)
@@ -1414,7 +1562,7 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
             if (g_selinux && seq(P(1), "/sys/fs/selinux/deny_unknown")) return fake_memfile("aemu-deny", "0\n", 2);
         }
         NEEDX(1);
-        return guestfs_open(a[0], h1, a[2], a[3], PB(2));
+        return se64_dir_check(guestfs_open(a[0], h1, a[2], a[3], PB(2)), P(1), a[2]);   // 2026-12-12: selinux64.h
     }
     case NR_newfstatat: {
         // fstat as newer C libraries make it (qemu-arm's does): the same answers as for fstat
@@ -1432,10 +1580,7 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
             u64 pl = slen(P(1));
             if (pre(P(1), "/proc/") && pl >= 13 && seq(P(1) + pl - 13, "/attr/current")) {
                 struct kstat *st = (struct kstat *)a[2];
-                memset(st, 0, sizeof *st);
-                st->st_mode = 0100666; // S_IFREG | 0666
-                st->st_size = 10;
-                st->st_nlink = 1;
+                idp_attr_stat(st, P(1));      // 2026-12-12: the zeroed struct had ctime 1970, see idpriv.h
                 return 0;
             }
             if (seq(P(1), "/sys/fs/selinux/enforce")) {
@@ -1461,10 +1606,12 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
             } else if (g_uid >= 10000 && st->st_uid == 0 && a[1] && (pre(P(1), "/data/data/") || pre(P(1), "/data/user/"))) {
                 st->st_uid = (u32)g_uid; st->st_gid = (u32)g_gid;
             }
+            { u64 id[2]; if (P(1) && proc_owner_ids(a[0], P(1), id)) { st->st_uid = (u32)id[0]; st->st_gid = (u32)id[1]; } }
         }
         return r;
     }
     case NR_fstat: {
+        if (se_own_conn(a[0])) return S4(NR_newfstatat, AT_FDCWD, "/dev/null", a[1], 0);     // 2026-12-11: see selinux64.h
         if (is_binder_fd((int)a[0])) {
             struct kstat *st = (struct kstat *)a[1];
             memset(st, 0, sizeof *st);
@@ -1476,6 +1623,8 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
         long r = S2(nr, a[0], a[1]);
         if (r == 0) {
             struct kstat *st = (struct kstat *)a[1];
+            // 2026-12-12: an open /proc/<pid>/attr/<name> is a proc file: mode 0666 and empty to fstat (it is a memfd here), as stat() says
+            { struct se_fd *sef = se_slot(a[0]); if (sef && sef->attr) { st->st_mode = 0100666; st->st_size = 0; st->st_blocks = 0; st->st_nlink = 1; } }
             if ((st->st_mode & 0170000) == 0100000 && !st->st_nlink && is_ashmem_fd((int)a[0])) {
                 st->st_mode = 0020666; // S_IFCHR | 0666: libcutils checks that a region is the ashmem device
                 st->st_rdev = 0x102; st->st_dev = 6; // one device for the node and every region: Chromium compares st_dev
@@ -1487,6 +1636,8 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
                 st->st_mode = 0020666; st->st_rdev = 0x103;
             }
             fake_owner(st);
+            // /proc entries read as empty and, here, root-owned
+            { u64 id[2]; if (!st->st_uid && !st->st_size && proc_owner_ids(a[0], 0, id)) { st->st_uid = (u32)id[0]; st->st_gid = (u32)id[1]; } }
         }
         return r;
     }
@@ -1526,7 +1677,11 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
             long ex = S4(NR_openat, a[0], h1, GUESTFS_O_PATH | GUESTFS_O_CLOEXEC | GUESTFS_O_NOFOLLOW, 0);
             if (ex >= 0) { S1(NR_close, ex); return -17; /* EEXIST */ }
         }
-        if (nr != NR_statx && !guestfs_write_allowed(a[0], h1,
+        // 2026-12-12 (Termux: "cp: preserving times ... Permission denied"): futimens(fd) is utimensat(fd, NULL, ...), with
+        // no path to judge; the descriptor is the target.
+        if (nr == NR_utimensat && !P(1)) {
+            if (!guestfs_owned_fd(a[0], PB(2))) return -GUESTFS_EACCES;
+        } else if (nr != NR_statx && !guestfs_write_allowed(a[0], h1,
                 nr == NR_fchmodat || (nr == NR_utimensat && !(a[3] & 0x100)), PB(2))) {
             return -GUESTFS_EACCES;
         }
@@ -1543,6 +1698,10 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
         return 0;
     }
     case NR_readlinkat: {
+        if (P(1) && pre(P(1), "/proc/self/fd/") && se_own_conn((long)atou(P(1) + 14))) {     // 2026-12-11: see selinux64.h
+            u64 n = 9; if (n > (u64)a[3]) n = (u64)a[3];
+            memcpy((void *)a[2], "/dev/null", n); return (long)n;
+        }
         if (P(1)) {
             if (g_vm) {      // Added for AEmulator Plus (2026-11-21): /proc/<pid>/exe of another guest process, see vmount.h
                 char *ex = PB(1);
@@ -1625,6 +1784,18 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
     case NR_setxattr: case NR_lsetxattr: case NR_getxattr: case NR_lgetxattr: case NR_listxattr: case NR_llistxattr:
     case NR_removexattr: case NR_lremovexattr: {
         char *b0 = PB(0);
+        if (g_se.on) {                                              // 2026-12-10: SELinux from aemuseld
+            if (nr == NR_statfs && (seq(P(0), "/sys/fs/selinux") || seq(P(0), "/sys/fs/selinux/"))) {
+                memset((void *)a[1], 0, 120);
+                *(u64 *)a[1] = 0xf97cff8cUL;                        // "selinuxfs is mounted here"
+                return 0;
+            }
+            if (nr != NR_statfs && nr != NR_truncate) {
+                const char *hx = X(0);
+                long sr;
+                if (hx && se64_xattr(nr, P(0), hx, a, &sr)) return sr;
+            }
+        }
         // no SELinux here: a label is "set" (a child zygote labels the data directories it thinks it mounted)
         if ((nr == NR_setxattr || nr == NR_lsetxattr) && a[1] && seq((const char *)a[1], "security.selinux")) return 0;
         NEEDX(0);
@@ -1724,7 +1895,19 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
         }
         return S3(nr, a[0], a[1], a[2]);
     }
+    // 2026-12-10: the only read/write that reach here are on the descriptors of selinuxfs / attr files (see install_filter)
+    case NR_read: case NR_write: {
+        struct se_fd *se = se_slot(a[0]);
+        if (!se) return S3(nr, a[0], a[1], a[2]);
+        return nr == NR_read ? se64_read(se, (void *)a[1], a[2]) : se64_write(se, (const void *)a[1], a[2]);
+    }
+    case 7 /* fsetxattr */: case 10 /* fgetxattr */: case 13 /* flistxattr */: case 16 /* fremovexattr */: {
+        long sr;
+        if (g_se.on && se64_xattr(nr, 0, 0, a, &sr)) return sr;
+        return S6(nr, a[0], a[1], a[2], a[3], a[4], a[5]);
+    }
     case NR_close: {
+        if (g_se.on) se64_close(a[0]);
         if (is_nl_fd((int)a[0])) nl_close((int)a[0]);
         if (is_binder_fd((int)a[0])) binder_closed((int)a[0]);
         return S1(nr, a[0]);
@@ -1773,6 +1956,7 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
         return S2(nr, a[0], a[1]);
     }
     case NR_mmap:
+        { long sm; if (g_se.on && se64_status_mmap(a, &sm)) return sm; }     // 2026-12-12: selinuxfs status (selinux64.h)
         { long kr = kf_mmap_check((u64)a[2], (u64)a[3], a[4]); if (kr) return kr; }   // a region that went read-only (kfeat.h)
         if (a[2] == 1 && is_binder_fd((int)a[4])) return binder_mmap((u64)a[0], (u64)a[1], a[3]);
         if (g_is32 && a[2] == 1 && g_props[0] && (int)a[4] >= 0 && !gles2_for_32()) {
@@ -1793,7 +1977,8 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
             }
         }
         return S6(nr, a[0], a[1], a[2], a[3], a[4], a[5]);
-    case NR_mount: case NR_umount2: case NR_chroot: case NR_capset: case NR_setgroups: case NR_unshare: case 268 /* setns */: return 0;
+    case NR_capset: idp_capset(g_uid, (const void *)a[1]); return 0;     // (2026-12-09: who still has CAP_SETUID, idpriv.h)
+    case NR_mount: case NR_umount2: case NR_chroot: case NR_setgroups: case NR_unshare: case 268 /* setns */: return 0;
     case NR_prctl: return 0;                    // only PR_CAPBSET_DROP gets here
     case NR_seccomp: if ((u32)a[0] <= 1) return 0; return S3(nr, a[0], a[1], a[2]);
     // Added for AEmulator Plus (2026-11-29): system_server's PinnerService mlock()s the WebView APK (and the camera / home
@@ -1891,10 +2076,10 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
     // (the real ids apart from the effective ones: zygote preloads its classes as "nobody" by the effective ids only,
     // and MIUI's checks its real one there - with one id for both it took itself for a stranger and reported that
     // over binder, which a zygote must not open)
-    case NR_setuid: g_uid = g_ruid = (int)a[0]; ids_put(); return 0;
-    case NR_setgid: g_gid = g_rgid = (int)a[0]; return 0;
-    case NR_setreuid: case NR_setresuid: if ((int)a[0] != -1) g_ruid = (int)a[0]; if ((int)a[1] != -1) g_uid = (int)a[1]; ids_put(); return 0;
-    case NR_setregid: case NR_setresgid: if ((int)a[0] != -1) g_rgid = (int)a[0]; if ((int)a[1] != -1) g_gid = (int)a[1]; return 0;
+    case NR_setuid: if (!idp_ok3(g_uid, g_ruid, g_uid, (int)a[0], -1, -1)) return -1 /*EPERM*/; g_uid = g_ruid = (int)a[0]; ids_put(); return 0;
+    case NR_setgid: if (!idp_ok3(g_uid, g_rgid, g_gid, (int)a[0], -1, -1)) return -1; g_gid = g_rgid = (int)a[0]; return 0;
+    case NR_setreuid: case NR_setresuid: if (!idp_ok3(g_uid, g_ruid, g_uid, (int)a[0], (int)a[1], nr == NR_setresuid ? (int)a[2] : -1)) return -1; if ((int)a[0] != -1) g_ruid = (int)a[0]; if ((int)a[1] != -1) g_uid = (int)a[1]; ids_put(); return 0;
+    case NR_setregid: case NR_setresgid: if (!idp_ok3(g_uid, g_rgid, g_gid, (int)a[0], (int)a[1], nr == NR_setresgid ? (int)a[2] : -1)) return -1; if ((int)a[0] != -1) g_rgid = (int)a[0]; if ((int)a[1] != -1) g_gid = (int)a[1]; return 0;
     case NR_setfsuid: return g_uid;
     case NR_setfsgid: return g_gid;
     case NR_getresuid: for (int i = 0; i < 3; i++) if (a[i]) *(u32 *)a[i] = (u32)(i ? g_uid : g_ruid); return 0;
@@ -1946,6 +2131,7 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
     }
     case NR_getsockopt: {
         if (is_nl_fd((int)a[0])) return 0;
+        if (g_se.on && a[1] == 1 && a[2] == 31 /* SO_PEERSEC */) return se64_peersec(a[0], (char *)a[3], (u32 *)a[4]);   // 2026-12-10
         if (g_vm && a[1] == 1 && a[2] == 31 /* SO_PEERSEC */) return vm_peersec(a[0], (char *)a[3], (u32 *)a[4]);   // Added for AEmulator Plus (2026-11-21): Zygisk, see vmount.h
         long r = S5(nr, a[0], a[1], a[2], a[3], a[4]);
         // SO_MARK read: fwmarkd of 8+ reads the socket's mark before setting its own (the set is forgiven above) and
@@ -2310,7 +2496,7 @@ static const u8 trapped[] = {
     NR_close, NR_getsockopt, NR_sendto, NR_sendmsg, NR_getsockname, NR_getpeername, NR_socket, NR_dup3, NR_writev, 92 /* personality */, 107 /* timer_create */, 119 /* sched_setscheduler */,
 };
 
-enum { L_TRAP = 240, L_ALLOW, L_SIG, L_MMAP, L_NR, L_PRCTL, L_MADVW, L_CLONE, L_MMAPW, L_N };
+enum { L_TRAP = 240, L_ALLOW, L_SIG, L_MMAP, L_NR, L_PRCTL, L_MADVW, L_CLONE, L_MMAPW, L_SEFD, L_N };
 
 static void install_filter(void) {
     static struct bpf f[224];
@@ -2350,6 +2536,10 @@ static void install_filter(void) {
     if (kf_missing(KF_WIPEONFORK)) f[n++] = JEQ(220 /* clone */, L_CLONE, 0);            // fork-style clone: the ranges of MADV_WIPEONFORK (kfeat.h)
     if (kf_missing(KF_CLONE3)) f[n++] = JEQ(435 /* clone3 */, L_TRAP, 0);
     if (kf_missing(KF_CLOSE_RANGE)) f[n++] = JEQ(436 /* close_range */, L_TRAP, 0);
+    if (g_se.on) {                                              // 2026-12-10: read/write of selinuxfs and attr descriptors, and the xattr calls on descriptors
+        f[n++] = JEQ(NR_read, L_SEFD, 0); f[n++] = JEQ(NR_write, L_SEFD, 0);
+        f[n++] = JEQ(7, L_TRAP, 0); f[n++] = JEQ(10, L_TRAP, 0); f[n++] = JEQ(13, L_TRAP, 0); f[n++] = JEQ(16, L_TRAP, 0);
+    }
     f[n++] = JEQ(NR_mmap, L_MMAP, L_ALLOW);
     if (kf_missing(KF_WIPEONFORK)) { AT(L_MADVW); f[n++] = LD(32); f[n++] = JEQ(18, L_TRAP, 0); f[n++] = JEQ(19, L_TRAP, L_ALLOW); }
     if (kf_missing(KF_WIPEONFORK)) { AT(L_CLONE); f[n++] = LD(16); f[n++] = JSET(0x100 /*CLONE_VM*/, L_ALLOW, L_TRAP); }
@@ -2363,6 +2553,10 @@ static void install_filter(void) {
     f[n++] = LD(24); f[n++] = JEQ(0, 0, L_TRAP);
     f[n++] = LD(28); f[n++] = JEQ(0, L_ALLOW, L_TRAP);
     AT(L_MMAP);                                                 // read-only file mappings: the binder buffer is one
+    if (g_se.on) {                                              // 2026-12-12: any mapping of the status descriptor (selinux64.h, se64_status_mmap)
+        f[n++] = LD(48); f[n++] = JGE(SE64_FD_BASE, 0, 2);
+        f[n++] = JGE(SE64_FD_BASE + SE64_NFD, 1, 0); f[n++] = RET(TRAP);
+    }
     f[n++] = LD(32);
     if (kf_trap_mmap_w()) f[n++] = JSET(2 /*PROT_WRITE*/, L_MMAPW, 0);
     f[n++] = JEQ(1, 0, L_ALLOW);
@@ -2372,6 +2566,7 @@ static void install_filter(void) {
         f[n++] = LD(40); f[n++] = JSET(1 /*MAP_SHARED*/, 0, L_ALLOW);
         f[n++] = LD(48); f[n++] = JEQ(0xffffffffu, L_ALLOW, L_TRAP);
     }
+    if (g_se.on) { AT(L_SEFD); f[n++] = LD(16); f[n++] = JGE(SE64_FD_BASE, 0, L_ALLOW); f[n++] = JGE(SE64_FD_BASE + SE64_NFD, L_ALLOW, L_TRAP); }
     AT(L_TRAP); f[n++] = RET(TRAP);
     AT(L_ALLOW); f[n++] = RET(ALLOW);
 #undef AT
@@ -2454,11 +2649,13 @@ void aemu_main(u64 *sp) {
     memcpy(g_root, r, slen(r) + 1); g_rootlen = slen(g_root);
     vm_init();                                                   // (vmount.h)
     if ((r = env_get(envp, "AEMU64_PROPS")) && slen(r) < sizeof g_props) memcpy(g_props, r, slen(r) + 1);
+    se64_set(env_get(envp, "AEMU64_SELINUX_SOCK"), env_get(envp, "AEMU64_SELINUX_MODE"));
     g_crash = env_get(envp, "AEMU64_CRASH") != 0;
     if ((r = env_get(envp, "AEMU64_INPUT")) && slen(r) < sizeof g_input) memcpy(g_input, r, slen(r) + 1);
     if ((r = env_get(envp, "AEMU64_PAD")) && slen(r) < sizeof g_pad) memcpy(g_pad, r, slen(r) + 1);
     if ((r = env_get(envp, "AEMU64_KBD")) && slen(r) < sizeof g_kbd) memcpy(g_kbd, r, slen(r) + 1);
     if ((r = env_get(envp, "AEMU64_SPEN")) && slen(r) < sizeof g_spen) memcpy(g_spen, r, slen(r) + 1);
+    if ((r = env_get(envp, "AEMU64_GAMEPAD")) && slen(r) < sizeof g_gamepad) memcpy(g_gamepad, r, slen(r) + 1);
     nh_set_env(env_get(envp, "AEMU64_NETDBG"), env_get(envp, "AEMU64_NETDNS"));
     if ((r = env_get(envp, "AEMU64_SDCARD")) && slen(r) < sizeof g_sd) { g_sdlen = slen(r); memcpy(g_sd, r, g_sdlen + 1); }
     guestfs_start_in_guest();
@@ -2596,7 +2793,9 @@ void aemu_main(u64 *sp) {
         unxl(progcopy);
         qargv[k++] = (char *)tq; qargv[k++] = "-B"; qargv[k++] = "0"; qargv[k++] = "-0"; qargv[k++] = (char *)argv0; qargv[k++] = progcopy;
         for (long i = 1; i < gargc && k < 4096; i++) qargv[k++] = gargv[i];
-        qargv[k] = 0; gargv = qargv; gargc = k; argv0 = tq; prog = tq; is32 = 1; g_is32 = 1; if (xl64) g_xlate64 = 1;
+        qargv[k] = 0; gargv = qargv; gargc = k; argv0 = tq; prog = tq; is32 = 1; g_is32 = 1;
+        se32_register(g_exe);      // 2026-12-11: a 32-bit program is a task of aemuseld too (its domain), before qemu takes over
+        if (xl64) g_xlate64 = 1;
         { const char *q = tq; for (; *q; q++) if (q[0] == 'i' && q[1] == '3' && q[2] == '8' && q[3] == '6') break; if (xl64 || *q) g_xlate_x86 = 1; }   // qemu-x86_64, or qemu-i386 (x86 firmware's 32-bit programs)
     }
     // each world has its own libraries
@@ -2640,7 +2839,7 @@ void aemu_main(u64 *sp) {
         entry = ld.entry; base = ld.bias;
     }
 
-    kf_set_custom(env_get(envp, "QEMU_UNAME"));        // the release of the settings spoofer always wins
+    kf_env_import(envp);                               // the release of the settings spoofer always wins, build counter and date too (uname -v)
     kf_init(env_get(envp, "AEMU64_KF_MISSING"));       // the capabilities of the kernel, before the filter that depends on them
     // signal handler first, then the filter (once per process tree: it survives exec)
     struct { void *h; u64 flags; void *restorer; u64 mask; } sa = { (void *)on_sigsys, 4 /*SA_SIGINFO*/ | 0x40000000 /*SA_NODEFER*/ | 0x08000000 /*SA_ONSTACK*/, 0, 0 };
@@ -2651,6 +2850,7 @@ void aemu_main(u64 *sp) {
         static const int fatal[] = { 11, 7, 4, 6, 8 };
         for (int i = 0; i < 5; i++) S4(NR_rt_sigaction, fatal[i], &ca, 0, 8);
     }
+    if (!g_is32) se64_start(g_exe);       // 2026-12-10: register with aemuseld and apply this program's domain transition (a 32-bit program runs in qemu, which does it)
     if (!env_get(envp, "AEMU64_F")) install_filter();
 
     // A guest program runs as this runner, so the kernel's argument block holds the runner's own file as argv[0]. Android's
@@ -2668,7 +2868,7 @@ void aemu_main(u64 *sp) {
     // the guest's initial stack: argc, argv, envp (without our variables), auxv
     u64 ne = 0; while (envp[ne]) ne++;
     u64 na = 0; while (auxv[na * 2]) na++;
-    u64 words = 1 + (u64)gargc + 1 + ne + 13 + 1 + (na + 1) * 2;
+    u64 words = 1 + (u64)gargc + 1 + ne + 15 + 1 + (na + 1) * 2;
     // built on the real stack, well below this frame (bionic and ART find the main stack by its mapping)
     u64 *w = (u64 *)(((u64)&words - (256UL << 10) - words * 8) & ~15UL), *top = w;
     *w++ = (u64)gargc;
@@ -2677,6 +2877,9 @@ void aemu_main(u64 *sp) {
     *w++ = 0;
     for (u64 i = 0; i < ne; i++) if (!env_is_ours(envp[i])) *w++ = (u64)envp[i];
     for (int i = 0; i < nsock; i++) *w++ = (u64)sockenv[i];
+    static char e_qu[100], e_qv[100];      // a 32-bit program: qemu-arm reads these two itself (uname), see kf_env_export in kfeat.h
+    if (is32 && g_kf_custom[0] && !env_get(envp, "QEMU_UNAME")) { memcpy(e_qu, "QEMU_UNAME=", 11); memcpy(e_qu + 11, g_kf_custom, slen(g_kf_custom) + 1); *w++ = (u64)e_qu; }
+    if (is32 && g_kf_version[0] && !env_get(envp, "QEMU_UNAME_VERSION")) { memcpy(e_qv, "QEMU_UNAME_VERSION=", 19); memcpy(e_qv + 19, g_kf_version, slen(g_kf_version) + 1); *w++ = (u64)e_qv; }
     if (ownlibs[0]) *w++ = (u64)ownlibs;
     *w++ = 0;
     for (u64 i = 0; i < na; i++) {

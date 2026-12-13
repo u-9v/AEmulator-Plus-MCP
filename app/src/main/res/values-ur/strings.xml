@@ -845,7 +845,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Vulkan رینڈرر</string>
-    <string name="vs_vulkan_sub">Android 7.0+ 64 بٹ مہمانوں کو Vulkan 1.0 ڈرائیور دیتا ہے جو فون کے GPU پر چلتا ہے۔ تجرباتی: ابھی تک حقیقی فون پر آزمایا نہیں گیا۔ اگلی شروعات پر نافذ ہوگا۔</string>
+    <string name="vs_vulkan_sub">Android 7.0+ 64 بٹ مہمانوں کو Vulkan 1.0 ڈرائیور دیتا ہے جو فون کے GPU پر چلتا ہے۔ تجرباتی۔ اگلی شروعات پر نافذ ہوگا۔</string>
     <string name="vs_wifi_emulated_ssid_sub">زیادہ سے زیادہ 32 UTF-16 اکائیاں، یا بعض Unicode ناموں کے لیے 96 UTF-8 بائٹس</string>
     <string name="m_sms_sender_hint">فون نمبر یا بھیجنے والے کا نام درج کریں۔ موڈیم کی حدود سے بڑھنے والے نام براہِ راست مہمان کے ان باکس میں چلے جاتے ہیں۔</string>
     <string name="m_sms_inbox_saved">SMS مہمان کے ان باکس میں شامل کر دیا گیا</string>
@@ -1025,4 +1025,34 @@
     <string name="nfc_log_empty">ابھی کچھ نہیں۔ مہمان کا آؤٹ پٹ (جو وہ ٹیگ پر لکھتا، بھیجتا یا اس سے پوچھتا ہے) یہاں نظر آتا ہے۔</string>
     <string name="nfc_copy">کاپی کریں</string>
     <string name="nfc_clear">صاف کریں</string>
+    <string name="submit_ip_locked_text">یہ ویب سائٹ اپنے ڈاؤن لوڈز کو ایک IP ایڈریس تک محدود کرتی ہے۔ لنک آپ کے لیے کام کر سکتا ہے، لیکن کوئی اور فائل ڈاؤن لوڈ نہیں کر سکتا، اس لیے ہم اس جمع کرائی گئی چیز پر کارروائی نہیں کر سکتے۔\n\nبراہ کرم ROM کسی ایسی جگہ اپ لوڈ کریں جہاں عوامی براہ راست لنک ہو۔ ہم archive.org تجویز کرتے ہیں۔</string>
+    <string name="submit_ip_locked_title">یہ لنک استعمال نہیں کیا جا سکتا</string>
+    <string name="vi_gamepad">گیم پیڈ</string>
+    <string name="vi_gamepad_left_stick">بائیں اسٹک</string>
+    <string name="vi_gamepad_right_stick">دائیں اسٹک</string>
+    <string name="vi_gamepad_sub">مہمان سسٹم میں ایک بیرونی گیم کنٹرولر (AEmulator Gamepad) رجسٹر کرتا ہے، جیسے فون میں پیڈ لگا ہو، اور نیویگیشن بار میں ایک بٹن شامل کرتا ہے جو تیرتا ہوا کنٹرولر کھولتا ہے: D-pad، A، B، X، Y، L1، R1، اینالاگ ٹرگرز L2 اور R2، L3، R3، Select، Mode، Start اور دو اینالاگ اسٹکس۔ اس فون سے جڑا اصلی کنٹرولر بھی اسے چلاتا ہے۔ یہ ایک الگ ڈیوائس ہے، اس لیے ٹچ اور کیز کام کرتی رہتی ہیں اور اسے دوسرے ان پٹ طریقوں کے ساتھ ملایا جا سکتا ہے۔ Android 3.1 یا نیا اور VM کا مکمل ری اسٹارٹ درکار ہے۔</string>
+    <string name="vi_gamepad_title">گیم پیڈ</string>
+    <string name="vi_gamepad_toggle">گیم پیڈ</string>
+    <string name="vkd_automatic">خودکار پر ری سیٹ کریں</string>
+    <string name="vkd_cancel">منسوخ کریں</string>
+    <string name="vkd_extensions">ایکسٹینشنز</string>
+    <string name="vkd_extensions_hint">جس ایکسٹینشن کو فون کا GPU نہیں چلا سکتا وہ ٹک ہونے پر بھی چھوڑ دی جاتی ہے۔</string>
+    <string name="vkd_hwui_gl">⚠ ان سیٹنگز کے ساتھ HWUI، GL کے ذریعے چلے گا۔</string>
+    <string name="vkd_instance">انسٹینس ایکسٹینشن</string>
+    <string name="vkd_required">Vulkan پر hwui کو درکار</string>
+    <string name="vkd_save">محفوظ کریں</string>
+    <string name="vkd_save_failed">ڈرائیور کی سیٹنگز محفوظ نہیں ہو سکیں۔</string>
+    <string name="vkd_sub">ورژن اور ایکسٹینشنز جو مہمان دیکھتا ہے۔ اس سسٹم کے لیے محفوظ، اگلے آغاز سے استعمال ہوں گی۔</string>
+    <string name="vkd_title">Vulkan ڈرائیور ایڈیٹر</string>
+    <string name="vkd_version">بتایا گیا ورژن: %1$s</string>
+    <string name="vkd_version_hint">خاکستری ورژن اس Android ورژن کے لیے دستیاب نہیں ہیں (برج میں 1.4 نافذ نہیں)۔ Vulkan 1.3 ڈرائیور کے بغیر فون پر 1.2 اور 1.3 کو 1.1 دکھایا جاتا ہے۔ سلائیڈر ہلانے سے نیچے کی فہرست ری سیٹ ہو جاتی ہے۔</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">غیر فعال</string>
+    <string name="vs_selinux_disabled_sub">مہمان کے کرنل میں SELinux بالکل نہیں: نہ پالیسی، نہ لیبلز۔ ان فرم ویئرز کے لیے جو اس کے بغیر بہتر بوٹ ہوتے ہیں۔ VM کے مکمل ری اسٹارٹ کے بعد لاگو ہوتا ہے۔</string>
+    <string name="vs_selinux_enforcing">نفاذی</string>
+    <string name="vs_selinux_enforcing_sub">پالیسی واقعی نافذ ہوتی ہے، جیسے بازار کے فون پر۔ یہ ان حالات سے زیادہ سخت ہے جن میں ایمولیشن آزمائی گئی، اس لیے کچھ ایپس یا سروسز کو روکا جا سکتا ہے۔ VM کے مکمل ری اسٹارٹ کے بعد لاگو ہوتا ہے۔</string>
+    <string name="vs_selinux_permissive">اجازتی</string>
+    <string name="vs_selinux_permissive_sub">فرم ویئر کی اپنی SELinux پالیسی لوڈ ہوتی اور دیکھی جاتی ہے، لیکن کبھی کچھ روکا نہیں جاتا؛ خلاف ورزیاں صرف لاگ ہوتی ہیں۔ VM کے مکمل ری اسٹارٹ کے بعد لاگو ہوتا ہے۔</string>
+    <string name="storage_ignore_title">کیا آپ واقعی نظر انداز کرنا چاہتے ہیں؟</string>
+    <string name="storage_ignore_text">اس سے غیر متوقع مسائل پیدا ہو سکتے ہیں</string>
 </resources>

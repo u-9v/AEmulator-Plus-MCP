@@ -34,6 +34,11 @@ bool guest_selinux(void);
  * ещё нет, и подключить заведение классов по первому обращению к пути.
  */
 void guest_selinux_start(void);
+/*
+ * Daemon mode (GUEST_SELINUX_SOCK, AEmulator Plus 2026-12-09): this process runs the program exec_path (as qemu was given
+ * it): register as a task of aemuseld and apply the domain transition of its file label. Nothing without the daemon mode.
+ */
+void guest_selinux_prog(const char *exec_path);
 /* statfs по гостевому пути: под /sys/fs/selinux f_type — SELINUX_MAGIC. */
 bool guest_selinux_statfs(const char *guest_path, struct statfs *st);
 /* fstatfs по описателю: то же для описателя файла selinuxfs. */

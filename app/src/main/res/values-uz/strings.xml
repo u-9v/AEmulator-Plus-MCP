@@ -846,7 +846,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">Vulkan renderi</string>
-    <string name="vs_vulkan_sub">Android 7.0+ 64 bitli mehmonlarga telefonning GPU\'sida ishlaydigan Vulkan 1.0 drayverini beradi. Eksperimental: hali haqiqiy telefonda sinovdan o‘tkazilmagan. Keyingi ishga tushirishda kuchga kiradi.</string>
+    <string name="vs_vulkan_sub">Android 7.0+ 64 bitli mehmonlarga telefonning GPU\'sida ishlaydigan Vulkan 1.0 drayverini beradi. Eksperimental. Keyingi ishga tushirishda kuchga kiradi.</string>
     <string name="vs_wifi_emulated_ssid_sub">32 tagacha UTF-16 birlik yoki ba’zi Unicode nomlari uchun 96 UTF-8 bayt</string>
     <string name="m_sms_sender_hint">Telefon raqami yoki jo‘natuvchi nomini kiriting. Modem chegarasidan oshgan nomlar to‘g‘ridan-to‘g‘ri mehmonning kiruvchi xabarlariga tushadi.</string>
     <string name="m_sms_inbox_saved">SMS mehmonning kiruvchi xabarlariga qo‘shildi</string>
@@ -1026,4 +1026,34 @@
     <string name="nfc_log_empty">Hozircha hech narsa yoʻq. Mehmon tizim chiqishi (tegga nima yozishi, yuborishi yoki soʻrashi) shu yerda koʻrinadi.</string>
     <string name="nfc_copy">Nusxalash</string>
     <string name="nfc_clear">Tozalash</string>
+    <string name="submit_ip_locked_text">Bu sayt yuklab olishlarni bitta IP manzilga bogʻlaydi. Havola sizda ishlashi mumkin, lekin faylni boshqa hech kim yuklab ololmaydi, shuning uchun taklifni koʻrib chiqa olmaymiz.\n\nROMni ochiq toʻgʻridan-toʻgʻri havolasi bor joyga yuklang. archive.org ni tavsiya qilamiz.</string>
+    <string name="submit_ip_locked_title">Bu havoladan foydalanib boʻlmaydi</string>
+    <string name="vi_gamepad">Geympad</string>
+    <string name="vi_gamepad_left_stick">Chap stik</string>
+    <string name="vi_gamepad_right_stick">Oʻng stik</string>
+    <string name="vi_gamepad_sub">Mehmon tizimda tashqi oʻyin kontrollerini (AEmulator Gamepad) xuddi geympad telefonga ulangandek roʻyxatdan oʻtkazadi va navigatsiya paneliga suzuvchi kontrollerni ochadigan tugma qoʻshadi: yoʻnalish tugmalari, A, B, X, Y, L1, R1, L2 va R2 analog triggerlari, L3, R3, Select, Mode, Start va ikkita analog stik. Ushbu telefonga ulangan jismoniy kontroller ham uni boshqaradi. Bu alohida qurilma, shuning uchun sensor va tugmalar ishlashda davom etadi va uni boshqa kiritish usullari bilan birga ishlatish mumkin. Android 3.1 yoki yangirogʻi va VMni toʻliq qayta ishga tushirish talab qilinadi.</string>
+    <string name="vi_gamepad_title">Geympad</string>
+    <string name="vi_gamepad_toggle">Geympad</string>
+    <string name="vkd_automatic">Avtomatikka qaytarish</string>
+    <string name="vkd_cancel">Bekor qilish</string>
+    <string name="vkd_extensions">Kengaytmalar</string>
+    <string name="vkd_extensions_hint">Telefon GPUsi bajara olmaydigan kengaytma belgilangan boʻlsa ham qoʻshilmaydi.</string>
+    <string name="vkd_hwui_gl">⚠ Bu sozlamalar bilan HWUI GL orqali ishlaydi.</string>
+    <string name="vkd_instance">Instans kengaytmasi</string>
+    <string name="vkd_required">Vulkanʼdagi hwui uchun kerak</string>
+    <string name="vkd_save">Saqlash</string>
+    <string name="vkd_save_failed">Drayver sozlamalarini saqlab boʻlmadi.</string>
+    <string name="vkd_sub">Mehmon koʻradigan versiya va kengaytmalar. Ushbu tizim uchun saqlanadi, keyingi ishga tushirishdan boshlab qoʻllanadi.</string>
+    <string name="vkd_title">Vulkan drayveri muharriri</string>
+    <string name="vkd_version">Xabar qilinadigan versiya: %1$s</string>
+    <string name="vkd_version_hint">Kulrang versiyalar bu Android versiyasi uchun mavjud emas (1.4 koʻprikda amalga oshirilmagan). Vulkan 1.3 drayveri yoʻq telefonda 1.2 va 1.3 versiyalari 1.1 sifatida koʻrsatiladi. Slayderni surish quyidagi roʻyxatni tiklaydi.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">Oʻchirilgan</string>
+    <string name="vs_selinux_disabled_sub">Mehmon yadrosida SELinux umuman yoʻq: siyosat ham, yorliqlar ham yoʻq. Usiz yaxshiroq yuklanadigan proshivkalar uchun. VM toʻliq qayta ishga tushirilgandan keyin kuchga kiradi.</string>
+    <string name="vs_selinux_enforcing">Majburiy</string>
+    <string name="vs_selinux_enforcing_sub">Siyosat doʻkondan olingan telefondagidek haqiqatan qoʻllanadi. Bu emulyatsiya sinalgan sharoitlardan qattiqroq, shuning uchun ayrim ilova yoki xizmatlar rad etilishi mumkin. VM toʻliq qayta ishga tushirilgandan keyin kuchga kiradi.</string>
+    <string name="vs_selinux_permissive">Ruxsat beruvchi</string>
+    <string name="vs_selinux_permissive_sub">Proshivkaning oʻz SELinux siyosati yuklanadi va tekshiriladi, lekin hech narsa taqiqlanmaydi; buzilishlar faqat jurnalga yoziladi. VM toʻliq qayta ishga tushirilgandan keyin kuchga kiradi.</string>
+    <string name="storage_ignore_title">Eʼtiborsiz qoldirishga ishonchingiz komilmi?</string>
+    <string name="storage_ignore_text">Bu kutilmagan muammolarga olib kelishi mumkin</string>
 </resources>

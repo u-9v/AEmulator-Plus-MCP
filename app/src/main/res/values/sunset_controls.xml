@@ -44,6 +44,12 @@
     <string name="vi_xperia_play_sub">Registers the Xperia Play\'s slider switch in the guest and adds a button to the navigation bar that slides the keypad out and in. While it is out, a floating gamepad (D-pad, Cross, Circle, Square, Triangle, L, R, Start, Select, Menu, Play) sends its keys to the guest, and the firmware sees the slider open (the keyguard is bypassed). The analog touchpads are not emulated. Only for an R800 machine (R800i, R800a, R800at, R800x); needs a full VM restart.</string>
     <string name="vi_xperia_play_toggle">Slide out the Xperia Play gamepad</string>
     <string name="vi_xperia_play_title">Xperia Play</string>
+    <string name="vi_gamepad">Gamepad</string>
+    <string name="vi_gamepad_sub">Registers an external game controller (AEmulator Gamepad) in the guest, as if a pad were plugged into the phone, and adds a button to the navigation bar that opens a floating controller: D-pad, A, B, X, Y, L1, R1, analog triggers L2 and R2, L3, R3, Select, Mode, Start and two analog sticks. A physical controller connected to this phone drives it as well. It is a device of its own, so touch and the keys keep working and it can be combined with the other input methods. Needs Android 3.1 or newer and a full VM restart.</string>
+    <string name="vi_gamepad_toggle">Gamepad</string>
+    <string name="vi_gamepad_title">Gamepad</string>
+    <string name="vi_gamepad_left_stick">Left stick</string>
+    <string name="vi_gamepad_right_stick">Right stick</string>
     <string name="vi_keyboard">Keyboard</string>
     <string name="vi_keypad_title">Keypad</string>
     <string name="vi_close">Close</string>

@@ -20,6 +20,8 @@ extern int __system_property_get(const char *name, char *value);
 struct timespec_ { long sec; long nsec; };
 extern int clock_gettime(int clk, struct timespec_ *ts);
 extern int nanosleep(const struct timespec_ *a, struct timespec_ *b);
+struct pollfd_ { int fd; short events, revents; };
+extern int poll(struct pollfd_ *fds, unsigned long nfds, int timeout_ms);
 
 #define O_RDWR 2
 #define O_CLOEXEC 02000000
@@ -82,9 +84,10 @@ struct poll_device {
     void *reserved[5];
     /* ours */
     int fd;
-    int active;
-    int flush_pending;
+    volatile int active;
+    volatile int flush_pending;
     int mi_layout;
+    int bounded;    /* 8.0+: poll() returns after an idle wait instead of blocking for ever, see dev_poll */
 };
 
 #define HARDWARE_MODULE_TAG 0x484d4f44
@@ -98,7 +101,9 @@ struct poll_device {
 static const struct sensor_t sensors[] = { {
     .name = "AEmulator 3-axis Accelerometer", .vendor = "AEmulator", .version = 1, .handle = HANDLE_ACCEL,
     .type = SENSOR_TYPE_ACCELEROMETER, .maxRange = 4.0f * GRAVITY, .resolution = 1.0f / 4096.0f, .power = 0.2f,
-    .minDelay = 10000, .stringType = "android.sensor.accelerometer", .maxDelay = 1000000, .flags = 0,
+    .minDelay = 10000, .stringType = "android.sensor.accelerometer",
+    /* never NULL: the sensors@1.0 wrapper of 8.0 copies it into a hidl_string, which calls strlen() on it */
+    .requiredPermission = "", .maxDelay = 1000000, .flags = 0,
 } };
 
 static int get_list(struct sensors_module *m, const struct sensor_t **list) { (void)m; *list = sensors; return 1; }
@@ -123,24 +128,54 @@ static int dev_batch_mi(struct poll_device *d, int handle, int flags, int64_t p,
 static int dev_flush_mi(struct poll_device *d, int handle) { d->mi_layout = 1; if (handle != HANDLE_ACCEL) return -22; d->flush_pending++; return 0; }
 static int dev_inject(struct poll_device *d, const struct sensors_event_t *e) { (void)d; (void)e; return -38; }
 
+/* How long an idle poll() waits for a host record before it returns 0 events (8.0+ only). */
+#define IDLE_POLL_MS 100
+
+static void fill_flush_complete(struct sensors_event_t *e) {
+    for (unsigned i = 0; i < sizeof(*e) / 4; i++) ((uint32_t *)e)[i] = 0;
+    e->version = 3; /* META_DATA_VERSION */
+    e->type = SENSOR_TYPE_META_DATA;
+    ((int32_t *)e->data)[0] = META_DATA_FLUSH_COMPLETE; /* meta_data.what */
+    ((int32_t *)e->data)[1] = HANDLE_ACCEL;             /* meta_data.sensor */
+}
+
+/*
+ * 8.0+: ISensors::poll() of the AOSP sensors@1.0 implementation holds a lock around this call and, when a second
+ * poll() arrives while the first one is still inside the HAL, logs "ISensors::poll() re-entry. I do not know what to do
+ * except killing myself." and exit(-1)s the whole service. A poll() that never returns while no host record arrives
+ * (host sensors off, screen hidden, accelerometer not activated) leaves exactly that trap armed: a client that is gone
+ * (system_server restarted, Samsung's SensorService polling from a second thread) leaves its poll() stuck in here, the
+ * next poll() kills the service, and SensorService aborts system_server on the DEAD_OBJECT it then gets
+ * ("Abort due to ISensors hidl service failure"). So from 8.0 on an idle poll() returns 0 events after IDLE_POLL_MS;
+ * SensorService just polls again. Before 8.0 the old blocking behaviour is kept: those SensorServices poll from one
+ * thread and have no such check.
+ */
 static int dev_poll(struct poll_device *d, struct sensors_event_t *out, int count) {
     if (count <= 0) return 0;
+    /* bounded (8.0+): give up after IDLE_POLL_MS without an event to report; records for a sensor nobody activated are
+     * dropped here without ending the wait, or the host's feed would make SensorService spin on empty polls */
+    int64_t deadline = d->bounded ? now_ns() + (int64_t)IDLE_POLL_MS * 1000000LL : 0;
     for (;;) {
         if (d->flush_pending > 0) {
             d->flush_pending--;
-            struct sensors_event_t *e = out;
-            for (unsigned i = 0; i < sizeof(*e) / 4; i++) ((uint32_t *)e)[i] = 0;
-            e->version = 3; /* META_DATA_VERSION */
-            e->type = SENSOR_TYPE_META_DATA;
-            ((int32_t *)e->data)[0] = META_DATA_FLUSH_COMPLETE; /* meta_data.what */
-            ((int32_t *)e->data)[1] = HANDLE_ACCEL;             /* meta_data.sensor */
+            fill_flush_complete(out);
             return 1;
         }
+        if (d->bounded && now_ns() >= deadline) return 0;
+        if (d->fd < 0) {
+            /* no host channel: never busy-loop, sleep like an idle sensor */
+            struct timespec_ ts = { 0, d->bounded ? (long)IDLE_POLL_MS * 1000000L : 200000000L };
+            nanosleep(&ts, 0);
+            if (d->bounded) return 0;
+            continue;
+        }
         int32_t rec[4];
-        long n = d->fd >= 0 ? read(d->fd, rec, sizeof(rec)) : -1;
-        if (n != (long)sizeof(rec)) {
-            /* no host: never busy-loop, sleep like an idle sensor */
-            struct timespec_ ts = { 0, 200000000 };
+        struct pollfd_ p = { d->fd, 1 /* POLLIN */, 0 };
+        int r = poll(&p, 1, d->bounded ? IDLE_POLL_MS : 200);
+        if (r <= 0 || !(p.revents & 1)) continue;   /* idle: the deadline above decides */
+        if (read(d->fd, rec, sizeof(rec)) != (long)sizeof(rec)) {
+            /* readable but no record (hang-up/error): back off instead of spinning */
+            struct timespec_ ts = { 0, 10000000 };
             nanosleep(&ts, 0);
             continue;
         }
@@ -174,6 +209,7 @@ static int sensors_open(const struct hw_module *m, const char *id, struct hw_dev
     __system_property_get("ro.build.version.sdk", sdk);
     int api = 0;
     for (int i = 0; sdk[i] >= '0' && sdk[i] <= '9'; i++) api = api * 10 + (sdk[i] - '0');
+    d->bounded = api >= 26;
     d->common.tag = HARDWARE_DEVICE_TAG;
     /* HARDWARE_DEVICE_API_VERSION(major, minor) = (major << 24) | (minor << 16) | header version */
     /* 8.0+: the HIDL wrapper compares with SENSORS_DEVICE_API_VERSION_1_3 exactly, header version (1) included */

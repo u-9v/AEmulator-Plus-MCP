@@ -264,6 +264,13 @@ def main():
          "-o", out_ics_qcom, "audio_hal.c", "-lc"], cwd=audio_dir)
     subprocess.run([strip, out_ics_qcom])
 
+    out_aosp_mtk = os.path.join(kk_dir, "audio.primary.aosp-mtk.so")
+    run([clang, "--target=armv7a-linux-androideabi21", "-march=armv7-a", "-mthumb", "-mfloat-abi=softfp", "-Os", "-fPIC", "-shared",
+         "-nostdlib", "-ffreestanding", "-fno-builtin", "-fvisibility=hidden", "-fno-stack-protector", "-DAEMU_MTK_TAIL",
+         "-Wl,--hash-style=sysv", "-Wl,-z,norelro", "-Wl,--build-id=none", "-Wl,-soname,audio.primary.default.so",
+         "-o", out_aosp_mtk, "audio_hal.c", "-lc"], cwd=audio_dir)
+    subprocess.run([strip, out_aosp_mtk])
+
     out_mtk = os.path.join(kk_dir, "audio.primary.mtk.so")
     run([clang, "--target=armv7a-linux-androideabi21", "-march=armv7-a", "-mthumb", "-mfloat-abi=softfp", "-Os", "-fPIC", "-shared",
          "-nostdlib", "-ffreestanding", "-fno-builtin", "-fvisibility=hidden", "-fno-stack-protector", "-DAEMU_MTK", '-DAEMU_PCM_DEV="/dev/aemu_pcm"',

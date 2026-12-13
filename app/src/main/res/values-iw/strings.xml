@@ -845,7 +845,7 @@
 
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vs_vulkan">רנדרר Vulkan</string>
-    <string name="vs_vulkan_sub">נותן לאורחי Android 7.0+ בני 64 סיביות מנהל התקן Vulkan 1.0 שרץ על ה-GPU של הטלפון. ניסיוני: עדיין לא נבדק בטלפון אמיתי. ייכנס לתוקף בהפעלה הבאה.</string>
+    <string name="vs_vulkan_sub">נותן לאורחי Android 7.0+ בני 64 סיביות מנהל התקן Vulkan 1.0 שרץ על ה-GPU של הטלפון. ניסיוני. ייכנס לתוקף בהפעלה הבאה.</string>
     <string name="vs_wifi_emulated_ssid_sub">עד 32 יחידות UTF-16, או 96 בתים של UTF-8 עבור חלק משמות ה-Unicode</string>
     <string name="m_sms_sender_hint">הזינו מספר טלפון או שם שולח. שמות החורגים ממגבלות המודם עוברים ישירות לתיבת הדואר הנכנס של האורח.</string>
     <string name="m_sms_inbox_saved">ה-SMS נוסף לתיבת הדואר הנכנס של האורח</string>
@@ -1025,4 +1025,34 @@
     <string name="nfc_log_empty">עדיין אין כלום. הפלט של האורח (מה שהוא כותב, שולח או שואל את התג) מופיע כאן.</string>
     <string name="nfc_copy">העתקה</string>
     <string name="nfc_clear">ניקוי</string>
+    <string name="submit_ip_locked_text">האתר הזה נועל את ההורדות שלו לכתובת IP אחת. ייתכן שהקישור עובד אצלך, אבל אף אחד אחר לא יכול להוריד את הקובץ, ולכן לא נוכל לטפל בהגשה.\n\nיש להעלות את ה-ROM למקום עם קישור ישיר ציבורי. מומלץ archive.org.</string>
+    <string name="submit_ip_locked_title">אי אפשר להשתמש בקישור הזה</string>
+    <string name="vi_gamepad">בקר משחקים</string>
+    <string name="vi_gamepad_left_stick">סטיק שמאלי</string>
+    <string name="vi_gamepad_right_stick">סטיק ימני</string>
+    <string name="vi_gamepad_sub">רושם באורח בקר משחקים חיצוני (AEmulator Gamepad), כאילו בקר מחובר לטלפון, ומוסיף לסרגל הניווט לחצן שפותח בקר צף: מקשי כיוון, A, B, X, Y, L1, R1, הדקים אנלוגיים L2 ו-R2, L3, R3, Select, Mode, Start ושני סטיקים אנלוגיים. גם בקר פיזי שמחובר לטלפון הזה מפעיל אותו. זהו התקן נפרד, כך שהמגע והמקשים ממשיכים לעבוד ואפשר לשלב אותו עם שיטות קלט אחרות. נדרשים Android 3.1 ומעלה והפעלה מחדש מלאה של המכונה הווירטואלית.</string>
+    <string name="vi_gamepad_title">בקר משחקים</string>
+    <string name="vi_gamepad_toggle">בקר משחקים</string>
+    <string name="vkd_automatic">איפוס לאוטומטי</string>
+    <string name="vkd_cancel">ביטול</string>
+    <string name="vkd_extensions">הרחבות</string>
+    <string name="vkd_extensions_hint">הרחבה שה-GPU של הטלפון לא תומך בה לא נכללת גם אם היא מסומנת.</string>
+    <string name="vkd_hwui_gl">⚠ עם ההגדרות האלה HWUI יפעל דרך GL.</string>
+    <string name="vkd_instance">הרחבת מופע</string>
+    <string name="vkd_required">נדרש ל-hwui ב-Vulkan</string>
+    <string name="vkd_save">שמירה</string>
+    <string name="vkd_save_failed">לא ניתן היה לשמור את הגדרות מנהל ההתקן.</string>
+    <string name="vkd_sub">הגרסה וההרחבות שהאורח רואה. נשמרות עבור המערכת הזו ובשימוש מההפעלה הבאה.</string>
+    <string name="vkd_title">עורך מנהל ההתקן של Vulkan</string>
+    <string name="vkd_version">גרסה מדווחת: %1$s</string>
+    <string name="vkd_version_hint">גרסאות באפור אינן זמינות לגרסת Android הזו (הגשר לא מממש את 1.4). בטלפון ללא מנהל התקן Vulkan 1.3, הגרסאות 1.2 ו-1.3 מוצגות כ-1.1. הזזת המחוון מאפסת את הרשימה שלמטה.</string>
+    <string name="vs_selinux">SELinux</string>
+    <string name="vs_selinux_disabled">מושבת</string>
+    <string name="vs_selinux_disabled_sub">בליבה של האורח אין SELinux בכלל: אין מדיניות ואין תוויות. לקושחה שעולה טוב יותר בלעדיו. נכנס לתוקף אחרי הפעלה מחדש מלאה של המכונה הווירטואלית.</string>
+    <string name="vs_selinux_enforcing">אכיפה</string>
+    <string name="vs_selinux_enforcing_sub">המדיניות נאכפת באמת, כמו בטלפון מהחנות. זה מחמיר יותר ממה שהאמולציה נבדקה איתו, ולכן ייתכן שאפליקציות או שירותים מסוימים יידחו. נכנס לתוקף אחרי הפעלה מחדש מלאה של המכונה הווירטואלית.</string>
+    <string name="vs_selinux_permissive">מתירני</string>
+    <string name="vs_selinux_permissive_sub">מדיניות SELinux של הקושחה עצמה נטענת ונבדקת, אבל שום דבר לא נדחה אף פעם; הפרות רק נרשמות ביומן. נכנס לתוקף אחרי הפעלה מחדש מלאה של המכונה הווירטואלית.</string>
+    <string name="storage_ignore_title">בטוח שברצונך להתעלם?</string>
+    <string name="storage_ignore_text">הפעולה עלולה לגרום לבעיות בלתי צפויות</string>
 </resources>

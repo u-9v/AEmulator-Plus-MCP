@@ -46,9 +46,32 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
         private set
     /** the count of frames the GLES bridge put on the screen itself (GlHost.presented); while it moves, this view is clear */
     var direct: (() -> Long)? = null
+    /** Called when GlHost's active display viewport generation changes (mid-use guest resolution switch). */
+    var onGlViewportChange: (() -> Unit)? = null
+    private var glViewportGenSeen = 0
     private var directSeen = 0L
     private var directAt = 0L
     private var directFrames = 0L
+    /** Active logical display dimensions (may differ from backing framebuffer [w]x[h] after mid-use resolution change). */
+    @Volatile var displayW: Int = w
+        private set
+    @Volatile var displayH: Int = h
+        private set
+    @Volatile var cropRectPx: app.aemu.core.DisplayRectPx = app.aemu.core.DisplayRectPx(0, 0, w, h)
+        private set
+    @Volatile var touchRectPx: app.aemu.core.DisplayRectPx = app.aemu.core.DisplayRectPx(0, 0, w, h)
+        private set
+    private val srcRect = Rect(0, 0, w, h)
+
+    fun updateDisplay(state: app.aemu.core.ActiveDisplayState) {
+        val crop = state.cropRect.clampedTo(w, h)
+        val touch = state.touchRect.clampedTo(w, h)
+        displayW = state.logicalWidth.coerceAtLeast(1)
+        displayH = state.logicalHeight.coerceAtLeast(1)
+        cropRectPx = crop
+        touchRectPx = touch
+        postInvalidateOnAnimation()
+    }
     var pages = 1
     /** Broadcom V3D firmware: SurfaceFlinger pans between several pages of fb0 (the file holds 4 here); count them from the file size and follow the page written last */
     var autoPages = false
@@ -168,7 +191,13 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
     }
 
     /** Copy of the last frame shown from fb0 (software path); null in GPU passthrough or before the first frame. */
-    fun snapshot(): Bitmap? = if (passthrough) null else bmp?.copy(Bitmap.Config.ARGB_8888, false)
+    fun snapshot(): Bitmap? {
+        if (passthrough) return null
+        val b = bmp ?: return null
+        val crop = cropRectPx.clampedTo(b.width, b.height)
+        return if (crop.isFull(b.width, b.height)) b.copy(Bitmap.Config.ARGB_8888, false)
+        else Bitmap.createBitmap(b, crop.left, crop.top, crop.width, crop.height)
+    }
 
     fun poke() { quiet = 0; synchronized(gate) { gate.notifyAll() } }
 
@@ -185,7 +214,7 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
         if (d != null) {
             val n = d()
             val now = SystemClock.elapsedRealtime()
-            if (n < directSeen) { directSeen = n; passthrough = false; lastHash = 0 }      // (the guest started again)
+            if (n < directSeen) { directSeen = n; glViewportGenSeen = 0; passthrough = false; lastHash = 0 }      // (the guest started again)
             else if (n != directSeen) {
                 directFrames += n - directSeen
                 gpuShown += n - directSeen
@@ -194,6 +223,14 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
                 countSeen = fbCount()
                 if (!passthrough) { passthrough = true; directFrames = 0; directAt = now }
                 if (now - directAt > 1000) { fps = directFrames * 1000f / (now - directAt); directFrames = 0; directAt = now; android.util.Log.d("aemu-screen", "gpu %.1f fps".format(fps)) }
+                val vpCb = onGlViewportChange
+                if (vpCb != null) {
+                    val gen = app.aemu.core.GlHost.activeDisplayRect()?.getOrNull(0) ?: 0
+                    if (gen != 0 && gen != glViewportGenSeen) {
+                        glViewportGenSeen = gen
+                        vpCb()
+                    }
+                }
             } else if (passthrough) {
                 if (now - directAt > 1000) { fps = 0f; directAt = now }
                 // the composer went back to fb0 (a frame the GPU does not have): this view shows it again
@@ -410,7 +447,11 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
         dst.set(0, 0, width, height)
         if (passthrough) return
         val b = bmp
-        if (b != null) c.drawBitmap(b, null, dst, paint) else c.drawColor(0xff000000.toInt())
+        if (b != null) {
+            val crop = cropRectPx.clampedTo(b.width, b.height)
+            srcRect.set(crop.left, crop.top, crop.right, crop.bottom)
+            c.drawBitmap(b, srcRect, dst, paint)
+        } else c.drawColor(0xff000000.toInt())
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -454,8 +495,10 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
             val contacts = ArrayList<app.aemu.core.TouchpadProtocol.Contact>(e.pointerCount)
             for (i in 0 until e.pointerCount) {
                 if (over || i == liftedIndex) continue
+                val px = (e.getX(i) * w / width).toInt().coerceIn(0, w - 1)
+                val py = (e.getY(i) * h / height).toInt().coerceIn(0, h - 1)
                 contacts.add(app.aemu.core.TouchpadProtocol.Contact(e.getPointerId(i),
-                    app.aemu.core.TouchpadProtocol.pad(gx(e.getX(i)), w), app.aemu.core.TouchpadProtocol.pad(gy(e.getY(i)), h)))
+                    app.aemu.core.TouchpadProtocol.pad(px, w), app.aemu.core.TouchpadProtocol.pad(py, h)))
             }
             inp.padTouch(contacts)
             return true
@@ -509,6 +552,12 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
         return true
     }
 
-    private fun gx(x: Float) = (x * w / width).toInt().coerceIn(0, w - 1)
-    private fun gy(y: Float) = (y * h / height).toInt().coerceIn(0, h - 1)
+    private fun gx(x: Float): Int {
+        val tr = touchRectPx
+        return (tr.left + (x * tr.width / width).toInt()).coerceIn(0, w - 1)
+    }
+    private fun gy(y: Float): Int {
+        val tr = touchRectPx
+        return (tr.top + (y * tr.height / height).toInt()).coerceIn(0, h - 1)
+    }
 }

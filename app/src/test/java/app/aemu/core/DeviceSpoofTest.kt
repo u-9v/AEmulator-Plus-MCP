@@ -90,6 +90,17 @@ class DeviceSpoofTest {
         assertNull(DisplaySpoof.props(1080, 1920, 61, HdrSupport.HDR10, 23)["ro.aemu.hdr"])
     }
 
+    @Test fun physicalDensityIsAlwaysTheGuestDensity() {
+        // HyperOS AutoDensity turns the reported physical dpi into a density of its own: 160 dpi gave 182 against the system's 476
+        for (api in listOf(19, 28, 30, 37)) for (diag in listOf(0, 67)) {
+            val p = DisplaySpoof.props(1272, 2700, diag, null, api, 476)
+            assertEquals("476000", p["ro.aemu.dpi_x"]); assertEquals("476000", p["ro.aemu.dpi_y"])
+        }
+        // no usable density: the screen size's own pixels-per-inch, or nothing
+        assertEquals(DisplaySpoof.dpiMilli(1272, 2700, 67).toString(), DisplaySpoof.props(1272, 2700, 67, null, 37, 0)["ro.aemu.dpi_x"])
+        assertTrue(DisplaySpoof.props(1272, 2700, 0, null, 37, 0).isEmpty())
+    }
+
     @Test fun hdrTypesUseHwcNumbers() {
         assertEquals("2", HdrSupport.HDR10.propValue)
         assertEquals("123", HdrSupport.DOLBY.propValue)
