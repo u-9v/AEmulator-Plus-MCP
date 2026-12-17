@@ -62,6 +62,9 @@ int arc_dec_step(arc_dec *d, const uint8_t *in, size_t in_len, size_t *in_used,
 int arc_decode_all(int codec, const uint8_t *in, size_t in_len, uint64_t size_hint, uint8_t **out, size_t *out_len);
 /* LZ4 block (no frame): the decoded size must be known. Returns the decoded size or a negative status. */
 int64_t arc_lz4_block(const uint8_t *in, size_t in_len, uint8_t *out, size_t out_cap);
+/* LZ4 block, decoded only as far as [out_cap] bytes (EROFS extents take the start of what their blocks hold). Returns the number
+ * of bytes written (<= out_cap, fewer when the block ends first) or a negative status. Nothing is written past out_cap. */
+int64_t arc_lz4_block_partial(const uint8_t *in, size_t in_len, uint8_t *out, size_t out_cap);
 void arc_free(void *p);
 
 /* ---- 7z ------------------------------------------------------------------------------------------------------- */

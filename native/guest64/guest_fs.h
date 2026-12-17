@@ -23,6 +23,9 @@ static int guestfs_inside(const char *path, const char *root, u64 len)
 static int guestfs_visible(const char *path)
 {
     return guestfs_inside(path, g_root, g_rootlen) ||
+#ifdef AEMU_HAS_CACHE_ROOT
+           guestfs_inside(path, g_cache, g_cachelen) ||
+#endif
            guestfs_inside(path, g_sd, g_sdlen);
 }
 

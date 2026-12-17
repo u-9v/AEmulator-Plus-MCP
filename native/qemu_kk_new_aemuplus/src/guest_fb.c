@@ -93,6 +93,48 @@
 #define GUEST_S3CFB_WIN_SIZE    0x401446d1u
 
 /*
+ * ★★ Samsung Android 1.5 (GT-I5700 / Spica, I5700XXIK7), SurfaceFlinger died with SIGSEGV (AEmulator Plus, 2026-12-17): zygote then
+ * exits on purpose because its system_server is gone, and the app only says "zygote exited (code 137), cause not established".
+ *
+ * Symptom. logcat: "EGLDisplaySurface::mapFrameBuffer()::S3C_FB_VS_START fail", then "Process N terminated by signal (11)".
+ *
+ * Cause. Samsung's libui (EGLDisplaySurface::mapFrameBuffer) does not stop at the standard FBIO* calls. After them it issues, in this order,
+ *   S3C_FB_VS_START      _IO('F', 103)            0x00004667   <- failed here (ENOTTY: fb0 is a regular file for the host)
+ *   S3C_FB_SET_VSYNC_INT _IOW('G', 53, int)       0x40044735
+ *   S3C_FB_OSD_SET_INFO  _IOW('F', 209, 20 bytes) 0x401446d1   (GUEST_S3CFB_WIN_SIZE, answered above)
+ *   S3C_FB_OSD_START     _IO('F', 201)            0x000046c9   (answered above)
+ * and returns the errno of the first one that fails. The EGLDisplaySurface constructor then skips the rest of its set-up: the window's
+ * magic word (0x600913), width / height / stride / base and connect() are never filled in. libEGL does not look (it only calls incRef),
+ * and the driver is handed a window that is not an egl_native_window_t. The open bridge (libagl.so) took it for an ANativeWindow and
+ * called its null common.incRef.
+ * The destructor sends S3C_FB_OSD_STOP _IO('F', 202) 0x000046ca.
+ *
+ * Fix. They are answered like the two above: nothing to start, stop or time on a screen that is a file, and the guest ignores the value.
+ */
+#define GUEST_S3CFB_VS_START        0x00004667u
+#define GUEST_S3CFB_SET_VSYNC_INT   0x40044735u
+#define GUEST_S3CFB_OSD_STOP        0x000046cau
+
+/*
+ * ★★ Android 1.0 / 1.1 recovery (AEmulator Plus, 2026-12-13): the Linux console ioctls of its minui.
+ *
+ * Symptom. The recovery of a 1.0 / 1.1 image ran (menu text in tmp/recovery.log, input FIFO open) and drew nothing:
+ * fb0 stayed all zeros, its log said "active fb swap failed!" on every frame, and the process never held a descriptor
+ * of fb0 at all (fd 3 was /dev/input, the first thing minui opens after the framebuffer).
+ *
+ * Cause. The minui of Android 1.0 / 1.1 starts gr_init() with open("/dev/tty0") + ioctl(KDSETMODE, KD_GRAPHICS), to take
+ * the screen from the kernel's fbcon, and gives up silently (returns -1 before it ever opens fb0) when either fails.
+ * Every later release treats a missing tty0 as fine (its comment: "post-Cupcake kernels don't have tty0"), which is why
+ * the 1.5+ recoveries drew: the app deleted dev/tty0 for them. Deleting it was the wrong answer for the older minui, and
+ * leaving a plain file there is no better, as a regular file answers ENOTTY to KDSETMODE.
+ *
+ * Fix. KDSETMODE / KDGETMODE on a descriptor of <tree>/dev/tty0 succeed (mode remembered, KD_TEXT at first). The app puts
+ * an empty dev/tty0 into the recovery tree for API 1..2 only (RecoveryImage.needsTty0); nothing else opens it.
+ */
+#define GUEST_KDSETMODE         0x00004b3au
+#define GUEST_KDGETMODE         0x00004b3bu
+
+/*
  * ★★★ Раскладка ГОСТЯ, а не хозяина.
  *
  * В struct fb_fix_screeninfo поля smem_start и mmio_start объявлены как
@@ -192,6 +234,33 @@ static int fb_wide(void)
     }
     return fb_bpp32;
 }
+
+/*
+ * ★★ Honour FBIOPUT_VSCREENINFO (AEmulator Plus, 2026-12-13): the bit depth a client asks for is the bit depth it gets.
+ *
+ * Symptom. AOSP minui (stock recoveries from ICS on, TWRP, OrangeFox) asks for `bits_per_pixel = PIXEL_SIZE * 8`
+ * (32) in FBIOPUT_VSCREENINFO and then derives everything from what the driver answers. This file used to answer
+ * "16 bpp, line_length = width * 2" whatever was asked. minui divided that pitch by its own PIXEL_SIZE (4): its rows
+ * landed `width/2` pixels apart, the second page started at yres * line_length (half of where the host reads it) and
+ * the surface it mallocs and copies was half a screen, so the screen showed up as several cropped, interleaved
+ * copies. The host app used to patch those instructions in the recovery binary (RecoveryImage.patchFramebuffer);
+ * that was a pattern match on Thumb-2 code of a few known builds and it did nothing for any other.
+ *
+ * Fix. A real fbdev driver adjusts the request to what the panel can do and returns it from the next
+ * FBIOGET_VSCREENINFO. The panel here can do RGB565 and 32-bit pixels, so a request for 32 (or 24, which has no
+ * packed meaning here) bpp is accepted as 32 bpp with the channel layout that was asked for, and every later answer
+ * (var, fix: line_length, smem_len) is consistent with it. Any other depth keeps the current format. Processes that
+ * never ask for 32 bpp (SurfaceFlinger, gralloc, libagl: they echo what FBIOGET gave them) see no change at all.
+ *
+ * What was agreed is also published for the host app, because it has to read the same bytes the same way:
+ * GUEST_FB_INFO=<host path> names a 16-byte little-endian file {FB_INFO_MAGIC, bits_per_pixel, format, line_length};
+ * format is the host view's number (0 RGB565, 1 bytes R,G,B,A/X, 2 bytes B,G,R,A), see fb_format_of().
+ */
+#define FB_INFO_MAGIC 0x4e494246u      /* "FBIN" little-endian */
+static int fb_req_bpp;                 /* 0 = nothing asked yet, else 16 or 32 */
+static struct fb_bitfield fb_req_red, fb_req_green, fb_req_blue, fb_req_transp;
+static const char *fb_info_path;
+static int fb_info_done;
 static int fb_geom_done;
 static int fb_w = 480, fb_h = 800, fb_mm_w = 56, fb_mm_h = 94;
 
@@ -231,6 +300,10 @@ static void fb_geom_init(void)
      * иначе гость посчитал бы себе неверные dpi. */
     fb_mm_w = env_int("GUEST_FB_MM_W", fb_w * 254 / 2170);
     fb_mm_h = env_int("GUEST_FB_MM_H", fb_h * 254 / 2170);
+    const char *info = getenv("GUEST_FB_INFO");
+    if (info && info[0] == '/') {
+        fb_info_path = info;
+    }
     const char *flip = getenv("GUEST_FB_FLIP");
     if (flip && flip[0] == '/') {
         fb_flip = flip;
@@ -341,17 +414,18 @@ static void fd_add(int *tbl, int fd)
     }
 }
 
-static int is_fb_fd(int fd)
+/* Is [fd] the host file whose path ends in [tail]? yes/no are the per-kind caches (see FB_MAXFD). */
+static int fd_names(int fd, const char *tail, int *yes, int *no)
 {
     char link[64], target[PATH_MAX];
 
     if (fd < 0) {
         return 0;
     }
-    if (fd_in(fb_yes, fd)) {
+    if (fd_in(yes, fd)) {
         return 1;
     }
-    if (fd_in(fb_no, fd)) {
+    if (fd_in(no, fd)) {
         return 0;
     }
     snprintf(link, sizeof link, "/proc/self/fd/%d", fd);
@@ -364,12 +438,23 @@ static int is_fb_fd(int fd)
      * ⚠️ Сравнение по ХВОСТУ пути: слева стоит корень прошивки, а он у
      * приложения на телефоне и на обычном Linux разный.
      */
-    size_t tlen = strlen(target);
-    static const char tail[] = "dev/graphics/fb0";
-    int ours = tlen >= sizeof tail - 1 &&
-        !strcmp(target + tlen - (sizeof tail - 1), tail);
-    fd_add(ours ? fb_yes : fb_no, fd);
+    size_t tlen = strlen(target), len = strlen(tail);
+    int ours = tlen >= len && !strcmp(target + tlen - len, tail);
+    fd_add(ours ? yes : no, fd);
     return ours;
+}
+
+static int tty_yes[FB_MAXFD], tty_no[FB_MAXFD];
+static int tty_mode;                   /* KD_TEXT (0) until the guest says KD_GRAPHICS (1) */
+
+static int is_fb_fd(int fd)
+{
+    return fd_names(fd, "dev/graphics/fb0", fb_yes, fb_no);
+}
+
+static int is_tty_fd(int fd)
+{
+    return fd_names(fd, "dev/tty0", tty_yes, tty_no);
 }
 
 void guest_fb_forget(int fd)
@@ -381,6 +466,88 @@ void guest_fb_forget(int fd)
         if (fb_no[i] == fd + 1) {
             fb_no[i] = 0;
         }
+        if (tty_yes[i] == fd + 1) {
+            tty_yes[i] = 0;
+        }
+        if (tty_no[i] == fd + 1) {
+            tty_no[i] = 0;
+        }
+    }
+}
+
+/* Bits per pixel the client talks about now: what it asked for, else the process default (playlogos1 32, rest 16). */
+static int fb_depth(void)
+{
+    return fb_req_bpp ? fb_req_bpp : (fb_wide() ? 32 : FB_BPP);
+}
+
+/*
+ * Host view number of a 32-bit layout. The channel offsets in fb_var_screeninfo are the client's own claim and
+ * mean different things to different clients (minui's BGRA_8888 asks red.offset = 8, a kernel driver says 16), but
+ * the first byte in memory is what the host view needs: red at offset 0 or 24 (R,G,B,A / R,G,B,X) -> 1, red at 8
+ * or 16 (B,G,R,A) -> 2. No channel lengths at all (a client that only sets the depth) -> 1, the common case.
+ */
+static int fb_format_of(int bpp)
+{
+    if (bpp != 32) {
+        return 0;
+    }
+    if (!fb_req_red.length) {
+        return 1;
+    }
+    return (fb_req_red.offset == 8 || fb_req_red.offset == 16) ? 2 : 1;
+}
+
+static void fb_publish_format(void)
+{
+    uint32_t w[4];
+
+    fb_geom_init();
+    if (!fb_info_path) {
+        return;
+    }
+    int bpp = fb_depth();
+    w[0] = FB_INFO_MAGIC;
+    w[1] = (uint32_t)bpp;
+    w[2] = (uint32_t)fb_format_of(bpp);
+    w[3] = (uint32_t)(FB_W * (bpp / 8));
+    int f = open(fb_info_path, O_WRONLY | O_CREAT | O_CLOEXEC, 0644);
+    if (f < 0) {
+        return;                        /* the host app then keeps its own guess, as before */
+    }
+    if (pwrite(f, w, sizeof w, 0) != (ssize_t)sizeof w) {
+        /* not written: same */
+    }
+    close(f);
+}
+
+/*
+ * A client's FBIOPUT_VSCREENINFO: take the depth (and, for 32 bpp, the layout) it asks for, see the note above, and
+ * tell the host app the first time and whenever it changes.
+ */
+static void fb_take_request(abi_ulong arg)
+{
+    struct fb_var_screeninfo q;
+    int bpp, before = fb_depth(), fmt_before = fb_format_of(fb_depth());
+
+    memcpy(&q, g2h_untagged(arg), sizeof q);
+    if (q.bits_per_pixel == 16) {
+        bpp = 16;
+    } else if (q.bits_per_pixel == 32 || q.bits_per_pixel == 24) {
+        bpp = 32;
+    } else {
+        return;                        /* 8 bpp, 1 bpp, garbage: not something the panel does */
+    }
+    fb_req_bpp = bpp;
+    if (bpp == 32) {
+        fb_req_red = q.red;
+        fb_req_green = q.green;
+        fb_req_blue = q.blue;
+        fb_req_transp = q.transp;
+    }
+    if (!fb_info_done || before != bpp || fmt_before != fb_format_of(bpp)) {
+        fb_info_done = 1;
+        fb_publish_format();
     }
 }
 
@@ -394,7 +561,19 @@ static void fill_var(struct fb_var_screeninfo *v)
     /* Одна страница — без двойной буферизации; две — только по GUEST_FB_FLIP (Р-144, см. шапку). */
     v->yres_virtual = FB_H * (fb_legacy2 ? 2 : fb_pages);
     v->yoffset = (uint32_t)(fb_page * FB_H);
-    if (fb_wide()) {
+    if (fb_req_bpp == 32) {
+        /* a client asked for 32 bpp (minui and its kin): give it back the layout it described */
+        v->bits_per_pixel = 32;
+        if (fb_req_red.length) {
+            v->red = fb_req_red; v->green = fb_req_green;
+            v->blue = fb_req_blue; v->transp = fb_req_transp;
+        } else {                       /* depth only, no layout: bytes R,G,B,A */
+            v->red.offset = 0; v->red.length = 8;
+            v->green.offset = 8; v->green.length = 8;
+            v->blue.offset = 16; v->blue.length = 8;
+            v->transp.offset = 24; v->transp.length = 8;
+        }
+    } else if (!fb_req_bpp && fb_wide()) {
         /* playlogos1 (see FB_LOGO_PROGRAM): BGRA_8888, what libQmageDecoder writes. */
         v->bits_per_pixel = 32;
         v->red.offset = 16; v->red.length = 8;
@@ -495,8 +674,17 @@ static void fill_fix(struct target_fb_fix_screeninfo *f)
     memset(f, 0, sizeof *f);
     snprintf(f->id, sizeof f->id, "guestfb");
     f->smem_start = 0;                 /* физического адреса у нас нет */
-    int bytes = fb_wide() ? 4 : FB_BPP / 8;   /* playlogos1: 32-bit pixels, see FB_LOGO_PROGRAM */
-    f->smem_len = FB_W * FB_H * bytes * (fb_legacy2 ? 4 : fb_pages);
+    int bytes = fb_depth() / 8;        /* playlogos1 and clients that asked for 32 bpp: 4, see fb_take_request */
+    /*
+     * GUEST_FB_PAGES=2 maps four screens of 16 bpp (as the former builds did). A client that negotiated 32 bpp
+     * (fb_take_request) gets the same number of BYTES, i.e. two screens, which is what yres_virtual = 2 * yres
+     * promises and what the stand's fb0 file holds; playlogos1's own 32 bpp answer is unchanged.
+     */
+    if (fb_legacy2) {
+        f->smem_len = FB_W * FB_H * (fb_req_bpp == 32 ? 8 : bytes * 4);
+    } else {
+        f->smem_len = FB_W * FB_H * bytes * fb_pages;
+    }
     f->ypanstep = fb_pages > 1 ? 1 : 0;   /* Р-144: листать можно только при двух страницах */
     f->type = FB_TYPE_PACKED_PIXELS;
     f->visual = FB_VISUAL_TRUECOLOR;
@@ -506,6 +694,19 @@ static void fill_fix(struct target_fb_fix_screeninfo *f)
 
 int guest_fb_ioctl(int fd, unsigned long req, abi_ulong arg, abi_long *ret)
 {
+    if (req == GUEST_KDSETMODE || req == GUEST_KDGETMODE) {
+        if (!is_tty_fd(fd)) {
+            return 0;                  /* не наш описатель */
+        }
+        *ret = 0;
+        if (req == GUEST_KDSETMODE) {
+            tty_mode = (int)arg;       /* the mode is the argument itself, not a pointer */
+        } else if (arg) {
+            int mode = tty_mode;
+            memcpy(g2h_untagged(arg), &mode, sizeof mode);
+        }
+        return 1;
+    }
     switch (req) {
     case FBIOGET_VSCREENINFO:
     case FBIOPUT_VSCREENINFO:
@@ -515,6 +716,9 @@ int guest_fb_ioctl(int fd, unsigned long req, abi_ulong arg, abi_long *ret)
     case FBIOBLANK:
     case GUEST_S3CFB_OSD_START:
     case GUEST_S3CFB_WIN_SIZE:
+    case GUEST_S3CFB_VS_START:
+    case GUEST_S3CFB_SET_VSYNC_INT:
+    case GUEST_S3CFB_OSD_STOP:
         break;
     default:
         return 0;                      /* не наш запрос */
@@ -548,6 +752,7 @@ int guest_fb_ioctl(int fd, unsigned long req, abi_ulong arg, abi_long *ret)
          * (композитор 1.x листает именно этим вызовом, FB_ACTIVATE_VBL).
          */
         fb_geom_init();
+        fb_take_request(arg);
         if (fb_pages == 2) {
             int page = fb_page_of(arg);
             if (page >= 0) {
@@ -582,7 +787,10 @@ int guest_fb_ioctl(int fd, unsigned long req, abi_ulong arg, abi_long *ret)
         return 1;
     case GUEST_S3CFB_OSD_START:
     case GUEST_S3CFB_WIN_SIZE:
-        /* Samsung s3c-fb private calls of playlogos1; nothing to start or size, it ignores the result. */
+    case GUEST_S3CFB_VS_START:
+    case GUEST_S3CFB_SET_VSYNC_INT:
+    case GUEST_S3CFB_OSD_STOP:
+        /* Samsung s3c-fb private calls of playlogos1 and of libui's EGLDisplaySurface (1.5); nothing to start, stop or size. */
         return 1;
     }
     return 0;

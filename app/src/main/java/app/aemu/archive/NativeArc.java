@@ -9,20 +9,32 @@ public final class NativeArc {
     public static final int COPY = 0, GZIP = 1, ZLIB = 2, DEFLATE = 3, XZ = 4, LZMA = 5, BZIP2 = 6, LZ4F = 7, ZSTD = 8, BROTLI = 9, LZ4L = 10;
     public static final int OK = 0, END = 1;
 
+    /** Why libaemuarc did not load (null when it did, or when it was switched off): shown by [engine] so a silent fall back to the slow Java decoders is visible. */
+    private static volatile String failure;
+
     public static final boolean AVAILABLE = load();
 
     private NativeArc() {}
 
     private static boolean load() {
-        if ("off".equals(System.getProperty("aemu.nativearc"))) return false;
+        if ("off".equals(System.getProperty("aemu.nativearc"))) { failure = "switched off (aemu.nativearc=off)"; return false; }
         try {
             String path = System.getProperty("aemu.nativearc.lib"); // host tests: the library built by native/archive/build.sh host
             if (path != null) System.load(path); else System.loadLibrary("aemuarc");
             nativeVersion(); // fails with UnsatisfiedLinkError when the natives were not registered
             return true;
         } catch (Throwable t) {
+            failure = t.toString();
             return false;
         }
+    }
+
+    /** "native" when libaemuarc decodes, else "java (reason)": the Java libraries are several times to dozens of times slower on big images. */
+    public static String engine() {
+        if (AVAILABLE) {
+            try { return "native (" + nativeVersion() + ")"; } catch (Throwable t) { return "native"; }
+        }
+        return "java (" + (failure != null ? failure : "libaemuarc not loaded") + ")";
     }
 
     public static native String nativeVersion();
@@ -36,6 +48,8 @@ public final class NativeArc {
     public static native byte[] decodeAll(int codec, byte[] in, int off, int len, long sizeHint) throws java.io.IOException;
     /** Raw LZ4 block of known decoded size. */
     public static native byte[] lz4Block(byte[] in, int off, int len, int outSize) throws java.io.IOException;
+    /** Raw LZ4 block decoded only as far as [outLen] bytes into out[outOff..]; returns the bytes written (fewer when the block is shorter). */
+    public static native int lz4BlockPartial(byte[] in, int off, int len, byte[] out, int outOff, int outLen) throws java.io.IOException;
 
     /** 7z: [src] has int readAt(long pos, ByteBuffer dst); throws UnsupportedOperationException when this reader cannot take the archive. */
     static native long szOpen(Object src, long size, long memCap) throws java.io.IOException;

@@ -53,7 +53,7 @@ object GuestPreload {
      * 2026-10-27: the x86 name was missing, so an x86 glibc firmware got none of the glibc-only handling.
      */
     fun isGlibcFirmware(root: File): Boolean =
-        (File(root, "lib/ld-linux.so.3").exists() || File(root, "lib/ld-linux.so.2").exists()) &&
+        (File(root, "lib/ld-linux.so.3").exists() || File(root, "lib/ld-linux.so.2").exists() || File(root, "lib/ld-linux-armhf.so.3").exists()) &&
             !File(root, "system/bin/linker").exists()
 
     fun value(glibc: Boolean, xattr: Boolean = false, xattrPath: String = XATTR, guard: Boolean = false): String =

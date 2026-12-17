@@ -939,6 +939,8 @@
     <string name="m_gps">GPS կառավարիչ</string>
     <string name="vs_gps">Էմուլյացված GPS</string>
     <string name="vs_gps_sub">Հյուրին տալիս է GPS ընդունիչ և ⋮ ընտրացանկում ավելացնում է GPS կառավարիչ. մուտքագրեք կոորդինատներ, ընտրեք կետ քարտեզի վրա կամ թողեք դիրքը շարժվի, մինչ VM-ն աշխատում է։ Հավելվածները ստանում են իրական GPS դիրք արբանյակներով և NMEA-ով, ոչ թե կեղծ տեղադրություն։ Եթե նրանք հայտնում են, որ GPS չկա, միացրեք «Տեղադրություն»-ը հյուրում։ Android 1.0–17։</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">Հյուրի GPS ընդունիչը միացված է։</string>
     <string name="gps_guest_waiting">Սպասում է հյուրի GPS ընդունիչին (այն միանում է հյուրի բեռնվելուց հետո)։</string>
     <string name="gps_now">Հյուրը գտնվում է %1$s</string>

@@ -111,4 +111,57 @@ internal object LegacyLogoPatch {
             log("boot sound: headset state \"0\" provided at $made paths")
         }.onFailure { log("boot sound: cannot create the headset state (${it.message})") }
     }
+
+    /**
+     * Emulates a VR headset connected to the guest by writing sysfs switch states for VR and VR dock interfaces.
+     * When [connected] is true, sets "1" for VR headset switch nodes and "9" (Intent.EXTRA_DOCK_STATE_HEARS_VR) for dock nodes.
+     * When [connected] is false, resets VR and dock switch states to "0".
+     */
+    fun provideVrHeadsetState(root: File, connected: Boolean, type: VrHeadsetType = VrHeadsetType.GENERIC, log: (String) -> Unit) {
+        runCatching {
+            val vrPaths = listOf(
+                "sys/class/switch/vr/state", "sys/devices/virtual/switch/vr/state",
+                "sys/class/switch/gearvr/state", "sys/devices/virtual/switch/gearvr/state",
+                "sys/class/switch/vr_headset/state", "sys/devices/virtual/switch/vr_headset/state",
+            )
+            val dockPaths = listOf(
+                "sys/class/switch/dock/state", "sys/devices/virtual/switch/dock/state",
+                "sys/class/switch/dock_state/state", "sys/devices/virtual/switch/dock_state/state",
+            )
+            val namePaths = listOf(
+                "sys/class/switch/vr/name", "sys/devices/virtual/switch/vr/name",
+                "sys/class/switch/dock/name", "sys/devices/virtual/switch/dock/name",
+            )
+            val vrVal = if (connected) "1\n" else "0\n"
+            val dockVal = if (connected) "9\n" else "0\n"
+            val nameVal = if (connected) "${type.label}\n" else "none\n"
+
+            var count = 0
+            for (rel in vrPaths) {
+                val f = File(root, rel)
+                val parent = f.parentFile ?: continue
+                if (!parent.canonicalPath.startsWith(root.canonicalPath + File.separator)) continue
+                parent.mkdirs()
+                if (!f.isFile || f.readText() != vrVal) f.writeText(vrVal)
+                f.setReadable(true, false); count++
+            }
+            for (rel in dockPaths) {
+                val f = File(root, rel)
+                val parent = f.parentFile ?: continue
+                if (!parent.canonicalPath.startsWith(root.canonicalPath + File.separator)) continue
+                parent.mkdirs()
+                if (!f.isFile || f.readText() != dockVal) f.writeText(dockVal)
+                f.setReadable(true, false); count++
+            }
+            for (rel in namePaths) {
+                val f = File(root, rel)
+                val parent = f.parentFile ?: continue
+                if (!parent.canonicalPath.startsWith(root.canonicalPath + File.separator)) continue
+                parent.mkdirs()
+                if (!f.isFile || f.readText() != nameVal) f.writeText(nameVal)
+                f.setReadable(true, false); count++
+            }
+            log("vr: headset state (connected=$connected, type=${type.id}) written across $count sysfs nodes")
+        }.onFailure { log("vr: cannot set VR headset sysfs state (${it.message})") }
+    }
 }

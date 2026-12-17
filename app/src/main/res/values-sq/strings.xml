@@ -939,6 +939,8 @@
     <string name="m_gps">Menaxheri i GPS-it</string>
     <string name="vs_gps">GPS i emuluar</string>
     <string name="vs_gps_sub">I jep mysafirit një marrës GPS dhe shton një menaxher GPS te menuja ⋮: shkruani koordinata, zgjidhni një pikë në hartë ose lëreni pozicionin të lëvizë, ndërsa VM-ja punon. Aplikacionet marrin një fiksim të vërtetë GPS me satelitë dhe NMEA, jo një vendndodhje të simuluar. Nëse raportojnë se nuk ka GPS, ndizni Vendndodhjen te mysafiri. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">Marrësi GPS i mysafirit është i lidhur.</string>
     <string name="gps_guest_waiting">Po pritet marrësi GPS i mysafirit (lidhet pasi mysafiri të jetë nisur).</string>
     <string name="gps_now">Mysafiri është te %1$s</string>

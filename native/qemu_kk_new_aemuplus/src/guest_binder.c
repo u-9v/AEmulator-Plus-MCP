@@ -67,6 +67,14 @@
 static pid_t guest_gettid(void) { return (pid_t)syscall(SYS_gettid); }
 #define gettid guest_gettid
 
+// Added for AEmulator Plus (2026-12-15): milliseconds of the monotonic clock (soft-ack bookkeeping below).
+static long long soft_now_ms(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
 // Лог шима. Включается GUEST_BINDER_LOG=<файл> (или «-» — на stderr): без него
 // молчим совсем, потому что на каждую транзакцию тут по несколько строк.
 static int g_verbose;
@@ -202,7 +210,8 @@ static int connect_sock(const char *spec)
 // dsize/osize — разметка ПРИНЯТОЙ транзакции внутри блока: [данные][смещения].
 // Нужны, чтобы при BC_FREE_BUFFER пройти по объектам посылки и снять ссылки,
 // которые демон завёл при переводе. Для блоков, выделенных не под приём, нули.
-struct blk { size_t off, size; int used; int cool; uint32_t dsize, osize; struct blk *next; };
+struct blk { size_t off, size; int used; int cool; uint32_t dsize, osize; struct blk *next;
+             uint32_t gen; };   // номер выдачи блока: отличает повторную выдачу того же адреса
 
 struct thr;
 
@@ -301,6 +310,7 @@ struct sess {
 struct qmsg { struct qmsg *next; size_t n; uint8_t buf[]; };
 struct thr;
 static void dq_drop(struct thr *t);
+static uint32_t buf_gen(struct sess *s, uint64_t addr);
 
 struct thr {
     int fd;                    // соединение с демоном
@@ -310,6 +320,23 @@ struct thr {
     int completes;             // сколько BR_TRANSACTION_COMPLETE мы должны гостю
     int failed;                // сколько BR_FAILED_REPLY мы должны гостю
     int acks;                  // сколько подтверждений обработки ждём от демона
+    /*
+     * Added for AEmulator Plus (2026-12-15). ★ «Мягкие» подтверждения.
+     *
+     * Настоящий драйвер НЕ БЛОКИРУЕТ отправителя односторонней транзакции: BR_TRANSACTION_COMPLETE выдаётся сразу, а сама посылка при
+     * занятом узле ложится в node->async_todo. Здесь отправитель ждал SB_R_ACK демона, а прошитый демон (libbinderd_kk.so, исходников
+     * нет) не подтверждает посылку, пока адресат не вернёт буфер ПРЕДЫДУЩЕЙ односторонней к тому же узлу (он отпускает узел сам лишь
+     * через 5 с). Рассылка широковещания в system_server — это цепочка односторонних scheduleReceiver к приложениям, каждое из которых
+     * (интерпретатор) разбирает предыдущую секундами, а отправитель стоит в этом ожидании, держа замок ActivityManagerService:
+     * «ПОДТВЕРЖДЕНИЯ НЕТ 30 с» и «ВЕЧНОЕ ОЖИДАНИЕ РАЗОРВАНО» в binder-warn.log, затем Watchdog (zygote, код 137).
+     *
+     * acks_soft — сколько из acks приходится на односторонние посылки БЕЗ объектов: после них гостю не придут ни BR_INCREFS, ни
+     * BR_ACQUIRE, то есть ждать подтверждение незачем (порядок команд, ради которого ждут, тут не нарушить). Когда ждём только такие,
+     * ожидание короткое (SOFT_ACK_MS); опоздавшие подтверждения копятся в acks_late и гасятся первыми (они старше всех новых).
+     */
+    int acks_soft;
+    int acks_late;
+    long long late_at;
     int wait_armed;            // SB_WAIT уже у демона, ответа на него ещё не читали (см. GUEST_BINDER_WAIT_EINTR)
     uint32_t iseq;             // номер последнего принятого сообщения от демона
     uint8_t *rx;               // растущий приёмный буфер: см. drecv
@@ -356,6 +383,7 @@ struct thr {
      */
     int tx_at_death;
     uint64_t inbuf[8];         // адреса их буферов (пока гость не вернул)
+    uint32_t inbuf_gen[8];     // номер выдачи блока на момент приёма (см. inbuf_prune)
     uint32_t incode[8];        // ★ и коды: на что именно поток сейчас отвечает
     int pending_sync;          // свои ДВУСТОРОННИЕ посылки без ответа
     /*
@@ -819,6 +847,8 @@ static void *buf_alloc(struct sess *s, size_t size) {
         }
     }
     best->used = 1;
+    static uint32_t issue;                     // общий на сессии, поэтому атомарный; 0 занят под «нет выдачи»
+    do best->gen = __atomic_add_fetch(&issue, 1, __ATOMIC_RELAXED); while (!best->gen);
     /*
      * ★★★ Проверка границы области — последняя преграда перед порчей чужой
      * памяти гостя.
@@ -1012,6 +1042,7 @@ static void binder_atfork_child(void) {
     if (t) { t->acks = 0; t->completes = 0; t->failed = 0; t->iseq = 0; t->sent = 0;
              t->in_txn = 0; t->in_death = 0; t->tx_at_death = 0;
              t->pending_sync = 0; t->tx_total = 0; t->cpl_given = 0;
+             t->acks_soft = 0; t->acks_late = 0; t->late_at = 0;
              t->async_buf = 0; t->async_flush = 0; }
     g_first_thread_done = 0;
     for (int i = 0; i < SB_MAXSESS; i++)
@@ -1675,7 +1706,14 @@ static int msg_to_br(struct thr *t, struct sess *s, uint8_t *msg, int *fds, int 
     case SB_R_ERROR:         return out_put(o, BR_ERROR, body, 4);
     case SB_R_ACK:
         // Демон обработал нашу транзакцию/ответ. Гостю отдавать нечего.
+        // Added for AEmulator Plus (2026-12-15): первым гасим подтверждение, которого мы перестали ждать (оно старше всех новых);
+        // записи старше 15 с — потеря (демон о нём так и не сказал): их не копим, иначе они съели бы настоящее подтверждение.
+        if (t->acks_late > 0) {
+            if (soft_now_ms() - t->late_at > 15000) t->acks_late = 0;
+            else { t->acks_late--; return 0; }
+        }
         if (t->acks > 0) t->acks--;
+        if (t->acks_soft > t->acks) t->acks_soft = t->acks;
         return 0;
     case SB_R_REF: {
         struct sb_ptr_cookie *pc = (struct sb_ptr_cookie *)body;
@@ -1903,6 +1941,7 @@ static int msg_to_br(struct thr *t, struct sess *s, uint8_t *msg, int *fds, int 
             if ((m->flags & TF_ONE_WAY) && !t->orphan_msg) async_hold(t, s, (uint64_t)(uintptr_t)buf);
             if (t->in_txn < (int)(sizeof t->inbuf / sizeof t->inbuf[0])) {
                 t->incode[t->in_txn] = m->code;
+                t->inbuf_gen[t->in_txn] = buf_gen(s, (uint64_t)(uintptr_t)buf);
                 t->inbuf[t->in_txn++] = (uint64_t)(uintptr_t)buf;
             }
             if (guest_trace_on()) {
@@ -2259,6 +2298,8 @@ static size_t bc_process(struct thr *t, struct sess *s, const uint8_t *w, size_t
                 break;
             }
             t->acks++;
+            // Added for AEmulator Plus (2026-12-15): односторонняя без объектов — подтверждение «мягкое» (см. thr.acks_soft)
+            if (cmd == BC_TRANSACTION && oneway && noff == 0) t->acks_soft++;
             t->sent++;
             t->tx_total++;
             if (cmd == BC_TRANSACTION && !(tr->flags & TF_ONE_WAY)) t->pending_sync++;
@@ -2393,6 +2434,7 @@ static size_t bc_process(struct thr *t, struct sess *s, const uint8_t *w, size_t
                 if (t->inbuf[k] != addr) continue;
                 for (int j = k + 1; j < t->in_txn; j++) {
                     t->inbuf[j - 1] = t->inbuf[j];
+                    t->inbuf_gen[j - 1] = t->inbuf_gen[j];
                     t->incode[j - 1] = t->incode[j];   /* ★ коды едут вместе с адресами */
                 }
                 t->in_txn--;
@@ -2709,6 +2751,7 @@ static void dq_drop(struct thr *t) {
  * ⚠️ Выключатель GUEST_NO_BINDER_RESCUE=1 возвращает прежнее поведение (ждать
  * вечно). Нужен, чтобы отделить последствия этой страховки от чужих поломок.
  */
+#define SOFT_ACK_MS 250              /* Added for AEmulator Plus (2026-12-15): см. thr.acks_soft */
 #define GUEST_STUCK_MS 8000          /* меньше минуты Watchdog'а гостя */
 
 static int rescue_off(void) {
@@ -2731,26 +2774,35 @@ static int rescue_off(void) {
  * — и bootanimation умирает по SIGABRT (код 134); её слой остаётся на экране поверх интерфейса.
  *
  * Держатель сам сверяет свои записи с блоками сессии: буфер, который уже свободен, транзакцией не считается. Вызывать можно
- * только из нити-владельца `t` (inbuf пишет только она). Буфер, которого в блоках сессии нет (чужая сессия), считаем живым —
- * как и было.
+ * только из нити-владельца `t` (inbuf пишет только она). Сверяется номер выдачи блока: тот же адрес мог уже уйти
+ * под следующую посылку. Адрес вне отображения сессии считаем живым.
  */
-static int buf_state(struct sess *s, uint64_t addr) {      // 1 — занят, 0 — свободен, -1 — такого блока нет
-    int r = -1;
+// Номер текущей выдачи занятого блока по этому адресу; 0 — по адресу сейчас нет занятого блока.
+static uint32_t buf_gen(struct sess *s, uint64_t addr) {
+    uint32_t g = 0;
     pthread_mutex_lock(&s->lock);
     size_t off = (size_t)(addr - (uint64_t)(uintptr_t)s->map);
     for (struct blk *b = s->blocks; b; b = b->next) {
         if (b->off != off) continue;
-        r = b->used ? 1 : 0;
+        if (b->used) g = b->gen;
         break;
     }
     pthread_mutex_unlock(&s->lock);
-    return r;
+    return g;
+}
+
+// Запись жива, пока занята ТА ЖЕ выдача блока. Освобождённый блок (в том числе слитый с соседом) и блок, уже выданный под
+// новую посылку по тому же адресу, транзакцией этой нити не считаются. Адрес вне отображения сессии считаем живым.
+static int inbuf_live(struct thr *t, int k) {
+    uint64_t base = (uint64_t)(uintptr_t)t->s->map;
+    if (t->inbuf[k] < base || t->inbuf[k] - base >= t->s->map_size) return 1;
+    return t->inbuf_gen[k] != 0 && buf_gen(t->s, t->inbuf[k]) == t->inbuf_gen[k];
 }
 
 static void inbuf_prune(struct thr *t) {
     if (!t->s || t->in_txn <= 0) return;
     for (int k = 0; k < t->in_txn; ) {
-        if (buf_state(t->s, t->inbuf[k]) != 0) { k++; continue; }
+        if (inbuf_live(t, k)) { k++; continue; }
         static int nstale;
         int n = __atomic_add_fetch(&nstale, 1, __ATOMIC_RELAXED);
         if (n <= 8 || (n % 100) == 0)
@@ -2759,6 +2811,7 @@ static void inbuf_prune(struct thr *t) {
                   (unsigned)t->incode[k], (unsigned long long)t->inbuf[k], n);
         for (int j = k + 1; j < t->in_txn; j++) {
             t->inbuf[j - 1] = t->inbuf[j];
+            t->inbuf_gen[j - 1] = t->inbuf_gen[j];
             t->incode[j - 1] = t->incode[j];
         }
         t->in_txn--;
@@ -2902,8 +2955,23 @@ static int binder_write_read(struct thr *t, struct sess *s, struct binder_write_
         if (!t->wait_armed && (t->fd < 0 || write(t->fd, &wh, sizeof wh) != (ssize_t)sizeof wh)) { errno = gone_errno(s); return -1; }
         uint8_t stackmsg[SB_PEND], *msg = stackmsg;
         int fds[SB_MAXFDS], nfds = 0;
-        int n = drecv_to(t, &msg, sizeof stackmsg, fds, &nfds, 30000, "жду подтверждение посылки");
+        // Added for AEmulator Plus (2026-12-15): если ждём только «мягкие» подтверждения (односторонние без объектов), не держим
+        // гостя (а с ним замки system_server) дольше SOFT_ACK_MS — настоящий драйвер здесь вообще не ждёт.
+        const int soft_only = t->acks_soft >= t->acks;
+        int n = drecv_to(t, &msg, sizeof stackmsg, fds, &nfds, soft_only ? SOFT_ACK_MS : 30000, "жду подтверждение посылки");
         if (n >= 0) t->wait_armed = 0;
+        if (n == -2 && soft_only) {
+            static int soft_logged;
+            if (soft_logged < 8 || (soft_logged % 1000) == 0)
+                bwarn("binder: односторонняя без объектов: демон не подтвердил за %d мс (адресат занят предыдущей односторонней) — "
+                      "отпускаю гостя, как настоящий драйвер (ждали %d, посылка код=%u цель=%u; таких случаев %d)",
+                      SOFT_ACK_MS, t->acks, t->last_code, t->last_handle, soft_logged + 1);
+            soft_logged++;
+            t->acks_late += t->acks;
+            t->late_at = soft_now_ms();
+            t->acks = 0; t->acks_soft = 0;
+            break;
+        }
         if (n == -2) {
             // Подтверждения нет полминуты. Считаем посылку принятой: гостю
             // отдадим BR_TRANSACTION_COMPLETE и он пойдёт дальше. Опоздавшее
@@ -3410,6 +3478,10 @@ int guest_binder_ioctl(int fd, unsigned long req, abi_ulong arg, abi_long *ret)
     }
     // Опросы поддельного экрана: версия, имя, набор осей (см. guest_input.c).
     if (guest_input_ioctl(fd, req, arg, ret)) {
+        return 1;
+    }
+    // Recovery: the FIFO that stands in for /dev/input/event<N> answers EVIOC* like a touch screen would.
+    if (guest_input_fifo_ioctl(fd, req, arg, ret)) {
         return 1;
     }
     // Будильники: SET / CLEAR / WAIT / GET_TIME по номерам android_alarm.h (см. guest_alarm.c).

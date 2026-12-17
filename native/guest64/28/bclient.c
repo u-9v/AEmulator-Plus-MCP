@@ -120,6 +120,16 @@ static int is_binder_fd(int fd) {
     return 0;
 }
 
+// Added for AEmulator Plus (2026-12-15): a per-thread connection to the daemon, as binder_ioctl() opens one for every thread
+// that uses a /dev/binder descriptor it did not open itself. It is a plain socket of the process that is in no g_bfds slot (it
+// is also left behind, still open, when its /dev/binder descriptor is closed), so nothing here recognises it as binder's. Only
+// the diagnostic of zygote_engine_sock() (run64.c) asks.
+static int is_binder_thread_sock(int fd) {
+    if (fd < 0 || g_bpid != (int)S0(NR_getpid)) return 0;
+    for (int i = 0; i < NTH; i++) if (g_bth[i].sock == fd && g_bth[i].tid > 0) return 1;
+    return 0;
+}
+
 static const char *sock_for_fd(int fd) {
     for (int i = 0; i < 8; i++) {
         if (g_bfds[i] == fd + 1 && g_bfd_socks[i][0]) return g_bfd_socks[i];
@@ -261,11 +271,16 @@ static long btxn(struct bth *t, u32 cmd, struct btd *d, u32 flags, u32 read_size
         S4(NR_pwrite64, mf, d->buffer, d->data_size, 0);
         S4(NR_pwrite64, mf, d->offsets, d->offsets_size, dsz);
         u64 at = dsz + d->offsets_size;
+        u64 end = d->offsets_size ? at : d->data_size;
         if (extra) for (u64 i = 0; i < no; i++) {
             struct bbo *o = (struct bbo *)(d->buffer + offs[i]);
             if (offs[i] + 40 > d->data_size || o->type != T_PTR) continue;
-            if (o->length) S4(NR_pwrite64, mf, o->buffer, o->length, at);
+            if (o->length) { S4(NR_pwrite64, mf, o->buffer, o->length, at); end = at + o->length; }
             at += A8(o->length);
+        }
+        if (end < total) {
+            static const char z = 0;
+            S4(NR_pwrite64, mf, &z, 1, total - 1);
         }
         m.h.flags |= F_BIG; fds[0] = (int)mf;
         long r = bsend(t->sock, &m, sizeof m, 0, 0, 0, 0, fds, nfds + 1);

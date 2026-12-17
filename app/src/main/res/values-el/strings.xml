@@ -940,6 +940,8 @@
     <string name="m_gps">Διαχειριστής GPS</string>
     <string name="vs_gps">Εξομοιωμένο GPS</string>
     <string name="vs_gps_sub">Δίνει στον επισκέπτη δέκτη GPS και προσθέτει έναν διαχειριστή GPS στο μενού ⋮: πληκτρολογήστε συντεταγμένες, διαλέξτε ένα σημείο σε χάρτη ή αφήστε τη θέση να κινείται όσο εκτελείται το VM. Οι εφαρμογές παίρνουν πραγματικό στίγμα GPS με δορυφόρους και NMEA, όχι ψεύτικη τοποθεσία. Αν αναφέρουν ότι δεν υπάρχει GPS, ενεργοποιήστε την Τοποθεσία στον επισκέπτη. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">Ο δέκτης GPS του επισκέπτη συνδέθηκε.</string>
     <string name="gps_guest_waiting">Αναμονή για τον δέκτη GPS του επισκέπτη (συνδέεται μόλις εκκινήσει ο επισκέπτης).</string>
     <string name="gps_now">Ο επισκέπτης βρίσκεται στο %1$s</string>

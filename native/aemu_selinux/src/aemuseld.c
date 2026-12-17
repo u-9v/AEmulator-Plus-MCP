@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // aemuseld: the SELinux daemon of one emulated boot.
 //   aemuseld --sock PATH [--mode permissive|enforcing|disabled] [--initial-enforce 0|1] [--policy FILE | --cil FILE...] [--init-pid N] [--tree DIR]
+//            [--permissive-init]
 //            [--label-store FILE] [--file-contexts FILE]... [--log FILE] [--policyvers N]
 #define _GNU_SOURCE
 #include "../include/aemusel.h"
@@ -103,6 +104,7 @@ int main(int argc, char **argv)
         }
         else if (!strcmp(a, "--initial-enforce") && v) cfg.initial_enforce = atoi(argv[++i]);
         else if (!strcmp(a, "--status-from-boot")) cfg.status_from_boot = 1;
+        else if (!strcmp(a, "--permissive-init")) cfg.permissive_init = 1;
         else if (!strcmp(a, "--policyvers") && v) cfg.policyvers = atoi(argv[++i]);
         else if (!strcmp(a, "--policy") && v) policy = argv[++i];
         else if (!strcmp(a, "--cil") && v && ncil < 16) cils[ncil++] = argv[++i];

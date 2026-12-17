@@ -177,6 +177,29 @@
             android:launchMode="standard"
             android:theme="@style/Theme.AEmulator.TabDialog" />
 
+        <!-- Added for AEmulator Plus, 2026-12-14: "Share > AEmulator Plus" in another app's share sheet: pick a VM, pick a folder of its
+             SD card, the shared files are saved there. Exported on purpose (the share sheet starts it); what a share may contain is
+             checked in SdcardShare.acceptable. configChanges: the copy runs in this window and must survive a rotation. -->
+        <activity
+            android:name=".ui.ShareToVmActivity"
+            android:label="@string/app_name"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="standard"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|uiMode|navigation"
+            android:theme="@style/Theme.AEmulator.TabDialog">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
         <activity android:name=".ui.VmRestartActivity" android:exported="false" />
 
         <!-- catalog ROM downloads: keeps a download going with the screen off or the app minimised -->

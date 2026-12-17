@@ -978,6 +978,9 @@ struct egl_native_window_t {
     void (*disconnect)(struct egl_native_window_t *);
 };
 _Static_assert(sizeof(void *) != 4 || __builtin_offsetof(struct egl_native_window_t, swapBuffers) == 104, "egl_native_window_t of 1.6");
+#ifdef AEMU_GLIBC
+#include "castwin.h"
+#endif
 static int (*ahb_lock)(void *b, uint64_t usage, int fence, const void *rect, void **va);
 static int (*ahb_unlock)(void *b, int *fence);
 static void *(*anwb_ahb)(struct ANativeWindowBuffer *b);
@@ -1060,6 +1063,9 @@ static void gr_refused(struct ANativeWindowBuffer *b, int usage, int served) {
 }
 static void *buf_lock(struct ANativeWindowBuffer *b, int write) {
     void *va = 0;
+#ifdef AEMU_GLIBC
+    (void)write; if (b == &cw.buf) return cw.pixels;
+#endif
     if (!buf_api()) return 0;
     int usage = write ? 0x30 : 0x3;
     t_foreign = 0;
@@ -1075,6 +1081,9 @@ static void *buf_lock(struct ANativeWindowBuffer *b, int write) {
     return va;
 }
 static void buf_unlock(struct ANativeWindowBuffer *b) {
+#ifdef AEMU_GLIBC
+    if (b == &cw.buf) return;
+#endif
     /* (the reference keeps the buffer, and so its mapping, alive while the pixels are written: a window that is resized or torn down
      * meanwhile - the launcher's all-apps surface going from 480x800 to 480x762 - unmaps the old buffers, which crashed the process) */
     if (t_foreign) { t_foreign = 0; b->common.decRef(&b->common); }
@@ -1554,6 +1563,9 @@ static void copy_attribs(struct esurf *s, const EGLint *a) {
     s->attribs[n] = EGL_NONE;
 }
 EXPORT EGLSurface eglCreateWindowSurface(EGLDisplay d, EGLConfig c, void *win, const EGLint *attribs) {
+#ifdef AEMU_GLIBC
+    win = castos_window();      /* (the firmware's own window is the Vivante driver's: see castwin.h) */
+#endif
     struct esurf *s = calloc(1, sizeof(*s));
     if (!s || !win) { free(s); t_err = EGL_BAD_ALLOC; return 0; }
     s->kind = S_WINDOW; s->dpy = d; s->cfg = c;
@@ -1563,9 +1575,18 @@ EXPORT EGLSurface eglCreateWindowSurface(EGLDisplay d, EGLConfig c, void *win, c
         s->ewin = win;
         s->ewin->incRef(s->ewin);
         s->w = s->ewin->width; s->h = s->ewin->height;
-    } else {
+    } else if (((struct ANativeWindow *)win)->common.incRef) {
         s->win = win;
         s->win->common.incRef(&s->win->common);
+    } else {
+        /* Neither shape of window (AEmulator Plus, 2026-12-17): its first word is not the egl_native_window_t magic and it has no incRef.
+         * Samsung's 1.5 libui makes one when EGLDisplaySurface's constructor gives up half way (mapFrameBuffer() failed on an s3c-fb
+         * ioctl the translator did not answer): jumping through the null incRef killed system_server (SIGSEGV, PC = 0) and with it zygote.
+         * An error to the caller (SurfaceFlinger reports it) leaves the cause readable in logcat. */
+        LOG("eglCreateWindowSurface: window %p is neither an egl_native_window_t (magic %08x) nor an ANativeWindow (no incRef)", win, *(uint32_t *)win);
+        free(s);
+        t_err = 0x300B;     /* EGL_BAD_NATIVE_WINDOW */
+        return 0;
     }
     return s;
 }
@@ -2605,7 +2626,13 @@ EXPORT EGLBoolean eglGetSyncAttribKHR(EGLDisplay d, EGLSyncKHR s, EGLint attr, E
     return GetSyncAttribKHR ? GetSyncAttribKHR(d, s, attr, value) : 0;
 }
 
+#ifdef AEMU_GLIBC
+#include "castfbdev.h"
+#endif
 EXPORT void *eglGetProcAddress(const char *name) {
+#ifdef AEMU_GLIBC
+    { void *f = name ? castos_proc(name) : 0; if (f) return f; }
+#endif
     if (!name) return 0;
     if (name[0] == 'g' && name[1] == 'l') {
         for (int i = 0; i < N_FUNCS; i++) if (!strcmp(kNames[i], name)) return kStubs[i];

@@ -43,6 +43,7 @@ typedef struct aemusel_cfg {
                                   command line says; Android's init then sets it from ro.boot.selinux) */
     int force_permissive;      /* internal: derived from mode */
     int checkreqprot;
+    int permissive_init;       /* mark the domain of init permissive in every binary policy loaded (the engine's own programs run in it) */
     int status_from_boot;      /* kernels >= 6.10: the status page's counters include the boot's events (see se_status_update) */
     const char *label_store;   /* file that keeps security.selinux labels across boots; NULL = memory only */
     aemusel_log_fn log;        /* "avc:  denied ..." lines and notices (may be NULL) */

@@ -33,6 +33,15 @@ data class VmSettings(
     val netDebug: Boolean = false,
     /** Emulated VPN (added 2026-11-29): a VPN app in the guest can create its tunnel (/dev/tun) and the guest's TCP, UDP and DNS go through it while it is up; on by default, native engine only. Applies at the next full VM boot. */
     val vpn: Boolean = true,
+    /** Proxy (added for AEmulator Plus; SOCKS5 or HTTP/HTTPS, [proxyType]): the guest's TCP connections and DNS go through the proxy [socksHost]:[socksPort]; native engine only, off by default. Applies at the next full VM boot. */
+    val socks: Boolean = false,
+    val socksHost: String = "",
+    val socksPort: Int = 1080,
+    /** login of the proxy (RFC 1929); empty = none */
+    val socksUser: String = "",
+    val socksPass: String = "",
+    /** kind of the proxy (see app.aemu.socks.ProxyType): "socks5", "http" (CONNECT) or "https" (CONNECT over TLS). The `socks*` names above are older than this setting and stay, so saved VMs keep working. */
+    val proxyType: String = "socks5",
     /** ADB over the network (AdbServer) was switched on for this VM: it is started again once the guest's adbd is up at every boot. Set from the ADB dialog, not the settings sheet. */
     val adbNet: Boolean = false,
     val lowRam: Boolean = false,
@@ -98,6 +107,20 @@ data class VmSettings(
     /** Experimental host Bluetooth passthrough (scan, RFCOMM, GATT); applies at the next full VM boot. */
     val bluetooth: Boolean = false,
     /** Added for AEmulator Plus (2026-12-05): emulated Bluetooth with the manager in the ⋮ menu; replaces [bluetooth] (host passthrough moves into the manager); applies at the next full VM boot. */
+    /** Added for AEmulator Plus: emulate VR headset connected to VM; sets dock/vr switch state and VR properties. */
+    val vrHeadset: Boolean = false,
+    /** The type of VR headset emulated ([VrHeadsetType.id]); default generic. */
+    val vrHeadsetType: String = VrHeadsetType.GENERIC.id,
+    /** Added for AEmulator Plus: emulate Samsung DeX on compatible Samsung devices; shows DeX option in the ⋮ menu. */
+    val dexEmulation: Boolean = false,
+    /** Whether emulated Samsung DeX is currently connected (toggled from the ⋮ menu). */
+    val dexConnected: Boolean = false,
+    /** Emulated Samsung DeX connection type ([DexConnectionType.id]). */
+    val dexConnectionType: String = DexConnectionType.DEX_STATION.id,
+    /** Added for AEmulator Plus: enable Android desktop mode emulation in the ⋮ menu on Android 16 QPR3 (SDK 36.1)+ guests. */
+    val desktopModeEmulation: Boolean = false,
+    /** Whether emulated Android desktop mode is currently active (toggled from the ⋮ menu). */
+    val desktopModeEnabled: Boolean = false,
     val bluetoothEmulated: Boolean = false,
     /** Added for AEmulator Plus (2026-12-05): emulated NFC. On = the guest has an NFC adapter and the VM menu gets the NFC manager; applies at the next full VM boot. */
     val nfc: Boolean = false,
@@ -107,6 +130,8 @@ data class VmSettings(
     val gps: Boolean = false,
     /** The position the GPS manager last set, [GpsFix.encode] form; blank = [GpsFix.DEFAULT]. Changed from the manager itself, while the VM runs. */
     val gpsFix: String = "",
+    /** Added for AEmulator Plus (2026-12-13): hardware codec passthrough. On = the guest's video decoders and encoders run on the host phone's hardware codecs ([CodecEmu]); applies at the next full VM boot. */
+    val hwCodec: Boolean = false,
     /** Debug: let SurfaceFlinger's fatal signals reach the firmware's own crash handler (tombstone in logcat) instead of the runner's short report. */
     val sfTombstone: Boolean = false,
     val rootMethod: RootMethod = RootMethod.NONE,
@@ -122,6 +147,8 @@ data class VmSettings(
     val skinId: String? = null,
     /** The guest screen size follows the wearing skin's own resolution (its skinWidth x skinHeight), the way [hostResolution] follows the phone. */
     val skinResolution: Boolean = false,
+    /** Splash screen: "" = the app settings' default, "none", or a picture in the machine's folder (see [SplashScreens]). */
+    val splash: String = "",
     /** Size the VM display at exact 1:1 physical pixels (from width x height) when it fits in the window, shrinking proportionally if smaller space is available. */
     val scale1x: Boolean = false,
     val skipSetupWizard: Boolean = false,
@@ -231,6 +258,8 @@ data class VmSettings(
     /** Second slot: only used with [dualSim] on firmware built for two SIMs. */
     val sim2: SimCard = SimCard(present = false),
     val dualSim: Boolean = false,
+    /** Auto-route calls & SMS to matching VM SIM numbers when another running VM has that number set; default true. */
+    val autoRouteInterVm: Boolean = true,
     /** Bars the emulated Wi-Fi shows, 1..4 (see [WifiEmu.rssiFor]). */
     val wifiSignal: Int = WifiEmu.MAX_BARS,
     /** More joinable networks next to [wifiSsid], each with its own name, password and signal (at most [WifiEmu.MAX_EXTRA]). */
@@ -281,18 +310,21 @@ data class VmSettings(
     val screenDiagonal10: Int = 0,
     /** HDR types the display claims ([HdrSupport.id]); blank = none. */
     val hdr: String = "",
-    /** Android Verified Boot state ([AvbState.id]); default "green". Applies at the next boot (API 23+). */
-    val avbState: String = AvbState.GREEN.id,
+    /** Android Verified Boot state ([AvbState.id]); default "stock" (nothing changed). Applies at the next boot (API 23+). */
+    val avbState: String = AvbState.STOCK.id,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("width", width).put("height", height).put("density", density)
         .put("gpu", gpu).put("hwui", hwui).put("jit", jit).put("fullDexopt", fullDexopt).put("fbHz", fbHz)
-        .put("touchHz", touchHz).put("netProxy", netProxy).put("netDebug", netDebug).put("vpn", vpn).put("adbNet", adbNet).put("lowRam", lowRam).put("memoryMode", memoryMode).put("selinuxMode", selinuxMode)
+        .put("touchHz", touchHz).put("netProxy", netProxy).put("netDebug", netDebug).put("vpn", vpn).put("socks", socks).put("socksHost", socksHost).put("socksPort", socksPort).put("socksUser", socksUser).put("socksPass", socksPass).put("proxyType", proxyType).put("adbNet", adbNet).put("lowRam", lowRam).put("memoryMode", memoryMode).put("selinuxMode", selinuxMode)
         .put("showFrame", showFrame).put("showNavBar", showNavBar)
         .put("hideMenuButton", hideMenuButton)
         .put("navButtons", NavControls.encode(NavControls.parse(navButtons)))
         .put("trackball", trackball).put("trackballDpad", trackballDpad)
         .put("trackballStepDp", trackballStepDp.coerceIn(4, 48))
+        .put("vrHeadset", vrHeadset).put("vrHeadsetType", vrHeadsetType)
+        .put("dexEmulation", dexEmulation).put("dexConnected", dexConnected).put("dexConnectionType", dexConnectionType)
+        .put("desktopModeEmulation", desktopModeEmulation).put("desktopModeEnabled", desktopModeEnabled)
         .put("mouse", mouse).put("keyboard", keyboard).put("keypad", keypad).put("spen", spen).put("xperiaPlay", xperiaPlay).put("gamepad", gamepad)
         .put("keepScreenOn", keepScreenOn).put("showLed", showLed).put("native32", native32).put("translate32", translate32).put("mtMode", mtMode).put("legacyEngine", legacyEngine)
         .put("vibration", vibration)
@@ -306,9 +338,10 @@ data class VmSettings(
         .put("bluetoothEmulated", bluetoothEmulated)
         .put("nfc", nfc).put("nfcMode", nfcMode)
         .put("gps", gps).put("gpsFix", gpsFix)
+        .put("hwCodec", hwCodec)
         .put("sfTombstone", sfTombstone)
         .put("rootMethod", rootMethod.id)
-        .put("motionSensors", motionSensors).put("disableSensors", disableSensors).put("guestNavBar", guestNavBar).put("gyroLock", gyroLock).put("hostResolution", hostResolution).put("skinResolution", skinResolution).put("scale1x", scale1x)
+        .put("motionSensors", motionSensors).put("disableSensors", disableSensors).put("guestNavBar", guestNavBar).put("gyroLock", gyroLock).put("hostResolution", hostResolution).put("skinResolution", skinResolution).put("splash", splash).put("scale1x", scale1x)
         .apply { if (skinId != null) put("skinId", skinId) }
         .put("skipSetupWizard", skipSetupWizard)
         .put("disableGoogleApps", disableGoogleApps)
@@ -317,7 +350,7 @@ data class VmSettings(
         .put("hardware", hardware)
         .put("soc", soc).apply { if (socCustom != null) put("socCustom", socCustom.toJson()) }
         .put("wifi", wifi).put("wifiSsid", wifiSsid).put("wifiPassword", wifiPassword).put("wifiSecurity", wifiSecurity.id).put("wifiAutoConnect", wifiAutoConnect).put("wifiSpeed", wifiSpeed).put("wifiBand", wifiBand.id).put("wifiStandard", wifiStandard.id)
-        .put("sim", sim.toJson()).put("sim2", sim2.toJson()).put("dualSim", dualSim)
+        .put("sim", sim.toJson()).put("sim2", sim2.toJson()).put("dualSim", dualSim).put("autoRouteInterVm", autoRouteInterVm)
         .put("wifiSignal", wifiSignal)
         .put("wifiExtra", JSONArray(wifiExtra.map { it.toJson() }))
         .put("thermalPassthrough", thermalPassthrough).put("thermalTemp", thermalTemp ?: JSONObject.NULL)
@@ -327,7 +360,7 @@ data class VmSettings(
         .put("skipPermissionWait", skipPermissionWait)
         .put("useArtBootImage", useArtBootImage)
         .put("disableDex2oat", disableDex2oat)
-        .put("avbState", AvbState.fromId(avbState).id)
+        .put("bootState", AvbState.fromId(avbState).id)
 
     companion object {
         const val NAV_DEFAULT = "back,home,recents,menu"
@@ -522,6 +555,9 @@ data class VmSettings(
                 .map { n -> n.substringBefore(':').filter { it.isLetterOrDigit() && it.code < 128 || it == '_' || it == '-' || it == '.' } }
                 .filter { it.isNotEmpty() && it != "." && it != ".." }.toCollection(LinkedHashSet())
 
+        /** the proxy's host name or IP literal: letters, digits, dots, dashes, colons (IPv6) and underscores, no spaces or slashes */
+        fun cleanSocksHost(v: String): String = v.filter { it.isLetterOrDigit() || it == '.' || it == '-' || it == ':' || it == '_' }.take(253)
+
         fun cleanSerial(v: String): String = v.filter { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' }.take(SERIAL_MAX)
 
         /** Random 16-char lowercase hex serial, like most real devices report. */
@@ -551,6 +587,12 @@ data class VmSettings(
                 netProxy = o.optBoolean("netProxy", d.netProxy),
                 netDebug = o.optBoolean("netDebug", d.netDebug),
                 vpn = o.optBoolean("vpn", d.vpn),
+                socks = o.optBoolean("socks", d.socks),
+                socksHost = cleanSocksHost(o.optString("socksHost", d.socksHost)),
+                socksPort = o.optInt("socksPort", d.socksPort).takeIf { it in 1..65535 } ?: d.socksPort,
+                socksUser = o.optString("socksUser", d.socksUser).take(255),
+                socksPass = o.optString("socksPass", d.socksPass).take(255),
+                proxyType = app.aemu.socks.ProxyType.of(o.optString("proxyType", d.proxyType)).id,
                 adbNet = o.optBoolean("adbNet", d.adbNet),
                 lowRam = o.optBoolean("lowRam", d.lowRam),
                 memoryMode = MemoryMode.parse(o.optString("memoryMode", d.memoryMode)).id,
@@ -561,6 +603,13 @@ data class VmSettings(
                 navButtons = NavControls.encode(NavControls.parse(o.optString("navButtons", d.navButtons))),
                 trackball = o.optBoolean("trackball", false),
                 trackballDpad = o.optBoolean("trackballDpad", false),
+                vrHeadset = o.optBoolean("vrHeadset", d.vrHeadset),
+                vrHeadsetType = VrHeadsetType.byId(o.optString("vrHeadsetType", d.vrHeadsetType)).id,
+                dexEmulation = o.optBoolean("dexEmulation", d.dexEmulation),
+                dexConnected = o.optBoolean("dexConnected", d.dexConnected),
+                dexConnectionType = DexConnectionType.byId(o.optString("dexConnectionType", d.dexConnectionType)).id,
+                desktopModeEmulation = o.optBoolean("desktopModeEmulation", d.desktopModeEmulation),
+                desktopModeEnabled = o.optBoolean("desktopModeEnabled", d.desktopModeEnabled),
                 trackballStepDp = o.optInt("trackballStepDp", 18).coerceIn(4, 48),
                 // "mouseKeyboard" is what older saves called the two together: both stay on for them
                 mouse = o.optBoolean("mouse", o.optBoolean("mouseKeyboard", false)),
@@ -584,6 +633,7 @@ data class VmSettings(
                 nfcMode = NfcMode.byId(o.optString("nfcMode", d.nfcMode)).id,
                 gps = o.optBoolean("gps", d.gps),
                 gpsFix = o.optString("gpsFix", d.gpsFix),
+                hwCodec = o.optBoolean("hwCodec", d.hwCodec),
                 sfTombstone = o.optBoolean("sfTombstone", d.sfTombstone),
                 rootMethod = RootMethod.fromId(o.optString("rootMethod",
                     if (o.optBoolean("magisk")) RootMethod.MAGISK.id else d.rootMethod.id)),
@@ -594,6 +644,7 @@ data class VmSettings(
                 hostResolution = o.optBoolean("hostResolution", false),
                 skinId = o.optString("skinId", "").trim().takeIf { it.isNotEmpty() && it.length <= 80 },
                 skinResolution = o.optBoolean("skinResolution", false),
+                splash = o.optString("splash", "").takeIf { it == SplashScreens.NONE || SplashScreens.isOwnFile(it) }.orEmpty(),
                 scale1x = o.optBoolean("scale1x", false),
                 skipSetupWizard = o.optBoolean("skipSetupWizard", d.skipSetupWizard),
                 disableGoogleApps = o.optBoolean("disableGoogleApps", false),
@@ -652,6 +703,7 @@ data class VmSettings(
                 sim = SimCard.fromJson(o.optJSONObject("sim")),
                 sim2 = o.optJSONObject("sim2")?.let { SimCard.fromJson(it) } ?: d.sim2,
                 dualSim = o.optBoolean("dualSim", false),
+                autoRouteInterVm = o.optBoolean("autoRouteInterVm", d.autoRouteInterVm),
                 wifiSignal = o.optInt("wifiSignal", d.wifiSignal).coerceIn(1, WifiEmu.MAX_BARS),
                 wifiExtra = o.optJSONArray("wifiExtra")?.let { a -> (0 until minOf(a.length(), WifiEmu.MAX_EXTRA)).mapNotNull { a.optJSONObject(it)?.let(WifiNetworkDef::fromJson) } } ?: emptyList(),
                 thermalPassthrough = o.optBoolean("thermalPassthrough", d.thermalPassthrough),
@@ -662,7 +714,9 @@ data class VmSettings(
                 skipPermissionWait = o.optBoolean("skipPermissionWait", d.skipPermissionWait),
                 useArtBootImage = o.optBoolean("useArtBootImage", d.useArtBootImage),
                 disableDex2oat = o.optBoolean("disableDex2oat", d.disableDex2oat),
-                avbState = AvbState.fromId(o.optString("avbState", d.avbState)).id,
+                // "avbState" is the older key: every VM was saved with its default "green", which meant "change nothing"
+                avbState = AvbState.fromId(o.optString("bootState",
+                    o.optString("avbState").takeIf { it.isNotEmpty() && it != "green" } ?: d.avbState)).id,
             )
         }
     }
@@ -790,10 +844,12 @@ data class GuestImage(
     val baseId: String = "",
     /** ro.build.id of the firmware (e.g. LCA43), shown next to the Android version */
     val buildId: String = "",
+    /** Minor SDK level from ro.build.version.sdk_minor / sdk_full (e.g. 1 for SDK 36.1 / Android 16 QPR2+). */
+    val apiMinor: Int = 0,
     /** Export-author note: consumed only after a reported, stable normal boot. */
     val oneTimeNote: String = "",
 ) {
-    val displayVersion: String get() = "Android $release (API $api)" + if (buildId.isNotBlank()) " (Build $buildId)" else ""
+    val displayVersion: String get() = (if (CastOs.isSkin(skin)) skin else "Android $release (API $api)") + if (buildId.isNotBlank()) " (Build $buildId)" else ""
 
     /** True when the guest runs without any sensors (the user's choice, else automatic; see [SensorHalApi.sensorsOff]). */
     val sensorsOff: Boolean get() = sensorsOff(settings)
@@ -832,6 +888,7 @@ data class GuestImage(
         .put("profileVersion", profileVersion)
         .put("baseId", baseId)
         .put("buildId", buildId)
+        .put("apiMinor", apiMinor)
         .put("oneTimeNote", OneTimeVmNote.normalize(oneTimeNote))
 
     companion object {
@@ -869,6 +926,7 @@ data class GuestImage(
                 profileVersion = o.optInt("profileVersion", 0),
                 baseId = o.optString("baseId", ""),
                 buildId = o.optString("buildId", ""),
+                apiMinor = o.optInt("apiMinor", 0).coerceAtLeast(0),
                 oneTimeNote = OneTimeVmNote.normalize(o.optString("oneTimeNote", "")),
             )
         }

@@ -843,6 +843,8 @@
     <string name="m_gps">GPS-beheer</string>
     <string name="vs_gps">Geëmuleerde gps</string>
     <string name="vs_gps_sub">Geeft de gast een gps-ontvanger en voegt GPS-beheer toe aan het ⋮-menu: typ coördinaten, kies een punt op een kaart of laat de positie bewegen terwijl de VM draait. Apps krijgen een echte gps-fix met satellieten en NMEA, geen neplocatie. Als ze geen gps melden, zet Locatie aan in de gast. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Hardwarecodecs van de host</string>
+    <string name="vs_hwcodec_sub">Experimenteel. De videodecoders en -encoders van de gast (H.264, H.265, VP8, VP9, MPEG-4, H.263) gebruiken de hardwarecodecs van deze telefoon in plaats van trage softwarecodecs. Werkt waar de gast een OMX-codecservice heeft (Android 8–14); andere gasten houden softwarecodecs. Stopt video met afspelen, zet dit dan uit. Geldt vanaf de volgende volledige start.</string>
     <string name="gps_guest_linked">Gps-ontvanger van de gast verbonden.</string>
     <string name="gps_guest_waiting">Wachten op de gps-ontvanger van de gast (die verbindt zodra de gast is opgestart).</string>
     <string name="gps_now">Gast is op %1$s</string>

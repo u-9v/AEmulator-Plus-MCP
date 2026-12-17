@@ -11,6 +11,8 @@
  * The real system call is always tried first; the emulation only runs when the kernel answers ENOSYS.
  * No dependencies except bionic's __errno (see the DT_NEEDED libc.so).
  *
+ * Third job (Added for AEmulator Plus, 2026-12-14): tgkill(33) fails at once, see the end of this file.
+ *
  * Second job, same library (the native arm64 engine preloads only this one into a 32-bit-only firmware): socket() for
  * netlink families that qemu-arm refuses. qemu-user lets a guest open only NETLINK_ROUTE, _KOBJECT_UEVENT and _AUDIT
  * and answers every other protocol with EPROTONOSUPPORT *before* any host system call is made, so the engine's runner
@@ -306,4 +308,24 @@ EXPORT int ioctl(int fd, int req, ...)
         return (int)fail((int)-e);
     }
     return (int)fail((int)-r);
+}
+
+/* ---- libbacktrace's thread signal ----
+ * An ANR (or SIGQUIT) dump of a process makes libbacktrace unwind every thread by sending it signal 33 (THREAD_SIGNAL,
+ * __SIGRTMIN+1) and waiting on a futex for the thread's handler to hand over its ucontext. Under qemu-arm the handler
+ * never answers in time, so every thread costs a full timeout ("Timed out waiting for signal handler to get ucontext
+ * data"), a dump of system_server takes minutes and the dumps of the ANR handler and the watchdog overlap. The second
+ * request then appears to re-enter bionic's debuggerd signal handler in system_server ("attempted to use currently-in-use
+ * fallback allocator", "recursed signal handler call, exiting" in the guest log): system_server ends with exit code 1 and
+ * zygote follows with SIGKILL, the zygote "137" seen on an Android 8.1 Samsung firmware on this engine (the mechanism is
+ * read from the log, not proven). libaemushim.so has the same guard, but the native arm64 engine does not preload it into a 32-bit-only firmware (only this library), so the
+ * request fails here at once instead: the dump keeps the Java stacks and the call returns EINVAL like a thread that is gone. */
+#define NR_TGKILL 268
+#define THREAD_SIGNAL_ 33
+
+EXPORT int tgkill(int tgid, int tid, int sig)
+{
+    if (sig == THREAD_SIGNAL_) return (int)fail(EINVAL_);
+    long r = sys6(NR_TGKILL, tgid, tid, sig, 0, 0, 0);
+    return r < 0 ? (int)fail((int)-r) : 0;
 }

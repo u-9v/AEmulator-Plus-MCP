@@ -180,6 +180,12 @@ fun NfcManagerDialog(vm: GuestVm, onDone: () -> Unit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { buildTag()?.let { nfc.tap(it) } }, enabled = nfc.guestLinked) { Text(stringResource(R.string.nfc_tap)) }
                         OutlinedButton(onClick = { buildTag()?.let { nfc.presentTag(it) } }, enabled = nfc.guestLinked) { Text(stringResource(R.string.nfc_hold)) }
+                        OutlinedButton(onClick = {
+                            buildTag()?.let { tag ->
+                                val msg = tag.ndefRead() ?: ByteArray(0)
+                                vm.interVm.sendNfcTag(-1, tag.uid, msg)
+                            }
+                        }) { Text(stringResource(R.string.nfc_send_to_vm)) }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { nfc.beamPeer() }, enabled = nfc.guestLinked) { Text(stringResource(R.string.nfc_beam_out)) }

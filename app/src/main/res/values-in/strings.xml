@@ -941,6 +941,8 @@
     <string name="m_gps">Pengelola GPS</string>
     <string name="vs_gps">GPS emulasi</string>
     <string name="vs_gps_sub">Memberi tamu penerima GPS dan menambahkan pengelola GPS ke menu ⋮: ketik koordinat, pilih titik di peta, atau biarkan posisi bergerak, saat VM berjalan. Aplikasi mendapat lokasi GPS sungguhan dengan satelit dan NMEA, bukan lokasi palsu. Jika mereka melaporkan tidak ada GPS, aktifkan Lokasi di tamu. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Codec perangkat keras host</string>
+    <string name="vs_hwcodec_sub">Eksperimental. Dekoder dan enkoder video tamu (H.264, H.265, VP8, VP9, MPEG-4, H.263) berjalan pada codec perangkat keras ponsel ini, bukan codec perangkat lunak yang lambat. Berfungsi jika tamu memiliki layanan codec OMX (Android 8–14); tamu lain tetap memakai codec perangkat lunak. Jika video berhenti diputar, matikan opsi ini. Berlaku pada boot penuh berikutnya.</string>
     <string name="gps_guest_linked">Penerima GPS tamu terhubung.</string>
     <string name="gps_guest_waiting">Menunggu penerima GPS tamu (terhubung setelah tamu selesai booting).</string>
     <string name="gps_now">Tamu berada di %1$s</string>

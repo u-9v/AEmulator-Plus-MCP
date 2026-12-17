@@ -27,6 +27,7 @@
 #define ISA_LRCPC 1
 #define ISA_LSE   2
 #define ISA_DOTPROD 3
+#define ISA_PMU 4
 
 // the register file as the kernel's ucontext keeps it: x0..x30, sp, pc
 struct isa_regs { u64 x[31]; u64 sp, pc; };
@@ -208,12 +209,21 @@ static int isa_dotprod(u8 *v, u32 w) {
     return ISA_DOTPROD;
 }
 
-// Returns ISA_LRCPC / ISA_LSE when the word was emulated (the caller moves pc on), ISA_NONE for anything else.
+// Added for AEmulator Plus (2026-12-14): mrs Xt, PMCR_EL0. Samsung Exynos libc (Galaxy Note FE, 6.0) reads the implementer
+// field in its memcpy / memset to pick the path for Samsung's own cores; a phone that keeps the PMU closed to apps raises
+// SIGILL there, and surfaceflinger died with 132 clearing its framebuffer. Answering 0 ("not Samsung") takes the generic path.
+static int isa_pmu(struct isa_regs *r, u32 w) {
+    isa_wr(r, (int)(w & 31), 0);
+    return ISA_PMU;
+}
+
+// Returns ISA_LRCPC / ISA_LSE / ISA_PMU when the word was emulated (the caller moves pc on), ISA_NONE for anything else.
 static int isa_emulate(struct isa_regs *r, u32 w) {
     if ((w & 0x3f200c00u) == 0x38200000u) return isa_amo(r, w);                          // atomic memory operations (+ ldapr)
     if ((w & 0x3fa07c00u) == 0x08a07c00u) return isa_cas(r, w);                          // cas, casa, casl, casal (b, h, w, x)
     if ((w & 0xbfa07c00u) == 0x08207c00u) return isa_casp(r, w);                         // casp*
     if ((w & 0x3f200c00u) == 0x19000000u) return isa_rcpc2(r, w);                        // ldapur*, ldapurs*, stlur*
+    if ((w & 0xffffffe0u) == 0xd53b9c00u) return isa_pmu(r, w);                          // mrs Xt, PMCR_EL0
     return ISA_NONE;
 }
 

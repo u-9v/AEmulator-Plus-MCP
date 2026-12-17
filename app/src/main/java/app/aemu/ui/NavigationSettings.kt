@@ -28,14 +28,15 @@ internal fun NavButton.labelRes(): Int = when (this) {
     NavButton.CENTER -> R.string.nav_center
     NavButton.CALL -> R.string.nav_call
     NavButton.END_CALL -> R.string.nav_end_call
+    NavButton.LOCK -> R.string.nav_lock
 }
 
 @Composable
 internal fun NavigationSettings(s: VmSettings, preRelease: Boolean = false, xperiaPlay: Boolean = false, set: (VmSettings) -> Unit) {
-    val buttons = NavControls.parse(s.navButtons)
+    val buttons = NavControls.parse(s.navButtons) - NavButton.LOCK
     if (s.showNavBar) {
         Text(stringResource(R.string.nav_buttons), modifier = Modifier.padding(horizontal = 16.dp))
-        NavButton.entries.forEach { button ->
+        (NavButton.entries - NavButton.LOCK).forEach { button ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(button in buttons, { on ->
                     set(s.copy(navButtons = NavControls.encode(if (on) buttons + button else buttons - button)))

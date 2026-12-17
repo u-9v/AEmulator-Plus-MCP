@@ -73,6 +73,18 @@ static int test_main(void) {
     unsigned char rq2[] = { 0x08, 0x07 };
     CHECK(cmd(ch, oneway, 2) && cmd(ch, rq2, 2) && sys3(3, ch, (long)b, sizeof b) == 4 && b[1] == 0x07);
 
+    /* AlarmManagementChannel, the bytes of a real boot: "set" is answered, "wait for alarm" must stay unanswered */
+    int s3 = reg(bus, "adss_server_3");
+    CHECK(create(rat, "adss_server_3", "AlarmManagementChannel", 4) && reply(rat, b, sizeof b) == 12);
+    int al = wait_client(s3);
+    CHECK(al > 2);
+    unsigned char set[] = { 0x08, 0x00, 0x22, 0x0e, 0x08, 0x00, 0x12, 0x0a, 0x08, 0x03, 0x10, 0x1e, 0x18, 0x80, 0x98, 0x88, 0xc8, 0x02 };
+    unsigned char wait[] = { 0x08, 0x01, 0x22, 0x02, 0x08, 0x01 };
+    unsigned char set2[] = { 0x08, 0x02, 0x22, 0x02, 0x08, 0x00 };
+    CHECK(cmd(al, set, sizeof set) && sys3(3, al, (long)b, sizeof b) == 4 && b[1] == 0x00);
+    CHECK(cmd(al, wait, sizeof wait) && cmd(al, set2, sizeof set2));
+    CHECK(sys3(3, al, (long)b, sizeof b) == 4 && b[1] == 0x02);                 /* the next reply is set2's: none for callId 1 */
+
     /* a server nobody registered is refused */
     CHECK(create(rat, "adss_server_99", "X", 2) && reply(rat, b, sizeof b) == 12 && adss_le32(b + 4) == 2 && adss_le32(b + 8) != 0);
 
@@ -83,8 +95,8 @@ static int test_main(void) {
     CHECK(pc > 2);
     /* ProxyControlMessage{type 0, launchProxyMessage{packageName "com.exap"}} payload = 08 00 12 0a 0a 08 <8 chars> */
     unsigned char lp2[] = { 0x08, 0x09, 0x22, 0x0e, 0x08, 0x00, 0x12, 0x0a, 0x0a, 0x08, 'c','o','m','.','e','x','a','p' };
-    CHECK(cmd(pc, lp2, sizeof lp2) && sys3(3, pc, (long)b, sizeof b) == 12);
-    CHECK(b[0] == 0x08 && b[1] == 0x09 && b[2] == 0x10 && b[3] == 0x01 && b[4] == 0x22 && b[5] == 0x06 && b[6] == 0x08 && b[7] == 0x02 && b[8] == 0x22 && b[9] == 0x02 && b[10] == 0x08 && b[11] == 0x01);
+    CHECK(cmd(pc, lp2, sizeof lp2) && sys3(3, pc, (long)b, sizeof b) == 14);
+    CHECK(b[0] == 0x08 && b[1] == 0x09 && b[2] == 0x10 && b[3] == 0x01 && b[4] == 0x18 && b[5] == 0x00 && b[6] == 0x22 && b[7] == 0x06 && b[8] == 0x08 && b[9] == 0x02 && b[10] == 0x22 && b[11] == 0x02 && b[12] == 0x08 && b[13] == 0x01);
     int app = wait_client(rcs);                         /* the app proxy is handed to RatControl's next waitForConnection */
     CHECK(app > 2 && app != rat);
     CHECK(cmd(app, neg, 16) && reply(app, b, sizeof b) == 12);
@@ -95,8 +107,8 @@ static int test_main(void) {
     /* the Java ApiMessageHandler's FIRST call on a channel is callId 0 with the payload but no isReply/returnCode fields: it
      * must be answered too (08 00 22 28 ... was the real LaunchProxy for com.example.android.home that stalled the Home launch) */
     unsigned char lp0[] = { 0x08, 0x00, 0x22, 0x0e, 0x08, 0x00, 0x12, 0x0a, 0x0a, 0x08, 'c','o','m','.','e','x','b','p' };
-    CHECK(cmd(pc, lp0, sizeof lp0) && sys3(3, pc, (long)b, sizeof b) == 12);
-    CHECK(b[0] == 0x08 && b[1] == 0x00 && b[2] == 0x10 && b[3] == 0x01 && b[4] == 0x22 && b[5] == 0x06 && b[8] == 0x22 && b[11] == 0x01);
+    CHECK(cmd(pc, lp0, sizeof lp0) && sys3(3, pc, (long)b, sizeof b) == 14);
+    CHECK(b[0] == 0x08 && b[1] == 0x00 && b[2] == 0x10 && b[3] == 0x01 && b[6] == 0x22 && b[7] == 0x06 && b[10] == 0x22 && b[13] == 0x01);
     int app0 = wait_client(rcs);                        /* ... and it brings up its own app proxy */
     CHECK(app0 > 2 && app0 != rat && app0 != app);
     return 0;

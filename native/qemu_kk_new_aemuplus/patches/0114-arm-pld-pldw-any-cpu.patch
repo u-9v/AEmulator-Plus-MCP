@@ -1,0 +1,50 @@
+From: AEmulator Plus
+Subject: arm: PLD/PLDW with bits 15:12 clear, PLDW on every user-mode CPU
+
+MediaTek bionic memcpy has pld/pldw words with bits 15:12 = 0000 and uses PLDW
+on CPU models without the v7 MP extension. Silicon ignores both; qemu raised
+SIGILL (exit 132). Replaces ElfPatch.fixPldHints / RecoveryImage pld rewriting.
+---
+diff --git a/target/arm/tcg/a32-uncond.decode b/target/arm/tcg/a32-uncond.decode
+index 2339de2..d481c9b 100644
+--- a/target/arm/tcg/a32-uncond.decode
++++ b/target/arm/tcg/a32-uncond.decode
+@@ -57,12 +57,12 @@ SETEND           1111 0001 0000 0001 0000 00 E:1 0 0000 0000  &setend
+ 
+ # Preload instructions
+ 
+-PLD              1111 0101 -101 ---- 1111 ---- ---- ----    # (imm, lit) 5te
+-PLDW             1111 0101 -001 ---- 1111 ---- ---- ----    # (imm, lit) 7mp
++PLD              1111 0101 -101 ---- ---- ---- ---- ----    # (imm, lit) 5te; bits 15:12 are SBO, silicon ignores them
++PLDW             1111 0101 -001 ---- ---- ---- ---- ----    # (imm, lit) 7mp; bits 15:12 are SBO, silicon ignores them
+ PLI              1111 0100 -101 ---- 1111 ---- ---- ----    # (imm, lit) 7
+ 
+-PLD              1111 0111 -101 ---- 1111 ----- -- 0 ----   # (register) 5te
+-PLDW             1111 0111 -001 ---- 1111 ----- -- 0 ----   # (register) 7mp
++PLD              1111 0111 -101 ---- ---- ----- -- 0 ----   # (register) 5te; bits 15:12 are SBO
++PLDW             1111 0111 -001 ---- ---- ----- -- 0 ----   # (register) 7mp; bits 15:12 are SBO
+ PLI              1111 0110 -101 ---- 1111 ----- -- 0 ----   # (register) 7
+ 
+ # Unallocated memory hints
+diff --git a/target/arm/tcg/translate.c b/target/arm/tcg/translate.c
+index 866868a..26d7f24 100644
+--- a/target/arm/tcg/translate.c
++++ b/target/arm/tcg/translate.c
+@@ -8767,7 +8767,17 @@ static bool trans_PLD(DisasContext *s, arg_PLD *a)
+ 
+ static bool trans_PLDW(DisasContext *s, arg_PLD *a)
+ {
++#ifdef CONFIG_USER_ONLY
++    /*
++     * PLDW is a cache hint with no architectural effect. Firmware built for
++     * v7 MP cores (MediaTek bionic memcpy, ...) executes it on whatever CPU
++     * model the user-mode emulator was started with, and real silicon never
++     * takes an undefined instruction for it: execute it as a nop everywhere.
++     */
++    return ENABLE_ARCH_5TE;
++#else
+     return arm_dc_feature(s, ARM_FEATURE_V7MP);
++#endif
+ }
+ 
+ static bool trans_PLI(DisasContext *s, arg_PLD *a)

@@ -30,6 +30,13 @@ internal object VmArchive {
     data class Metadata(val mode: Int, val uid: Long = 0, val gid: Long = 0)
     private val runtime = setOf("dev", "proc", "sys", "cache", "dhd.owners", "dhd.owners.seeded")
 
+    /** The proxy setting (and its login) stays on this phone: an exported VM comes back with the proxy off. */
+    internal fun withoutProxy(imageJson: String): String = runCatching {
+        val o = org.json.JSONObject(imageJson)
+        o.optJSONObject("settings")?.let { st -> for (k in listOf("socks", "socksHost", "socksPort", "socksUser", "socksPass", "proxyType")) st.remove(k) }
+        o.toString()
+    }.getOrDefault(imageJson)
+
     fun export(dir: File, imageJson: String, includeData: Boolean, output: OutputStream,
                metadata: (File) -> Metadata, progress: (String) -> Unit = {}) =
         export(dir, imageJson, Selection(data = includeData), output, metadata, progress)
@@ -50,7 +57,7 @@ internal object VmArchive {
                 tar.write(bytes); tar.closeArchiveEntry()
             }
             text("aessvm.version", "2\n")
-            text("image.json", imageJson)
+            text("image.json", withoutProxy(imageJson))
             text("aessvm.parts", selection.encode())
             fun add(file: File, name: String) {
                 val attrs = Files.readAttributes(file.toPath(), java.nio.file.attribute.BasicFileAttributes::class.java, NOFOLLOW_LINKS)
@@ -89,6 +96,9 @@ internal object VmArchive {
                 val file = File(dir, name)
                 if (selection.system && file.isFile && !Files.isSymbolicLink(file.toPath())) add(file, name)
             }
+            for (file in dir.listFiles().orEmpty()) {
+                if (SplashScreens.isOwnFile(file.name) && file.isFile && !Files.isSymbolicLink(file.toPath())) add(file, file.name)
+            }
         }
     }
 
@@ -109,7 +119,7 @@ internal object VmArchive {
                 require(name.isNotEmpty() && !name.startsWith('/') && !name.contains('\\') &&
                     name.split('/').none { it == "." || it == ".." || it.isEmpty() }) { "Unsafe archive path" }
                 require(seen.add(name) && seen.size <= 1_000_000) { "Duplicate or excessive archive entries" }
-                require(name in setOf("image.json", "aessvm.parts", "props.base", "boot.img", "system.base.img", SquashLayout.NAME, "root") + SystemLayout.ALL_NAMES || name.startsWith("root/"))
+                require(name in setOf("image.json", "aessvm.parts", "props.base", "boot.img", "system.base.img", SquashLayout.NAME, "root") + SystemLayout.ALL_NAMES || SplashScreens.isOwnFile(name) || name.startsWith("root/"))
                 if (!name.startsWith("root")) require(entry.isFile) { "Invalid metadata entry" }
                 require(name.split('/').getOrNull(1) !in runtime) { "Runtime files in archive" }
                 val file = File(dir, name)

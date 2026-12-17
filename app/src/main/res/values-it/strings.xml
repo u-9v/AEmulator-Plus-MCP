@@ -844,6 +844,8 @@
     <string name="m_gps">Gestore GPS</string>
     <string name="vs_gps">GPS emulato</string>
     <string name="vs_gps_sub">Fornisce al guest un ricevitore GPS e aggiunge un gestore GPS al menu ⋮: inserisci coordinate, scegli un punto su una mappa o fai muovere la posizione mentre la VM è in esecuzione. Le app ottengono un vero fix GPS con satelliti e NMEA, non una posizione fittizia. Se segnalano l\'assenza di GPS, attiva la localizzazione nel guest. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Codec hardware dell’host</string>
+    <string name="vs_hwcodec_sub">Sperimentale. I decoder e gli encoder video dell’ospite (H.264, H.265, VP8, VP9, MPEG-4, H.263) usano i codec hardware di questo telefono invece di quelli software, più lenti. Funziona dove l’ospite ha un servizio codec OMX (Android 8–14); gli altri ospiti mantengono i codec software. Se il video non viene più riprodotto, disattiva l’opzione. Si applica al prossimo avvio completo.</string>
     <string name="gps_guest_linked">Ricevitore GPS del guest connesso.</string>
     <string name="gps_guest_waiting">In attesa del ricevitore GPS del guest (si connette quando il guest ha completato l\'avvio).</string>
     <string name="gps_now">Il guest è a %1$s</string>

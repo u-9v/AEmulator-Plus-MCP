@@ -18,6 +18,23 @@ struct rgb_note_handle { int version, num_fds, num_ints, fd, magic, flags, size,
 #define SEC_NOTE_INTS 38
 #define SEC_NOTE_TAG 0x424d4541     /* word 24 */
 enum { SEC_W_MAGIC = 6, SEC_W_FLAGS = 7, SEC_W_SIZE = 8, SEC_W_OFFSET = 9, SEC_W_TAG = 24, SEC_W_BASE = 26 /* 8 bytes, not read: libgui writes here */, SEC_W_ROM = 28 /* 8 bytes */, SEC_W_PID = 30 };
+/*  - Qualcomm's layout, as the engine's wrapper gives it out in front of the default gralloc (native/guest64/{23..29}/gralloc_qcom.c):
+ *    12, 1 fd, 36 ints, -1 where Qualcomm keeps its metadata fd (word 4), the magic at word 5 (byte 0x14), flags at
+ *    word 32. The buffer's size and offset sit at words 7/8 in 23..27 (where word 13 is 0) and at words 13/14 in 28..29
+ *    and 27-alt (where word 13 is the buffer's size). Like Samsung's layout, it keeps the default gralloc's handle
+ *    pointer at word 28 and the registering PID at word 30; words 36..39 (0x90..0x9c) lie past W_SELF (words 34..35)
+ *    and are untouched by Qualcomm's code: 28/29 publish QCOM9_NOTE_TAG at word 36 and this process's mapping at
+ *    words 38..39 (falling back to r->base when unset). */
+#define QCOM_NOTE_INTS 36
+#define QCOM_NOTE_TAG 0x514d4541u   /* word 36: 23..27 layout (size@7, offset@8) */
+#define QCOM9_NOTE_TAG 0x51394541u  /* word 36: 28..29 layout (size@13, offset@14) */
+enum {
+    QCOM_W_FD_META = 4, QCOM_W_MAGIC = 5,
+    QCOM7_W_SIZE = 7, QCOM7_W_OFFSET = 8,
+    QCOM9_W_SIZE = 13, QCOM9_W_OFFSET = 14,
+    QCOM_W_ROM = 28, QCOM_W_PID = 30, QCOM_W_FLAGS = 32,
+    QCOM_W_TAG = 36, QCOM_W_BASE = 38 /* 8 bytes */
+};
 extern int getpid(void);
 /* Is [p, p+len) mapped in this process? A handle carries the address of the buffer as the process that registered it saw
  * it, and a copy of the handle outlives the mapping (the registering copy was unregistered, or the handle was read in a
@@ -81,18 +98,43 @@ static inline uint64_t sec_base(const int *w) {
     return r->base;
 }
 
-/* Fills *out with what the notes need from either shape (as the default gralloc's handle would say it; base 0: not
- * mapped here). 0: not a handle of the engine's gralloc. */
+/* The buffer's address behind a Qualcomm-layout handle; 0: no such handle here. Same pointer/pid validation as sec_base,
+ * preferring the VA published at QCOM_W_BASE (from lock()/alloc()) and falling back to r->base. */
+static inline uint64_t qcom_base(const int *w, int size) {
+    uint32_t tag = (uint32_t)w[QCOM_W_TAG];
+    if ((tag != QCOM_NOTE_TAG && tag != QCOM9_NOTE_TAG) || w[QCOM_W_PID] != getpid()) return 0;
+    uint64_t at = *(const uint64_t *)&w[QCOM_W_ROM];
+    if (!at || (at & 7) || !note_byte_mapped(at) || !note_byte_mapped(at + sizeof(struct rgb_note_handle) - 1)) return 0;
+    const struct rgb_note_handle *r = (const struct rgb_note_handle *)(uintptr_t)at;
+    if (r->version != 12 || r->num_fds != 1 || r->magic != 0x3141592 || r->fd != w[3] || r->size != size) return 0;
+    uint64_t b = *(const uint64_t *)&w[QCOM_W_BASE];
+    return b ? b : r->base;
+}
+
+/* Fills *out with what the notes need from any engine gralloc shape (as the default gralloc's handle would say it; base 0:
+ * not mapped here). 0: not a handle of the engine's gralloc. */
 static inline int note_handle_read_raw(const void *handle, struct rgb_note_handle *out) {
     const struct rgb_note_handle *p = handle;
     if (!p || p->version != 12 || p->num_fds != 1) return 0;
     if (p->num_ints >= 6 && p->num_ints <= 16 && p->magic == 0x3141592) { *out = *p; return 1; }
     const int *w = handle;
-    if (p->num_ints != SEC_NOTE_INTS || w[SEC_W_MAGIC] != 0x3141592 || w[4] != -1 || w[5] != -1) return 0;
-    out->version = 12; out->num_fds = 1; out->num_ints = 8;
-    out->fd = w[3]; out->magic = 0x3141592; out->flags = w[SEC_W_FLAGS]; out->size = w[SEC_W_SIZE]; out->offset = w[SEC_W_OFFSET];
-    out->base = sec_base(w);
-    return 1;
+    if (p->num_ints == SEC_NOTE_INTS && w[SEC_W_MAGIC] == 0x3141592 && w[4] == -1 && w[5] == -1) {
+        out->version = 12; out->num_fds = 1; out->num_ints = 8;
+        out->fd = w[3]; out->magic = 0x3141592; out->flags = w[SEC_W_FLAGS]; out->size = w[SEC_W_SIZE]; out->offset = w[SEC_W_OFFSET];
+        out->base = sec_base(w);
+        return 1;
+    }
+    if (p->num_ints == QCOM_NOTE_INTS && w[QCOM_W_MAGIC] == 0x3141592 && w[QCOM_W_FD_META] == -1) {
+        uint32_t tag = (uint32_t)w[QCOM_W_TAG];
+        int q9 = tag == QCOM9_NOTE_TAG || (tag != QCOM_NOTE_TAG && w[QCOM9_W_SIZE] > 0);
+        int size = q9 ? w[QCOM9_W_SIZE] : w[QCOM7_W_SIZE];
+        int offset = q9 ? w[QCOM9_W_OFFSET] : w[QCOM7_W_OFFSET];
+        out->version = 12; out->num_fds = 1; out->num_ints = 8;
+        out->fd = w[3]; out->magic = 0x3141592; out->flags = w[QCOM_W_FLAGS]; out->size = size; out->offset = offset;
+        out->base = qcom_base(w, size);
+        return 1;
+    }
+    return 0;
 }
 /* note_handle_read_raw's answer with the buffer's address dropped (base 0: not mapped here) where it points into memory this
  * process does not have: every caller already takes base 0 to mean "no note, no pixels to read". */

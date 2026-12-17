@@ -60,6 +60,7 @@ internal fun SimSection(img: GuestImage, s: VmSettings, set: (VmSettings) -> Uni
     }
 
     SimFields(stringResource(R.string.vs_sim_present), s.sim, presets) { set(s.copy(sim = it)) }
+    Toggle(stringResource(R.string.vs_sim_autoroute_intervm), stringResource(R.string.vs_sim_autoroute_intervm_sub), s.autoRouteInterVm) { set(s.copy(autoRouteInterVm = it)) }
     Toggle(stringResource(R.string.vs_dual_sim), stringResource(R.string.vs_dual_sim_sub), s.dualSim) { set(s.copy(dualSim = it)) }
     if (s.dualSim) SimFields(stringResource(R.string.vs_sim2_present), s.sim2, presets) { set(s.copy(sim2 = it)) }
 }

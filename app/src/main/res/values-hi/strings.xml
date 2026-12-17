@@ -844,6 +844,8 @@
     <string name="m_gps">GPS मैनेजर</string>
     <string name="vs_gps">एमुलेटेड GPS</string>
     <string name="vs_gps_sub">गेस्ट को GPS रिसीवर देता है और ⋮ मेनू में GPS मैनेजर जोड़ता है: VM चलते समय निर्देशांक टाइप करें, नक्शे पर कोई बिंदु चुनें या स्थिति को चलने दें। ऐप को नकली लोकेशन नहीं, बल्कि उपग्रहों और NMEA के साथ असली GPS फ़िक्स मिलता है। यदि वे GPS न होने की सूचना दें, तो गेस्ट में लोकेशन चालू करें। Android 1.0–17।</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">गेस्ट GPS रिसीवर कनेक्ट हो गया।</string>
     <string name="gps_guest_waiting">गेस्ट के GPS रिसीवर की प्रतीक्षा है (गेस्ट के बूट होने पर यह कनेक्ट होता है)।</string>
     <string name="gps_now">गेस्ट यहाँ है: %1$s</string>

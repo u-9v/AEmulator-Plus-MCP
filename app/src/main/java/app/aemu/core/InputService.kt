@@ -1,4 +1,5 @@
-/* Modified for AEmulator Plus, 2026-11-25: Xperia Play input method (slider switch and gamepad keys); input writer started once.
+/* Modified for AEmulator Plus, 2026-12-16: fingers held by the on-screen controls (virtualTouch).
+ * Modified for AEmulator Plus, 2026-11-25: Xperia Play input method (slider switch and gamepad keys); input writer started once.
  * Modified for AEmulator Plus, 2026-12-09: generic gamepad input method (an external-controller evdev node). */
 package app.aemu.core
 
@@ -596,6 +597,7 @@ class InputService(private val paths: VmPaths, private val log: (String) -> Unit
     }
 
     fun stop() {
+        recoveryTouch = null
         sink?.let { runCatching { Os.close(it) } }
         sink = null
         server.stop()
@@ -610,9 +612,37 @@ class InputService(private val paths: VmPaths, private val log: (String) -> Unit
         clients.clear()
     }
 
+    /** Set for a recovery that rotates or mirrors touch itself (see [RecoveryTouch]), with the screen size it applies to. */
+    @Volatile var recoveryTouch: Triple<RecoveryTouch, Int, Int>? = null
+
+    // Fingers the on-screen controls hold on the guest screen (a button bound to "touch"): added to whatever the real fingers do,
+    // so a real touch elsewhere neither lifts them nor is lifted by them. Ids start high, far from a touch screen's own.
+    private val virtualContacts = java.util.LinkedHashMap<Int, P>()
+    private var realContacts: List<P> = emptyList()
+
+    /** A finger of the on-screen controls goes down (or moves) at the guest point ([x], [y]), or lifts ([down] false). */
     @Synchronized
-    fun touch(now: List<P>, force: Boolean = false) {
-        if (astoria) { adssTouch(now); return }
+    fun virtualTouch(id: Int, x: Int, y: Int, down: Boolean) {
+        val changed = if (down) virtualContacts.put(id, P(id, x, y)) != P(id, x, y) else virtualContacts.remove(id) != null
+        if (changed) touch(realContacts, true)
+    }
+
+    /** Lifts every finger of the on-screen controls. */
+    @Synchronized
+    fun virtualTouchRelease() {
+        if (virtualContacts.isEmpty()) return
+        virtualContacts.clear()
+        touch(realContacts, true)
+    }
+
+    @Synchronized
+    fun touch(realContactsIn: List<P>, force: Boolean = false) {
+        realContacts = realContactsIn
+        val contacts = if (virtualContacts.isEmpty()) realContactsIn else realContactsIn + virtualContacts.values
+        if (astoria) { adssTouch(contacts); return }
+        val now = recoveryTouch?.let { (t, w, h) ->
+            contacts.map { p -> t.raw(p.x, p.y, w, h).let { (x, y) -> P(p.id, x, y) } }
+        } ?: contacts
         val recoverySink = sink
 
         if (!touchEnabled || (clients.isEmpty() && (recoverySink == null || !recoveryFifoHasReader(recoverySink)))) {
@@ -893,17 +923,26 @@ class InputService(private val paths: VmPaths, private val log: (String) -> Unit
      * Stock recoveries show "No command" (a lying Android with a red triangle) until the menu is asked for with the
      * hardware combination: hold Power, tap Volume Up, release Power. Pressed in exactly that order, with the
      * pauses a person leaves; a second call while one is running is ignored.
+     * Devices whose [binary] asks for other keys get those instead, see [RecoveryKeys].
      */
-    fun enterStockRecoveryMenu() {
+    fun enterStockRecoveryMenu(binary: java.io.File) {
         if (!comboRunning.compareAndSet(false, true)) return
         Thread({
+            val usual = RecoveryKeys.Combo(KEY_POWER, KEY_VOLUMEUP)
+            var c = usual
             try {
-                key(KEY_POWER, true); Thread.sleep(600)
-                key(KEY_VOLUMEUP, true); Thread.sleep(200)
-                key(KEY_VOLUMEUP, false); Thread.sleep(300)
-                key(KEY_POWER, false)
+                val found = runCatching { RecoveryKeys.analyse(binary.readBytes()) }.getOrDefault(emptyList())
+                // Alt combinations are the keyboard route; a device key is preferred
+                c = found.firstOrNull { it == usual } ?: found.firstOrNull { it.held != 56 && it.held != 100 }
+                    ?: found.firstOrNull() ?: usual
+                log("recovery menu: " + if (found.isEmpty()) "keys not found in the binary, sending Power + Volume Up"
+                    else "binary accepts ${found.joinToString { "${it.held ?: 0}+${it.key}" }}, sending ${c.held ?: 0}+${c.key}")
+                c.held?.let { key(it, true); Thread.sleep(600) }
+                key(c.key, true); Thread.sleep(200)
+                key(c.key, false); Thread.sleep(300)
+                c.held?.let { key(it, false) }
             } catch (_: InterruptedException) {
-                key(KEY_VOLUMEUP, false); key(KEY_POWER, false)
+                key(c.key, false); c.held?.let { key(it, false) }
             } finally { comboRunning.set(false) }
         }, "recovery-menu-combo").apply { isDaemon = true; start() }
     }

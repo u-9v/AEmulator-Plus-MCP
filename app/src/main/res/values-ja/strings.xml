@@ -844,6 +844,8 @@
     <string name="m_gps">GPS マネージャー</string>
     <string name="vs_gps">エミュレートされた GPS</string>
     <string name="vs_gps_sub">ゲストに GPS 受信機を提供し、⋮ メニューに GPS マネージャーを追加します：VM の実行中に座標を入力したり、地図上で地点を選んだり、位置を移動させたりできます。アプリは疑似位置ではなく、衛星と NMEA を伴う本物の GPS 測位を受け取ります。GPS がないと表示される場合は、ゲストで位置情報をオンにしてください。Android 1.0–17。</string>
+    <string name="vs_hwcodec">ホストのハードウェアコーデック</string>
+    <string name="vs_hwcodec_sub">試験的機能。ゲストの動画デコーダーとエンコーダー（H.264、H.265、VP8、VP9、MPEG-4、H.263）が、低速なソフトウェアコーデックの代わりにこのスマートフォンのハードウェアコーデックで動作します。ゲストに OMX コーデックサービスがある場合（Android 8～14）に有効で、それ以外のゲストはソフトウェアコーデックのままです。動画が再生されなくなった場合はオフにしてください。次回のフルブート時に適用されます。</string>
     <string name="gps_guest_linked">ゲストの GPS 受信機が接続されました。</string>
     <string name="gps_guest_waiting">ゲストの GPS 受信機を待っています（ゲストの起動後に接続されます）。</string>
     <string name="gps_now">ゲストの位置：%1$s</string>

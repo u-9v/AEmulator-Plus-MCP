@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.ActivityManager
 import android.app.Service
 import android.content.Context
+import android.content.Intent
 import app.aemu.ui.VmActivity
 import app.aemu.ui.VmActivity1
 import app.aemu.ui.VmActivity2
@@ -37,6 +38,38 @@ import java.io.RandomAccessFile
 object VmSlots {
     const val COUNT = 4
     private const val CLAIM_MS = 20_000L
+
+    /** broadcast (package-local): a machine's boot status changed; tab bars refresh right away */
+    const val ACTION_STATUS_CHANGED = "app.aemu.VM_STATUS_CHANGED"
+
+    /** Boot status of a VM shown on its tab in the switcher. */
+    enum class Status {
+        BOOTING,
+        RUNNING,
+        FAILED;
+
+        companion object {
+            fun fromVmState(state: String): Status = when (state) {
+                "PREPARING", "BOOTING" -> BOOTING
+                "FAILED" -> FAILED
+                else -> RUNNING
+            }
+
+            fun format(id: String, status: Status): String = "$id ${status.name}"
+
+            fun parse(raw: String?, expectedId: String): Status {
+                val parts = raw?.trim()?.split(' ') ?: return RUNNING
+                if (parts.size != 2 || parts[0] != expectedId) return RUNNING
+                return entries.firstOrNull { it.name == parts[1] } ?: RUNNING
+            }
+
+            fun combine(statuses: Collection<Status>): Status = when {
+                FAILED in statuses -> FAILED
+                BOOTING in statuses -> BOOTING
+                else -> RUNNING
+            }
+        }
+    }
 
     fun suffix(slot: Int) = if (slot <= 0) "" else slot.toString()
     fun processName(ctx: Context, slot: Int) = ctx.packageName + ":vm" + suffix(slot)
@@ -90,13 +123,37 @@ object VmSlots {
     }
 
     /** [reliable] is false when the system would not list the app's processes: nothing may be concluded from absence then. */
-    class Snapshot(val occupied: Set<Int>, val owner: Map<Int, String>, val reliable: Boolean) {
+    class Snapshot(
+        val occupied: Set<Int>,
+        val owner: Map<Int, String>,
+        val reliable: Boolean,
+        val status: Map<String, Status> = emptyMap(),
+    ) {
         fun slotOf(id: String): Int? = owner.entries.firstOrNull { it.value == id }?.key
+        fun statusOf(id: String): Status = status[id] ?: Status.RUNNING
         val ids: Set<String> get() = owner.values.toSet()
     }
 
+    private val statusLock = Any()
     private fun slotDir(ctx: Context) = File(ctx.filesDir, "slots").apply { mkdirs() }
     private fun ownerFile(ctx: Context, slot: Int) = File(slotDir(ctx), "slot$slot.owner")
+    private fun statusFile(ctx: Context, slot: Int) = File(slotDir(ctx), "slot$slot.state")
+
+    private fun writeStatus(ctx: Context, slot: Int, id: String, status: Status): Boolean = synchronized(statusLock) {
+        val f = statusFile(ctx, slot)
+        val content = Status.format(id, status)
+        if (f.isFile && runCatching { f.readText().trim() }.getOrNull() == content) return false
+        val tmp = File(f.parentFile, "slot$slot.state.tmp")
+        tmp.writeText(content)
+        if (!tmp.renameTo(f)) f.writeText(content)
+        true
+    }
+
+    /** Records the boot status of [id] in [slot] and notifies tab bars in other processes when it changes. */
+    fun publishStatus(ctx: Context, id: String, status: Status, slot: Int = current()) {
+        val changed = runCatching { writeStatus(ctx, slot, id, status) }.getOrDefault(false)
+        if (changed) runCatching { ctx.sendBroadcast(Intent(ACTION_STATUS_CHANGED).setPackage(ctx.packageName)) }
+    }
 
     private fun runningProcesses(ctx: Context): Set<String>? = runCatching {
         ctx.getSystemService(ActivityManager::class.java).runningAppProcesses?.map { it.processName }?.toSet()
@@ -107,15 +164,21 @@ object VmSlots {
         val now = System.currentTimeMillis()
         val occupied = HashSet<Int>()
         val owner = HashMap<Int, String>()
+        val status = HashMap<String, Status>()
         for (n in 0 until COUNT) {
             val f = ownerFile(ctx, n)
             val alive = running?.contains(processName(ctx, n)) ?: f.isFile
             val fresh = f.isFile && now - f.lastModified() < CLAIM_MS
             if (!alive && !fresh) continue
             occupied += n
-            runCatching { f.takeIf { it.isFile }?.readText()?.trim() }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { owner[n] = it }
+            val id = runCatching { f.takeIf { it.isFile }?.readText()?.trim() }.getOrNull()?.takeIf { it.isNotEmpty() }
+            if (id != null) {
+                owner[n] = id
+                val raw = runCatching { statusFile(ctx, n).takeIf { it.isFile }?.readText() }.getOrNull()
+                status[id] = Status.parse(raw, id)
+            }
         }
-        return Snapshot(occupied, owner, running != null)
+        return Snapshot(occupied, owner, running != null, status)
     }
 
     fun slotOf(ctx: Context, id: String): Int? = snapshot(ctx).slotOf(id)
@@ -134,6 +197,7 @@ object VmSlots {
                 snap.slotOf(id)?.let { return it }
                 val free = (0 until COUNT).firstOrNull { it !in snap.occupied } ?: return -1
                 ownerFile(ctx, free).writeText(id)
+                runCatching { writeStatus(ctx, free, id, Status.BOOTING) }
                 return free
             }
         }
@@ -142,8 +206,14 @@ object VmSlots {
     /** A VM process records what it runs (covers a start that did not come through [allocate], e.g. the notification). */
     fun adopt(ctx: Context, id: String) {
         runCatching {
-            val f = ownerFile(ctx, current())
-            if (!f.isFile || f.readText().trim() != id) f.writeText(id) else f.setLastModified(System.currentTimeMillis())
+            val slot = current()
+            val f = ownerFile(ctx, slot)
+            if (!f.isFile || f.readText().trim() != id) {
+                f.writeText(id)
+                writeStatus(ctx, slot, id, Status.BOOTING)
+            } else {
+                f.setLastModified(System.currentTimeMillis())
+            }
         }
     }
 }

@@ -48,6 +48,17 @@ val packEngines = tasks.register("packEngines") {
 }
 tasks.named("preBuild") { dependsOn(packEngines) }
 
+// Everything in src/main/assets except engines/ (packEngines handles that). The sourceSets block below replaces the
+// default assets directory, so without this copy attest/*.der (certificate swap), attest/libaemu_attest.*.so and
+// gps/world.bin never reached the APK: assets.open("attest/ec_inter.orig.der") threw and the VM log said
+// "attest: certificates not changed: attest/ec_inter.orig.der".
+val staticAssetsOut = layout.buildDirectory.dir("generated/staticAssets")
+val copyStaticAssets = tasks.register<Sync>("copyStaticAssets") {
+    from(file("src/main/assets")) { exclude("engines/**") }
+    into(staticAssetsOut)
+}
+tasks.named("preBuild") { dependsOn(copyStaticAssets) }
+
 android {
     namespace = "app.aemu"
     compileSdk = 36
@@ -88,7 +99,7 @@ android {
     }
 
     // skinAssets/skins: the device skin themes bundled with the app (see VmThemes.skins)
-    sourceSets["main"].assets.setSrcDirs(listOf(engineOut, legalAssetsDir, file("src/main/skinAssets")))
+    sourceSets["main"].assets.setSrcDirs(listOf(engineOut, legalAssetsDir, staticAssetsOut, file("src/main/skinAssets")))
 
     packaging {
         // исполняемые файлы движка лежат как lib*.so и должны распаковываться на диск

@@ -941,6 +941,8 @@
     <string name="m_gps">Trình quản lý GPS</string>
     <string name="vs_gps">GPS mô phỏng</string>
     <string name="vs_gps_sub">Cung cấp cho máy khách một bộ thu GPS và thêm trình quản lý GPS vào menu ⋮: nhập tọa độ, chọn một điểm trên bản đồ hoặc để vị trí di chuyển, trong khi máy ảo đang chạy. Ứng dụng nhận được tín hiệu GPS thật cùng vệ tinh và NMEA, không phải vị trí giả lập. Nếu chúng báo không có GPS, hãy bật Vị trí trong máy khách. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Codec phần cứng của máy chủ</string>
+    <string name="vs_hwcodec_sub">Thử nghiệm. Bộ giải mã và mã hóa video của máy khách (H.264, H.265, VP8, VP9, MPEG-4, H.263) chạy trên codec phần cứng của điện thoại này thay vì codec phần mềm chậm. Hoạt động khi máy khách có dịch vụ codec OMX (Android 8–14); các máy khách khác giữ codec phần mềm. Nếu video ngừng phát, hãy tắt tùy chọn này. Áp dụng ở lần khởi động đầy đủ tiếp theo.</string>
     <string name="gps_guest_linked">Đã kết nối với bộ thu GPS của máy khách.</string>
     <string name="gps_guest_waiting">Đang chờ bộ thu GPS của máy khách (nó kết nối sau khi máy khách khởi động xong).</string>
     <string name="gps_now">Máy khách đang ở %1$s</string>

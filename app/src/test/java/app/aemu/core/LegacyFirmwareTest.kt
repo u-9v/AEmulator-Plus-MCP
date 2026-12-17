@@ -233,6 +233,42 @@ class LegacyFirmwareTest {
         assertFalse(File(root, "dev/fb0").exists())
     }
 
+    // ---- the display framebuffer number (Samsung GT-I5700 1.5 opens fb1)
+
+    /** the bytes of EGLDisplaySurface::mapFrameBuffer()'s snprintf(name, 64, format, N) in Thumb, inside a libui that names the formats */
+    private fun libui(root: File, n: Int) {
+        File(root, "system/lib").mkdirs()
+        val code = byteArrayOf(0x61, 0xAC.toByte(), 0x40, 0x21, n.toByte(), 0x23, 0x20, 0x1C, 0xFF.toByte(), 0xF7.toByte(), 0x00, 0xEF.toByte())
+        File(root, "system/lib/libui.so").writeBytes(ByteArray(64) + "/dev/graphics/fb%u\u0000/dev/fb%u\u0000".toByteArray() + code + ByteArray(64))
+    }
+
+    @Test fun aLibuiThatOpensFb1GetsTheAlias() = tree { root ->
+        libui(root, 1)
+        File(root, "dev/graphics").mkdirs()
+        File(root, "dev/graphics/fb0").writeBytes(ByteArray(16))
+        assertEquals(1, LegacyFirmware.displayFbIndex(root))
+        assertEquals(1, LegacyFirmware.ensureDisplayFbAlias(root))
+        assertEquals("fb0", Files.readSymbolicLink(File(root, "dev/graphics/fb1").toPath()).toString())
+        assertTrue(File(root, "dev/graphics/fb1").canonicalPath.endsWith("dev/graphics/fb0"))
+        assertEquals(0, LegacyFirmware.ensureDisplayFbAlias(root))     // once
+    }
+
+    @Test fun aLibuiThatOpensFb0NeedsNoAlias() = tree { root ->
+        libui(root, 0)
+        assertEquals(0, LegacyFirmware.displayFbIndex(root))
+        assertEquals(0, LegacyFirmware.ensureDisplayFbAlias(root))
+        assertFalse(File(root, "dev/graphics/fb1").exists())
+    }
+
+    @Test fun anExistingFb1IsKeptAndNoLibuiMeansNoAlias() = tree { root ->
+        assertEquals(0, LegacyFirmware.ensureDisplayFbAlias(root))      // (no libui at all)
+        libui(root, 1)
+        File(root, "dev/graphics").mkdirs()
+        File(root, "dev/graphics/fb1").writeText("mine")
+        assertEquals(0, LegacyFirmware.ensureDisplayFbAlias(root))
+        assertEquals("mine", File(root, "dev/graphics/fb1").readText())
+    }
+
     // ---- the service list
 
     @Test fun theRuntimeIsSupervisedAsTheSystemService() = tree { root ->

@@ -16,4 +16,6 @@
     <string name="tab_split_action">Split</string>
     <string name="tab_bar_hide">Hide tab bar</string>
     <string name="tab_bar_show">Show tab bar</string>
+    <string name="tab_status_booting">Booting</string>
+    <string name="tab_status_failed">Failed to boot</string>
 </resources>

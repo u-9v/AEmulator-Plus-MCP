@@ -142,6 +142,8 @@
     <string name="imp_reading_image_yaffs">Reading image %1$s (YAFFS2)</string>
     <string name="imp_reading_image_ubifs">Reading image %1$s (UBIFS)</string>
     <string name="imp_file_failed_to_open">file failed to open</string>
+    <string name="imp_castos_missing_library">CastOS: %1$s is missing. Add an unencrypted boot.img that matches this system.</string>
+    <string name="vmfail_castos_program_exited">CastOS boot animation failed (code %1$s). See the boot_animation log in the VM log folder.</string>
     <string name="imp_no_android_system_partition_found_in">no Android system partition found in file</string>
     <string name="imp_empty_or_truncated_firmware_file">empty or truncated firmware file</string>
     <string name="imp_ofp_zip_produced_no_files">OFP ZIP produced no files</string>

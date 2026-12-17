@@ -15,7 +15,7 @@ class GuestRunner(
     val net: NetConfig = NetConfig(),
 ) {
     /** [netDbg]/[netDns]: the HTTP debugger's header door and DNS port for the native engine (AEMU64_NETDBG / AEMU64_NETDNS) */
-    data class NetConfig(val http80: Int = 0, val https443: Int = 0, val dns53: Int = 0, val glPath: String? = null, val netDbg: Int = 0, val netDns: Int = 0)
+    data class NetConfig(val http80: Int = 0, val https443: Int = 0, val dns53: Int = 0, val glPath: String? = null, val netDbg: Int = 0, val netDns: Int = 0, /** netDbg / netDns are the gateway's doors (it hands connections to the VPN hub itself, AEMU64_NETFRONT) */ val front: Boolean = false)
 
     var qemuLog = false
     var qemuStrace = false
@@ -161,7 +161,8 @@ class GuestRunner(
         if (net.netDbg > 0) e["AEMU64_NETDBG"] = net.netDbg.toString()
         if (net.netDns > 0) e["AEMU64_NETDNS"] = net.netDns.toString()
         // Added for AEmulator Plus (2026-11-28): the emulated VPN (tund, tunemu.h); only with the hub up and the HTTP debugger off
-        paths.tunEnv(net.netDbg > 0 || net.netDns > 0)?.let { e.putAll(it) }
+        if (net.front) e["AEMU64_NETFRONT"] = "1"
+        paths.tunEnv(net.netDbg > 0 || net.netDns > 0, net.front)?.let { e.putAll(it) }
         // Modified for AEmulator Plus (2026-10-28): uname -r. The native engine never set QEMU_UNAME (only env() did), so the
         // guest saw the phone's own kernel even with the firmware's version imported from boot.img. A 32-bit-only Android 14
         // firmware's netd refuses a 32-bit userspace on Linux >= 6.2 ("libnetd_updatable_init: Failed: 32 bit userspace with
@@ -230,6 +231,10 @@ class GuestRunner(
             val set = e["QEMU_SET_ENV"].orEmpty().split(',').filter { it.isNotEmpty() && !it.startsWith("LD_PRELOAD=") }
             e["QEMU_SET_ENV"] = (set + ("LD_PRELOAD=" + e.getValue(key))).joinToString(",")
         }
+        // Fixed for AEmulator Plus (2026-12-13): a preload asked for by GuestVm (libaemu_attest.so) was lost on a 32-bit
+        // program under qemu-arm: the QEMU_SET_ENV above replaces the guest's LD_PRELOAD with the xattr shim alone.
+        val preload = extra["LD_PRELOAD"]
+        if (preload != null && !arch.foreign && "AEMU64_QEMU" in e && isGuestElf32(paths.root, program)) qemuGuestPreload(e, preload)
         e.putAll(derivedExports)
         // (a firmware whose class paths come from its own init.environ.rc rather than derive_classpath: jars that moved between modules)
         if (derivedExports.isEmpty()) for (k in listOf("DEX2OATBOOTCLASSPATH", "SYSTEMSERVERCLASSPATH", "STANDALONE_SYSTEMSERVER_JARS"))
@@ -340,6 +345,9 @@ class GuestRunner(
         if (noTcgOpt) e["DHD_NO_TCGOPT"] = "1"
         for (t in userTokens.filter(::isEnvToken)) e[t.substringBefore('=')] = t.substringAfter('=')
         e.putAll(extra)
+        // Fixed for AEmulator Plus (2026-12-13): on these engines a plain LD_PRELOAD is the translator's own, on the phone;
+        // the guest program's is DHD_ENV_LD_PRELOAD, and the shims already listed there have to stay.
+        extra["LD_PRELOAD"]?.let { dhdGuestPreload(e, it) }
         e.remove(LegacyRootPackage.CHAINSDD_ENV)
         e.remove(LegacyRootPackage.SUPERSU_QEMU_ENV)
         e.remove("GUEST_SUPERSU_DAEMON")
@@ -412,6 +420,23 @@ class GuestRunner(
     }
 
     companion object {
+        private fun joinPreload(a: String?, b: String): String =
+            (a.orEmpty().split(':') + b.split(':')).filter { it.isNotEmpty() }.distinct().joinToString(":")
+
+        /** Native engine, 32-bit program: [preload] joins the guest-only LD_PRELOAD that qemu-user takes from QEMU_SET_ENV. */
+        internal fun qemuGuestPreload(e: MutableMap<String, String>, preload: String) {
+            val set = e["QEMU_SET_ENV"].orEmpty().split(',').filter { it.isNotEmpty() }
+            val have = set.firstOrNull { it.startsWith("LD_PRELOAD=") }?.removePrefix("LD_PRELOAD=")
+            e.remove("LD_PRELOAD")
+            e["QEMU_SET_ENV"] = (set.filterNot { it.startsWith("LD_PRELOAD=") } + ("LD_PRELOAD=" + joinPreload(have, preload))).joinToString(",")
+        }
+
+        /** 32-bit engines: [preload] is added to the guest's preload list; the translator's own LD_PRELOAD stays unset. */
+        internal fun dhdGuestPreload(e: MutableMap<String, String>, preload: String) {
+            e.remove("LD_PRELOAD")
+            e["DHD_ENV_LD_PRELOAD"] = joinPreload(e["DHD_ENV_LD_PRELOAD"], preload)
+        }
+
         internal fun usesDirectNative32(img: GuestImage): Boolean =
             img.engine != Engine.N64 && img.arch == GuestArch.ARM && img.settings.native32 && CpuInfo.hasAArch32
 

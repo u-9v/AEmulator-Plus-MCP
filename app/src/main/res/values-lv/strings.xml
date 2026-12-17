@@ -941,6 +941,8 @@
     <string name="m_gps">GPS pārvaldnieks</string>
     <string name="vs_gps">Emulēts GPS</string>
     <string name="vs_gps_sub">Dod viesim GPS uztvērēju un izvēlnei ⋮ pievieno GPS pārvaldnieku: ievadiet koordinātas, izvēlieties punktu kartē vai ļaujiet pozīcijai kustēties, kamēr darbojas virtuālā mašīna. Lietotnes saņem īstu GPS fiksāciju ar pavadoņiem un NMEA, nevis viltotu atrašanās vietu. Ja tās ziņo, ka GPS nav, ieslēdziet atrašanās vietu viesī. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">Viesa GPS uztvērējs pievienots.</string>
     <string name="gps_guest_waiting">Gaida viesa GPS uztvērēju (tas pievienojas, kad viesis ir palaists).</string>
     <string name="gps_now">Viesis atrodas: %1$s</string>

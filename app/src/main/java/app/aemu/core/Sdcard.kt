@@ -53,6 +53,13 @@ object Sdcard {
     /** guest paths (without the leading /) that show the shared card folder */
     fun guestPaths(img: GuestImage) = (GUEST_PATHS + img.sdcardPath.trimStart('/')).distinct()
 
+    /**
+     * Added for AEmulator Plus (2026-12-14): the card folder of [img] for something that is not a boot (a file shared from another
+     * app). After a boot this is the folder the guest was given; before the first one, the folder that boot would choose
+     * (the same [choose], so the file is where the guest will look). Making that folder is the only thing this does.
+     */
+    fun resolve(ctx: Context, img: GuestImage, paths: VmPaths): File? = hostDir(paths) ?: choose(ctx, img) { }
+
     fun hostDir(paths: VmPaths): File? =
         runCatching { File(File(paths.bin, "sdcard.path").readText().trim()) }.getOrNull()?.takeIf { it.isDirectory }
 

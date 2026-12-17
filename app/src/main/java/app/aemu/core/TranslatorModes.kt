@@ -29,12 +29,26 @@ object TranslatorModes {
     const val THUMB_ODD_PC = "GUEST_THUMB_ODD_PC"
     /** qemu-x86 guest_fb.c: yres_virtual = 2 * yres (the answer of the former 1.0 builds) */
     const val FB_PAGES = "GUEST_FB_PAGES"
+    /** qemu guest_fb.c: host file that receives the 32-bit/16-bit format a client negotiated via FBIOPUT_VSCREENINFO */
+    const val FB_INFO = "GUEST_FB_INFO"
+    /** qemu guest_input.c: advertise ABS_MT_SLOT on the recovery's input FIFO (multitouch protocol B) */
+    const val INPUT_PROTO = "GUEST_INPUT_PROTO"
+    /** qemu guest_input.c: host file written when a recovery client proves it speaks protocol B */
+    const val INPUT_INFO = "GUEST_INPUT_INFO"
     /** qemu-x86 patch 0111: instruction fetch from readable memory (READ_IMPLIES_EXEC of pre-1.0 Android) */
     const val FETCH_READ_EXEC = "GUEST_FETCH_READ_EXEC"
     /** qemu-x86 guest_binder.c: a guest signal interrupts the binder work wait (JamVM of pre-1.0 Android) */
     const val BINDER_WAIT_EINTR = "GUEST_BINDER_WAIT_EINTR"
     /** qemu-x86 patch 0110: the guest mmap/stack base (the "xperiaplay" builds), see [QemuFallback] */
     const val MMAP_BASE = "GUEST_MMAP_BASE"
+
+    /**
+     * Added for AEmulator Plus (2026-12-13): Firefox OS. Gecko's own framebuffer backend (widget/gonk Framebuffer::Open, used when
+     * EGL does not start) maps fb0 at smem_len and draws into TWO screens of it without asking for yres_virtual. With the one-page
+     * answer (smem_len = one screen) the clear of its second buffer runs past the mapping into whatever lies behind, and Gecko
+     * hangs on the boot logo. [FB_PAGES] reports two screens; the host view already watches both for a native-UI boot.
+     */
+    fun forFirefoxOs(): Map<String, String> = mapOf(FB_PAGES to "2")
 
     /** The variables for an ARM guest on a non-native engine. Empty means "the stock behaviour of the translator". */
     fun forArm(engine: Engine, api: Int, release: String, playMode: Boolean): Map<String, String> {

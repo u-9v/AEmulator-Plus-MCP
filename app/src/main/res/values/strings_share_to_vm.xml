@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Save to a virtual machine</string>
+    <string name="share_header_one">“%1$s” will be saved to the SD card of the VM you choose.</string>
+    <string name="share_header_many">%1$d files will be saved to the SD card of the VM you choose.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">There are no virtual machines yet. Import firmware in AEmulator Plus first.</string>
+    <string name="share_no_files">There is no file in this share to save.</string>
+    <string name="share_choose_folder">SD card · %1$s</string>
+    <string name="share_save_here">Save here</string>
+    <string name="share_saving">Saving…</string>
+    <string name="share_saved_one">Saved “%1$s” to %2$s</string>
+    <string name="share_saved_many">Saved %1$d files to %2$s</string>
+    <string name="share_card_unavailable">The SD card folder of this VM cannot be opened. Check that AEmulator Plus is allowed to use the phone\'s storage.</string>
+</resources>

@@ -939,6 +939,8 @@
     <string name="m_gps">GPS მმართველი</string>
     <string name="vs_gps">ემულირებული GPS</string>
     <string name="vs_gps_sub">სტუმარს აძლევს GPS მიმღებს და ⋮ მენიუში ამატებს GPS მმართველს: შეიყვანეთ კოორდინატები, აირჩიეთ წერტილი რუკაზე ან მიეცით პოზიციას მოძრაობის საშუალება, სანამ VM მუშაობს. აპები იღებენ რეალურ GPS პოზიციას თანამგზავრებითა და NMEA-თი, არა ყალბ მდებარეობას. თუ ისინი იტყობინებიან, რომ GPS არ არის, ჩართეთ მდებარეობა სტუმარში. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">სტუმრის GPS მიმღები დაკავშირებულია.</string>
     <string name="gps_guest_waiting">ველოდებით სტუმრის GPS მიმღებს (ის უკავშირდება სტუმრის ჩატვირთვის შემდეგ).</string>
     <string name="gps_now">სტუმარი არის აქ: %1$s</string>

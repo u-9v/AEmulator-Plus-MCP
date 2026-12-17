@@ -8,6 +8,7 @@ AEmulator Plus imports firmware into the guest filesystem; it is not a general-p
 - TAR, TAR.MD5, TWRP `.win`, gzip, xz, and bzip2 streams.
 - Android OTA `system.new.dat` / `system.new.dat.br` plus transfer lists, Android sparse images and Motorola sparse chunks.
 - ext2/3/4 images, YAFFS2 images, rootfs trees, boot/recovery images, and CPIO newc/crc/odc archives.
+- Firefox OS (B2G) vendor updates: a CWM-style `update.zip` with `system/b2g/` (recognised and started as described in [firefox-os.md](firefox-os.md)).
 - ISO 9660 CD images of Android-x86 and its descendants (`android-x86-*.iso`; see below).
 - Stock recovery without a recovery image: OTAs and system images that ship `recovery-from-boot.p` (+ `install-recovery.sh`, and `recovery-resource.dat` on Android 5+) get their recovery rebuilt from the firmware's boot image, checked against the hash in the script.
 

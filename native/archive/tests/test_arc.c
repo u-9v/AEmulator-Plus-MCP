@@ -96,7 +96,21 @@ static int cmd_lz4block(const char *in, const char *out, size_t outsize) {
     return 0;
 }
 
+/* partial decode: first [cap] bytes of a block whose full decoded size is [full] */
+static int cmd_lz4partial(const char *in, const char *out, size_t cap) {
+    FILE *f = fopen(in, "rb"); uint8_t *b = malloc(1 << 24); size_t n = fread(b, 1, 1 << 24, f); fclose(f);
+    uint8_t *o = malloc(cap + 64);
+    memset(o + cap, 0xA5, 64);
+    int64_t r = arc_lz4_block_partial(b, n, o, cap);
+    free(b);
+    for (int i = 0; i < 64; i++) if (o[cap + i] != 0xA5) { fprintf(stderr, "wrote past out_cap\n"); return 3; }
+    if (r < 0) return 1;
+    f = fopen(out, "wb"); fwrite(o, 1, (size_t)r, f); fclose(f); free(o);
+    return 0;
+}
+
 int main(int argc, char **argv) {
+    if (argc >= 5 && !strcmp(argv[1], "lz4partial")) return cmd_lz4partial(argv[2], argv[3], (size_t)atol(argv[4]));
     if (argc >= 6 && !strcmp(argv[1], "dec")) return cmd_dec(atoi(argv[2]), argv[3], argv[4], (size_t)atol(argv[5]), (size_t)atol(argv[6]));
     if (argc >= 6 && !strcmp(argv[1], "7z")) return cmd_7z(argv[2], argv[3], argv[4], (uint64_t)atoll(argv[5]), (size_t)atol(argv[6]));
     if (argc >= 5 && !strcmp(argv[1], "lz4block")) return cmd_lz4block(argv[2], argv[3], (size_t)atol(argv[4]));

@@ -165,6 +165,15 @@ before zygote and everything else. `GuestVm.kt` only (no shim rebuild); **not ru
 /apex/com.android.art/bin/dex2oat32` (no 32-bit dex2oat in this guest, LSPosed just disables its dex2oat wrapper) and `Unsupported
 native bridge API in libzygisk.so` (normal for Zygisk).
 
+## LSPosed: modules not saved, dex2oat wrapper not mounted (fixed 2026-12-14)
+
+LSPosed (and its Vector successor) reaches the "global namespace" through `/proc/1/root/...`. The shim left that to the phone's
+`/proc`, which refuses it. So the daemon could not open any module APK (`getModuleApkPath` returned null: enabling failed, and
+the cache pass dropped the module from `modules_config.db`), and `notMounted()` could not stat its own dex2oat bind mount
+(`Check mount failed for ...`, then unmount, and the wrapper socket is never served). The earlier note below that blames a
+missing 32-bit dex2oat was wrong. `vm_proc_root` in `vmount.h` now reads `/proc/<pid>/root/x` as `/x`. Covered by
+`native/guest64/tests/vmount_test.sh`; **not run on a device.**
+
 ## Zygisk (added 2026-11-21, not run on a device)
 
 Switch **Zygisk** on in the Magisk app (Settings), then do a full boot of the VM. Zygisk is a native bridge, so the host does what

@@ -854,18 +854,21 @@ object DeltaOta {
                       val klHome: Int = 0,
                       /** ...and the "AEmulator navigation recents keys" block it appended */
                       val klTail: Boolean = false,
+                      /** ...and the "AEmulator lock key" line */
+                      val klLock: Boolean = false,
                       /** wrapper scripts (am, input, monkey...): "exec app_process" that scriptShebangs made absolute; (what it wrote, what the stock file has) */
                       val exec: Pair<String, String>? = null,
                       /** libselinux: entries (file offset, bit 40 = Thumb) that ElfPatch.returnZero overwrote */
                       val rets: List<Long> = emptyList(),
                       /** Dalvik core odex/dex: the /proc/net/if_inet6 string that DexStringPatch swapped */
                       val ifinet: Boolean = false) {
-        val identity get() = !strip && !pers && maps < 0 && rets.isEmpty() && !ifinet && exec == null && klHome == 0 && !klTail
+        val identity get() = !strip && !pers && maps < 0 && rets.isEmpty() && !ifinet && exec == null && klHome == 0 && !klTail && !klLock
         fun revert(b: ByteArray): ByteArray {
             if (identity) return b
             var d = if (strip) b.copyOfRange(SHEBANG.size, b.size) else b.copyOf()
-            if (klHome != 0 || klTail) {
+            if (klHome != 0 || klTail || klLock) {
                 var t = String(d, Charsets.ISO_8859_1)
+                if (klLock) t = t.replace(KL_LOCK, "")
                 if (klTail && t.endsWith(KL_TAIL)) t = t.removeSuffix(KL_TAIL)
                 if (klHome == 3) t = t.replace("key 102   HOME", "key 102   MOVE_HOME")
                 if (klHome == 1) t = t.replace("key 102 HOME", "key 102 MOVE_HOME")
@@ -932,6 +935,7 @@ object DeltaOta {
     }
 
     private const val KL_TAIL = "\n# AEmulator navigation recents keys\nkey 580 APP_SWITCH\nkey 187 APP_SWITCH\nkey 254 APP_SWITCH\n"
+    private val KL_LOCK = "\n# AEmulator lock key\n" + LockKey.layoutLine()
     private val EXEC_WRITTEN = listOf("/system/bin/app_process", "/system/bin/app_process32")
 
     private fun fixes(b: ByteArray): Sequence<Fix> = sequence {
@@ -942,10 +946,11 @@ object DeltaOta {
         if (b.isNotEmpty() && b.size <= 64_000) {
             val kt = String(b, Charsets.ISO_8859_1)
             if (kt.contains("key ")) {
-                val tail = kt.endsWith(KL_TAIL)
+                val lock = kt.contains(KL_LOCK)
+                val tail = kt.replace(KL_LOCK, "").endsWith(KL_TAIL)
                 val homes = listOfNotNull(0, if (kt.contains("key 102   HOME")) 3 else null, if (kt.contains("key 102 HOME")) 1 else null)
                 for (h in homes) for (t in (if (tail) listOf(true, false) else listOf(false)))
-                    if (h != 0 || t) yield(Fix(klHome = h, klTail = t))
+                    if (h != 0 || t || lock) yield(Fix(klHome = h, klTail = t, klLock = lock))
             }
         }
         // wrapper scripts (am, input, monkey...): scriptShebangs wrote the full path after "exec"; the stock script has

@@ -36,7 +36,7 @@ renderControl command table (ids and payload sizes extracted, `X` = sync with re
 | 10010 | CreateWindowSurface | 8 X | | 10022 | FreeGraphicBuffer | 4 |
 | 10011 | MakeCurrent | 12 X | | 10023 | GlEGLImageTargetTexture2DOES | 4 X |
 
-`rcGetFBParam` ids (from `hwcomposer.hyperv.so`): 1 width, 2 height, 3 xdpi, 4 ydpi, 5 vsync period (ns).
+`rcGetFBParam` ids (from `hwcomposer.hyperv.so`): 1 width, 2 height, 3 xdpi, 4 ydpi, 5 refresh rate (Hz).
 Opcodes 10000-10011 keep goldfish's numbering; 10012+ are Microsoft's (graphic buffers live on the host, compositing is done by Windows).
 
 ## Implemented

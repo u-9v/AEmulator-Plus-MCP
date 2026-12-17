@@ -942,6 +942,8 @@
     <string name="m_gps">GPS башкаргыч</string>
     <string name="vs_gps">Эмуляцияланган GPS</string>
     <string name="vs_gps_sub">Конокко GPS кабыл алгычты берет жана ⋮ менюсуна GPS башкаргычты кошот: VM иштеп жатканда координаттарды териңиз, картадан чекит тандаңыз же абалдын жылышына жол бериңиз. Колдонмолор жасалма жайгашкан жер эмес, спутниктер жана NMEA менен чыныгы GPS позициясын алышат. Эгер алар GPS жок деп билдирсе, конокто «Жайгашкан жер» жөндөөсүн күйгүзүңүз. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">Коноктун GPS кабыл алгычы туташкан.</string>
     <string name="gps_guest_waiting">Коноктун GPS кабыл алгычы күтүлүүдө (конок жүктөлгөндөн кийин туташат).</string>
     <string name="gps_now">Конок бул жерде: %1$s</string>

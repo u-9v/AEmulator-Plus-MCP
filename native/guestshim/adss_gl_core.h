@@ -159,7 +159,7 @@ static int glc_fbparam(const struct glc_env *e, unsigned id) {
     case 1: return e->width;
     case 2: return e->height;
     case 3: case 4: return e->dpi;
-    case 5: return 16666667;                                  /* vsync period in ns (hwcomposer.hyperv stores it as is) */
+    case 5: return 60;                                        /* refresh rate in Hz: hwcomposer.hyperv turns it into 1e9 / value ns */
     }
     return -1;
 }

@@ -20,6 +20,7 @@
  * firmware's SurfaceFlinger is Qualcomm's.
  */
 #include <stdint.h>
+#include "../../grallocwrap/note.h"      /* where the bridge and hwcomposer look for the buffer's address in this layout */
 
 extern void *dlopen(const char *path, int flags);
 extern void *dlsym(void *h, const char *name);
@@ -66,7 +67,8 @@ struct gralloc_module {
     int (*lock)(const struct gralloc_module *m, const void *handle, int usage, int l, int t, int w, int h, void **vaddr);
     int (*unlock)(const struct gralloc_module *m, const void *handle);
     int (*perform)(const struct gralloc_module *m, int operation, ...);
-    void *more[7];
+    int (*lock_ycbcr)(const struct gralloc_module *m, const void *handle, int usage, int l, int t, int w, int h, void *out);
+    void *more[6];
 };
 struct alloc_device {
     struct hw_device common;
@@ -131,6 +133,8 @@ enum {
     W_REG_PID = 31,     /* the process that made W_ROM in registerBuffer and owes its release */
     W_FLAGS = 32,       /* the default gralloc's own flags */
     W_SELF = 34,        /* 0x88: the address of the copy of the handle that registered the buffer (8 bytes; 0 for any other copy) */
+    W_QTAG = 36,        /* 0x90: QCOM9_NOTE_TAG when W_QBASE holds this process's mapping (note.h) */
+    W_QBASE = 38,       /* 0x98: the buffer's mapping in this process (8 bytes), for note.h */
     W_INTS = 40
 };
 
@@ -151,7 +155,7 @@ static const struct gralloc_module *real;
  */
 #define LIVE_MAX 8192
 enum { K_ALLOC = 1, K_REG = 2 };
-static struct { void *p; int kind, refs; } live[LIVE_MAX];
+static struct { void *p; int kind, refs; uint64_t base; } live[LIVE_MAX];
 static volatile int live_lock;
 #ifdef __aarch64__
 /* by hand: the compiler's atomic exchange calls __aarch64_swp4_acq, which bionic does not have */
@@ -171,7 +175,7 @@ static int live_kind(const void *p) { if (!p) return 0; lk(); int i = live_find(
 static int live_add(void *p, int kind) {
     lk();
     int i = live_find(0);
-    if (i >= 0) { live[i].p = p; live[i].kind = kind; live[i].refs = 1; }
+    if (i >= 0) { live[i].p = p; live[i].kind = kind; live[i].refs = 1; live[i].base = 0; }
     ul();
     return i >= 0 ? 0 : -1;
 }
@@ -203,6 +207,28 @@ static int live_drop(void *p) {
 static int mine(const int *w) { return w && w[W_VERSION] == 12 && w[W_NUMFDS] + w[W_NUMINTS] == W_INTS - 3 && w[W_MAGIC] == QMAGIC; }
 static struct rom_handle *rom_raw(const int *w) { return (struct rom_handle *)(uintptr_t)*(const uint64_t *)&w[W_ROM]; }
 static void set_rom(int *w, struct rom_handle *r) { *(uint64_t *)&w[W_ROM] = (uintptr_t)r; }
+static uint64_t lock_base(const struct rom_handle *r, int w, int h) {
+    if (!r) return 0;
+    if (r->base && note_range_mapped(r->base, r->size)) return r->base;
+    void *va = 0;
+    if (!real || !real->lock) return r->base;
+    if (real->lock(real, r, 0x3 /* SW_READ_OFTEN */, 0, 0, w > 0 ? w : 1, h > 0 ? h : 1, &va) == 0 && va) {
+        if (real->unlock) real->unlock(real, r);
+        return (uint64_t)(uintptr_t)va;
+    }
+    return r->base;
+}
+static uint64_t live_base(const void *p) { lk(); int i = live_find(p); uint64_t b = i < 0 ? 0 : live[i].base; ul(); return b; }
+static void live_set_base(const void *p, uint64_t b) { lk(); int i = live_find(p); if (i >= 0) live[i].base = b; ul(); }
+static void publish_base(int *w, const struct rom_handle *r) {
+    uint64_t b = r ? live_base(r) : 0;
+    w[W_QTAG] = r ? (int)QCOM9_NOTE_TAG : 0;
+    *(uint64_t *)&w[W_QBASE] = r ? (b ? b : r->base) : 0;
+}
+_Static_assert(W_INTS - 4 == QCOM_NOTE_INTS && W_FD_META == QCOM_W_FD_META && W_MAGIC == QCOM_W_MAGIC &&
+               W_SIZE == QCOM9_W_SIZE && W_OFFSET == QCOM9_W_OFFSET && W_ROM == QCOM_W_ROM &&
+               W_ROM_PID == QCOM_W_PID && W_FLAGS == QCOM_W_FLAGS && W_QTAG == QCOM_W_TAG && W_QBASE == QCOM_W_BASE,
+               "note.h reads this layout");
 static uint64_t self_of(const int *w) { return *(const uint64_t *)&w[W_SELF]; }
 static void set_self(int *w, uint64_t v) { *(uint64_t *)&w[W_SELF] = v; }
 /* the default handle a copy may be used with here: the one its pointer names, if this process still has it */
@@ -219,7 +245,7 @@ static int w_register(const struct gralloc_module *m, const void *h) {
     if (r) {
         if (live_kind(r) == K_ALLOC) return 0;              /* allocated here: nothing to register */
         if (self_of(w) == (uintptr_t)w) return 0;           /* this copy registered it already */
-        if (live_ref(r)) { set_self(w, (uintptr_t)w); w[W_REG_PID] = getpid(); return 0; }   /* another copy did */
+        if (live_ref(r)) { publish_base(w, r); set_self(w, (uintptr_t)w); w[W_REG_PID] = getpid(); return 0; }   /* another copy did */
     }
     r = calloc(1, sizeof *r);
     if (!r) return -12;
@@ -228,7 +254,9 @@ static int w_register(const struct gralloc_module *m, const void *h) {
     int e = real->registerBuffer(real, r);
     if (e) { free(r); return e; }
     if (live_add(r, K_REG)) { real->unregisterBuffer(real, r); free(r); return -12; }
+    live_set_base(r, lock_base(r, w[W_WIDTH], w[W_HEIGHT]));
     set_rom(w, r);
+    publish_base(w, r);
     w[W_ROM_PID] = w[W_REG_PID] = getpid();
     set_self(w, (uintptr_t)w);
     return 0;
@@ -240,6 +268,7 @@ static int w_unregister(const struct gralloc_module *m, const void *h) {
     struct rom_handle *r = rom_of(w);
     if (!r || w[W_REG_PID] != getpid() || self_of(w) != (uintptr_t)w) return 0;   /* not registered through this copy */
     set_rom(w, 0);
+    publish_base(w, 0);
     w[W_ROM_PID] = w[W_REG_PID] = 0;
     set_self(w, 0);
     if (live_unref(r) != 0) return 0;                       /* other copies still have it registered (or it is gone already) */
@@ -259,6 +288,12 @@ static int w_unlock(const struct gralloc_module *m, const void *h) {
     if (!real || !r) return -22;
     return real->unlock(real, r);
 }
+static int w_lock_ycbcr(const struct gralloc_module *m, const void *hnd, int usage, int l, int t, int w, int h, void *out) {
+    (void)m;
+    struct rom_handle *r = mine(hnd) ? rom_of(hnd) : 0;
+    if (!real || !r || !real->lock_ycbcr) return -22;
+    return real->lock_ycbcr(real, r, usage, l, t, w, h, out);
+}
 
 static int d_alloc(struct alloc_device *d, int w, int h, int format, int usage, const void **handle, int *stride) {
     struct alloc_device *r = ((struct wrap_device *)d)->real;
@@ -274,6 +309,8 @@ static int d_alloc(struct alloc_device *d, int w, int h, int format, int usage, 
     o[W_FORMAT] = format; o[W_WIDTH] = stride ? *stride : w; o[W_HEIGHT] = h;
     o[W_UWIDTH] = w; o[W_UHEIGHT] = h;
     set_rom(o, (struct rom_handle *)q);
+    live_set_base(q, lock_base(q, w, h));
+    publish_base(o, q);
     o[W_ROM_PID] = getpid();
     *handle = o;
     return 0;
@@ -284,6 +321,7 @@ static int d_free(struct alloc_device *d, const void *handle) {
     if (!mine(w)) return -22;
     struct rom_handle *q = rom_raw(w);
     int e = q && w[W_ROM_PID] == getpid() && !w[W_REG_PID] && live_drop(q) ? r->free(r, q) : 0;   /* once, and only what was allocated here */
+    publish_base(w, 0);
     free(w);
     return e;
 }
@@ -367,6 +405,7 @@ EXPORT struct gralloc_module HMI = {
     .unregisterBuffer = w_unregister,
     .lock = w_lock,
     .unlock = w_unlock,
+    .lock_ycbcr = w_lock_ycbcr,
 };
 
 __attribute__((constructor)) static void init(void) {

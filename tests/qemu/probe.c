@@ -35,6 +35,15 @@ static void fbtest(void){
   void*m=mmap(0,x.smem_len,PROT_READ|PROT_WRITE,MAP_SHARED,f,0); printf("MMAP smem_len rc=%s\n",m==MAP_FAILED?"FAIL":"ok");
   if(m!=MAP_FAILED){ void*m2=mmap(0,v.xres*v.yres*2*2,PROT_READ|PROT_WRITE,MAP_SHARED,f,0); printf("MMAP 2 pages 16bpp rc=%s\n",m2==MAP_FAILED?"FAIL":"ok"); }
 }
+/* Android 1.0 / 1.1 minui: open("/dev/tty0") + KDSETMODE(KD_GRAPHICS) before it opens fb0; it gives up silently if either fails. */
+#include <linux/kd.h>
+static void ttytest(void){
+  int f=open("/dev/tty0",O_RDWR|O_SYNC); if(f<0){printf("tty0 open fail errno=%d\n",errno);return;}
+  int r=ioctl(f,KDSETMODE,(void*)KD_GRAPHICS); printf("KDSETMODE(KD_GRAPHICS) rc=%d errno=%d\n",r,r<0?errno:0);
+  int m=-1; r=ioctl(f,KDGETMODE,&m); printf("KDGETMODE rc=%d mode=%d (want 1)\n",r,m);
+  r=ioctl(f,KDSETMODE,(void*)KD_TEXT); printf("KDSETMODE(KD_TEXT) rc=%d errno=%d\n",r,r<0?errno:0);
+  close(f);
+}
 static void pathtest(void){
   const char*p[]={"/cust/newfile","/cust/sub/newfile","/preload/newfile","/data/newfile","/system/newfile","/proc/self/newf","/dev/newdev","/sys/newsys","/./newdot","/../newdd","/zz/newfile","/etc/newetc","/oem/newoem","/exists_file/x","/mnt/sdcard/new","/cust","/tmp/aemu_probe_tmp","/persist/newp"};
   for(unsigned i=0;i<sizeof p/sizeof *p;i++){ int fd=open(p[i],O_CREAT|O_WRONLY,0644); printf("open %-22s -> %s%d\n",p[i],fd<0?"errno=":"fd>=0:",fd<0?errno:1); if(fd>=0)close(fd);}
@@ -66,6 +75,7 @@ static void thumbtest(void){
 }
 int main(int c,char**v){ setvbuf(stdout,0,_IONBF,0); const char*m=c>1?v[1]:"all";
   if(!strcmp(m,"fb")||!strcmp(m,"all")) fbtest();
+  if(!strcmp(m,"tty")||!strcmp(m,"all")) ttytest();
   if(!strcmp(m,"path")||!strcmp(m,"all")) pathtest();
   if(!strcmp(m,"mm")||!strcmp(m,"all")) mmtest();
   if(!strcmp(m,"rie")||!strcmp(m,"all")) rietest();

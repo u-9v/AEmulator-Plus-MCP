@@ -239,6 +239,37 @@ class RilStub(
     @Volatile private var callOutgoing = false
     /** bumped by every dial and hang-up so a pending dialing -> alerting -> active timeline of an ended call stops */
     private val callGen = java.util.concurrent.atomic.AtomicInteger()
+    @Volatile var onOutgoingCall: ((String) -> Unit)? = null
+    @Volatile var onOutgoingSms: ((String, String) -> Unit)? = null
+
+    /** MediaTek 4.x telephony, see [MtkCalls] */
+    private val mtkCalls: Boolean by lazy {
+        api in 16..19 && !cdma && MtkCalls.speaks(File(paths.root, "system/framework"))
+    }
+    /** the guest's call tracker has been told about a call that has not ended yet */
+    @Volatile private var mtkTracked = false
+    private val mtkSeq = java.util.concurrent.atomic.AtomicInteger()
+
+    private fun mtkProgress(o: OutputStream, type: Int) {
+        if (type == MtkCalls.DISCONNECTED) {
+            if (!mtkTracked) return
+            mtkTracked = false
+        } else mtkTracked = true
+        unsol(o, MtkCalls.UNSOL_CALL_PROGRESS_INFO, strs(*MtkCalls.progress(type, call?.first.orEmpty(), callOutgoing)))
+    }
+
+    /** what a MediaTek modem reports after answering [request] */
+    private fun mtkAfter(o: OutputStream, request: Int) {
+        when {
+            request == MtkCalls.REQUEST_SET_CALL_INDICATION -> if (call?.second == CALL_INCOMING) {
+                mtkProgress(o, MtkCalls.SETUP)
+                unsol(o, UNSOL_CALL_RING, ByteArray(0))
+            }
+            request == RIL_REQUEST_ANSWER -> if (call != null) mtkProgress(o, MtkCalls.CONNECTED)
+            request == RIL_REQUEST_DIAL -> if (call != null) mtkProgress(o, MtkCalls.DIALING)
+            request in HANGUPS || request in MtkCalls.HANGUPS -> mtkProgress(o, MtkCalls.DISCONNECTED)
+        }
+    }
 
     /**
      * Simulates a cellular processor (CP) / modem crash on the RIL channel: drops any active call,
@@ -255,7 +286,8 @@ class RilStub(
         log("radio: simulated CP/modem crash ($reason)" + if (slot == 0) "" else " (SIM slot ${slot + 1})")
         val legacy = out
         if (legacy != null) {
-            if (hadCall) unsol(legacy, UNSOL_RESPONSE_CALL_STATE_CHANGED, ByteArray(0))
+            if (hadCall && mtkCalls) mtkProgress(legacy, MtkCalls.DISCONNECTED)
+            else if (hadCall) unsol(legacy, UNSOL_RESPONSE_CALL_STATE_CHANGED, ByteArray(0))
             if (api >= 23) unsol(legacy, UNSOL_MODEM_RESTART, str(reason))
             unsol(legacy, UNSOL_RADIO_STATE_CHANGED, le(RADIO_STATE_UNAVAILABLE))
             unsol(legacy, UNSOL_RESPONSE_VOICE_NETWORK_STATE_CHANGED, ByteArray(0))
@@ -285,8 +317,15 @@ class RilStub(
         if (halSend("ring $dial")) return true
         if (legacy == null) return false
         callGen.incrementAndGet()
+        // a second indication while the first call still rings would be rejected as call waiting
+        if (mtkCalls) mtkProgress(legacy, MtkCalls.DISCONNECTED)
         callOutgoing = false
         call = dial to CALL_INCOMING
+        if (mtkCalls) {
+            log("radio: incoming call from $dial (MediaTek indication)")
+            unsol(legacy, MtkCalls.UNSOL_INCOMING_CALL_INDICATION, strs(*MtkCalls.indication(dial, mtkSeq.incrementAndGet())))
+            return true
+        }
         unsol(legacy, UNSOL_RESPONSE_CALL_STATE_CHANGED, ByteArray(0))
         unsol(legacy, UNSOL_CALL_RING, ByteArray(0))
         return true
@@ -447,11 +486,12 @@ class RilStub(
             answered++
             radioOnAccepted()
             if (request == RIL_REQUEST_RADIO_POWER) afterPower(o, b)
-            if (request == RIL_REQUEST_ANSWER || request == RIL_REQUEST_DIAL || request in HANGUPS) unsol(o, UNSOL_RESPONSE_CALL_STATE_CHANGED, ByteArray(0))
+            if (mtkCalls) mtkAfter(o, request)
+            else if (request == RIL_REQUEST_ANSWER || request == RIL_REQUEST_DIAL || request in HANGUPS) unsol(o, UNSOL_RESPONSE_CALL_STATE_CHANGED, ByteArray(0))
         }
         radioOnRejected(c, o)
         if (activeClient === c) activeClient = null
-        if (out === o) { out = null; call = null; callOutgoing = false; callGen.incrementAndGet() }
+        if (out === o) { out = null; call = null; callOutgoing = false; mtkTracked = false; callGen.incrementAndGet() }
     }
 
     /** the old stub: radio off, identifiers only — keeps a firmware alive that cannot use the modem */
@@ -491,6 +531,7 @@ class RilStub(
         val present = sim.present
         val up = registered
         if (cdma) handleCdma(req, args)?.let { return it }
+        if (mtkCalls) handleMtk(req, args)?.let { return it }
         return when (req) {
             RIL_REQUEST_GET_SIM_STATUS -> 0 to simStatus()
             RIL_REQUEST_GET_CURRENT_CALLS -> 0 to callList()
@@ -522,7 +563,7 @@ class RilStub(
             RIL_REQUEST_SMS_ACKNOWLEDGE -> 0 to ByteArray(0)
             RIL_REQUEST_GET_SMSC_ADDRESS -> 0 to str("+10000000000")
             RIL_REQUEST_QUERY_FACILITY_LOCK -> 0 to ints(0)
-            RIL_REQUEST_SEND_SMS, RIL_REQUEST_SEND_SMS_EXPECT_MORE -> 0 to (le(1) + str(null) + le(-1))
+            RIL_REQUEST_SEND_SMS, RIL_REQUEST_SEND_SMS_EXPECT_MORE -> handleSendSms(args)
             RIL_REQUEST_DIAL -> dial(args)
             // 5.0+ SIM logical channels (carrier privilege rules): a "success" with channel 0 crashes com.android.phone
             in 114..117 -> E_GENERIC_FAILURE to ByteArray(0)
@@ -530,6 +571,17 @@ class RilStub(
             // shorter payloads crash com.android.phone (Samsung reads [0], Qualcomm IMS state reads [1])
             else -> { log("radio: unhandled request $req"); 0 to (le(4) + ByteArray(32)) }
         }
+    }
+
+    private fun handleMtk(req: Int, args: ByteBuffer): Pair<Int, ByteArray>? = when (req) {
+        // count, mode (0 = take the call, else refuse it), call id, sequence number
+        MtkCalls.REQUEST_SET_CALL_INDICATION -> {
+            args.getInt()
+            if (args.getInt() != 0) call = null
+            0 to ByteArray(0)
+        }
+        in MtkCalls.HANGUPS -> { callGen.incrementAndGet(); call = null; 0 to ByteArray(0) }
+        else -> null
     }
 
     /** Responses while a simulated CP/modem crash is active: no calls, no service, no signal, radio unavailable. */
@@ -556,7 +608,7 @@ class RilStub(
         RIL_REQUEST_CDMA_SET_PREFERRED_VOICE_PRIVACY_MODE -> 0 to ByteArray(0)
         RIL_REQUEST_CDMA_QUERY_PREFERRED_VOICE_PRIVACY_MODE -> 0 to ints(0)
         RIL_REQUEST_CDMA_FLASH, RIL_REQUEST_CDMA_BURST_DTMF, RIL_REQUEST_EXIT_EMERGENCY_CALLBACK_MODE -> 0 to ByteArray(0)
-        RIL_REQUEST_CDMA_SEND_SMS -> 0 to (le(1) + str(null) + le(-1))
+        RIL_REQUEST_CDMA_SEND_SMS -> handleSendSms(args)
         RIL_REQUEST_CDMA_SMS_ACKNOWLEDGE -> 0 to ByteArray(0)
         RIL_REQUEST_SET_PREFERRED_NETWORK_TYPE -> {
             runCatching { args.position(12); preferredNetwork = args.getInt() }
@@ -616,6 +668,7 @@ class RilStub(
             if (n <= 0 || n > 128) "" else CharArray(n) { args.getChar() }.concatToString()
         }.getOrDefault("")
         val number = raw.filter { it.isDigit() || it in "+*#" }.ifEmpty { "0" }
+        onOutgoingCall?.invoke(number)
         val gen = callGen.incrementAndGet()
         callOutgoing = true
         call = number to CALL_DIALING
@@ -625,10 +678,69 @@ class RilStub(
                 try { Thread.sleep(delay) } catch (e: InterruptedException) { return@Thread }
                 if (callGen.get() != gen || out !== o) return@Thread
                 call = number to state
-                unsol(o, UNSOL_RESPONSE_CALL_STATE_CHANGED, ByteArray(0))
+                if (mtkCalls) mtkProgress(o, if (state == CALL_ACTIVE) MtkCalls.CONNECTED else MtkCalls.ALERTING)
+                else unsol(o, UNSOL_RESPONSE_CALL_STATE_CHANGED, ByteArray(0))
             }
         }.apply { isDaemon = true; name = "aemu-fake-call" }.start()
         return 0 to ByteArray(0)
+    }
+
+    private fun handleSendSms(args: ByteBuffer): Pair<Int, ByteArray> {
+        runCatching {
+            val smsc = readParcelString(args)
+            val pduHex = readParcelString(args)
+            val (dest, body) = parsePduDestAndBody(pduHex)
+            if (dest.isNotEmpty()) onOutgoingSms?.invoke(dest, body)
+        }
+        return 0 to (le(1) + str(null) + le(-1))
+    }
+
+    private fun readParcelString(buf: ByteBuffer): String {
+        val len = runCatching { buf.getInt() }.getOrDefault(0)
+        if (len <= 0 || len > 1024 || buf.remaining() < len * 2) return ""
+        val chars = CharArray(len) { buf.getChar() }
+        val rem = (4 - ((len * 2) and 3)) and 3
+        if (buf.remaining() >= rem) buf.position(buf.position() + rem)
+        return String(chars).trimEnd('\u0000')
+    }
+
+    private fun parsePduDestAndBody(hexStr: String): Pair<String, String> {
+        val clean = hexStr.filter { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }
+        if (clean.length < 10) return "" to ""
+        return try {
+            val bytes = clean.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+            var pos = 0
+            val smscLen = bytes[pos++].toInt() and 0xff
+            pos += smscLen
+            if (pos >= bytes.size) return "" to ""
+            pos++ // first octet
+            pos++ // MR
+            val addrLen = bytes[pos++].toInt() and 0xff
+            val addrType = bytes[pos++].toInt() and 0xff
+            val numBytes = (addrLen + 1) / 2
+            if (pos + numBytes > bytes.size) return "" to ""
+            val sb = StringBuilder(if (addrType == 0x91) "+" else "")
+            for (i in 0 until numBytes) {
+                val b = bytes[pos + i].toInt() and 0xff
+                val low = b and 0x0f
+                val high = (b ushr 4) and 0x0f
+                if (low in 0..9) sb.append(low)
+                if (high in 0..9 && sb.length < addrLen + (if (addrType == 0x91) 1 else 0)) sb.append(high)
+            }
+            val dest = sb.toString()
+            pos += numBytes
+            pos++ // PID
+            val dcs = bytes[pos++].toInt() and 0xff
+            pos++ // UDL
+            val body = if (pos < bytes.size) {
+                val remaining = bytes.copyOfRange(pos, bytes.size)
+                if (dcs == 0x08) String(remaining, Charsets.UTF_16BE)
+                else String(remaining, Charsets.UTF_8).filter { !it.isISOControl() }
+            } else ""
+            dest to body
+        } catch (_: Exception) {
+            "" to ""
+        }
     }
 
     private fun callList(): ByteArray {

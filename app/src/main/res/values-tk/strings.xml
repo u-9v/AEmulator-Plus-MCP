@@ -942,6 +942,8 @@
     <string name="m_gps">GPS dolandyryjysy</string>
     <string name="vs_gps">Emulirlenen GPS</string>
     <string name="vs_gps_sub">Myhman ulgama GPS kabul edijisini berýär we ⋮ menýusyna GPS dolandyryjysyny goşýar: VM işläp durka koordinatalary ýazyň, kartada nokat saýlaň ýa-da ýerleşişi hereket etdiriň. Programmalar ýasama ýerleşiş däl-de, hemralar we NMEA bilen hakyky GPS maglumatyny alýar. Olar GPS ýok diýse, myhman ulgamda ýerleşişi açyň. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">Myhman ulgamyň GPS kabul edijisi birikdi.</string>
     <string name="gps_guest_waiting">Myhman ulgamyň GPS kabul edijisine garaşylýar (ulgam ýüklenenden soň birigýär).</string>
     <string name="gps_now">Myhman ulgam %1$s nokadynda</string>

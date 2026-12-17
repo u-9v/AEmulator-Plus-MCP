@@ -1,3 +1,4 @@
+/* Modified for AEmulator Plus, 2026-12-16: guestPoint(), a point of the view as guest touch coordinates (on-screen controls bound to touch). GPL-3.0; see LICENSE and NOTICE.md. */
 package app.aemu.ui
 
 import android.annotation.SuppressLint
@@ -80,7 +81,7 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
         set(v) {
             if (field == v) return
             field = v
-            mappedIno = -1
+            remap = true
             poke()
         }
     /** Samsung 2.x boot logo only: start as RGB565 (what the guest's fb0 reports) and switch to BGRA_8888, two pages, the moment the guest
@@ -119,6 +120,8 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
     private var framebufferPageBuffer: ByteBuffer? = null
     private var raf: RandomAccessFile? = null
     private var mappedIno = 0L
+    /** set with [format]; taken by the screen thread before it reads the format, so a change during a mapping is not lost */
+    @Volatile private var remap = false
     private var lastHash = 0L
     private var ringSeen = 0L
     private var countSeen = 0
@@ -137,6 +140,14 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
     private var sampleGpu = 0L
     private var gpuShown = 0L
     private var quiet = 0
+    /**
+     * Added 2026-12-16: how many BYTES apart the change check looks (ByteBuffer.getInt takes byte offsets). A booted guest rings (framePosted) or
+     * counts its frames, so the sparse look (every 2048th byte: about 1.4 pixels in a 720 px row) is only a safety net there. A 64-bit recovery draws in place,
+     * writes no page record and counts nothing: with the sparse look a highlighted button, a scrolled list or a line of text mostly
+     * missed every sample and the screen caught up once per idle "full look", about every 5 s (screen-timing.txt: framebuffer
+     * updates 0 0 0 1 0 0 0 0 1). In recovery mode every 64th byte (one pixel in 16, one cache line, 70 k samples per page) is compared instead.
+     */
+    private val hashStep: Int get() = if (framebufferPage != null) 64 else 2048
     @Volatile private var live = false
     private val gate = Object()
     private companion object { const val POST_MAGIC = 0x31544f50; const val SETTLE_MS = 10L; const val SETTLE_MAX_MS = 50L; const val BUSY_MAX_MS = 400L; const val BLACK_HOLD_MS = 150L; const val FLAT_HOLD_MS = 500L }
@@ -199,6 +210,13 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
         else Bitmap.createBitmap(b, crop.left, crop.top, crop.width, crop.height)
     }
 
+    /** True when the fb0 frame this view would draw now has something on it (see SplashScreens.hasContent). */
+    fun frameHasContent(): Boolean {
+        val b = bmp ?: return false
+        val crop = cropRectPx.clampedTo(b.width, b.height)
+        return app.aemu.core.SplashScreens.hasContent(b, crop.left, crop.top, crop.width, crop.height)
+    }
+
     fun poke() { quiet = 0; synchronized(gate) { gate.notifyAll() } }
 
     fun framePosted() {
@@ -239,11 +257,19 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
         }
         if (passthrough) return
         val f = fb ?: return
+        val reformat = remap
+        if (reformat) remap = false
         if (logoAuto && format == 0) detectLogoFormat(f)
         val pixels = w.toLong() * h * (if (format == 0) 2 else 4)
         if (buf != null) {
             val ino = runCatching { android.system.Os.stat(f.absolutePath).st_ino }.getOrDefault(0L)
-            if (ino != mappedIno || mappedIno == -1L) { runCatching { raf?.close() }; raf = null; buf = null; bmp = null; lastHash = 0 }
+            if (ino != mappedIno || reformat) {
+                runCatching { raf?.close() }; raf = null; buf = null; bmp = null; lastHash = 0
+                // Added for AEmulator Plus (2026-12-15): the page hashes belong to the old layout. A 64-bit TWRP that drew before the
+                // view switched from 16 to 32 bpp had a "page 1" (the lower half of its frame); the new, empty page 1 then counted as
+                // just changed and the view stayed on it: a black screen, depending on which of the two came first.
+                pageHash.fill(0); pageFlat.fill(false); page = 0; lastChanged = 0
+            }
         }
         if (buf == null) {
             if (!f.isFile || f.length() < pixels) return
@@ -271,7 +297,8 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
                 val end = j + pixels.toInt() - 4 - (if (pg == n - 1) 16 else 0)
                 val w0 = b.getInt(j)
                 var flat = true
-                while (j <= end) { val wv = b.getInt(j); hh = 31 * hh + wv; if (wv != w0) flat = false; j += 2048 }
+                val step = hashStep
+                while (j <= end) { val wv = b.getInt(j); hh = 31 * hh + wv; if (wv != w0) flat = false; j += step }
                 pageFlat[pg] = flat
                 if (hh != pageHash[pg]) { pageHash[pg] = hh; lastChanged = pg; if (!panMode || fbMode == 0) page = pg }
             }
@@ -318,7 +345,8 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
         var hash = page.toLong()
         val last = base + pixels.toInt() - 4
         var i = base
-        while (i <= last) { hash = 31 * hash + b.getInt(i); i += 2048 }
+        val hashStride = hashStep
+        while (i <= last) { hash = 31 * hash + b.getInt(i); i += hashStride }
         val count = if (!two && b.capacity() >= pixels + 8) b.getInt(pixels.toInt()) else 0
         val rung = rings != ringSeen || count != countSeen
         countSeen = count
@@ -551,6 +579,10 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
         }
         return true
     }
+
+    /** The guest touch coordinates of the point at fractions ([fx], [fy]) of this view, where a real finger there would be reported (null before the view has a size). */
+    fun guestPoint(fx: Float, fy: Float): Pair<Int, Int>? =
+        if (width <= 0 || height <= 0) null else gx(fx.coerceIn(0f, 1f) * width) to gy(fy.coerceIn(0f, 1f) * height)
 
     private fun gx(x: Float): Int {
         val tr = touchRectPx

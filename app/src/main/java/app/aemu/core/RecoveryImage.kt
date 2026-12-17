@@ -13,8 +13,63 @@ import java.io.RandomAccessFile
 object RecoveryImage {
     fun dir(paths: VmPaths) = File(paths.dir, "recovery")
     fun installed(paths: VmPaths) = File(dir(paths), "sbin/recovery").isFile
+
+    /** Where Android 10+ ramdisks (and the TWRP / OrangeFox built from them) keep the recovery program. */
+    const val SYSTEM_PROGRAM = "system/bin/recovery"
+
+    fun hasProgram(rd: List<BootImage.CpioEntry>) = rd.any { it.name == "sbin/recovery" || it.name == SYSTEM_PROGRAM }
+
+    /** The program's path inside the recovery root [r]; for the new layout, sbin/recovery is only a link to it. */
+    fun programPath(r: File): String =
+        if (java.nio.file.Files.isSymbolicLink(File(r, "sbin/recovery").toPath()) && File(r, SYSTEM_PROGRAM).isFile) SYSTEM_PROGRAM
+        else "sbin/recovery"
+
+    /** The Android release (API level) the recovery was built from, or 0 when its properties do not say. */
+    fun sdk(r: File): Int = listOf("prop.default", "default.prop").firstNotNullOfOrNull { name ->
+        runCatching { Regex("(?m)^ro\\.build\\.version\\.sdk=(\\d+)").find(File(r, name).readText())?.groupValues?.get(1)?.toInt() }.getOrNull()
+    } ?: 0
     fun fb(paths: VmPaths) = File(dir(paths), "dev/graphics/fb0")
     fun framebufferPage(paths: VmPaths) = File(dir(paths), "dev/aemu_fbpage")
+
+    /**
+     * Since patches 0114 and guest_fb.c / guest_input.c of the translator (2026-12-13) the translator itself accepts the
+     * pld/pldw hints, answers a recovery's FBIOPUT_VSCREENINFO honestly (real 32 bpp pitch) and answers EVIOC* on the input
+     * FIFO. The binary patches for those three ([ElfPatch.pldHintOffsets], [patchFramebuffer], [patchEvdevProbes]) are only
+     * applied when the recovery runs WITHOUT the translator (native 32-bit execution). Set false when shipping with a
+     * libqemu_aemuplus_* built before those changes.
+     */
+    const val TRANSLATOR_HANDLES_RECOVERY_HW = true
+
+    /**
+     * Added for AEmulator Plus (2026-12-13): the translator answers KDSETMODE / KDGETMODE on <recovery root>/dev/tty0 (guest_fb.c).
+     * Needed by the recovery of Android 1.0 / 1.1, see [needsTty0]. False with a libqemu built before that change: the file is then
+     * left out as it always was (the old recovery draws nothing either way, but a stale translator must not be given a node
+     * whose ioctl it cannot answer).
+     */
+    const val TRANSLATOR_ANSWERS_TTY = true
+
+    /**
+     * The minui of Android 1.0 / 1.1 (API 1 and 2, pre-1.0 builds run as API 1) starts gr_init() with open("/dev/tty0") and
+     * ioctl(KDSETMODE, KD_GRAPHICS) and returns -1, silently, before it opens fb0 when either fails: no "can't open" line in
+     * tmp/recovery.log, no descriptor of fb0, an all-zero fb0 and "active fb swap failed!" on every redraw. From 1.5 on a
+     * missing tty0 is non-fatal (and an existing one whose ioctl fails is fatal, which is why the tree has none for them).
+     */
+    internal fun needsTty0(api: Int): Boolean = api in 1..2
+
+    /** Host files the translator writes what a recovery negotiated into. */
+    fun fbInfo(paths: VmPaths) = File(paths.bin, "recovery.fbinfo")
+    fun inputInfo(paths: VmPaths) = File(paths.bin, "recovery.ininfo")
+
+    private fun le32(d: ByteArray, o: Int) = (d[o].toInt() and 0xFF) or ((d[o + 1].toInt() and 0xFF) shl 8) or
+        ((d[o + 2].toInt() and 0xFF) shl 16) or ((d[o + 3].toInt() and 0xFF) shl 24)
+
+    /** Pixel format a recovery negotiated (0 RGB565, 1 R,G,B,A/X, 2 B,G,R,A) from guest_fb.c's info file, or null. */
+    fun readFbInfo(f: File): Int? = runCatching { f.readBytes() }.getOrNull()
+        ?.takeIf { it.size >= 16 && le32(it, 0) == 0x4e494246 }?.let { le32(it, 8) }?.takeIf { it in 0..2 }
+
+    /** True once a recovery client proved it speaks multitouch protocol B (guest_input.c's info file). */
+    fun readInputProtocolB(f: File): Boolean = runCatching { f.readBytes() }.getOrNull()
+        ?.let { it.size >= 8 && le32(it, 0) == 0x4e494e49 && le32(it, 4) == 1 } == true
 
     enum class Kind { TWRP, ORANGEFOX, CWM, STOCK }
 
@@ -34,6 +89,13 @@ object RecoveryImage {
 
     fun kind(paths: VmPaths): Kind = kindOf(dir(paths))
 
+    /**
+     * Whether the recovery binary knows the `-t` / `--show_text` option (Android 2.2 and later; Cupcake / Donut / Eclair builds
+     * show their menu from the key combination only). Such a recovery is started with it, see GuestVm.doRecovery.
+     */
+    fun supportsShowText(paths: VmPaths): Boolean =
+        runCatching { String(File(dir(paths), "sbin/recovery").readBytes(), Charsets.ISO_8859_1).contains("show_text") }.getOrDefault(false)
+
     fun isElf64(paths: VmPaths): Boolean = File(dir(paths), "sbin/recovery").let { f ->
         f.isFile && runCatching {
             f.inputStream().use {
@@ -43,10 +105,10 @@ object RecoveryImage {
         }.getOrDefault(false)
     }
 
-    /** Unpacks a recovery (or boot) image; false when it holds no /sbin/recovery. */
+    /** Unpacks a recovery (or boot) image; false when it holds no recovery program. */
     fun install(paths: VmPaths, image: ByteArray, log: (String) -> Unit): Boolean {
         val rd = runCatching { BootImage.ramdisk(image) }.getOrNull()
-        if (rd.isNullOrEmpty() || rd.none { it.name == "sbin/recovery" }) { log("recovery: image has no /sbin/recovery"); return false }
+        if (rd.isNullOrEmpty() || !hasProgram(rd)) { log("recovery: image has no recovery program"); return false }
         return installEntries(paths, rd, log)
     }
 
@@ -93,11 +155,64 @@ object RecoveryImage {
                 }
             }
         }
+        // the rest of the app looks for sbin/recovery
+        if (rd.none { it.name == "sbin/recovery" } && File(out, SYSTEM_PROGRAM).isFile) {
+            File(out, "sbin").mkdirs()
+            Os.symlink("../$SYSTEM_PROGRAM", File(out, "sbin/recovery").path)
+        }
         val name = runCatching { File(out, "default.prop").readText() }.getOrDefault("")
             .let { Regex("twrp", RegexOption.IGNORE_CASE).containsMatchIn(it) }.let { if (it) "TWRP" else "" }
         log("recovery: installed ${rd.size} files ${name}".trim())
         return true
     }
+
+    /**
+     * Added for AEmulator Plus (2026-12-13): the translator's switches for a 32-bit recovery. The one translator
+     * (libqemu_aemuplus_*) reads GUEST_<X> only, and what the former libqemu_kk did by default is now a switch:
+     *  - without GUEST_FB_W/H every recovery was told the panel is 480x800;
+     *  - without GUEST_FB_PAGES=2, smem_len is one RGB565 screen. minui clears and draws two screens of its mapping,
+     *    so it ran past the end of it and died with SIGSEGV in gr_init (exit code 139).
+     * No GUEST_INPUT: recovery reads its keys and touch from the FIFO ([InputService.openRecoveryFifo]).
+     */
+    fun translatorEnv(arch: GuestArch, width: Int, height: Int, fbInfo: File? = null, inputInfo: File? = null, protocolB: Boolean = false): Map<String, String> {
+        val m = LinkedHashMap<String, String>()
+        m["GUEST_FB_W"] = width.toString()
+        m["GUEST_FB_H"] = height.toString()
+        m[TranslatorModes.FB_PAGES] = "2"
+        if (TRANSLATOR_HANDLES_RECOVERY_HW) {
+            fbInfo?.let { m[TranslatorModes.FB_INFO] = it.absolutePath }
+            inputInfo?.let { m[TranslatorModes.INPUT_INFO] = it.absolutePath }
+            if (protocolB) m[TranslatorModes.INPUT_PROTO] = "B"
+        }
+        if (arch == GuestArch.ARM) { // as libqemu_kk behaved
+            m[TranslatorModes.PATH_TOPDIRS] = "1"
+            m[TranslatorModes.THUMB_ODD_PC] = "1"
+        }
+        return m
+    }
+
+    /** Where [writeCpuinfo] puts the file, as the recovery sees it. */
+    const val CPUINFO_PATH = "/dev/aemu_cpuinfo"
+
+    /**
+     * Added for AEmulator Plus (2026-12-15): TWRP's get_device_id() reads /proc/cpuinfo for a "Serial" line, else a "Hardware"
+     * one. With neither (a phone's arm64 kernel prints none) TWRP 2.8.1 copies its never initialised hardware_id into the 64 byte
+     * device_id: its log shows the tail of the "Features" line as the id, and it aborted shortly afterwards (exit 139, 0xdeadbaad).
+     * Returns [cpuinfo] with a "Serial" line, adding one made from [seed] when there is none.
+     */
+    internal fun cpuinfoWithSerial(cpuinfo: String, seed: String): String {
+        if (cpuinfo.lineSequence().any { it.startsWith("Serial") }) return cpuinfo
+        val text = if (cpuinfo.isEmpty() || cpuinfo.endsWith("\n")) cpuinfo else cpuinfo + "\n"
+        return text + "Serial\t\t: " + String.format("%016x", seed.hashCode().toLong() and 0xffffffffL) + "\n"
+    }
+
+    /** The recovery's /proc/cpuinfo (served by libaemushim, see AEMU_CPUINFO), written into its own tree. */
+    fun writeCpuinfo(paths: VmPaths, cpuinfo: String, seed: String): File =
+        File(dir(paths), CPUINFO_PATH.removePrefix("/")).apply {
+            parentFile?.mkdirs()
+            writeText(cpuinfoWithSerial(cpuinfo, seed))
+            setReadable(true, false)
+        }
 
     /** What [prepare] learned about the recovery's own binary, for the input service and the screen view. */
     data class Prepared(
@@ -111,12 +226,22 @@ object RecoveryImage {
     )
 
     /** Runtime pieces the ramdisk lacks: device nodes qemu emulates, mount points, the shared framebuffer. */
-    fun prepare(paths: VmPaths, sdcard: File?, log: (String) -> Unit = {}, api: Int = 0, settings: VmSettings? = null): Prepared {
+    fun prepare(paths: VmPaths, sdcard: File?, log: (String) -> Unit = {}, api: Int = 0, settings: VmSettings? = null, translated: Boolean = true): Prepared {
         val r = dir(paths)
+        // Added 2026-12-16: the ramdisk's absolute links (etc -> /system/etc ...) must point inside this tree, see [relinkAbsoluteSymlinks]
+        relinkAbsoluteSymlinks(r, log)
         for (d in listOf("dev/graphics", "dev/input", "tmp", "cache", "data", "system", "sdcard", "proc", "sys", "etc")) File(r, d).mkdirs()
         runCatching { RandomAccessFile(framebufferPage(paths), "rw").use { it.writeInt(-1) } }
-        // no tty0: minui gives up on graphics when it opens one but KDSETMODE fails; without it, it skips the step
-        File(r, "dev/tty0").delete()
+        // no tty0 for Cupcake and later: minui gives up on graphics when it opens one but KDSETMODE fails; without it, it skips
+        // the step. Android 1.0 / 1.1 are the other way round: their minui needs the node and the translator answers its ioctls
+        if (translated && TRANSLATOR_ANSWERS_TTY && needsTty0(api)) {
+            runCatching {
+                val tty = File(r, "dev/tty0")
+                if (!tty.isFile) { tty.delete(); tty.createNewFile() }
+                tty.setReadable(true, false); tty.setWritable(true, false)
+                log("recovery: /dev/tty0 provided (the minui of Android 1.0 / 1.1 needs it before it opens the framebuffer)")
+            }.onFailure { log("recovery: cannot create dev/tty0: ${it.message}") }
+        } else File(r, "dev/tty0").delete()
 
         // Sizing framebuffer: TWRP and minui expect at least 2 pages of double buffering.
         val fb = fb(paths)
@@ -181,17 +306,59 @@ sysfs /sys sysfs rw,relatime 0 0
             val link = File(r, "sdcard")
             if (link.isDirectory && link.list().isNullOrEmpty()) { link.delete(); runCatching { Os.symlink(sdcard.absolutePath, link.path) } }
         }
-        return prepareStatic(r, log, api)
+        runCatching { fbInfo(paths).delete(); inputInfo(paths).delete() }
+        ensureRecoveryFstab(r, log)
+        return prepareStatic(r, log, api, translated && TRANSLATOR_HANDLES_RECOVERY_HW)
     }
 
     // ---- statically linked recoveries (stock AOSP / vendor ones) --------------------------------------------
     // They cannot get librecshim/libaemushim through LD_PRELOAD, so what the shims do for TWRP is done here:
     // the binary and the tree are adjusted instead.
 
-    private fun prepareStatic(r: File, log: (String) -> Unit, api: Int): Prepared {
+    private fun prepareStatic(r: File, log: (String) -> Unit, api: Int, translatorDoesHw: Boolean = false): Prepared {
         val bin = File(r, "sbin/recovery")
         val data = runCatching { bin.readBytes() }.getOrNull() ?: return Prepared()
-        if (!isStaticArmElf(data)) return Prepared(preloadedTouchProtocolB = GuestArch.elfInfo(bin) == (1 to GuestArch.EM_ARM))
+        if (!isStaticArmElf(data)) {
+            // Added 2026-12-13 (Acer B1-730HD, x86, KitKat): a static i386 recovery used to skip everything below, so the
+            // fstab's block devices did not exist ("stat /dev/block/mmcblk0p4 try 1..10: Permission denied", 20 s lost
+            // in wait_for_file) and /proc/mounts was missing. Those two steps do not depend on the CPU.
+            if (GuestArch.elfInfo(bin) == (1 to GuestArch.EM_386)) {
+                val notes = ArrayList<String>()
+                stubBlockDevices(r)?.let { notes += "stubbed $it block device nodes" }
+                stubProcMounts(r)
+                notes.forEach { log("recovery: $it") }
+                return Prepared(notes = notes)
+            }
+            // Modified for AEmulator Plus (2026-12-15): a 64-bit recovery (TWRP 3.7 on an arm64 tree) has no librecshim.
+            // TWRP decides "is it mounted" by comparing st_dev of the mount point and its parent, not by /proc/mounts, and
+            // here both are plain folders of one host file system. For a removable volume TWPartition::Mount() (mount(2) is
+            // accepted and changes nothing) then calls Update_Size(), which calls Mount() again: a stack overflow (SIGSEGV,
+            // exit 139, the log ending at "Data backup size is 0MB"). There is no card or OTG drive to offer here, so those
+            // volumes are taken out of the recovery's own fstab.
+            if (GuestArch.elfInfo(bin)?.first == 2) {
+                if (looksLikeTwrp(r, data)) {
+                    val dropped = dropRemovableVolumes(r)
+                    if (dropped.isNotEmpty()) log("recovery: removable volumes left out of the fstab: ${dropped.joinToString(" ")}")
+                    val made = createMountPoints(r)
+                    if (made.isNotEmpty()) log("recovery: mount point folders created: ${made.joinToString(" ")}")
+                }
+                stubProcMounts(r, force = true)
+                log("recovery: /proc/mounts written for the 64-bit recovery")
+            }
+            // Added 2026-12-15: a dynamic 32-bit TWRP / OrangeFox has the same loop when the volume's folder cannot be created
+            // (Vanzo A315: "Can not create '/external_sd' folder"): librecshim can only make an existing folder look mounted.
+            if (GuestArch.elfInfo(bin) == (1 to GuestArch.EM_ARM) && looksLikeTwrp(r, data)) {
+                val dropped = dropRemovableVolumes(r)
+                if (dropped.isNotEmpty()) log("recovery: removable volumes left out of the fstab: ${dropped.joinToString(" ")}")
+                // Added 2026-12-15 (Google GMS ARM64 image, TWRP 3.x 32-bit): the fstab edit above found nothing to drop, and the
+                // loop came back: mkdir("/external_sd") answers EROFS (the recovery's root is read-only), TWRP never sees a folder,
+                // Mount() -> Update_Size() -> Mount() overflows the stack (exit 139 right after "Data backup size is ...MB").
+                // librecshim makes "<mount>/." look like another device, but only for a folder that exists, so make them all here.
+                val made = createMountPoints(r)
+                if (made.isNotEmpty()) log("recovery: mount point folders created: ${made.joinToString(" ")}")
+            }
+            return Prepared(preloadedTouchProtocolB = GuestArch.elfInfo(bin) == (1 to GuestArch.EM_ARM))
+        }
         val notes = ArrayList<String>()
         // pre-2.3 recoveries draw with libpixelflinger, which assembles scanline code into malloc()ed heap and then calls
         // cacheflush(); qemu-user will not run that non-PROT_EXEC page (SIGSEGV with PC at the start of an rw-p heap range)
@@ -215,8 +382,30 @@ sysfs /sys sysfs rw,relatime 0 0
             runCatching { bin.writeBytes(data) }.onFailure { log("recovery: umount patch failed: ${it.message}") }
                 .onSuccess { notes += "umount()/umount2()/syslog() answered without a system call ($um)" }
         }
+        // pld/pldw: the translator accepts them itself (patch 0114); only a native run still needs the words rewritten
+        if (!translatorDoesHw) {
+            // MediaTek's bionic memcpy (linked into a static recovery too) starts with `pldw [r0]` pairs: PLDW needs the v7 MP
+            // extension and qemu insists on bits 15:12 = 1111. Added 2026-12-13 (BLU Life One, MT6589): the recovery died with
+            // SIGILL (exit 132) 0.011 s after start at PC 0x5aee4. TreeFixer.pldHints() only walks the system tree.
+            // name = null: the binary is its own libc, so the bionic gate applies.
+            val pld = runCatching { ElfPatch.pldHintOffsets(data, null) }.onFailure { log("recovery: pld scan failed: ${it.message}") }.getOrDefault(emptyList())
+            if (pld.isNotEmpty()) {
+                val b = java.nio.ByteBuffer.wrap(data).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                for (o in pld) b.putInt(o, b.getInt(o) or 0x0040f000)
+                runCatching { bin.writeBytes(data) }.onFailure { log("recovery: pld patch failed: ${it.message}") }
+                    .onSuccess { notes += "pld/pldw cache hints rewritten for qemu (${pld.size})" }
+            }
+        }
         stubBlockDevices(r)?.let { notes += "stubbed $it block device nodes" }
         stubProcMounts(r)
+        if (translatorDoesHw) {
+            // evdev probes and the framebuffer pitch are answered by the translator (guest_input.c, guest_fb.c); the pixel format
+            // and the touch protocol come back through the info files while the recovery runs (GuestVm)
+            val api2 = chooseFormat(api, null) { false }
+            notes += "input probes and framebuffer pitch answered by the translator"
+            notes.forEach { log("recovery: $it") }
+            return Prepared(format = api2, notes = notes)
+        }
         // the input FIFO cannot answer EVIOCG* ioctls; vendor recoveries that probe the device (LG: EVIOCGNAME,
         // EVIOCGBIT(EV_ABS) and EVIOCGBIT(0)) would close it and run without any input at all
         val mask = runCatching { patchEvdevProbes(bin, data) }.onFailure { log("recovery: input patch failed: ${it.message}") }.getOrDefault(0)
@@ -327,6 +516,28 @@ sysfs /sys sysfs rw,relatime 0 0
             i += 4
         }
         return n
+    }
+
+    /**
+     * Added for AEmulator Plus (2026-12-14): does the recovery at [bin] need a system-property area of its own?
+     *
+     * A static recovery carries its own bionic, and that bionic's __system_property_find() walks the (dotted) property name down a
+     * tree that starts at area + 0x80. With no area mapped it dereferences NULL + 0x80 + 0x10 (SIGSEGV at 0x90, `ldr r3,[r6,#16]` with
+     * r6 = 0x80, right behind strrchr(name, '.')) the moment the recovery reads its first property, which is just after the UI came up
+     * (LG L34C, KitKat, exit code 139 in 0.075 s). That was fixed for static i386 recoveries only; a static ARM one under the
+     * translator has exactly the same libc and was left out. Not needed (or possible) for:
+     *  - a 64-bit recovery: the native engine serves the area itself (AEMU64_PROPS);
+     *  - a recovery run natively on an AArch32 host: it has no -L root for /dev/__properties__ to live in;
+     *  - a dynamic ARM recovery (TWRP, OrangeFox): its libc is the firmware's and librecshim covers it, and LD_PRELOAD (which the
+     *    runner's wrapper has to drop) is what keeps those shims working.
+     */
+    internal fun needsPropertyArea(bin: File, arch: GuestArch, is64: Boolean, native32: Boolean): Boolean {
+        if (is64 || native32) return false
+        return when (arch) {
+            GuestArch.X86 -> true
+            GuestArch.ARM -> runCatching { isStaticArmElf(bin.readBytes()) }.getOrDefault(false)
+            else -> false
+        }
     }
 
     private fun isStaticArmElf(d: ByteArray): Boolean {
@@ -770,11 +981,180 @@ sysfs /sys sysfs rw,relatime 0 0
         return false
     }
 
+    private val removableMounts = setOf("/external_sd", "/external_sdcard", "/sdcard1", "/usbotg", "/usb-otg", "/usb_otg", "/usbstorage")
+
+    /**
+     * The mount point of a fstab / twrp.flags [line] that describes a removable volume, else null. Removable: flagged
+     * "removable" or "voldmanaged=", or one of the usual card / OTG mount points. /sdcard is kept: it is the internal storage.
+     */
+    internal fun removableMount(line: String): String? {
+        val p = line.trim().takeIf { it.isNotEmpty() && !it.startsWith("#") }?.split(Regex("\\s+")) ?: return null
+        if (p.size < 2) return null
+        val voldManaged = Regex("voldmanaged=([^:,;\\s]+)").find(line)?.groupValues?.get(1)
+        // "<mount> <type> <device>" or "<device> <mount> <type>"; a vold line has "auto" for the mount point
+        val mount = if (p[1].startsWith("/") && !p[1].startsWith("/dev/")) p[1] else if (voldManaged != null) "/$voldManaged" else p[0]
+        val flagged = voldManaged != null || p.drop(2).any { f -> f.split(';', ',', '=').any { it.trim('"') == "removable" } }
+        return mount.takeIf { it != "/sdcard" && (flagged || it in removableMounts) }
+    }
+
+    /**
+     * Added 2026-12-16 (OrangeFox R12 on "Google GMS on ARM64", 64-bit, exit 255 after 0.1 s: "Unable to open fstab at
+     * '/etc/recovery.fstab'" although the file is in the tree). A recovery ramdisk's links are absolute (etc -> /system/etc,
+     * etc/mtab -> /proc/mounts ...). The translator puts the recovery's root in front of the PATH a system call gets, but the
+     * host kernel resolves a link's TARGET itself, from the host's root, where /system/etc does not exist. Every file behind
+     * such a link was missing for the recovery. Rewritten here as links relative to the link's own folder, so both views agree.
+     * Links of ours out of the tree (system, data, cache, sdcard) and the kernel's own folders (proc, sys, dev) are left alone.
+     * Safe to run again: a relative link is skipped.
+     */
+    internal fun relinkAbsoluteSymlinks(r: File, log: (String) -> Unit = {}): Int {
+        val root = r.absoluteFile.toPath().normalize()
+        val outside = r.absoluteFile.parentFile?.parent ?: r.absolutePath
+        var n = 0
+        val skipTop = setOf("proc", "sys", "dev")
+        runCatching {
+            java.nio.file.Files.walkFileTree(root, object : java.nio.file.SimpleFileVisitor<java.nio.file.Path>() {
+                override fun visitFile(file: java.nio.file.Path, attrs: java.nio.file.attribute.BasicFileAttributes): java.nio.file.FileVisitResult {
+                    if (attrs.isSymbolicLink) {
+                        runCatching {
+                            val target = java.nio.file.Files.readSymbolicLink(file).toString()
+                            val top = target.trimStart('/').substringBefore('/')
+                            if (target.startsWith("/") && !target.startsWith(outside) && top !in skipTop && top.isNotEmpty()) {
+                                val dest = root.resolve(target.trimStart('/')).normalize()
+                                val rel = file.parent.relativize(dest).toString().ifEmpty { "." }
+                                java.nio.file.Files.delete(file)
+                                java.nio.file.Files.createSymbolicLink(file, java.nio.file.Paths.get(rel))
+                                n++
+                            }
+                        }
+                    }
+                    return java.nio.file.FileVisitResult.CONTINUE
+                }
+                // never walk into a folder that is a link of ours to the firmware (links are not followed by walkFileTree anyway)
+                override fun visitFileFailed(file: java.nio.file.Path, exc: java.io.IOException) = java.nio.file.FileVisitResult.CONTINUE
+            })
+        }.onFailure { log("recovery: absolute links not rewritten: ${it.message}") }
+        if (n > 0) log("recovery: $n absolute symlinks of the ramdisk rewritten to point inside the tree")
+        return n
+    }
+
+    /**
+     * Added 2026-12-16: TWRP / OrangeFox read /etc/recovery.fstab first and fail out of recovery without it ("Critical Error:
+     * Unable to open fstab"). When that path does not resolve to a file in the tree, copy the fstab the ramdisk keeps elsewhere
+     * (system/etc, res, twrp.fstab) to etc/recovery.fstab. Returns true when /etc/recovery.fstab is there afterwards.
+     */
+    internal fun ensureRecoveryFstab(r: File, log: (String) -> Unit = {}): Boolean {
+        fun usable(f: File?) = f != null && f.isFile && f.length() > 0 && f.canRead()
+        if (usable(guestFile(r, "etc/recovery.fstab"))) return true
+        val src = listOf("system/etc/recovery.fstab", "system/etc/twrp.fstab", "etc/twrp.fstab", "res/recovery.fstab", "system_root/system/etc/recovery.fstab", "vendor/etc/recovery.fstab")
+            .firstNotNullOfOrNull { n -> guestFile(r, n)?.takeIf { usable(it) } }
+        if (src == null) { log("recovery: no recovery.fstab found in the tree (stock recoveries before Android 2.x have none)"); return false }
+        val etc = File(r, "etc")
+        val dest = File(etc, "recovery.fstab")
+        // a dangling link for etc/recovery.fstab (or for etc itself) is replaced by a real file in a real folder
+        if (java.nio.file.Files.isSymbolicLink(dest.toPath())) runCatching { dest.delete() }
+        if (java.nio.file.Files.isSymbolicLink(etc.toPath()) && guestFile(r, "etc")?.isDirectory != true) runCatching { etc.delete() }
+        etc.mkdirs()
+        val ok = runCatching {
+            if (java.nio.file.Files.isSymbolicLink(etc.toPath())) {
+                // etc -> system/etc and system/etc/recovery.fstab absent: write into the folder the link leads to
+                File(guestFile(r, "etc") ?: etc, "recovery.fstab").let { src.copyTo(it, overwrite = true); it.setReadable(true, false) }
+            } else {
+                src.copyTo(dest, overwrite = true); dest.setReadable(true, false)
+            }
+            true
+        }.getOrElse { log("recovery: cannot place /etc/recovery.fstab: ${it.message}"); false }
+        if (ok) log("recovery: /etc/recovery.fstab was missing, copied from ${src.relativeTo(r).path}")
+        return ok
+    }
+
+    /** [path] inside the recovery root [r], following the ramdisk's symlinks as the guest sees them (absolute = under [r]). */
+    private fun guestFile(r: File, path: String): File? {
+        val todo = ArrayDeque(path.split('/'))
+        var done = r
+        var hops = 0
+        while (todo.isNotEmpty()) {
+            val part = todo.removeFirst()
+            if (part.isEmpty() || part == ".") continue
+            if (part == "..") { if (done != r) done = done.parentFile ?: r; continue }
+            val next = File(done, part)
+            if (!java.nio.file.Files.isSymbolicLink(next.toPath())) { done = next; continue }
+            if (++hops > 16) return null
+            val target = java.nio.file.Files.readSymbolicLink(next.toPath()).toString()
+            // a link of ours out of the root (/system, /data...) points at the firmware's partitions: never edit those
+            if (target.startsWith(r.absoluteFile.parentFile?.parent ?: r.absolutePath)) return null
+            if (target.startsWith("/")) done = r
+            todo.addAll(0, target.split('/'))
+        }
+        return done
+    }
+
+    /**
+     * TWRP / OrangeFox by the tree (default.prop, twres, orangefox.sh) or, when a repacked ramdisk has lost those, by the
+     * binary itself: a dynamic recovery that carries TWRP's own strings is one.
+     */
+    private fun looksLikeTwrp(r: File, bin: ByteArray): Boolean {
+        if (kindOf(r).let { it == Kind.TWRP || it == Kind.ORANGEFOX }) return true
+        if (File(r, "twres").isDirectory || File(r, "sbin/twrp").exists()) return true
+        return runCatching {
+            val text = String(bin, Charsets.ISO_8859_1)
+            text.contains("TWRP") || text.contains("twrp") || text.contains("Update_Size") || text.contains("Backup folder set to")
+        }.getOrDefault(false)
+    }
+
+    /**
+     * The recovery's root is read-only, so TWRP's own mkdir() of a volume's mount point answers EROFS ("Can not create
+     * '/external_sd' folder") and it loops in Mount()/Update_Size(). Make every folder it will ask for: the volumes of the
+     * fstab (removable ones included, even when the fstab line could not be dropped) and the usual card / OTG names.
+     */
+    internal fun createMountPoints(r: File): List<String> {
+        val wanted = LinkedHashSet<String>()
+        for (name in listOf("etc/recovery.fstab", "etc/twrp.fstab", "etc/twrp.flags", "system/etc/recovery.fstab", "system/etc/twrp.flags", "res/recovery.fstab")) {
+            val f = guestFile(r, name)?.takeIf { it.isFile } ?: continue
+            for (line in runCatching { f.readLines() }.getOrDefault(emptyList())) {
+                // a line commented out by dropRemovableVolumes ("# aemu: ...") still names a folder TWRP may ask for
+                val t = line.trim().removePrefix("#").trim().removePrefix("aemu:").trim()
+                val mount = removableMount(t)
+                if (mount != null && mount.startsWith("/") && mount.length > 1 && mount != "/sdcard") wanted += mount
+            }
+        }
+        wanted += listOf("/external_sd", "/usb-otg")   // the two librecshim is told about (AEMU_MOUNTS)
+        val made = ArrayList<String>()
+        for (m in wanted) {
+            val rel = m.trim('/')
+            if (rel.isEmpty() || rel.contains("..")) continue
+            // never replace or shadow the real trees (/system, /data, /cache are links to the firmware's partitions)
+            if (rel in setOf("system", "data", "cache", "sdcard", "proc", "sys", "dev", "etc", "sbin", "tmp", "boot", "recovery")) continue
+            val dir = File(r, rel)
+            if (java.nio.file.Files.isSymbolicLink(dir.toPath()) || dir.isDirectory) continue
+            if (dir.exists()) continue
+            if (runCatching { dir.mkdirs() }.getOrDefault(false)) {
+                runCatching { dir.setReadable(true, false); dir.setWritable(true, false); dir.setExecutable(true, false) }
+                made += m
+            }
+        }
+        return made
+    }
+
+    /** Comments the removable volumes out of the recovery's fstab files; returns their mount points. */
+    internal fun dropRemovableVolumes(r: File): List<String> {
+        val dropped = LinkedHashSet<String>()
+        for (name in listOf("etc/recovery.fstab", "etc/twrp.fstab", "etc/twrp.flags", "system/etc/recovery.fstab", "system/etc/twrp.flags")) {
+            val f = guestFile(r, name)?.takeIf { it.isFile } ?: continue
+            var changed = false
+            val lines = f.readLines().map { line ->
+                val mount = removableMount(line)
+                if (mount == null) line else { dropped += mount; changed = true; "# aemu: $line" }
+            }
+            if (changed) runCatching { f.writeText(lines.joinToString("\n", postfix = "\n")) }
+        }
+        return dropped.toList()
+    }
+
     private class Vol(val mount: String, val fs: String, val device: String)
 
     /** recovery.fstab in either column order: "<device> <mount> <type>" (newer) or "<mount> <type> <device>" (older) */
     private fun volumes(r: File): List<Vol> {
-        val fstab = listOf("etc/recovery.fstab", "etc/twrp.fstab", "res/recovery.fstab").map { File(r, it) }.firstOrNull { it.isFile } ?: return emptyList()
+        val fstab = listOf("etc/recovery.fstab", "etc/twrp.fstab", "res/recovery.fstab").mapNotNull { guestFile(r, it) }.firstOrNull { it.isFile } ?: return emptyList()
         return fstab.readLines().mapNotNull { line ->
             val p = line.trim().takeIf { it.isNotEmpty() && !it.startsWith("#") }?.split(Regex("\\s+")) ?: return@mapNotNull null
             if (p.size < 3) null
@@ -799,13 +1179,20 @@ sysfs /sys sysfs rw,relatime 0 0
     }
 
     /** /proc/mounts for the recovery's volume scan ("E:failed to scan mounted volumes" otherwise, on screen and in the log) */
-    private fun stubProcMounts(r: File) {
+    private fun stubProcMounts(r: File, force: Boolean = false) {
         val f = File(r, "proc/mounts")
-        if (f.exists()) return
+        if (f.exists() && !force) return
         val text = StringBuilder()
+        // "auto" (TWRP's removable storage) is reported as vfat; the tree has a directory at every mount point
+        val fsOk = setOf("ext4", "ext3", "ext2", "f2fs", "vfat", "rfs", "ramdisk") + if (force) setOf("auto") else emptySet()
+        val seen = HashSet<String>()
+        if (force) {
+            text.append("rootfs / rootfs rw 0 0\nproc /proc proc rw 0 0\nsysfs /sys sysfs rw 0 0\n")
+            text.append("/data/media /sdcard vfat rw 0 0\n"); seen += "/sdcard"
+        }
         for (v in volumes(r)) {
-            if (v.fs in setOf("ext4", "ext3", "ext2", "f2fs", "vfat", "rfs", "ramdisk") && v.mount.length > 1 && v.mount.startsWith("/"))
-                text.append("${v.device} ${v.mount} ${if (v.fs == "ramdisk") "tmpfs" else v.fs} rw 0 0\n")
+            if (v.fs in fsOk && v.mount.length > 1 && v.mount.startsWith("/") && seen.add(v.mount))
+                text.append("${v.device} ${v.mount} ${if (v.fs == "ramdisk") "tmpfs" else if (v.fs == "auto") "vfat" else v.fs} rw 0 0\n")
         }
         if (text.isNotEmpty()) runCatching { f.parentFile?.mkdirs(); f.writeText(text.toString()); f.setReadable(true, false) }
     }

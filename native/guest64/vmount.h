@@ -203,8 +203,29 @@ static int vm_walk(const char *path, char *out, u64 cap, struct vm_wr *w) {
     return vm_walk1(path, out, cap, w);                     // a writer that never finished: best effort
 }
 
+// (2026-12-14) "/proc/<pid>/root/x" is "/x": the guest has one mount namespace and its root is the image. Left to the
+// phone's /proc it was refused or named the phone's own file. LSPosed reads every module APK and checks its dex2oat
+// bind mount through "/proc/1/root": enabling a module failed (nothing saved) and the wrapper was reported as not
+// mounted. A bare "/proc/<pid>/root" (the link itself) is left as it was.
+static void vm_proc_root(char *n) {
+    while (pre(n, "/proc/")) {
+        const char *q = n + 6;
+        if (pre(q, "self/")) q += 5;
+        else if (pre(q, "thread-self/")) q += 12;
+        else {
+            if (*q < '1' || *q > '9') return;
+            while (*q >= '0' && *q <= '9') q++;
+            if (*q++ != '/') return;
+        }
+        if (!pre(q, "root/")) return;
+        q += 4;                                             // the slash after "root" starts the guest path
+        memmove(n, q, slen(q) + 1);
+    }
+}
+
 // xl() calls this for every absolute path the guest names (see the hook in xl_x).
 static void vm_rewrite(char *n, u64 cap) {
+    vm_proc_root(n);
     if (!g_vmt || !__atomic_load_n(&g_vmt->live, __ATOMIC_RELAXED)) return;
     if (g_rootlen && pre(n, g_root) && (n[g_rootlen] == '/' || !n[g_rootlen])) return;     // already a host path (our own argv)
     u64 l = slen(n);

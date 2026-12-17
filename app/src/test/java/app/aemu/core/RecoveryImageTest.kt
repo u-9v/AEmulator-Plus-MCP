@@ -232,4 +232,14 @@ class RecoveryImageTest {
         assertEquals(1, RecoveryImage.chooseFormat(7, 1) { false })   // read from the binary: believed
         assertNull(RecoveryImage.chooseFormat(0, null) { false })      // api unknown: no guess
     }
+
+    // ---- the translator's switches for a 32-bit recovery ----
+
+    @Test fun recoveryGetsItsPanelAndTwoPages() {
+        val env = RecoveryImage.translatorEnv(GuestArch.ARM, 720, 1280)
+        assertEquals("720", env["GUEST_FB_W"])
+        assertEquals("1280", env["GUEST_FB_H"])
+        assertEquals("2", env[TranslatorModes.FB_PAGES])
+        assertEquals(null, env["GUEST_INPUT"])
+    }
 }

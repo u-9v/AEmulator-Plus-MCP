@@ -20,6 +20,7 @@
     <string name="nav_center">D-pad center</string>
     <string name="nav_call">Call</string>
     <string name="nav_end_call">End call</string>
+    <string name="nav_lock">Lock</string>
     <string name="nav_trackball">Trackball</string>
     <string name="nav_trackball_sub">Swipe the circle above the navigation bar to roll; tap to select.</string>
     <string name="nav_dpad_mode">Arrow-key mode</string>
@@ -45,7 +46,7 @@
     <string name="vi_xperia_play_toggle">Slide out the Xperia Play gamepad</string>
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="vi_gamepad">Gamepad</string>
-    <string name="vi_gamepad_sub">Registers an external game controller (AEmulator Gamepad) in the guest, as if a pad were plugged into the phone, and adds a button to the navigation bar that opens a floating controller: D-pad, A, B, X, Y, L1, R1, analog triggers L2 and R2, L3, R3, Select, Mode, Start and two analog sticks. A physical controller connected to this phone drives it as well. It is a device of its own, so touch and the keys keep working and it can be combined with the other input methods. Needs Android 3.1 or newer and a full VM restart.</string>
+    <string name="vi_gamepad_sub">Registers an external game controller (AEmulator Gamepad) in the guest, as if a pad were plugged into the phone, and adds a button to the navigation bar that shows on-screen controls. The layout is yours to edit: add, move, resize and remove buttons, a D-pad and sticks, set their opacity, bind each one to a gamepad button, a keyboard key or a point of the screen, keep several profiles, choose one per machine, and import or export them as files. A physical controller connected to this phone drives the pad as well. It is a device of its own, so touch and the keys keep working and it can be combined with the other input methods. Needs Android 3.1 or newer and a full VM restart.</string>
     <string name="vi_gamepad_toggle">Gamepad</string>
     <string name="vi_gamepad_title">Gamepad</string>
     <string name="vi_gamepad_left_stick">Left stick</string>

@@ -128,11 +128,25 @@ object InitPlan {
         val services = LinkedHashMap(rc.services)
         for ((name, earlier) in rc.shadowed) {
             val last = services[name] ?: continue
+            // Added for AEmulator Plus (2026-12-13): a board's power HAL that took the name of the engine's power service over (MediaTek
+            // Android 13: vendor.mediatek.hardware.mtkpower@1.0-service.rc and android.hardware.power@1.0-service.rc both define
+            // "power-hal-1-0", the board's sorts last). Its program is in the tree, so the rule below would keep it, but it cannot
+            // register here (AIDL IPower / IMtkPower are not in the VINTF manifest) and nothing then serves the HIDL IPower 1.0 the
+            // engine declares: system_server waits in PowerManagerService.nativeInit until the watchdog kills it, zygote exits.
+            // The engine's own definition, still in the tree, takes the name back. (GuestVm skips a board's power HAL under any
+            // other name by the same pattern.)
+            if (TreeFixer.BOARD_POWER_SERVICE.matches(last.argv.first().substringAfterLast('/'))) {
+                val engines = earlier.lastOrNull { e -> inTree(e) && e.argv.first().substringAfterLast('/') in ENGINE_POWER_PROGRAMS }
+                if (engines != null) { services[name] = engines; continue }
+            }
             if (inTree(last)) continue
             earlier.lastOrNull { inTree(it) }?.let { services[name] = it }
         }
         return rc.copy(services = services)
     }
+
+    /** the engine's own power HAL programs (n64 layers): HIDL power@1.0 for Android 8 - 14, AIDL for 15+ */
+    private val ENGINE_POWER_PROGRAMS = setOf("android.hardware.power@1.0-service", "android.hardware.power-service.aemu")
 
     private val AID = mapOf(
         "root" to 0, "system" to 1000, "radio" to 1001, "bluetooth" to 1002, "graphics" to 1003,
@@ -223,7 +237,8 @@ object InitPlan {
         // system_server wait for the ones the vendor manifest lists: they go up right after the service managers
         // (Added 2026-11-18: Oplus's MMListService goes up with the HALs: audioserver asks for it for every playback thread)
         val (mmList, extras2) = extrasWithHealth.partition { isOplusMmList(it.argv.first()) }
-        val (hals, rest) = extras2.partition { it.argv.first().substringBeforeLast('/').endsWith("/bin/hw") }
+        val (halsRaw, rest) = extras2.partition { it.argv.first().substringBeforeLast('/').endsWith("/bin/hw") }
+        val hals = deduplicateHalServices(halsRaw)
         val sf = out.indexOfFirst { it.name == "surfaceflinger" }.let { if (it < 0) out.size else it }
         out.addAll(sf, hals.map { it.copy(delayMs = 100, optional = false) })
         out.addAll(sf + hals.size, mmList.map { it.copy(delayMs = 100) })
@@ -289,6 +304,48 @@ object InitPlan {
         return null
     }
 
+    /**
+     * Added for AEmulator Plus (2026-12-17). A 32-bit Android 11 firmware with its own audio service and only the 6.0 HAL
+     * (Nokia Lumia 730 image): /vendor/bin/hw/android.hardware.audio.service was in the tree and declared in its rc, but the
+     * boot never started it, and the engine's 2.0 host cannot serve it. audioserver then logged "Waited one second for
+     * android.hardware.audio@6.0::IDevicesFactory/default" for ever. When [planned] runs no audio HAL, the board's is started.
+     */
+    internal fun audioHalFallback(planned: List<GuestService>, root: File, api: Int): GuestService? {
+        if (api < 26) return null
+        val runsOne = planned.any { s ->
+            val path = s.argv.firstOrNull().orEmpty()
+            val base = path.substringAfterLast('/')
+            (base.endsWith(".hardware.audio.service") || base.startsWith("android.hardware.audio@")) &&
+                File(root, path.removePrefix("/")).isFile
+        }
+        if (runsOne) return null
+        val bin = "vendor/bin/hw/android.hardware.audio.service"
+        if (!File(root, bin).isFile) return null
+        return GuestService("vendor.audio-hal", listOf("/$bin"), delayMs = 100, optional = true)
+    }
+
+    /**
+     * Added for AEmulator Plus (2026-12-16): when two init .rc files declare different service names for the exact same
+     * `/bin/hw` binary and argument list (e.g. engine's `mediacodec` alongside Qualcomm's `vendor.media.omx`, both
+     * launching `/vendor/bin/hw/android.hardware.media.omx@1.0-service`), starting both causes a race on
+     * hwservicemanager registration. Keeps one entry per unique argv, preferring eager services over onDemand and
+     * `vendor.`-prefixed board entries over generic names.
+     */
+    internal fun deduplicateHalServices(hals: List<GuestService>): List<GuestService> {
+        val chosen = LinkedHashMap<List<String>, GuestService>()
+        for (svc in hals) {
+            val prev = chosen[svc.argv]
+            if (prev == null) {
+                chosen[svc.argv] = svc
+            } else {
+                val replace = (prev.onDemand && !svc.onDemand) ||
+                    (prev.onDemand == svc.onDemand && !prev.name.startsWith("vendor.") && svc.name.startsWith("vendor."))
+                if (replace) chosen[svc.argv] = svc
+            }
+        }
+        return chosen.values.toList()
+    }
+
     /** Marvell's file monitor binder service, when the tree has the daemon and its library and nothing in [planned] runs it already */
     internal fun marvellFileMonitor(root: File, planned: List<GuestService>): GuestService? {
         val bin = "/system/bin/FileMonitorService"
@@ -334,8 +391,14 @@ object InitPlan {
     private fun isWifiHal(sv: RcService): Boolean {
         val bin = sv.argv.first()
         return bin.substringBeforeLast('/').endsWith("/bin/hw") &&
-            (sv.name.startsWith("vendor.wifi_hal", true) || bin.substringAfterLast('/').startsWith("android.hardware.wifi@", true))
+            (sv.name.startsWith("vendor.wifi_hal", true) || bin.substringAfterLast('/').startsWith("android.hardware.wifi@", true) ||
+                // Added for AEmulator Plus (2026-12-17). A vendor's own Wi-Fi HAL is lazy the same way: Huawei's
+                // vendor.huawei.hardware.wifi@1.3-service serves vendor.huawei.hardware.wifi@1.2::IHwWifiExt/default, which
+                // HwWifiService asks for with no end ("Waited one second for ...IHwWifiExt/default", the boot stays at "waiting for wifi").
+                VENDOR_WIFI_HAL.matches(bin.substringAfterLast('/')))
     }
+
+    private val VENDOR_WIFI_HAL = Regex("""(?i)^vendor\.[a-z0-9_]+\.hardware\.wifi@[0-9.]+-service(\..+)?$""")
 
     private fun isStartedDisabledHal(sv: RcService) = isThermalHal(sv) || isVibratorHal(sv) || isWifiHal(sv)
 
@@ -349,7 +412,7 @@ object InitPlan {
         LPM.matches(name) || LPM.matches(base) || cls.equals("lpm", true)
 
     /** Services saved in older imported images that must never run (crash on null binder client). */
-    val NEVER_START = setOf("common_time", "tf_daemon")
+    val NEVER_START = setOf("common_time", "tf_daemon", "drvbd")
 
     /**
      * Added for AEmulator Plus (2026-12-09). gatekeeperd runs as "system" under init, and keystore takes an auth token only from
@@ -389,6 +452,8 @@ object InitPlan {
         bin == "/system_ext/bin/mmlistservice" || bin == "/system/system_ext/bin/mmlistservice"
 
     private val SKIP = setOf(
+        // drvbd: MediaTek's DRVB chip-check daemon. It can only fail here; libmtk_drvb.so is patched to answer by itself
+        "drvbd",
         // lpm: Samsung's charging screen of a phone that is off; started like a service it powers the guest off
         "lpm",
         // kpoc_charger: the same on MediaTek firmware (kernel power-off charging)

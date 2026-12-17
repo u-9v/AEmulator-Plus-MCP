@@ -76,6 +76,9 @@ object SelinuxDaemon {
         if (statusFromBoot(kernel)) cmd += "--status-from-boot"
         val binary = policyFile(root)
         if (binary != null) cmd += listOf("--policy", binary.absolutePath)
+        // Added for AEmulator Plus (2026-12-16): the engine's own services run as init and a binary policy has no domain for
+        // them (a split one gets one when it is compiled, see aemusel_cil.c)
+        if (binary != null && mode == SelinuxMode.ENFORCING) cmd += "--permissive-init"
         else for (f in cilFiles(root)) cmd += listOf("--cil", f.absolutePath)
         for (f in fileContexts(root)) cmd += listOf("--file-contexts", f.absolutePath)
         return cmd

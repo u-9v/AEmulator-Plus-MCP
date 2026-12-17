@@ -6,6 +6,7 @@ import java.nio.file.Files
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream
 import org.apache.commons.compress.archivers.sevenz.SevenZFile
+import app.aemu.archive.ArcStreams
 import org.apache.commons.compress.compressors.CompressorStreamFactory
 
 /** Content-first detection: TWRP boot.emmc.win is usually a raw boot image, not tar. */
@@ -58,7 +59,7 @@ internal object BootPartitionSource {
         if (magic(0, "\u0002\u0021\u004c\u0018")) return Lz4Legacy.decode(bounded(src)).also { require(it.size <= MAX_BOOT) }
         val compressed = runCatching { CompressorStreamFactory.detect(src) }.getOrNull()
         if (compressed != null) {
-            CompressorStreamFactory(true, 65536).createCompressorInputStream(compressed, src).use {
+            ArcStreams.byName(compressed, src).use {
                 return read(it, lower.substringBeforeLast('.', lower), scratch, depth + 1)
             }
         }

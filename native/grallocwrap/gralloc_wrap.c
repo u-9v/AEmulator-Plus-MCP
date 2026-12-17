@@ -199,6 +199,15 @@ static int w_lock_ycbcr(const struct gralloc_module *m, const void *hnd, int usa
     if (e) { dbg_ycbcr(hnd, e, 0); return e; }
     struct yuv_note *n = note_of(hnd);
     if (!va || !n || n->magic != YUV_NOTE) { dbg_ycbcr(hnd, -22, n); real->unlock(real, hnd); return -22; }
+#ifdef AEMU_META
+    if (usage & 0xf0) {
+        struct meta_note *meta = meta_note_at(hnd);
+        if (meta && meta->magic == META_NOTE) {
+            __atomic_fetch_add(&meta->pad[0], 1, __ATOMIC_SEQ_CST);
+            __atomic_fetch_or(&meta->pad[0], NOTE_LOCKED, __ATOMIC_SEQ_CST);
+        }
+    }
+#endif
     out->y = va;
     if (n->pad) {       /* YV12: Y, then V and U planes of half size, rows aligned to 16 */
         long ys = n->pad, cs = (ys / 2 + 15) & ~15;

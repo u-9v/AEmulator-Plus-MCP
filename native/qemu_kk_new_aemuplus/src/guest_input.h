@@ -19,4 +19,7 @@ int guest_input_try_open(const char *path, int *fd);
 int guest_input_ioctl(int fd, unsigned long req, abi_ulong arg, abi_long *ret);
 void guest_input_close(int fd);
 
+/* Recovery: EVIOC* answers for a FIFO that stands in for /dev/input/event<N> (see guest_input.c). */
+int guest_input_fifo_ioctl(int fd, unsigned long req, abi_ulong arg, abi_long *ret);
+
 #endif

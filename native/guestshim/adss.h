@@ -460,6 +460,14 @@ static void adss_chan_reply(int fd, unsigned long long call, const unsigned char
     if (pl && pn > 0 && pn < 40) { b[o++] = 0x22; b[o++] = (unsigned char)pn; for (int i = 0; i < pn; i++) b[o++] = pl[i]; }
     adss_send(fd, b, o);
 }
+/* AlarmManagementChannel: AlarmManagementMessage{1: type, 0 = set {2: {1: alarm type, 2: seconds, 3: nanos}}, 1 = wait for alarm}.
+ * "wait" is AlarmManagerService's AlarmThread, which on a phone stays blocked in send() until Windows reports a due alarm. */
+static int adss_alarm_wait(const unsigned char *p, int n) {
+    int i = 0, f, vl;
+    unsigned long long v;
+    while (adss_pb_next(p, n, &i, &f, &v, &vl)) if (f == 1 && vl < 0) return v == 1;
+    return 0;
+}
 static void adss_chan_msg(struct adss_conn *c, const unsigned char *m, int n) {
     if (adss_streq(c->name, "GLRender")) return;        /* the shared buffer token (adss_gl.h): the host side of that channel lives in the client process */
     int i = 0, f, vl, isreply = 0, ppos = -1, plen = 0;
@@ -487,6 +495,10 @@ static void adss_chan_msg(struct adss_conn *c, const unsigned char *m, int n) {
      * until the reply with that callId comes, so dropping call 0 stalled getAppProxy() (and with it SurfaceFlinger's GLRender
      * channel and the whole Home launch) and timed AccountManager out. Only a header without a payload is a bare one-way ping. */
     if (isreply || (!call && ppos < 0)) return;
+    /* Left unanswered on purpose: an empty "success" made AlarmManagerServiceRedirector.sendWaitForAlarmMsg() throw a
+     * NullPointerException in the AlarmManager thread, which killed system_server during boot (seen on a real boot:
+     * {callId 1, payload 08 01}). The reply a due alarm needs is not known, so no alarm is ever reported. */
+    if (ppos >= 0 && adss_streq(c->name, "AlarmManagementChannel") && adss_alarm_wait(m + ppos, plen)) return;
     if (ppos >= 0 && adss_streq(c->name, "ProxyControlChannel")) {
         int j = 0, type = 0, spos = -1, slen = 0;
         const unsigned char *p = m + ppos;

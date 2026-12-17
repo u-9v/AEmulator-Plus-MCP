@@ -121,6 +121,16 @@ static int is_binder_fd(int fd) {
     return 0;
 }
 
+// Added for AEmulator Plus (2026-12-15): a per-thread connection to the daemon, as binder_ioctl() opens one for every thread
+// that uses a /dev/binder descriptor it did not open itself. It is a plain socket of the process that is in no g_bfds slot (it
+// is also left behind, still open, when its /dev/binder descriptor is closed), so nothing here recognises it as binder's. Only
+// the diagnostic of zygote_engine_sock() (run64.c) asks.
+static int is_binder_thread_sock(int fd) {
+    if (fd < 0 || g_bpid != (int)S0(NR_getpid)) return 0;
+    for (int i = 0; i < NTH; i++) if (g_bth[i].sock == fd && g_bth[i].tid > 0) return 1;
+    return 0;
+}
+
 static const char *sock_for_fd(int fd) {
     for (int i = 0; i < 8; i++) {
         if (g_bfds[i] == fd + 1 && g_bfd_socks[i][0]) return g_bfd_socks[i];

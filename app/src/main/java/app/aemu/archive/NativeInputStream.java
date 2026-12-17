@@ -19,6 +19,8 @@ final class NativeInputStream extends InputStream {
     private byte[] one;           // staging for tiny reads
     private byte[] stage;
     private int stagePos, stageLen;
+    // where the time goes (nanoseconds / bytes), see stats(): decoder calls vs. waiting for the source
+    private long decNs, srcNs, srcBytes, decSteps, srcReads;
 
     NativeInputStream(int codec, InputStream src) throws IOException {
         this.codec = codec;
@@ -60,7 +62,10 @@ final class NativeInputStream extends InputStream {
         if (done) return -1;
         int idle = 0;                                  // rounds in a row that moved neither input nor output
         for (;;) {
+            long t0 = System.nanoTime();
             NativeArc.decStep(h, in, inPos, inLen - inPos, b, off, len, srcEof, res);
+            decNs += System.nanoTime() - t0;
+            decSteps++;
             int status = res[0], used = res[1], made = res[2];
             inPos += used;
             if (status < 0) throw error(status);
@@ -82,8 +87,12 @@ final class NativeInputStream extends InputStream {
         if (inPos > 0 && rem > 0) System.arraycopy(in, inPos, in, 0, rem);
         inPos = 0; inLen = rem;
         if (inLen == in.length) throw new IOException("Corrupt compressed data");
+        long t0 = System.nanoTime();
         int n = src.read(in, inLen, in.length - inLen);
+        srcNs += System.nanoTime() - t0;
+        srcReads++;
         if (n < 0) { srcEof = true; return 0; }
+        srcBytes += n;
         inLen += n;
         return n;
     }
@@ -98,6 +107,13 @@ final class NativeInputStream extends InputStream {
     }
 
     @Override public int available() { return stageLen - stagePos; }
+
+    /** Time split of this stream so far: native decoder vs. the source it reads from (an archive entry, a tar member ...). */
+    String stats() {
+        long srcAvg = srcReads == 0 ? 0 : srcBytes / srcReads;
+        return String.format(java.util.Locale.ROOT, "decoder %.1f s in %d calls, source %.1f s in %d reads (%d KB avg, %d MB compressed)",
+            decNs / 1e9, decSteps, srcNs / 1e9, srcReads, srcAvg >> 10, srcBytes >> 20);
+    }
 
     @Override public void close() throws IOException {
         long x = h;

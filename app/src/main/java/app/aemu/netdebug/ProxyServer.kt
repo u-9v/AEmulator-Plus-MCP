@@ -30,7 +30,7 @@ import javax.net.ssl.X509TrustManager
  * Whatever it is, the bytes are read: HTTP is parsed and logged (and answered by rules), TLS is terminated when it may be,
  * anything else is relayed as it is.
  */
-class ProxyServer(private val dbg: NetDebugger, private val qemuNames: Boolean) {
+class ProxyServer(private val dbg: NetDebugger, private val qemuNames: Boolean, private val ownDoors: Boolean = true) {
     private enum class Mode { HEADER, HTTP80, TLS443, EXTRA }
     private class Dest(val ip: InetAddress?, val port: Int, val hint: String?)
 
@@ -43,7 +43,8 @@ class ProxyServer(private val dbg: NetDebugger, private val qemuNames: Boolean) 
     var tls443Port = 0; private set
 
     fun start() {
-        headerPort = listen(Mode.HEADER, 0, false)
+        // Modified for AEmulator Plus (2026-12-15): with the gateway (app.aemu.socks.NetGateway) the gateway owns the header door and hands connections over: serveRouted
+        if (ownDoors) headerPort = listen(Mode.HEADER, 0, false)
         if (qemuNames) {
             http80Port = listen(Mode.HTTP80, 0, true)
             tls443Port = listen(Mode.TLS443, 0, true)
@@ -74,6 +75,14 @@ class ProxyServer(private val dbg: NetDebugger, private val qemuNames: Boolean) 
 
     // ---------------------------------------------------------------------------------------------- one connection
 
+    /** Added for AEmulator Plus (2026-12-15): a connection the gateway already read the header of: [ip]:[port] is where the guest was going */
+    fun serveRouted(c: Socket, ip: InetAddress, port: Int) {
+        c.tcpNoDelay = true
+        c.soTimeout = 120_000
+        val inp = PushbackInputStream(BufferedInputStream(c.getInputStream(), 16384), 16)
+        serve(c, inp, c.getOutputStream(), Dest(ip, port, dbg.hostFor(ip.hostAddress ?: "")))
+    }
+
     private fun handle(c: Socket, mode: Mode, doorPort: Int) {
         c.tcpNoDelay = true
         c.soTimeout = 120_000
@@ -94,6 +103,10 @@ class ProxyServer(private val dbg: NetDebugger, private val qemuNames: Boolean) 
                 Dest(if (dbg.isFake(local)) null else null, if (mode == Mode.HTTP80) 80 else if (mode == Mode.TLS443) 443 else doorPort, hint)
             }
         }
+        serve(c, inp, out, dest)
+    }
+
+    private fun serve(c: Socket, inp: PushbackInputStream, out: OutputStream, dest: Dest) {
         val first = ByteArray(8)
         val n = inp.read(first, 0, 8)
         if (n <= 0) return
@@ -184,6 +197,23 @@ class ProxyServer(private val dbg: NetDebugger, private val qemuNames: Boolean) 
 
     /** a connection to the real server; [ip] is where the guest was going, [host] what it is called (for TLS and as a fallback address) */
     private fun connectUpstream(host: String?, ip: InetAddress?, port: Int, tls: Boolean, sni: String?): Upstream {
+        // Added for AEmulator Plus (2026-12-15): with the gateway the connection leaves where the gateway says (the VPN tunnel while one is
+        // up, else the SOCKS5 proxy, else directly); a stand-in address is dialled by the name it stands for
+        dbg.egress?.let { eg ->
+            val raw = eg.dial(host?.takeIf { !CertAuthority.isIpLiteral(it) }, ip, port)
+            val a = ip?.hostAddress ?: host ?: "?"
+            try {
+                raw.tcpNoDelay = true
+                raw.soTimeout = 60_000
+                if (!tls) return Upstream(raw, BufferedInputStream(raw.getInputStream(), 16384), raw.getOutputStream(), "$host|$a|$port|0")
+                val name = sni ?: host ?: a
+                val f = if (dbg.config.ignoreUpstreamCertErrors) lenientFactory else SSLSocketFactory.getDefault() as SSLSocketFactory
+                val s = f.createSocket(raw, name, port, true) as SSLSocket
+                if (!dbg.config.ignoreUpstreamCertErrors) s.sslParameters = s.sslParameters.also { it.endpointIdentificationAlgorithm = "HTTPS" }
+                s.startHandshake()
+                return Upstream(s, BufferedInputStream(s.inputStream, 16384), s.outputStream, "$host|$a|$port|1")
+            } catch (ex: Exception) { runCatching { raw.close() }; throw ex }
+        }
         val candidates = ArrayList<InetAddress>()
         if (ip != null && !ip.isLoopbackAddress && !dbg.isFake(ip)) candidates += ip
         if (candidates.isEmpty() && host != null && !CertAuthority.isIpLiteral(host)) candidates += dbg.resolveReal(host)

@@ -32,6 +32,18 @@ object ThermalSysfs {
     private val EXTRA_ZONES = listOf("soc_max", "board_ddr", "board_wifi", "board_soc_bottom")
     private val EXTRA_COOLING = listOf("cpufreq-cpu0", "devfreq-13000000.gpu")
     private const val EXTRA_BASE = 100
+
+    /**
+     * The Lumia 730 (superman) Android 11 build's own HIDL thermal HAL ("thermal@2.0-service.superman") looks under
+     * /sys/class/thermal for exactly one zone of each of these names, and on the CPU zones for one passive and one critical
+     * trip with temp and hysteresis. Otherwise it logs "Missing Superman thermal zones/trips" and exits 1, and
+     * system_server waits for IThermal/default for ever. Source: doletrandat/android_device_nokia_superman, thermal/.
+     */
+    private const val SUPERMAN_HAL = "bin/hw/android.hardware.thermal@2.0-service.superman"
+    private val SUPERMAN_CPU_ZONES = listOf("cpu0-thermal", "cpu1-thermal")
+    private val SUPERMAN_ZONES = SUPERMAN_CPU_ZONES + "smbb-bif"
+    /** type to millidegrees, as in the MSM8226 device tree; both have 2 C of hysteresis */
+    private val CPU_TRIPS = listOf("passive" to 75000, "critical" to 110000)
     private const val THERMAL_DIR = "sys/devices/virtual/thermal"
     private const val CLASS_DIR = "sys/class/thermal"
 
@@ -71,13 +83,19 @@ object ThermalSysfs {
 
     private fun applyExtras(root: File, milli: Int) {
         val (cfgZones, cfgCooling) = configNames(root)
-        val zoneNames = (EXTRA_ZONES + cfgZones).distinct()
+        val superman = listOf("vendor", "system/vendor").any { File(root, "$it/$SUPERMAN_HAL").isFile }
+        val zoneNames = (EXTRA_ZONES + cfgZones + if (superman) SUPERMAN_ZONES else emptyList()).distinct()
         val coolingNames = (EXTRA_COOLING + cfgCooling).distinct()
         zoneNames.forEachIndexed { i, name ->
             val z = File(root, "$THERMAL_DIR/thermal_zone${EXTRA_BASE + i}")
             put(File(z, "type"), "$name\n")
             put(File(z, "temp"), "$milli\n")
             put(File(z, "policy"), "step_wise\n")
+            if (superman && name in SUPERMAN_CPU_ZONES) CPU_TRIPS.forEachIndexed { t, (type, trip) ->
+                put(File(z, "trip_point_${t}_type"), "$type\n")
+                put(File(z, "trip_point_${t}_temp"), "$trip\n")
+                put(File(z, "trip_point_${t}_hyst"), "2000\n")
+            }
             openDirs(root, z)
         }
         coolingNames.forEachIndexed { i, name ->
@@ -111,7 +129,8 @@ object ThermalSysfs {
             val made = runCatching { java.nio.file.Files.createSymbolicLink(link.toPath(), java.nio.file.Paths.get("../../devices/virtual/thermal/$name")) }.isSuccess
             if (!made) {    // a file system that takes no links: a copy of the files a reader looks at
                 val src = File(real, name)
-                for (f in listOf("type", "temp", "policy", "cur_state", "max_state")) {
+                val trips = src.list()?.filter { it.startsWith("trip_point_") }.orEmpty()
+                for (f in listOf("type", "temp", "policy", "cur_state", "max_state") + trips) {
                     val from = File(src, f)
                     if (from.isFile) runCatching { put(File(link, f), from.readText()) }
                 }

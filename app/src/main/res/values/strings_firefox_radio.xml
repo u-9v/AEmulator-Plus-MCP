@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added for AEmulator Plus, 2026-12-16: the radio of Firefox OS (see GeckoModem) -->
+<resources>
+    <string name="m_radio">Radio and SIM card</string>
+    <string name="radio_off">This phone has no emulated radio: it is switched off in the VM settings (Radio), or Firefox OS has not started yet.</string>
+    <string name="radio_sim">SIM card</string>
+    <string name="radio_sim_ready">Inserted and ready</string>
+    <string name="radio_sim_absent">No SIM card</string>
+    <string name="radio_sim_pin">Locked, asks for the PIN (1234)</string>
+    <string name="radio_sim_puk">Blocked, asks for the PUK (12345678)</string>
+    <string name="radio_signal">Signal: %1$d of 31</string>
+    <string name="m_call_hangup">Caller hangs up</string>
+    <string name="m_call_no_call">There is no call</string>
+    <string name="m_call_not_ready">The phone cannot take a call now: the radio is off, there is no usable SIM card, or Firefox OS has not connected to the modem yet</string>
+</resources>

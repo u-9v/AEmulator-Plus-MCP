@@ -944,6 +944,8 @@
     <string name="m_gps">Bainisteoir GPS</string>
     <string name="vs_gps">GPS aithriste</string>
     <string name="vs_gps_sub">Tugann sé glacadóir GPS don aoi agus cuireann sé bainisteoir GPS leis an roghchlár ⋮: clóscríobh comhordanáidí, roghnaigh pointe ar léarscáil nó lig don suíomh bogadh agus an meaisín fíorúil ag rith. Faigheann aipeanna fíorsocrú GPS le satailítí agus NMEA, ní suíomh bréige. Má thuairiscíonn siad nach bhfuil GPS ann, cuir Suíomh ar siúl san aoi. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">Tá glacadóir GPS an aoi ceangailte.</string>
     <string name="gps_guest_waiting">Ag fanacht le glacadóir GPS an aoi (ceanglaíonn sé tar éis don aoi tosú).</string>
     <string name="gps_now">Tá an t-aoi ag %1$s</string>

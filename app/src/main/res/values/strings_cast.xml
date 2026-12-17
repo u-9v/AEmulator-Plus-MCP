@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added for AEmulator Plus (2026-12-15): the Cast menu of a CastOS VM. English only for now. -->
+<resources>
+    <string name="m_cast">Cast</string>
+    <string name="cast_hint">Plays on this VM\'s Chromecast receiver. It loads the Cast media player from Google, so the VM needs the internet. Other devices can also cast to it the usual way once they can see it.</string>
+    <string name="cast_url">Web address of a video, audio or picture</string>
+    <string name="cast_url_go">Cast</string>
+    <string name="cast_file">Choose a file…</string>
+    <string name="cast_busy">Working… the receiver can take a while to start its player</string>
+    <string name="cast_idle">Not connected</string>
+    <string name="cast_waiting">Waiting for the receiver to start listening (127.0.0.1:8009)… last answer: %1$s</string>
+    <string name="cast_reconnect">Connect</string>
+    <string name="cast_connected">Connected, nothing playing</string>
+    <string name="cast_play">Play</string>
+    <string name="cast_pause">Pause</string>
+    <string name="cast_stop">Stop</string>
+    <string name="cast_volume">Volume</string>
+    <string name="cast_end">Stop casting</string>
+</resources>

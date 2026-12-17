@@ -226,6 +226,7 @@ fun SettingsSheet(img: GuestImage, onDismiss: () -> Unit, onSave: (VmSettings, S
                     val sized = picked != null && VmThemes.guestSize(VmThemes.forVm(ctx, next)) != null && !(next.legacyEngine && img.api < 14)
                     s = if (sized) VmThemes.withSkinResolution(ctx, next.copy(skinResolution = true), skinFirmwareDensity) else next
                 })
+                VmSplashSetting(img.id, s.splash, img.settings.splash) { s = s.copy(splash = it) }
                 Spacer(Modifier.height(8.dp))
                 if (s.legacyEngine && img.api < 14) {
                     Text(stringResource(R.string.vs_fixed_2x), style = MaterialTheme.typography.bodyMedium)
@@ -376,15 +377,37 @@ fun SettingsSheet(img: GuestImage, onDismiss: () -> Unit, onSave: (VmSettings, S
                 SectionTitle(stringResource(R.string.vs_sec_os_behavior))
                 if (img.api >= 21 || app.aemu.core.LPreviewArt.releaseMatches(img.release, img.api)) Toggle(stringResource(R.string.vs_no_dex2oat), stringResource(R.string.vs_no_dex2oat_sub), s.disableDex2oat) { s = s.copy(disableDex2oat = it) }
                 if (img.api >= 21) SelinuxModePicker(SelinuxMode.parse(s.selinuxMode)) { s = s.copy(selinuxMode = it.id) }
+                val avbSupported = img.api >= AvbState.MIN_API
+                SettingsChoiceRow(
+                    title = stringResource(R.string.vs_avb_state),
+                    description = if (avbSupported) stringResource(R.string.vs_avb_state_sub)
+                    else stringResource(R.string.vs_avb_state_unsupported, img.api),
+                    value = if (avbSupported) AvbState.fromId(s.avbState) else AvbState.STOCK,
+                    options = AvbState.entries,
+                    label = { avbStateLabel(it) },
+                    enabled = avbSupported,
+                ) { s = s.copy(avbState = it.id) }
                 Toggle(stringResource(R.string.vs_proxy), stringResource(R.string.vs_proxy_sub), s.netProxy) { s = s.copy(netProxy = it) }
                 Toggle(stringResource(R.string.vs_netdebug), stringResource(R.string.vs_netdebug_sub), s.netDebug) { s = s.copy(netDebug = it) }
                 if (img.copy(settings = s).effective().engine == app.aemu.core.Engine.N64)
                     Toggle(stringResource(R.string.vs_vpn), stringResource(R.string.vs_vpn_sub), s.vpn) { s = s.copy(vpn = it) }
+                if (img.copy(settings = s).effective().engine == app.aemu.core.Engine.N64) {
+                    Toggle(stringResource(R.string.vs_socks), stringResource(R.string.vs_socks_sub), s.socks) { s = s.copy(socks = it) }
+                    if (s.socks) SocksFields(s) { s = it }
+                }
                 Toggle(stringResource(R.string.vs_vibration), stringResource(R.string.vs_vibration_sub), s.vibration) { s = s.copy(vibration = it) }
                 Toggle(stringResource(R.string.vs_host_battery), stringResource(R.string.vs_host_battery_sub), s.hostBattery) { s = s.copy(hostBattery = it) }
                 if (img.api in 9..25 && !img.sensorsOff(s)) Toggle(stringResource(R.string.vs_motion), stringResource(R.string.vs_motion_sub), s.motionSensors) { s = s.copy(motionSensors = it) }
                 if (img.api in 9..25 && !img.sensorsOff(s) && s.motionSensors) GyroLockPicker(s.gyroLock) { s = s.copy(gyroLock = it) }
                 if (app.aemu.core.CameraSupport.supported(img.copy(settings = s).effective().engine, img.api, img.skin)) {
+                Toggle(stringResource(R.string.vs_vr_headset), stringResource(R.string.vs_vr_headset_sub), s.vrHeadset) { s = s.copy(vrHeadset = it) }
+                if (app.aemu.core.SamsungDex.isSupported(img)) {
+                    Toggle(stringResource(R.string.vs_samsung_dex), stringResource(R.string.vs_samsung_dex_sub), s.dexEmulation) { s = s.copy(dexEmulation = it) }
+                }
+                val desktopGuestRoot = remember(img.id) { app.aemu.core.VmPaths(ctx, img.id).root }
+                if (app.aemu.core.DesktopMode.isSupported(img, desktopGuestRoot)) {
+                    Toggle(stringResource(R.string.vs_desktop_mode), stringResource(R.string.vs_desktop_mode_sub), s.desktopModeEmulation) { s = s.copy(desktopModeEmulation = it) }
+                }
                     Toggle(stringResource(R.string.vs_camera), stringResource(R.string.vs_camera_sub), s.camera) { s = s.copy(camera = it) }
                     if (s.camera) CameraSpecPicker(app.aemu.core.CameraSpec.parse(s.cameraSpec)) { s = s.copy(cameraSpec = it.encode()) }
                 }
@@ -400,6 +423,7 @@ fun SettingsSheet(img: GuestImage, onDismiss: () -> Unit, onSave: (VmSettings, S
                 }
                 if (app.aemu.core.NfcEmu.offered(img.copy(settings = s))) Toggle(stringResource(R.string.vs_nfc), stringResource(R.string.vs_nfc_sub), s.nfc) { s = s.copy(nfc = it) }
                 if (app.aemu.core.GpsEmu.offered(img.copy(settings = s))) Toggle(stringResource(R.string.vs_gps), stringResource(R.string.vs_gps_sub), s.gps) { s = s.copy(gps = it) }
+                if (app.aemu.core.CodecEmu.offered(img.copy(settings = s))) Toggle(stringResource(R.string.vs_hwcodec), stringResource(R.string.vs_hwcodec_sub), s.hwCodec) { s = s.copy(hwCodec = it) }
                 if (img.api >= 16) Toggle(stringResource(R.string.vs_skip_setup), stringResource(R.string.vs_skip_setup_sub), s.skipSetupWizard) { s = s.copy(skipSetupWizard = it) }
                 if (img.api in 9..25) Toggle(stringResource(R.string.vs_disable_google), stringResource(R.string.vs_disable_google_sub), s.disableGoogleApps) { s = s.copy(disableGoogleApps = it) }
                 if (img.api in 9..25) Toggle(stringResource(R.string.vs_no_sensors), stringResource(R.string.vs_no_sensors_sub), img.sensorsOff(s)) { s = s.copy(disableSensors = it) }
@@ -538,16 +562,6 @@ fun SettingsSheet(img: GuestImage, onDismiss: () -> Unit, onSave: (VmSettings, S
                 SectionTitle(stringResource(R.string.vs_sec_debug))
                 if (s.gpu) Toggle(stringResource(R.string.vs_gl_trace), stringResource(R.string.vs_gl_trace_sub), s.glTrace) { s = s.copy(glTrace = it) }
                 if (img.api >= 26) Toggle(stringResource(R.string.vs_sf_tombstone), stringResource(R.string.vs_sf_tombstone_sub), s.sfTombstone) { s = s.copy(sfTombstone = it) }
-                val avbSupported = img.api >= AvbState.MIN_API
-                SettingsChoiceRow(
-                    title = stringResource(R.string.vs_avb_state),
-                    description = if (avbSupported) stringResource(R.string.vs_avb_state_sub)
-                    else stringResource(R.string.vs_avb_state_unsupported, img.api),
-                    value = if (avbSupported) AvbState.fromId(s.avbState) else AvbState.GREEN,
-                    options = AvbState.entries,
-                    label = { avbStateLabel(it) },
-                    enabled = avbSupported,
-                ) { s = s.copy(avbState = it.id) }
                 OutlinedTextField(value = s.qemuArgs, onValueChange = { s = s.copy(qemuArgs = it) },
                     label = { Text(stringResource(R.string.vs_qemu_args)) }, supportingText = { Text(stringResource(R.string.vs_qemu_args_sub)) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
@@ -1611,4 +1625,48 @@ private fun OtaSection(img: GuestImage, busy: Boolean, setBusy: (Boolean) -> Uni
             }) { Text(stringResource(R.string.vs_ota_confirm_ok)) } },
         )
     }
+}
+
+/** Type, host, port and optional login of the VM's proxy (setting "Proxy"). */
+@Composable
+private fun SocksFields(s: VmSettings, set: (VmSettings) -> Unit) {
+    var show by remember { mutableStateOf(false) }
+    var portText by remember { mutableStateOf(s.socksPort.toString()) }
+    val type = app.aemu.socks.ProxyType.of(s.proxyType)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+        app.aemu.socks.ProxyType.entries.forEach { t ->
+            FilterChip(selected = type == t, label = { Text(t.label) }, onClick = {
+                // the port follows the type as long as it is still the old type's usual one
+                val port = if (s.socksPort == type.defaultPort) t.defaultPort else s.socksPort
+                portText = port.toString()
+                set(s.copy(proxyType = t.id, socksPort = port))
+            })
+        }
+    }
+    val hostMissing = s.socksHost.isBlank()
+    val portOk = portText.toIntOrNull()?.let { it in 1..65535 } == true
+    OutlinedTextField(value = s.socksHost, onValueChange = { set(s.copy(socksHost = VmSettings.cleanSocksHost(it))) },
+        label = { Text(stringResource(R.string.vs_socks_host)) }, placeholder = { Text("127.0.0.1") }, singleLine = true,
+        isError = hostMissing,
+        supportingText = if (hostMissing) ({ Text(stringResource(R.string.vs_socks_need_host)) }) else null,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+    OutlinedTextField(value = portText, onValueChange = { v ->
+            val t = v.filter(Char::isDigit).take(5)
+            portText = t
+            t.toIntOrNull()?.takeIf { it in 1..65535 }?.let { set(s.copy(socksPort = it)) }
+        },
+        label = { Text(stringResource(R.string.vs_socks_port)) }, singleLine = true, isError = !portOk,
+        supportingText = if (!portOk) ({ Text(stringResource(R.string.vs_socks_need_port)) }) else null,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+    OutlinedTextField(value = s.socksUser, onValueChange = { set(s.copy(socksUser = it.take(255))) },
+        label = { Text(stringResource(R.string.vs_socks_user)) }, singleLine = true,
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+    if (s.socksUser.isNotEmpty()) OutlinedTextField(value = s.socksPass, onValueChange = { set(s.copy(socksPass = it.take(255))) },
+        label = { Text(stringResource(R.string.vs_socks_pass)) }, singleLine = true,
+        visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        trailingIcon = { TextButton(onClick = { show = !show }) { Text(stringResource(if (show) R.string.vs_wifi_hide else R.string.vs_wifi_show)) } },
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
 }

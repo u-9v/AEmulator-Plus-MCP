@@ -939,6 +939,8 @@
     <string name="m_gps">GPS-haldur</string>
     <string name="vs_gps">Emuleeritud GPS</string>
     <string name="vs_gps_sub">Annab külalisele GPS-vastuvõtja ja lisab menüüsse ⋮ GPS-halduri: sisesta koordinaadid, vali punkt kaardil või lase asukohal liikuda, kui virtuaalmasin töötab. Rakendused saavad tõelise GPS-fiksi koos satelliitide ja NMEA-ga, mitte võltsasukoha. Kui nad teatavad, et GPS puudub, lülita külalises Asukoht sisse. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">Külalise GPS-vastuvõtja on ühendatud.</string>
     <string name="gps_guest_waiting">Ootan külalise GPS-vastuvõtjat (see ühendub pärast külalise käivitumist).</string>
     <string name="gps_now">Külaline asub: %1$s</string>

@@ -842,6 +842,8 @@
     <string name="m_gps">GPS-administrator</string>
     <string name="vs_gps">Emuleret GPS</string>
     <string name="vs_gps_sub">Giver gæsten en GPS-modtager og tilføjer en GPS-administrator til ⋮-menuen: indtast koordinater, vælg et punkt på et kort, eller lad positionen bevæge sig, mens VM\'en kører. Apps får en rigtig GPS-position med satellitter og NMEA, ikke en falsk placering. Hvis de melder, at der ikke er GPS, så slå Placering til i gæsten. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">Gæstens GPS-modtager er forbundet.</string>
     <string name="gps_guest_waiting">Venter på gæstens GPS-modtager (den forbinder, når gæsten er startet op).</string>
     <string name="gps_now">Gæsten er ved %1$s</string>

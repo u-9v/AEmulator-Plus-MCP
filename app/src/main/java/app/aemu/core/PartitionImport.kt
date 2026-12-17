@@ -29,8 +29,8 @@ internal object PartitionImport {
     const val BOOT = "boot"
     const val RECOVERY = "recovery"
 
-    /** A recovery image is a few tens of MB; anything bigger is not read to look for one. */
-    private const val RECOVERY_LIMIT = 64_000_000
+    /** The most that is read to look for a recovery (kernel and ramdisk; a partition's padding is not read). */
+    private const val RECOVERY_LIMIT = 128 * 1024 * 1024
 
     /** What the screen offers when the name does not say. */
     val CHOICES = listOf(BOOT, RECOVERY, "oem", "vendor", "odm", "system/product", "system/system_ext", "cust")
@@ -83,23 +83,37 @@ internal object PartitionImport {
 
     private fun holdsRecovery(ctx: Context, uri: Uri): Boolean = runCatching {
         val data = readLimited(ctx, uri) ?: return@runCatching false
-        BootImage.ramdisk(data)?.let { AbLayout.isRecoveryRamdisk(it) } == true
+        BootImage.ramdisk(data)?.let { rd ->
+            // the second test: TWRP / OrangeFox of Android 10+, which has no sbin/recovery
+            AbLayout.isRecoveryRamdisk(rd) ||
+                rd.any { it.name == RecoveryImage.SYSTEM_PROGRAM } && rd.any { it.name.startsWith("twres/") }
+        } == true
     }.getOrDefault(false)
 
-    /** The whole file, or null when it is larger than [RECOVERY_LIMIT]. */
+    /**
+     * The image up to the end of its ramdisk (the whole file when it is no "ANDROID!" image), or null when that is
+     * larger than [RECOVERY_LIMIT].
+     */
     private fun readLimited(ctx: Context, uri: Uri): ByteArray? {
         val input = ctx.contentResolver.openInputStream(uri) ?: localizedError("Cannot open the image", R.string.err_cannot_open_oem_image)
-        return input.use {
-            val out = java.io.ByteArrayOutputStream()
-            val buf = ByteArray(64 * 1024)
-            while (true) {
-                val n = it.read(buf)
-                if (n < 0) break
-                if (out.size() + n > RECOVERY_LIMIT) return@use null
-                out.write(buf, 0, n)
+        return input.use { readImage(it, RECOVERY_LIMIT) }
+    }
+
+    internal fun readImage(input: java.io.InputStream, limit: Int): ByteArray? {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(64 * 1024)
+        var end: Long? = null
+        while (end == null || out.size() < end) {
+            val n = input.read(buf)
+            if (n < 0) break
+            if (out.size() + n > limit) return null
+            out.write(buf, 0, n)
+            if (end == null && out.size() >= 44) {
+                end = BootImage.ramdiskEnd(out.toByteArray()) ?: Long.MAX_VALUE
+                if (end != Long.MAX_VALUE && end > limit) return null
             }
-            out.toByteArray()
         }
+        return out.toByteArray()
     }
 
     private fun installRecovery(ctx: Context, id: String, uri: Uri) {

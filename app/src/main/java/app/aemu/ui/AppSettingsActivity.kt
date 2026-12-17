@@ -310,6 +310,7 @@ private fun AppSettings(onBack: () -> Unit, onRestyle: () -> Unit) {
                     NavigationSettings(defaults, set = ::set)
                     Toggle(stringResource(R.string.vs_awake), stringResource(R.string.vs_awake_sub), defaults.keepScreenOn) { set(defaults.copy(keepScreenOn = it)) }
                     Toggle(stringResource(R.string.as_led), stringResource(R.string.as_led_sub), defaults.showLed) { set(defaults.copy(showLed = it)) }
+                    DefaultSplashSetting()
                 }
             }
 

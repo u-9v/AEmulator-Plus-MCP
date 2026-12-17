@@ -39,3 +39,11 @@ int64_t arc_lz4_block(const uint8_t *in, size_t in_len, uint8_t *out, size_t out
     int r = LZ4_decompress_safe((const char *)in, (char *)out, (int)in_len, (int)out_cap);
     return r < 0 ? ARC_E_DATA : r;
 }
+
+int64_t arc_lz4_block_partial(const uint8_t *in, size_t in_len, uint8_t *out, size_t out_cap) {
+    extern int LZ4_decompress_safe_partial(const char *, char *, int, int, int);
+    if (in_len > 0x7fffffffu || out_cap > 0x7fffffffu) return ARC_E_ARG;
+    if (out_cap == 0) return 0;
+    int r = LZ4_decompress_safe_partial((const char *)in, (char *)out, (int)in_len, (int)out_cap, (int)out_cap);
+    return r < 0 ? ARC_E_DATA : r;
+}

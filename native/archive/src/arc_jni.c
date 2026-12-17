@@ -89,6 +89,31 @@ static jbyteArray n_lz4_block(JNIEnv *env, jclass k, jbyteArray in, jint off, ji
     return to_java(env, out, (size_t)n);
 }
 
+/* Partial LZ4 block straight between the caller's arrays (no copies): returns the bytes written to out[outOff, outOff+outLen). */
+static jint n_lz4_block_partial(JNIEnv *env, jclass k, jbyteArray in, jint off, jint len, jbyteArray out, jint out_off, jint out_len) {
+    jbyte *ip, *op;
+    int64_t n;
+    (void)k;
+    if (off < 0 || len < 0 || out_off < 0 || out_len < 0 ||
+        (*env)->GetArrayLength(env, in) - off < len || (*env)->GetArrayLength(env, out) - out_off < out_len) {
+        throw_arc(env, ARC_E_ARG);
+        return -1;
+    }
+    ip = (jbyte *)(*env)->GetPrimitiveArrayCritical(env, in, NULL);
+    op = (jbyte *)(*env)->GetPrimitiveArrayCritical(env, out, NULL);
+    if (!ip || !op) {
+        if (ip) (*env)->ReleasePrimitiveArrayCritical(env, in, ip, JNI_ABORT);
+        if (op) (*env)->ReleasePrimitiveArrayCritical(env, out, op, JNI_ABORT);
+        throw_arc(env, ARC_E_MEM);
+        return -1;
+    }
+    n = arc_lz4_block_partial((const uint8_t *)ip + off, (size_t)len, (uint8_t *)op + out_off, (size_t)out_len);
+    (*env)->ReleasePrimitiveArrayCritical(env, out, op, n < 0 ? JNI_ABORT : 0);
+    (*env)->ReleasePrimitiveArrayCritical(env, in, ip, JNI_ABORT);
+    if (n < 0) { throw_arc(env, (int)n); return -1; }
+    return (jint)n;
+}
+
 /* ---- 7z ---------------------------------------------------------------------------------------------------------------- */
 
 typedef struct {
@@ -279,6 +304,7 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {
         { "decStep", "(J[BII[BIIZ[I)V", (void *)n_dec_step },
         { "decodeAll", "(I[BIIJ)[B", (void *)n_decode_all },
         { "lz4Block", "([BIII)[B", (void *)n_lz4_block },
+        { "lz4BlockPartial", "([BII[BII)I", (void *)n_lz4_block_partial },
         { "szOpen", "(Ljava/lang/Object;JJ)J", (void *)n_sz_open },
         { "szClose", "(J)V", (void *)n_sz_close },
         { "szCount", "(J)I", (void *)n_sz_count },

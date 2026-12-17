@@ -190,6 +190,21 @@ int main(void) {
     CHECK(T(NR_fchmodat, AT_FDCWD, (long)"/system/app/Gone", 0, 0, 0) == 0);
     { struct kstat s; CHECK(T(NR_newfstatat, AT_FDCWD, (long)"/system/app/Gone", (long)&s, 0x100, 0) == 0 && (s.st_mode & 07777) == 0); }
 
+    // /proc/<pid>/root: the image's root, with the mount table. What LSPosed does with its dex2oat wrapper.
+    mk("/apex"); mk("/apex/com.android.art"); mk("/apex/com.android.art/bin");
+    mk("/data"); mk("/data/adb"); mk("/data/adb/modules"); mk("/data/adb/modules/lsp"); mk("/data/adb/modules/lsp/bin");
+    wr("/apex/com.android.art/bin/dex2oat64", "stock"); wr("/data/adb/modules/lsp/bin/dex2oat64", "wrapper");
+    CHECK(rd("/proc/1/root/apex/com.android.art/bin/dex2oat64", b, sizeof b) > 0 && !strcmp(b, "stock"));
+    CHECK(T(NR_mount, (long)"/data/adb/modules/lsp/bin/dex2oat64", (long)"/apex/com.android.art/bin/dex2oat64", 0, VMF_MS_BIND, 0) == 0);
+    { struct kstat a, w;
+      CHECK(T(NR_newfstatat, AT_FDCWD, (long)"/proc/1/root/apex/com.android.art/bin/dex2oat64", (long)&a, 0, 0) == 0);
+      CHECK(T(NR_newfstatat, AT_FDCWD, (long)"/data/adb/modules/lsp/bin/dex2oat64", (long)&w, 0, 0) == 0);
+      CHECK(a.st_dev == w.st_dev && a.st_ino == w.st_ino); }
+    CHECK(rd("/proc/self/root/data/adb/modules/lsp/bin/dex2oat64", b, sizeof b) > 0 && !strcmp(b, "wrapper"));
+    CHECK(rd("/proc/thread-self/root/proc/4321/root/apex/com.android.art/bin/dex2oat64", b, sizeof b) > 0 && !strcmp(b, "wrapper"));
+    CHECK(T(NR_umount2, (long)"/apex/com.android.art/bin/dex2oat64", 0, 0, 0, 0) == 0);
+    CHECK(rd("/apex/com.android.art/bin/dex2oat64", b, sizeof b) > 0 && !strcmp(b, "stock"));
+
     // OWNER ACCESS: the emulated root never loses the owner bits (Magisk's mode-000 directories)
     mk("/system/lockdir");
     CHECK(T(NR_mkdirat, AT_FDCWD, (long)"/data/local/tmp/d000", 0, 0, 0) == 0);                  // root: mkdir mode 000 ...

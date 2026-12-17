@@ -41,7 +41,9 @@ object MediaCodecsPolicy {
     /** the lists this policy looks at: the firmware's own, not AOSP's software ones and not the performance/profiling data */
     private fun isBoardList(name: String) = name.startsWith("media_codecs") && name.endsWith(".xml") &&
         !name.startsWith("media_codecs_google") && !name.startsWith("media_codecs_performance") &&
-        !name.startsWith("media_codecs_profiling")
+        !name.startsWith("media_codecs_profiling") &&
+        // the host's hardware codecs (CodecEmu, hardware codec passthrough) are declared there on purpose: not a board's list to thin out
+        name != CodecEmu.XML_NAME
 
     /**
      * [xml] without the decoders that are not software ones, or [xml] itself when nothing would be left to decode with

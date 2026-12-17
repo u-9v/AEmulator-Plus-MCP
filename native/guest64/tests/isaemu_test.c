@@ -71,6 +71,10 @@ int main(void) {
     mem[0] = 0x0000000200000001UL; r.x[2] = 1; r.x[3] = 2; r.x[4] = 7; r.x[5] = 8;
     CHECK(isa_emulate(&r, 0x08207c00u | 2u << 16 | 6u << 5 | 4u) == ISA_LSE && mem[0] == 0x0000000800000007UL, "casp w");
     CHECK(isa_emulate(&r, 0x08207c00u | 3u << 16 | 6u << 5 | 4u) == ISA_NONE, "casp odd register");
+    // mrs x3, pmcr_el0 (the word Samsung's memset died on) reads as 0, so the implementer field is not 'S'
+    r.x[3] = ~0UL; CHECK(isa_emulate(&r, 0xd53b9c03u) == ISA_PMU && r.x[3] == 0, "mrs x3, pmcr_el0");
+    CHECK(isa_emulate(&r, 0xd53b9c1fu) == ISA_PMU, "mrs xzr, pmcr_el0");
+    CHECK(isa_emulate(&r, 0xd53b9d03u) == ISA_NONE, "pmccntr_el0 is not taken");
     // unrelated words are left alone: ldar, ldaxr, ldr, add, nop, udf, ldaddal-lookalike
     u32 other[] = { 0xc8dffc00u, 0x885f7c00u, 0xf9400000u, 0x91000400u, 0xd503201fu, 0x00000000u, 0x78a0c000u };
     for (unsigned i = 0; i < sizeof other / sizeof *other; i++) CHECK(isa_emulate(&r, other[i]) == ISA_NONE, "word %08x must not be taken", other[i]);

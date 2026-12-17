@@ -941,6 +941,8 @@
     <string name="m_gps">Menedżer GPS</string>
     <string name="vs_gps">Emulowany GPS</string>
     <string name="vs_gps_sub">Daje gościowi odbiornik GPS i dodaje menedżer GPS do menu ⋮: wpisz współrzędne, wybierz punkt na mapie lub pozwól pozycji się przemieszczać, gdy maszyna działa. Aplikacje dostają prawdziwy fix GPS z satelitami i NMEA, a nie pozorowaną lokalizację. Jeśli zgłaszają brak GPS, włącz Lokalizację w systemie gościa. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Sprzętowe kodeki hosta</string>
+    <string name="vs_hwcodec_sub">Eksperymentalne. Dekodery i enkodery wideo gościa (H.264, H.265, VP8, VP9, MPEG-4, H.263) używają sprzętowych kodeków tego telefonu zamiast wolnych kodeków programowych. Działa, gdy gość ma usługę kodeków OMX (Android 8–14); pozostali goście zachowują kodeki programowe. Jeśli wideo przestanie się odtwarzać, wyłącz tę opcję. Stosowane przy następnym pełnym uruchomieniu.</string>
     <string name="gps_guest_linked">Odbiornik GPS gościa połączony.</string>
     <string name="gps_guest_waiting">Oczekiwanie na odbiornik GPS gościa (łączy się po uruchomieniu systemu gościa).</string>
     <string name="gps_now">Gość jest w %1$s</string>

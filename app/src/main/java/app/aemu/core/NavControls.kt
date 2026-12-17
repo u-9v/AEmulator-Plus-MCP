@@ -7,13 +7,17 @@ enum class NavButton(val id: String, val scanCode: Int) {
     VOLUME_UP("volume_up", 115), UP("up", 103), DOWN("down", 108),
     LEFT("left", 105), RIGHT("right", 106), CENTER("center", 353),
     /** Green and red phone keys of feature-phone era handsets: KEY_SEND (CALL) and KEY_END (ENDCALL). */
-    CALL("call", 231), END_CALL("end_call", 107);
+    CALL("call", 231), END_CALL("end_call", 107),
+    /** Samsung's Lock key, see [LockKey]. Not a choice in the settings: [NavControls.withLockKey] adds it for firmware that has it. */
+    LOCK("lock", LockKey.SCAN);
 }
 
 object NavControls {
     const val DEFAULT_BUTTONS = "back,home,recents,menu"
     /** Framework-less factory/MMI builds are driven by hardware keys: volume moves the highlight, power selects. */
     const val MMI_BUTTONS = "volume_up,volume_down,power,home,back"
+    /** Added for AEmulator Plus (2026-12-13): Firefox OS phones have a Home key, a volume rocker and power; Back is the Escape key Gaia's screens answer to. */
+    const val FIREFOX_BUTTONS = "home,back,volume_up,volume_down,power"
     /**
      * Recoveries (CWM, stock AOSP, vendor ones) have no touch menu on old devices: volume moves the highlight, power
      * selects, back goes up a level. Used while booted into recovery when the user kept the default buttons.
@@ -22,6 +26,9 @@ object NavControls {
     fun parse(value: String): List<NavButton> = value.split(',').mapNotNull { id ->
         NavButton.entries.firstOrNull { it.id == id.trim() }
     }.distinct()
+    /** [buttons] with the Lock key last when the guest has one ([present]), and without it otherwise, whatever was stored. */
+    fun withLockKey(buttons: List<NavButton>, present: Boolean): List<NavButton> =
+        (buttons - NavButton.LOCK).let { if (present) it + NavButton.LOCK else it }
     fun encode(buttons: List<NavButton>): String = buttons.distinct().joinToString(",") { it.id }
 }
 

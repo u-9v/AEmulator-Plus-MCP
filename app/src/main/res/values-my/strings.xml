@@ -938,6 +938,8 @@
     <string name="m_gps">GPS မန်နေဂျာ</string>
     <string name="vs_gps">အတုလုပ်ထားသော GPS</string>
     <string name="vs_gps_sub">ဧည့်သည်အား GPS လက်ခံကိရိယာ ပေးပြီး ⋮ မီနူးတွင် GPS မန်နေဂျာ ထည့်ပေးသည်- VM လည်ပတ်နေစဉ် ကိုဩဒိနိတ်များ ရိုက်ထည့်ခြင်း၊ မြေပုံပေါ်တွင် နေရာရွေးခြင်း သို့မဟုတ် တည်နေရာ ရွေ့လျားစေခြင်း ပြုလုပ်နိုင်သည်။ အက်ပ်များသည် အတုတည်နေရာ မဟုတ်ဘဲ ဂြိုဟ်တုများနှင့် NMEA ပါသော အစစ်အမှန် GPS တည်နေရာကို ရရှိသည်။ GPS မရှိဟု ပြောလျှင် ဧည့်သည်ထဲတွင် တည်နေရာ ဖွင့်ပါ။ Android 1.0–17။</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">ဧည့်သည် GPS လက်ခံကိရိယာ ချိတ်ဆက်ပြီးပါပြီ။</string>
     <string name="gps_guest_waiting">ဧည့်သည်၏ GPS လက်ခံကိရိယာကို စောင့်နေသည် (ဧည့်သည် စတင်ပြီးမှ ချိတ်ဆက်သည်)။</string>
     <string name="gps_now">ဧည့်သည်သည် %1$s တွင် ရှိသည်</string>

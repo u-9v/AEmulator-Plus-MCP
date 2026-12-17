@@ -166,11 +166,17 @@ object DiagExport {
                     if (rlog.isFile) addFile(zip, "recovery/tmp/recovery.log", rlog)
                     entry(zip, "guest-recovery-proc.txt") { o -> o.write(recoveryProcDump(vm).toByteArray(Charsets.ISO_8859_1)) }
                 }
+                // Modified for AEmulator Plus (2026-12-14): the recovery has its own root, so the loop over paths.root below misses its
+                // crash report; Samsung's stock recovery keeps its log in /efs. Taken after a crash too, when no process is left.
+                if (vm.recoveryMode) listOf("dev/aemu_crash.log", "dev/aemu-xattr.log", "efs/recovery/tmp_recovery.log").forEach { rel ->
+                    val f = File(RecoveryImage.dir(vm.paths), rel)
+                    if (f.isFile) addFile(zip, "recovery/$rel", f)
+                }
                 entry(zip, "guest-sms-db.txt") { it.write(smsDb(ctx, vm).toByteArray()) }
                 vm.paths.bin.listFiles()?.filter { it.isFile }?.sortedBy { it.name }?.forEach { f -> addFile(zip, "run/${f.name}", f) }
                 // fatal-signal reports of the native runner (pc, lr, fault address, registers): where a native service died;
                 // aemu-xattr.log is the runner's debug trace (failing /proc/self path calls, "proc-trace nr=N path ret=-errno")
-                listOf("dev/aemu_crash.log", "dev/.aemu_crash.log", "dev/.aemu-trace.log", "dev/aemu-xattr.log", "dev/aemu-enobufs.log", "dev/aemu-isa.log").forEach { rel ->
+                listOf("dev/aemu_crash.log", "dev/.aemu_crash.log", "dev/.aemu-trace.log", "dev/aemu-xattr.log", "dev/aemu-enobufs.log", "dev/aemu-isa.log", "dev/aemu-exit.log", "dev/aemu_zn_fd.log").forEach { rel ->
                     val f = File(vm.paths.root, rel)
                     // Modified for AEmulator Plus (2026-11-11): the syscall trace goes in whole up to 50 MiB (addFile would cut out
                     // the middle, which is where hyos_spawner's lines are); bigger than that it is cut like any big file

@@ -842,6 +842,8 @@
     <string name="m_gps">GPS менаџер</string>
     <string name="vs_gps">Емулиран GPS</string>
     <string name="vs_gps_sub">Му дава на гостинот GPS-приемник и додава GPS менаџер во менито ⋮: внесувајте координати, изберете точка на мапата или оставете ја положбата да се движи додека ВМ работи. Апликациите добиваат вистинско GPS-определување со сателити и NMEA, а не лажна локација. Ако пријават дека нема GPS, вклучете Локација во гостинот. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">GPS-приемникот на гостинот е поврзан.</string>
     <string name="gps_guest_waiting">Се чека GPS-приемникот на гостинот (се поврзува откако гостинот ќе се подигне).</string>
     <string name="gps_now">Гостинот е на %1$s</string>

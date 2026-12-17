@@ -248,6 +248,7 @@ object BtEmuTemplates {
         Template("serial") { id, a -> FakeDevice(id, "Fake Serial Device", a, BtEmuKind.CLASSIC, deviceClass = 0x001F00, rssi = -60,
             spp = listOf(FakeSpp(BtUuid.parse(BtUuid.SPP)!!, "Serial Port", SppMode.ECHO))) },
         Template("headset") { id, a -> FakeDevice(id, "Fake Headset", a, BtEmuKind.CLASSIC, deviceClass = 0x240404, rssi = -50, requirePairing = true) },
+        Template("vr_headset") { id, a -> FakeDevice(id, "Emulated VR Headset", a, BtEmuKind.DUAL, deviceClass = 0x000404, rssi = -45, requirePairing = true) },
         Template("blank") { id, a -> FakeDevice(id, "Fake Device", a, BtEmuKind.DUAL) },
     )
 }

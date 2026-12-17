@@ -943,6 +943,8 @@
     <string name="m_gps">GPS tvarkytuvė</string>
     <string name="vs_gps">Emuliuotas GPS</string>
     <string name="vs_gps_sub">Suteikia svečiui GPS imtuvą ir į meniu ⋮ įtraukia GPS tvarkytuvę: įveskite koordinates, pasirinkite tašką žemėlapyje arba leiskite padėčiai judėti, kol veikia virtuali mašina. Programos gauna tikrą GPS nustatymą su palydovais ir NMEA, o ne netikrą vietą. Jei jos praneša, kad GPS nėra, svečio viduje įjunkite vietos nustatymą. „Android“ 1.0–17.</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">Svečio GPS imtuvas prijungtas.</string>
     <string name="gps_guest_waiting">Laukiama svečio GPS imtuvo (jis prisijungia, kai svečias paleidžiamas).</string>
     <string name="gps_now">Svečias yra: %1$s</string>

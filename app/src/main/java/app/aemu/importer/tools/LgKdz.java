@@ -1,4 +1,5 @@
 /* Modified for AEmulator Plus, 2026-11-06: encrypted (RC4 + CAB) LG KDZ and legacy MSTXMETX DZ. */
+/* Modified for AEmulator Plus, 2026-12-14: KDZ file table layout is chosen by the DZ magic at the listed offsets; empty records are rejected (LG V935 KDZ). */
 package app.aemu.importer.tools;
 
 import app.aemu.importer.tools.FirmwareToolset.Artifact;
@@ -116,13 +117,13 @@ final class LgKdz {
         int[] extras = {0, 4, 8, 16};
         for (int start : starts) for (int nameLen : nameLens) for (int w : widths)
             for (int order = 0; order < 2; order++) for (int extra : extras) {
-                Table t = tryLayout(head, hdrLen, len, minOff, hsOk, hs, start, nameLen, w, order == 0, extra);
+                Table t = tryLayout(r, head, hdrLen, len, minOff, hsOk, hs, start, nameLen, w, order == 0, extra);
                 if (t != null && (best == null || t.score > best.score)) best = t;
             }
         return best;
     }
 
-    private static Table tryLayout(byte[] head, int hdrLen, long len, long minOff, boolean hsOk, long hs,
+    private static Table tryLayout(RandomAccessFile r, byte[] head, int hdrLen, long len, long minOff, boolean hsOk, long hs,
                                    int start, int nameLen, int w, boolean sizeFirst, int extra) {
         int stride = nameLen + 2 * w + extra;
         Table t = new Table();
@@ -133,7 +134,9 @@ final class LgKdz {
             long a = w == 8 ? u64(head, p + nameLen) : u32(head, p + nameLen);
             long b = w == 8 ? u64(head, p + nameLen + w) : u32(head, p + nameLen + w);
             long size = sizeFirst ? a : b, off = sizeFirst ? b : a;
-            boolean bad = size < 0 || off < minOff || size > len || off + size > len;
+            // Modified for AEmulator Plus (2026-12-14): a KDZ never lists an empty file, and a name starts like a file name. Without
+            // this a u32 layout of the LG V935 KDZ (size 0, offsets taken from the next field) outscored the real u64 table.
+            boolean bad = size <= 0 || off < minOff || size > len || off + size > len || !Character.isLetterOrDigit(name.charAt(0)) && name.charAt(0) != '_';
             if (bad) { if (t.files.isEmpty()) return null; break; }
             Entry e = new Entry(); e.name = name; e.size = size; e.offset = off;
             t.files.add(e);
@@ -149,7 +152,12 @@ final class LgKdz {
             expect = e.offset + e.size; sum += e.size;
         }
         t.headerSize = hsOk ? hs : 0;
-        t.score = t.files.size() * 1000 + (contiguous ? 3000 : 0) + (hsOk && sum == len ? 5000 : 0)
+        // a range that starts with the DZ magic is the strongest proof the record layout is the right one
+        int dzHits = 0;
+        for (Entry e : t.files) {
+            try { if (isDz(readAt(r, e.offset, 4))) dzHits++; } catch (IOException ignored) { }
+        }
+        t.score = dzHits * 10000 + t.files.size() * 1000 + (contiguous ? 3000 : 0) + (hsOk && sum == len ? 5000 : 0)
             + (nameLen == 256 ? 10 : 0) + (extra == 0 ? 10 : 0) + (start == 8 ? 10 : 0) + (w == 8 ? 5 : 0) + (sizeFirst ? 1 : 0);
         t.layout = "name" + nameLen + "+" + (w == 8 ? "u64" : "u32") + (sizeFirst ? " size,offset" : " offset,size")
             + " @" + start + (extra != 0 ? " +pad" + extra : "");

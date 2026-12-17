@@ -48,6 +48,9 @@ class NetDebugger(private val dir: File, private val caDir: File, private val sa
         private set
     val ca: CertAuthority by lazy { CertAuthority.loadOrCreate(caDir) }
 
+    /** Added for AEmulator Plus (2026-12-15): with the SOCKS5 proxy and/or the emulated VPN on, upstream connections and name lookups go through this (see app.aemu.socks.NetGateway) */
+    @Volatile var egress: app.aemu.socks.Egress? = null
+
     private var proxy: ProxyServer? = null
     private var dnsServer: DnsResponder? = null
     @Volatile var fakeIps = false
@@ -104,16 +107,22 @@ class NetDebugger(private val dir: File, private val caDir: File, private val sa
 
     /** [qemuNames]: the qemu engine only redirects ports 80/443/53 and drops the address, so names are answered with loopback stand-ins */
     @Synchronized
-    fun start(qemuNames: Boolean, dnsUdp: Boolean): NetDebugPorts {
+    fun start(qemuNames: Boolean, dnsUdp: Boolean, ownDoors: Boolean = true): NetDebugPorts {
         stop()
         fakeIps = qemuNames
-        val p = ProxyServer(this, qemuNames)
+        val p = ProxyServer(this, qemuNames, ownDoors)
         p.start()
         proxy = p
-        val dns = if (dnsUdp) DnsResponder(this).also { it.start() } else null
+        val dns = if (dnsUdp && ownDoors) DnsResponder(this).also { it.start() } else null
         dnsServer = dns
         say("netdebug: listening (header ${p.headerPort}, http ${p.http80Port}, tls ${p.tls443Port}, dns ${dns?.port ?: 0}, names ${if (qemuNames) "stand-in" else "real"})")
         return NetDebugPorts(p.headerPort, p.http80Port, p.tls443Port, dns?.port ?: 0)
+    }
+
+    /** a connection the gateway took from the guest's runner (the gateway owns the doors in that mode) */
+    fun serveRouted(c: java.net.Socket, ip: InetAddress, port: Int) {
+        val p = proxy ?: run { runCatching { c.close() }; return }
+        p.serveRouted(c, ip, port)
     }
 
     @Synchronized
@@ -130,7 +139,7 @@ class NetDebugger(private val dir: File, private val caDir: File, private val sa
 
     /** the real addresses of [host], by the phone's resolver and nothing else */
     fun resolveReal(host: String): List<InetAddress> =
-        InetAddress.getAllByName(host).toList().let { l -> l.filterIsInstance<Inet4Address>().ifEmpty { l } }
+        egress?.resolve(host) ?: InetAddress.getAllByName(host).toList().let { l -> l.filterIsInstance<Inet4Address>().ifEmpty { l } }
 
     /**
      * The guest asked for [host]. Returns what to answer: the address a DNS rule names, the stand-in (qemu engine), or the

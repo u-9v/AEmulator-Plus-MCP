@@ -1,4 +1,5 @@
-/* Modified for AEmulator Plus, 2026-10-23: pre-1.0 firmware (LegacyFirmware): old init.rc, sparse build.prop, /sdcard.
+/* Modified for AEmulator Plus, 2026-12-13: Firefox OS (B2G) trees: skin, default screen, see FirefoxOs.
+ * Modified for AEmulator Plus, 2026-10-23: pre-1.0 firmware (LegacyFirmware): old init.rc, sparse build.prop, /sdcard.
  * GPL-3.0; see LICENSE and NOTICE.md. */
 package app.aemu.importer
 
@@ -8,6 +9,7 @@ import app.aemu.core.LegacyFirmware
 import app.aemu.core.ImportWarnings
 import android.content.Context
 import app.aemu.core.Engine
+import app.aemu.core.FirefoxOs
 import app.aemu.core.GuestArch
 import app.aemu.core.LibcPropLayout
 import app.aemu.core.GuestImage
@@ -33,7 +35,9 @@ class Analyzer(private val ctx: Context, private val paths: VmPaths, private val
         // isFile is false, and writing the synthesized text through it fails with ENOENT. Drop the link, the text goes in its place.
         if (!buildFile.exists() && java.nio.file.Files.isSymbolicLink(buildFile.toPath())) runCatching { buildFile.delete() }
         val noBuildProp = !buildFile.isFile
-        val buildText = if (noBuildProp) synthBuildProp().also { if (persistBuildProp) buildFile.writeText(it) }
+        // CastOS keeps its build.prop in the ramdisk root, not in /system: that file is the real one
+        val castProps = File(root, "build.prop").takeIf { noBuildProp && app.aemu.core.CastOs.isCastOs(root) && it.isFile }
+        val buildText = if (noBuildProp) (castProps?.readText(Charsets.UTF_8) ?: synthBuildProp()).also { if (persistBuildProp) buildFile.writeText(it) }
             else buildFile.readText(Charsets.UTF_8)
         // (a pre-1.0 build.prop has no version and no product properties: LegacyFirmware fills them, other trees pass unchanged)
         val build = LegacyFirmware.completeBuildProps(PropArea.parseProps(buildText), root)
@@ -61,14 +65,17 @@ class Analyzer(private val ctx: Context, private val paths: VmPaths, private val
             "system_ext/etc/build.prop", "system_ext/build.prop", "system/system_ext/etc/build.prop", "system/system_ext/build.prop")) runCatching {
             File(root, n).takeIf { it.isFile }?.let { f -> PropArea.parseProps(f.readText()).forEach { (k, v) -> ident.putIfAbsent(k, v) } }
         }
+        val apiMinor = app.aemu.core.DesktopMode.parseApiMinor(all).let { if (it > 0) it else app.aemu.core.DesktopMode.parseApiMinor(ident) }
         fun product(what: String) = ident["ro.product.$what"]
             ?: listOf("product", "odm", "vendor", "system").firstNotNullOfOrNull { ident["ro.product.$it.$what"]?.takeIf { v -> v.isNotEmpty() } }
         val brand = (product("brand") ?: product("manufacturer") ?: "").replaceFirstChar { it.uppercase() }
         val model = product("model") ?: product("device") ?: "Android"
         for (what in listOf("brand", "manufacturer")) product(what)?.let { ident.putIfAbsent("ro.product.$what", it) }
         // form factor first (Glass/Wear/TV), then the skin; both read the merged identity props
-        val skin = formFactorSkin(ident, api) ?: skin(ident)
-        val abi = all["ro.product.cpu.abi"] ?: "armeabi-v7a"
+        // (a Firefox OS tree says Android 4.0.4 in its build.prop but has no framework: the form-factor and vendor rules below mean nothing for it)
+        val skin = app.aemu.core.CastOs.skin(root) ?: FirefoxOs.skin(root) ?: formFactorSkin(ident, api) ?: skin(ident)
+        // (CastOS says "none")
+        val abi = all["ro.product.cpu.abi"]?.takeIf { it != "none" } ?: "armeabi-v7a"
         // the instruction set comes from the firmware's own ELF files (e_machine), ro.product.cpu.abi is the fallback
         val arch = GuestArch.detect(root, abi)
 
@@ -115,7 +122,7 @@ class Analyzer(private val ctx: Context, private val paths: VmPaths, private val
             ?: when { api <= 13 -> "/mnt/sdcard"; api <= 16 -> "/storage/sdcard0"; else -> "/storage/emulated/legacy" }
 
         val warnings = ArrayList<String>()
-        if (noBuildProp) warnings += ImportWarnings.NO_BUILD_PROP
+        if (noBuildProp && castProps == null) warnings += ImportWarnings.NO_BUILD_PROP
         if (rcFiles.isEmpty() && dhdBcp == null && !legacy) warnings += ImportWarnings.NO_BOOT_IMG
         // x86-32 (libqemu_aemuplus_x86.so, 8.0+: libqemu_i386.so) and x86-64 (libqemu_x86_64.so) run; MIPS and anything else the translators cannot run still gets the warning
         if (GuestArch.isUnsupported(root, abi)) warnings += ImportWarnings.notArm(abi)
@@ -127,6 +134,11 @@ class Analyzer(private val ctx: Context, private val paths: VmPaths, private val
         val host = runCatching { DefaultResolution.hostPortrait(ctx) }.getOrDefault(Triple(1080, 2400, 420))
         val pick = DefaultResolution.pick(api, legacy, host.first, host.second, host.third)
         val baseSettings = when {
+            // Firefox OS: the HVGA screen of the phones it was made for (Gaia 1.x lays out for it and for 480x800)
+            FirefoxOs.isSkin(skin) -> VmSettings(width = FirefoxOs.DEFAULT_WIDTH, height = FirefoxOs.DEFAULT_HEIGHT, density = FirefoxOs.DEFAULT_DENSITY, fbHz = 60, touchHz = 60)
+            // CastOS: a 720p HDMI picture
+            app.aemu.core.CastOs.isSkin(skin) -> VmSettings(width = app.aemu.core.CastOs.DEFAULT_WIDTH, height = app.aemu.core.CastOs.DEFAULT_HEIGHT,
+                density = app.aemu.core.CastOs.DEFAULT_DENSITY, fbHz = 60, touchHz = 60)
             // the 2007 framework was built for 320x480 at 160 dpi and has no other layouts
             legacy -> VmSettings(width = pick.width, height = pick.height, density = pick.density, fbHz = 60, touchHz = 60)
             api < 14 -> VmSettings(width = pick.width, height = pick.height, density = pick.density, fbHz = 60, touchHz = 60)
@@ -177,11 +189,12 @@ class Analyzer(private val ctx: Context, private val paths: VmPaths, private val
             warnings = warnings,
             profileVersion = VERSION,
             buildId = (all["ro.build.id"] ?: "").trim(),
+            apiMinor = apiMinor,
         )
     }
 
     companion object {
-        const val VERSION = 26   // 26: ro.secure and ro.adb.secure are 1, as on a retail phone, images imported earlier are re-analysed once; 25: buildWinsOverDefault also reads the partition sdk props (HyperOS image taken for Android 11 from the ramdisk sdk 30), images imported earlier are re-analysed once; 24: on Android 10+ system/build.prop overrides the ramdisk prop.default (an Android 13 system on an older boot ramdisk was taken for Android 12), images imported earlier are re-analysed once; 23: the storage list is read from every res/xml*/storage_list.xml of framework-res.apk (a Rockchip tablet image was stored with sdcardPath /mnt/sdcard and no volumes, MountService then died on the unknown path), images imported earlier are re-analysed once; 22: the property area follows the x86 guest libc's legacy record layout (LibcPropLayout), images imported earlier are re-analysed once; 21: a firmware of release 12+ whose sdk is one level behind (ColorOS 11.3 / Android 12 with sdk 30) is re-analysed as the release says; 20: an x86-64 firmware is recognised (GuestArch.X86_64, translated on the native engine), images imported earlier as "ARM" are re-analysed once; 19: "Desktop" tag from ro.product.system.device=desktop; 18: ICS developer builds (sdk 13, codename IceCreamSandwich) are API 14; 17: guest architecture (GuestArch) detected from the ELF files
+        const val VERSION = 27   // 27: Firefox OS trees are named and sized as such, images imported earlier are re-analysed once; 26: ro.secure and ro.adb.secure are 1, as on a retail phone, images imported earlier are re-analysed once; 25: buildWinsOverDefault also reads the partition sdk props (HyperOS image taken for Android 11 from the ramdisk sdk 30), images imported earlier are re-analysed once; 24: on Android 10+ system/build.prop overrides the ramdisk prop.default (an Android 13 system on an older boot ramdisk was taken for Android 12), images imported earlier are re-analysed once; 23: the storage list is read from every res/xml*/storage_list.xml of framework-res.apk (a Rockchip tablet image was stored with sdcardPath /mnt/sdcard and no volumes, MountService then died on the unknown path), images imported earlier are re-analysed once; 22: the property area follows the x86 guest libc's legacy record layout (LibcPropLayout), images imported earlier are re-analysed once; 21: a firmware of release 12+ whose sdk is one level behind (ColorOS 11.3 / Android 12 with sdk 30) is re-analysed as the release says; 20: an x86-64 firmware is recognised (GuestArch.X86_64, translated on the native engine), images imported earlier as "ARM" are re-analysed once; 19: "Desktop" tag from ro.product.system.device=desktop; 18: ICS developer builds (sdk 13, codename IceCreamSandwich) are API 14; 17: guest architecture (GuestArch) detected from the ELF files
 
         /**
          * Form-factor tag from ro.build.characteristics: if the line contains "tv" it is Google TV below API 18 and

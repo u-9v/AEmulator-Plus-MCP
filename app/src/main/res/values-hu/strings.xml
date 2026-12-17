@@ -940,6 +940,8 @@
     <string name="m_gps">GPS-kezelő</string>
     <string name="vs_gps">Emulált GPS</string>
     <string name="vs_gps_sub">GPS-vevőt ad a vendégnek, és GPS-kezelőt ad a ⋮ menühöz: írj be koordinátákat, válassz pontot a térképen, vagy mozgasd a pozíciót, miközben a virtuális gép fut. Az alkalmazások valódi GPS-helymeghatározást kapnak műholdakkal és NMEA-val, nem álhelyet. Ha azt jelzik, hogy nincs GPS, kapcsold be a Helyet a vendégben. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">A vendég GPS-vevője csatlakoztatva.</string>
     <string name="gps_guest_waiting">Várakozás a vendég GPS-vevőjére (a vendég elindulása után csatlakozik).</string>
     <string name="gps_now">A vendég itt van: %1$s</string>

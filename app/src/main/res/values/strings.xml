@@ -132,9 +132,17 @@
     <string name="vs_selinux_enforcing_sub">The policy is enforced for real, like on a retail phone. Stricter than the emulation was tested with, so some apps or services may be refused. Takes effect after a full VM restart.</string>
     <string name="vs_selinux_disabled_sub">The guest’s kernel has no SELinux at all: no policy, no labels. For firmware that boots better without it. Takes effect after a full VM restart.</string>
     <string name="vs_netdebug">HTTP debugger</string>
-    <string name="vs_netdebug_sub">Logs the guest’s HTTP and HTTPS requests and can answer or change them (menu › HTTP debugger). Puts a debugging CA into the guest’s trust store. Applies at the next full start.</string>
+    <string name="vs_netdebug_sub">Logs the guest’s HTTP and HTTPS requests and can answer or change them (menu › HTTP debugger). Puts a debugging CA into the guest’s trust store. Works together with VPN apps and the proxy: what it forwards goes into the tunnel or through the proxy. Applies at the next full start.</string>
     <string name="vs_vpn">VPN apps</string>
-    <string name="vs_vpn_sub">Lets a VPN app inside the guest create its tunnel. While the tunnel is up, the guest’s TCP, UDP and DNS (IPv4 and IPv6) go through it. Off while the HTTP debugger is on. Applies at the next full start.</string>
+    <string name="vs_vpn_sub">Lets a VPN app inside the guest create its tunnel. While the tunnel is up, the guest’s TCP, UDP and DNS (IPv4 and IPv6) go through it. Works together with the HTTP debugger (it sees the traffic before the tunnel does) and the proxy (used while no tunnel is up). Applies at the next full start.</string>
+    <string name="vs_socks">Proxy</string>
+    <string name="vs_socks_sub">Sends the guest’s TCP connections through a proxy: SOCKS5, HTTP (CONNECT) or HTTPS (CONNECT over TLS; the proxy’s certificate is checked). Names are resolved by the proxy, not on this phone. UDP, ICMP and IPv6 are not carried by it (UDP and IPv6 go out directly). HTTP and HTTPS proxies use Basic login. Works together with the HTTP debugger and VPN apps: while a VPN tunnel is up the guest’s traffic goes into the tunnel instead. Applies at the next full start.</string>
+    <string name="vs_socks_host">Proxy address</string>
+    <string name="vs_socks_need_host">Enter the proxy’s host name or IP address.</string>
+    <string name="vs_socks_port">Proxy port</string>
+    <string name="vs_socks_need_port">Enter a port from 1 to 65535.</string>
+    <string name="vs_socks_user">User name (optional)</string>
+    <string name="vs_socks_pass">Password</string>
     <string name="m_netdebug">HTTP debugger</string>
     <string name="as_accent">Accent color</string>
     <string name="as_accent_sub">Pick any color to restyle the whole app</string>
@@ -548,7 +556,7 @@
     <string name="update_download_failed_generic">Download error</string>
     <string name="update_network_error">Network error</string>
     <string name="vm_export_note">One-time note (optional)</string>
-    <string name="vm_export_note_info">Shown until Android boots and stays running for 10 seconds.</string>
+    <string name="vm_export_note_info">Shown once in a message box when this VM has finished importing.</string>
     <string name="vm_rom_note">ROM note</string>
     <string name="vs_host_battery">Use host battery status</string>
     <string name="vs_host_battery_sub">Sets the battery status of the VM to your device’s battery level and charging state.</string>
@@ -762,6 +770,32 @@
     <string name="vs_sec_input">Input</string>
     <string name="vs_sec_debug">Debug</string>
     <string name="vs_expand" tools:ignore="MissingTranslation">Expand menu</string>
+    <string name="vs_vr_headset" tools:ignore="MissingTranslation">VR headset</string>
+    <string name="vs_vr_headset_sub" tools:ignore="MissingTranslation">Emulate a VR headset connected to the VM. Configures VR dock and headset sysfs switch state and system properties.</string>
+    <string name="m_vr_headset" tools:ignore="MissingTranslation">VR headset manager</string>
+    <string name="vr_connected" tools:ignore="MissingTranslation">VR headset connected</string>
+    <string name="vr_connected_sub" tools:ignore="MissingTranslation">Connect or disconnect the emulated VR headset</string>
+    <string name="vr_type_title" tools:ignore="MissingTranslation">VR headset model</string>
+    <string name="vr_status_connected" tools:ignore="MissingTranslation">Connected as %1$s</string>
+    <string name="vr_status_disconnected" tools:ignore="MissingTranslation">VR headset disconnected</string>
+    <string name="vs_samsung_dex" tools:ignore="MissingTranslation">Emulate Samsung DeX</string>
+    <string name="vs_samsung_dex_sub" tools:ignore="MissingTranslation">Adds a Samsung DeX option to the VM ⋮ menu to toggle DeX connection and choose between DeX Station, DeX Pad, Wireless DeX, or a monitor connection.</string>
+    <string name="m_samsung_dex" tools:ignore="MissingTranslation">Samsung DeX</string>
+    <string name="dex_connected" tools:ignore="MissingTranslation">DeX connected</string>
+    <string name="dex_connected_sub" tools:ignore="MissingTranslation">Connect or disconnect emulated Samsung DeX</string>
+    <string name="dex_type_title" tools:ignore="MissingTranslation">Connection type</string>
+    <string name="dex_type_station" tools:ignore="MissingTranslation">DeX Station</string>
+    <string name="dex_type_pad" tools:ignore="MissingTranslation">DeX Pad</string>
+    <string name="dex_type_wireless" tools:ignore="MissingTranslation">Wireless DeX</string>
+    <string name="dex_type_monitor" tools:ignore="MissingTranslation">Monitor connection</string>
+    <string name="dex_status_connected" tools:ignore="MissingTranslation">Connected via %1$s</string>
+    <string name="dex_status_disconnected" tools:ignore="MissingTranslation">DeX disconnected</string>
+    <string name="vs_desktop_mode" tools:ignore="MissingTranslation">Emulate Android desktop mode</string>
+    <string name="vs_desktop_mode_sub" tools:ignore="MissingTranslation">Adds a desktop mode toggle to the VM ⋮ menu to switch Android desktop mode on or off. Available on Android 16 QPR3 (SDK 36.1) or newer.</string>
+    <string name="m_desktop_mode_on" tools:ignore="MissingTranslation">Enable desktop mode</string>
+    <string name="m_desktop_mode_off" tools:ignore="MissingTranslation">Disable desktop mode</string>
+    <string name="m_desktop_mode_enabled_toast" tools:ignore="MissingTranslation">Android desktop mode enabled</string>
+    <string name="m_desktop_mode_disabled_toast" tools:ignore="MissingTranslation">Android desktop mode disabled</string>
     <string name="vs_contract" tools:ignore="MissingTranslation">Collapse menu</string>
     <string name="vs_resize" tools:ignore="MissingTranslation">Drag to resize window</string>
     <string name="vs_columns" tools:ignore="MissingTranslation">Columns</string>
@@ -770,6 +804,8 @@
     <string name="m_gps">GPS manager</string>
     <string name="vs_gps">Emulated GPS</string>
     <string name="vs_gps_sub">Gives the guest a GPS receiver and adds a GPS manager to the ⋮ menu: type coordinates, pick a point on a map or let the position move, while the VM runs. Apps get a real GPS fix with satellites and NMEA, not a mock location. If they report no GPS, switch Location on in the guest. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, AV1, MPEG-4, H.263) and its audio codecs (AAC, MP3, FLAC, Opus) run on this phone’s codecs instead of slow software ones. Works where the guest has an OMX codec service: Android 8–10 (the engine brings one) and any newer firmware that includes it. Other guests keep software codecs. If video or sound stops, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">Guest GPS receiver connected.</string>
     <string name="gps_guest_waiting">Waiting for the guest\'s GPS receiver (it connects once the guest has booted).</string>
     <string name="gps_now">Guest is at %1$s</string>
@@ -854,6 +890,14 @@
     <string name="nfc_log_empty">Nothing yet. Output of the guest (what it writes, sends or asks the tag) appears here.</string>
     <string name="nfc_copy">Copy</string>
     <string name="nfc_clear">Clear</string>
+    <string name="nfc_send_to_vm" tools:ignore="MissingTranslation">Send to running VM</string>
+    <string name="target_vm" tools:ignore="MissingTranslation">Target VM</string>
+    <string name="this_vm_current" tools:ignore="MissingTranslation">This VM (Current)</string>
+    <string name="vm_slot_target_label" tools:ignore="MissingTranslation">Slot %1$d: %2$s</string>
+    <string name="m_sms_sent_to_vm" tools:ignore="MissingTranslation">SMS sent to target VM</string>
+    <string name="m_call_sent_to_vm" tools:ignore="MissingTranslation">Call sent to target VM</string>
+    <string name="vs_sim_autoroute_intervm" tools:ignore="MissingTranslation">Auto-route calls &amp; SMS between VMs</string>
+    <string name="vs_sim_autoroute_intervm_sub" tools:ignore="MissingTranslation">When calling or texting a phone number set on another running VM, automatically route the action to that VM</string>
     <string name="storage_ignore_title">Are you sure you want to ignore?</string>
     <string name="storage_ignore_text">This might cause unexpected issues</string>
 </resources>

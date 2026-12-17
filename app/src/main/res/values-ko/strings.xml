@@ -844,6 +844,8 @@
     <string name="m_gps">GPS 관리자</string>
     <string name="vs_gps">에뮬레이트된 GPS</string>
     <string name="vs_gps_sub">게스트에 GPS 수신기를 제공하고 ⋮ 메뉴에 GPS 관리자를 추가합니다: VM 실행 중에 좌표를 입력하거나, 지도에서 지점을 선택하거나, 위치를 이동시킬 수 있습니다. 앱은 모의 위치가 아니라 위성과 NMEA가 포함된 실제 GPS 위치를 받습니다. 앱이 GPS가 없다고 하면 게스트에서 위치를 켜세요. Android 1.0–17.</string>
+    <string name="vs_hwcodec">호스트 하드웨어 코덱</string>
+    <string name="vs_hwcodec_sub">실험적 기능. 게스트의 동영상 디코더와 인코더(H.264, H.265, VP8, VP9, MPEG-4, H.263)가 느린 소프트웨어 코덱 대신 이 휴대전화의 하드웨어 코덱으로 동작합니다. 게스트에 OMX 코덱 서비스가 있는 경우(Android 8–14)에 작동하며, 그 외 게스트는 소프트웨어 코덱을 유지합니다. 동영상이 재생되지 않으면 끄세요. 다음 전체 부팅 시 적용됩니다.</string>
     <string name="gps_guest_linked">게스트 GPS 수신기가 연결되었습니다.</string>
     <string name="gps_guest_waiting">게스트의 GPS 수신기를 기다리는 중(게스트 부팅이 끝나면 연결됩니다).</string>
     <string name="gps_now">게스트 위치: %1$s</string>

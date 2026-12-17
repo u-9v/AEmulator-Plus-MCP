@@ -940,6 +940,8 @@
     <string name="m_gps">GPS-hallinta</string>
     <string name="vs_gps">Emuloitu GPS</string>
     <string name="vs_gps_sub">Antaa vieraalle GPS-vastaanottimen ja lisää ⋮-valikkoon GPS-hallinnan: kirjoita koordinaatit, valitse piste kartalta tai anna sijainnin liikkua virtuaalikoneen ollessa käynnissä. Sovellukset saavat oikean GPS-paikan satelliiteilla ja NMEA:lla, eivät valesijaintia. Jos ne ilmoittavat, ettei GPS:ää ole, ota Sijainti käyttöön vieraassa. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">Vieraan GPS-vastaanotin on yhdistetty.</string>
     <string name="gps_guest_waiting">Odotetaan vieraan GPS-vastaanotinta (se yhdistyy vieraan käynnistyttyä).</string>
     <string name="gps_now">Vieras on sijainnissa %1$s</string>

@@ -17,6 +17,8 @@ import app.aemu.R
 import app.aemu.archive.RarReaders
 import app.aemu.archive.SevenZReaders
 import app.aemu.archive.ArcStreams
+import app.aemu.archive.NativeArc
+import app.aemu.archive.ZipEntryStreams
 import android.content.Context
 import android.net.Uri
 import android.system.Os
@@ -92,6 +94,8 @@ class Importer(
     private var gotSystem = false
     private var gotOem = false
     private var gotVendor = false
+    /** the firmware came with a splash picture (stored in the machine's folder, see SplashScreens) */
+    private var gotSplash = false
     /** a Samsung CSC package found in the firmware, kept aside until build.prop shows whether this is Samsung firmware */
     private var pendingCsc: File? = null
     /** The system partition held the whole root file system (Android 7+ A/B "system-as-root": init, init*.rc, sepolicy, sbin/ at its top). */
@@ -134,7 +138,9 @@ class Importer(
             }.also { onProgress(lt(R.string.import_ready), 1f) }
         }
         // boot images last (the sort is stable): they only matter once the system is known, and the progress then reads naturally
-        val ordered = sources.sortedBy { PartitionNames.isBoot(it.name.replace('\\', '/').substringAfterLast('/')) }
+        // Added for AEmulator Plus: volumes of one split archive (x.7z.001 + x.7z.002 ...) are one file, joined before it is read
+        val volumeSets = java.util.IdentityHashMap<Source, List<Source>>()
+        val ordered = groupVolumes(sources, volumeSets).sortedBy { PartitionNames.isBoot(it.name.replace('\\', '/').substringAfterLast('/')) }
         // several loose files may hold the same partition twice (system_a.img + system_b.img, two boot.img ...): the same
         // question an archive with duplicates raises is asked here, before anything is written
         val plan = if (ordered.size > 1) planSafely { planLooseFiles(ordered) } else null
@@ -153,7 +159,9 @@ class Importer(
                 if (TransferList.isDataName(looseBase) || looseBase.endsWith(".transfer.list", true)) { otaFiles.add(s); continue }
                 onProgress(lt(R.string.imp_opening, if (kept.size > 1) "${s.name} (${n + 1}/${kept.size})" else s.name), 0f)
                 // a "_b" image that was picked is read under the name the matchers know (system_b.img -> system.img)
-                readSource(s, plan?.canonical?.get(iv.index.toString()) ?: s.name)
+                val readName = plan?.canonical?.get(iv.index.toString()) ?: s.name
+                val volumes = volumeSets[s]
+                if (volumes != null) readVolumes(volumes, readName) else readSource(s, readName)
             }
             if (otaFiles.isNotEmpty()) importLooseBlockOta(otaFiles, name)
             if (plan != null) for ((i, s) in ordered.withIndex()) if (i.toString() in plan.skip) log("skipped ${s.name}: another image of the same partition was chosen")
@@ -173,7 +181,8 @@ class Importer(
     private fun finishImport(id: String, name: String): GuestImage {
         useDeferredBoot()
         // build.prop is optional: some dumps/ports lack it, Analyzer infers the version from the tree
-        if (LegacyFirmware.frameworkDirName(root) == null) {
+        // Modified for AEmulator Plus (2026-12-13): Firefox OS has no Java framework at all; it boots Gecko instead (FirefoxOs).
+        if (LegacyFirmware.frameworkDirName(root) == null && !app.aemu.core.FirefoxOs.isFirefoxOs(root) && !app.aemu.core.CastOs.isCastOs(root)) {
             if (!File(root, "system/build.prop").isFile)
                 throw LocalizedIOException("no Android system partition found in file", R.string.imp_no_android_system_partition_found_in)
             // Modified for AEmulator Plus (2026-12-06): a build.prop alone is no system (the boot would stop at "firmware tree missing").
@@ -181,6 +190,10 @@ class Importer(
             throw LocalizedIOException("system partition was not imported (no system/framework)", R.string.imp_no_android_system_partition_found_in)
         }
         finishTree()
+        // CastOS: glibc comes from the boot.img ramdisk, which a stock OTA ships encrypted
+        if (app.aemu.core.CastOs.isCastOs(root)) app.aemu.core.CastOs.missingLibrary(root)?.let {
+            throw LocalizedIOException("CastOS: $it is missing; add an unencrypted boot.img that matches this system", R.string.imp_castos_missing_library, it)
+        }
         applyPendingCsc()
         // Samsung stock apps that are links into /preload: say at once if that partition did not come with the package
         runCatching { PreloadLinks.describe(PreloadLinks.scan(root)) }.getOrNull()?.let { log("preload: $it") }
@@ -195,7 +208,8 @@ class Importer(
         TreeFixer(ctx, paths, img, log).sanitize()
         // now, not at the first start: the phone's ART clean-up can delete the precompiled code of a VM that waits overnight
         TreeFixer(ctx, paths, img, log).run { shelterOat(); keepOatCopies() }
-        ImageStore.save(ctx, img.copy(sizeBytes = ImageStore.du(paths.dir)))
+        val settings = if (gotSplash) img.settings.copy(splash = app.aemu.core.SplashScreens.IMPORTED) else img.settings
+        ImageStore.save(ctx, img.copy(settings = settings, sizeBytes = ImageStore.du(paths.dir)))
         onProgress(lt(R.string.import_ready), 1f)
         log("import: $files files, ${bytes shr 20} MB")
         return ImageStore.get(ctx, id)!!
@@ -227,6 +241,58 @@ class Importer(
             }
         }
         importStaged(pool, name, 0)
+    }
+
+    private val VOLUME_NAME = Regex("(?i)(.+\\.(?:7z|zip|rar|tar))\\.(\\d{3})")
+
+    /**
+     * Files picked together that are the volumes of one split archive (x.7z.001, x.7z.002 ...) become ONE source named like the
+     * archive (x.7z), listed in [sets] with its volumes in order. Every other file is passed on as it is. The numbers must run
+     * from 001 without a gap: a volume that was not picked is named instead of failing later inside a truncated archive.
+     */
+    private fun groupVolumes(sources: List<Source>, sets: java.util.IdentityHashMap<Source, List<Source>>): List<Source> {
+        val out = ArrayList<Source>()
+        val groups = LinkedHashMap<String, MutableList<Pair<Int, Source>>>()
+        for (s in sources) {
+            val base = s.name.replace('\\', '/').substringAfterLast('/')
+            val m = VOLUME_NAME.matchEntire(base)
+            if (m == null) { out.add(s); continue }
+            groups.getOrPut(m.groupValues[1].lowercase()) { ArrayList() }.add(m.groupValues[2].toInt() to s)
+        }
+        for ((_, list) in groups) {
+            list.sortBy { it.first }
+            val first = list[0].second
+            val firstBase = first.name.replace('\\', '/').substringAfterLast('/')
+            val archive = VOLUME_NAME.matchEntire(firstBase)!!.groupValues[1]
+            list.forEachIndexed { i, p ->
+                if (p.first != i + 1) throw IOException("volume $archive.${"%03d".format(i + 1)} of the split archive is missing: pick all of its parts together")
+            }
+            val joined = Source(first.uri, archive)
+            sets[joined] = list.map { it.second }
+            out.add(joined)
+        }
+        return out
+    }
+
+    /** The volumes of a split archive written one after the other into one temp file, which is then read like any picked file. */
+    private fun readVolumes(volumes: List<Source>, name: String) {
+        val total = volumes.sumOf { v -> runCatching { openSource(v.uri)?.use { it.statSize } ?: 0L }.getOrDefault(0L) }
+        if (tmp.usableSpace < total + (256L shl 20))
+            throw LocalizedIOException("Not enough space to unpack firmware", R.string.imp_not_enough_space_to_unpack_firmware)
+        val dir = File(tmp, "volumes-${System.nanoTime()}").apply { mkdirs() }
+        val joined = File(dir, name.replace('\\', '/').substringAfterLast('/').ifEmpty { "archive" })
+        try {
+            joined.outputStream().use { o ->
+                for ((i, v) in volumes.withIndex()) {
+                    if (cancelled) throw IOException("cancelled")
+                    val pfd = openSource(v.uri) ?: throw LocalizedIOException("file failed to open", R.string.imp_file_failed_to_open)
+                    pfd.use { p ->
+                        copyReporting(FileInputStream(p.fileDescriptor), o, "${joined.name} (${i + 1}/${volumes.size})", p.statSize, R.string.imp_unpacking)
+                    }
+                }
+            }
+            FileChannel.open(joined.toPath(), StandardOpenOption.READ).use { c -> handle(ChannelSource(c), c, name, 0) }
+        } finally { deleteTree(dir) }
     }
 
     private fun readSource(s: Source, name: String) {
@@ -324,10 +390,30 @@ class Importer(
         return buf.array()
     }
 
+    /** A splash file or partition of the firmware: the first one that can be read becomes the machine's splash screen. Never fails the import. */
+    private fun takeSplash(name: String, read: () -> ByteArray?) {
+        if (gotSplash || !::paths.isInitialized) return
+        runCatching {
+            val data = read()
+            gotSplash = data != null && app.aemu.core.SplashScreens.save(data, File(paths.dir, app.aemu.core.SplashScreens.IMPORTED))
+        }
+        log(if (gotSplash) "splash screen <- $name" else "splash: $name is not a picture this can read, skipped")
+    }
+
+    private fun takeSplash(name: String, src: RandomSource): Unit = takeSplash(name) {
+        if (src.size > app.aemu.core.SplashScreens.MAX_BYTES) null else headOf(src, app.aemu.core.SplashScreens.MAX_BYTES)
+    }
+
+    private fun takeSplash(name: String, input: InputStream): Unit =
+        takeSplash(name) { app.aemu.core.SplashScreens.read(maybeLz4(input, name)) }
+
+    private fun isSplash(name: String) = app.aemu.core.SplashScreens.isSplashName(name.replace('\\', '/').substringAfterLast('/'))
+
     private fun expandInto(s: Staged, picks: MutableList<Pick>, others: MutableList<Staged>) {
         if (cancelled) throw IOException("cancelled")
         val norm = s.name.replace('\\', '/')
         val base = norm.substringAfterLast('/')
+        if (isSplash(base)) { s.use { takeSplash(s.name, it) }; s.release(); return }
         // a caller that already knows what the piece is (it matched it by name or content) says so: nothing is read for it here
         var part = s.hint ?: PartKinds.classify(base, s.use { headOf(it, 4160) }, PartitionNames.bareOk(norm, s.size), s.role)
         // an image no name says anything about (mmcblk0p9, a GSI ...): a system partition only if its content says so
@@ -579,9 +665,9 @@ class Importer(
             }
             private fun build(): File {
                 onProgress(lt(R.string.imp_building_img_from_ota, partition), 0.5f)
-                val list = zip.getInputStream(listE).use { String(it.readBytes(), Charsets.UTF_8) }
+                val list = ZipEntryStreams.open(zip, listE).use { String(it.readBytes(), Charsets.UTF_8) }
                 val out = File(tmp, "$partition.raw")
-                val streams = dataEs.map { zip.getInputStream(it) }
+                val streams = dataEs.map { ZipEntryStreams.open(zip, it) }
                 try {
                     TransferList.openData(streams, TransferList.dataCodec(dataEs.first().name)).use { TransferList.build(list, it, out) }
                 } finally { streams.forEach { runCatching { it.close() } } }
@@ -616,6 +702,7 @@ class Importer(
 
     private fun handle(src: RandomSource, ch: FileChannel?, name: String, depth: Int, role: FirmwareToolset.Role? = null) {
         if (depth > 8) return
+        if (isSplash(name)) { takeSplash(name, streamOf(src)); return }
         val head = ByteBuffer.allocate(1100)
         src.read(0, head); head.flip()
         val h = ByteArray(head.remaining()).also { head.get(it) }
@@ -753,7 +840,7 @@ class Importer(
 
     /** Which partitions of a multi-partition container (DZ / KDZ slices ...) are worth unpacking: the ones the pipeline would use. */
     private val wantedPartition = java.util.function.Predicate<String> { n ->
-        PartKinds.classify("$n.img", ByteArray(0), true, null).kind.let {
+        isSplash(n) || PartKinds.classify("$n.img", ByteArray(0), true, null).kind.let {
             it != PartKind.SKIP && it != PartKind.OTHER
         }
     }
@@ -842,12 +929,13 @@ class Importer(
         val now = System.currentTimeMillis()
         if (!force && now - lastProgressMs < 400) return
         lastProgressMs = now
-        val text = when {
-            total > 0 && done >= 0 -> "$label (${done shr 20} / ${total shr 20} MB)"
-            done >= (1L shl 20) -> "$label (${done shr 20} MB)"
-            else -> label
+        // the amount goes on its own line (the screen shows the first line ellipsized): a long file name must not push it out of sight
+        val amount = when {
+            total > 0 && done >= 0 -> "${done shr 20} / ${total shr 20} MB"
+            done >= (1L shl 20) -> "${done shr 20} MB"
+            else -> ""
         }
-        onProgress(lt(res, text), frac)
+        onProgress(lt(res, label) + if (amount.isEmpty()) "" else "\n$amount", frac)
     }
 
     /** A message that changes with every file: shown at most every 400 ms, however many files go by (never skipped by a count). */
@@ -900,7 +988,13 @@ class Importer(
         val inner = base.replace(Regex("(?i)\\.(tgz|tbz2?|txz)$"), ".tar")
             .replace(Regex("(?i)\\.(tlz|tzst)$"), ".tar").let { ImageCodecs.stripSuffix(it) }.ifEmpty { "payload" }
         onProgress(lt(R.string.imp_unpacking, base), -1f)
+        // which decoder runs is logged: a silent fall back to the Java libraries makes a big .lz4 / .xz take many times longer
+        val t0 = System.nanoTime()
         val f = decoded.use { spill(it, inner, progressLabel = base) }
+        run {
+            val ms = maxOf((System.nanoTime() - t0) / 1_000_000, 1L)
+            log("unpacked $base: ${f.length() shr 20} MB in ${ms / 1000.0} s (${(f.length() / 1048.576 / ms).toInt()} MB/s), decoder: ${NativeArc.engine()}")
+        }
         try {
             if (f.length() < 2) throw LocalizedIOException("compressed file is empty: $name", R.string.imp_compressed_file_is_empty, name)
             FileChannel.open(f.toPath(), StandardOpenOption.READ).use { c -> handle(ChannelSource(c), c, inner, depth + 1) }
@@ -1083,7 +1177,7 @@ class Importer(
             runCatching { zip.getRawInputStream(e).close() } // computes dataOffset
             if (e.dataOffset > 0) { importDiskImage(ChannelSource(ch, e.dataOffset, e.size), base); return }
         }
-        if (zip.getInputStream(e).use { importDiskStream(it, base) }) return
+        if (ZipEntryStreams.open(zip, e).use { importDiskStream(it, base) }) return
         log("$base: not readable as a stream, copying it out first")
         val t = spillEntry(zip, e)
         try {
@@ -1095,7 +1189,7 @@ class Importer(
     }
 
     /** First [n] bytes of a zip entry (fewer if it is shorter). */
-    private fun zipEntryHead(zip: ZipFile, e: ZipArchiveEntry, n: Int): ByteArray = zip.getInputStream(e).use { s ->
+    private fun zipEntryHead(zip: ZipFile, e: ZipArchiveEntry, n: Int): ByteArray = ZipEntryStreams.open(zip, e).use { s ->
         val b = ByteArray(n)
         var o = 0
         while (o < n) { val r = s.read(b, o, n - o); if (r <= 0) break; o += r }
@@ -1246,8 +1340,23 @@ class Importer(
             if (hasRecoveryBinary(data)) takeRecovery(data.inputStream(), "recovery ($tag)") else takeBoot(data)
         }
 
+        // Kirin EMUI 10+ packages have no system packet: system, vendor, odm ... are logical partitions of a "super" image,
+        // delivered as several SUPER packets, each a sparse image covering its own part of the partition.
+        val superParts = packets.filter { it.name == "SUPER" }
+        if (superParts.isNotEmpty() && !gotSystem) {
+            for (p in superParts) {
+                val bad = HuaweiApp.verify(src, p) { if (cancelled) throw IOException("cancelled") }
+                if (bad > 0) log("huawei $label: $bad block(s) of a super part fail their CRC, the download may be damaged")
+            }
+            val slices = superParts.map { slice(it) }
+            val image = if (slices.all { SparseSource.probe(it) }) SparseSource(slices) else slices.single()
+            log("huawei $label: super partition in ${superParts.size} part(s)")
+            stage(image, "super.img", null, 1, Part.SUPER)
+        }
+
         // filesystems: the system partition is image id 0, otherwise the one whose tree looks like /system
         val fsParts = packets.filter { p ->
+            if (p.name == "SUPER") return@filter false
             if (p.size < (4L shl 20)) return@filter false
             val h = head(p, 8)
             if (String(h, Charsets.ISO_8859_1) == "ANDROID!" || (h[0].toInt() == 0x7f && h[1] == 'E'.code.toByte())) return@filter false
@@ -1457,7 +1566,7 @@ class Importer(
         val extraTars = ArrayList<Pair<String, ZipArchiveEntry>>()
         // сначала — сценарий установки (ссылки и права)
         readableEntries.firstOrNull { !it.isDirectory && it.name.endsWith("META-INF/com/google/android/updater-script") }?.let { e ->
-            zip.getInputStream(e).use { parseUpdaterScript(String(it.readBytes())) }
+            ZipEntryStreams.open(zip, e).use { parseUpdaterScript(String(it.readBytes())) }
         }
         // прошивка, упакованная вместе с папкой (Имя/META-INF/…, Имя/system/…): папку-обёртку снимаем
         val wrap = readableEntries.firstOrNull { it.name.endsWith("META-INF/com/google/android/updater-script") }
@@ -1469,6 +1578,8 @@ class Importer(
         if (foundSysRoot != null && foundSysRoot.isNotEmpty()) log("system folder dump under \"${foundSysRoot.trimEnd('/')}\"")
         // zip of a raw system partition (build.prop + bin/ at the zip root, no system/ folder): all of it goes under system/
         val rawDump = foundSysRoot == null && PartitionNames.isRawSystemDump(names)
+        // Added for AEmulator Plus (2026-12-15): a B2G flashable zip (system/b2g/b2g) also carries Gaia and its databases for /data/local
+        val fxosData = names.any { it == "system/b2g/b2g" }
         // several images of one partition (system_a.img + system_b.img + system.tar + a system/ folder, boot_a.img + boot_b.img ...):
         // the person picks one, the others are left out. Null when nothing is doubled: the loop below then works as it always did.
         val plan = planSafely { planZip(zip, entries, wrap, foundSysRoot, rawDump) }
@@ -1499,28 +1610,34 @@ class Importer(
                 n.contains("__MACOSX/") || base.startsWith("._") -> {}
                 // an image, tar or folder the person did not pick for its partition
                 plan != null && e.name in plan.skip -> {}
+                !e.isDirectory && !e.isUnixSymlink && isSplash(base) && systemRel(sysRoot, n) == null ->
+                    ZipEntryStreams.open(zip, e).use { takeSplash(n, it) }
                 rawDump -> {
                     val rel = "system/" + n.trimStart('/')
                     when {
                         e.isDirectory -> FirmwareContainers.destination(root, rel).mkdirs()
                         e.isUnixSymlink -> {
-                            val target = zip.getInputStream(e).use { String(it.readBytes(), Charsets.UTF_8) }
+                            val target = ZipEntryStreams.open(zip, e).use { String(it.readBytes(), Charsets.UTF_8) }
                             if (target.isNotEmpty()) symlinks.add(target to "/$rel")
                         }
-                        else -> zip.getInputStream(e).use { writeFile(rel, it, e.unixMode.takeIf { m -> m != 0 }) }
+                        else -> ZipEntryStreams.open(zip, e).use { writeFile(rel, it, e.unixMode.takeIf { m -> m != 0 }) }
                     }
                     gotSystem = true
                 }
                 e.isDirectory -> {}
+                // Added for AEmulator Plus (2026-12-15): the data/local part of a B2G flashable zip (see fxosDataRel)
+                fxosData && fxosDataRel(n) != null -> {
+                    if (!e.isUnixSymlink) ZipEntryStreams.open(zip, e).use { writeFile(fxosDataRel(n)!!, it, e.unixMode.takeIf { m -> m != 0 }) }
+                }
                 // everything inside a system folder dump belongs to it (never scanned for boot.img etc.)
                 systemRel(sysRoot, n) != null -> {
                     val srel = systemRel(sysRoot, n)!!
                     if (e.isUnixSymlink) {
                         // a zip that kept its symlinks stores the target as the entry body; writing it as a file left
                         // "sh" as a 4-byte text file ("Exec format error")
-                        val target = zip.getInputStream(e).use { String(it.readBytes(), Charsets.UTF_8) }.trim('\u0000', '\n', '\r')
+                        val target = ZipEntryStreams.open(zip, e).use { String(it.readBytes(), Charsets.UTF_8) }.trim('\u0000', '\n', '\r')
                         if (target.isNotEmpty()) symlinks.add(target to "/$srel")
-                    } else zip.getInputStream(e).use { writeFile(srel, it, e.unixMode.takeIf { m -> m != 0 }) }
+                    } else ZipEntryStreams.open(zip, e).use { writeFile(srel, it, e.unixMode.takeIf { m -> m != 0 }) }
                     // Modified for AEmulator Plus (2026-12-06): a lone system/build.prop (fota.zip of an Odin AP) is no system partition
                     if (!blockSystem && !srel.equals("system/build.prop", true)) gotSystem = true
                 }
@@ -1530,10 +1647,10 @@ class Importer(
                 PartitionNames.isDiskImageName(base) && e.size > (16L shl 20) && zipEntryHead(zip, e, 4104).let { GptDisk.probe(it) || MbrDisk.probe(it) } ->
                     importZipGptDisk(zip, e, base)
                 // stock OTA: no recovery.img, the recovery is boot.img + recovery-from-boot.p (see rebuildRecoveryFromBoot)
-                RecoveryFromBoot.isPatchFile(base) && e.size in 1..(32L shl 20) -> zip.getInputStream(e).use { rfbPatch = it.readBytes() }
+                RecoveryFromBoot.isPatchFile(base) && e.size in 1..(32L shl 20) -> ZipEntryStreams.open(zip, e).use { rfbPatch = it.readBytes() }
                 RecoveryFromBoot.isScriptFile(base) && e.size in 1..(1L shl 20) ->
-                    zip.getInputStream(e).use { val t = String(it.readBytes(), Charsets.UTF_8); if (rfbScript == null) rfbScript = t }
-                RecoveryFromBoot.isBonusFile(base) && e.size in 1..(8L shl 20) -> zip.getInputStream(e).use { rfbBonus = it.readBytes() }
+                    ZipEntryStreams.open(zip, e).use { val t = String(it.readBytes(), Charsets.UTF_8); if (rfbScript == null) rfbScript = t }
+                RecoveryFromBoot.isBonusFile(base) && e.size in 1..(8L shl 20) -> ZipEntryStreams.open(zip, e).use { rfbBonus = it.readBytes() }
                 base.equals("system.yaffs2.img", true) -> withEntrySource(zip, e) { importImage(it, "system") }
                 base.endsWith(".yaffs2.img", true) -> {} // CWM user-data/cache backups are not firmware.
                 // raw NAND partition dumps (mtdblock0.img ... mtdblock6.img of an HTC Sooner): nothing in the name says which
@@ -1546,7 +1663,7 @@ class Importer(
                 // boot.img at any depth; the shallowest valid one is taken after the loop
                 isBootName(base, bare) -> pool.add(zipStaged(zip, e, inFolder(n, base), Part.BOOT))
                 isRecoveryName(base, bare) && e.size < 64_000_000 -> pool.add(zipStaged(zip, e, inFolder(n, base), Part.RECOVERY))
-                CscPackage.isCscContainer(base) && e.size > 0 -> zip.getInputStream(e).use { takeCsc(it, base) }
+                CscPackage.isCscContainer(base) && e.size > 0 -> ZipEntryStreams.open(zip, e).use { takeCsc(it, base) }
                 isOemName(base, bare) -> pool.add(zipStaged(zip, e, inFolder(n, base), Part.OEM))
                 isSystemImageName(base, bare) -> pool.add(zipStaged(zip, e, inFolder(n, base), Part.SYSTEM))
                 isVendorName(base, bare) -> pool.add(zipStaged(zip, e, inFolder(n, base), Part.VENDOR))
@@ -1556,7 +1673,7 @@ class Importer(
                 // Modified for AEmulator Plus (2026-12-06): super.img.lz4 is unpacked before it is a super (the LP metadata is behind the lz4 frame)
                 base.endsWith(".lz4", true) && PartitionNames.isSuper(base.dropLast(4), bare) && e.size > 0 -> {
                     val sb = base.dropLast(4)
-                    pool.add(FileStaged(zip.getInputStream(e).use { spill(ArcStreams.lz4Any(it), sb, -1) }, inFolder(n, sb)).also { it.hint = Part.SUPER })
+                    pool.add(FileStaged(ZipEntryStreams.open(zip, e).use { spill(ArcStreams.lz4Any(it), sb, -1) }, inFolder(n, sb)).also { it.hint = Part.SUPER })
                 }
                 FirmwareContainers.isSamsungFotaMetaZip(n, base) -> log("skipped $n: Samsung FOTA metadata archive")
                 base.lowercase().endsWith(".zip") && (base.startsWith("image-") || depth == 0 && e.size > 50_000_000) ||
@@ -1827,7 +1944,7 @@ class Importer(
     private fun zipReader(zip: ZipFile, byName: Map<String, ZipArchiveEntry>): MemberReader = object : MemberReader {
         override fun head(m: Member, n: Int): ByteArray = zipEntryHead(zip, byName.getValue(m.key), n)
         override fun <T> source(m: Member, block: (RandomSource) -> T): T = withInspectSource(zip, byName.getValue(m.key), block)
-        override fun <T> stream(m: Member, block: (InputStream) -> T): T = zip.getInputStream(byName.getValue(m.key)).use(block)
+        override fun <T> stream(m: Member, block: (InputStream) -> T): T = ZipEntryStreams.open(zip, byName.getValue(m.key)).use(block)
     }
 
     /** The plan of a zip. */
@@ -2207,7 +2324,7 @@ class Importer(
 
     /**
      * A tar (or tar.gz) entry of a zip. A stored one is read in place, so that the choice between several images and the
-     * import itself both work on the bytes of the zip; a compressed one is streamed (and opened a second time for the choice).
+     * import itself both work on the bytes of the zip; a deflated one is inflated once (natively) into a temp file and read in place the same way when the disk has room, else streamed (and opened a second time for the choice).
      */
     private fun importZipTar(zip: ZipFile, e: ZipArchiveEntry, base: String, depth: Int) {
         val gz = base.endsWith("gz", true)
@@ -2220,9 +2337,23 @@ class Importer(
                 return
             }
         }
-        zip.getInputStream(e).use { s ->
+        // Added for AEmulator Plus: a deflated tar can only be read from its start, and the archive is read more than once (the member
+        // list, the peeks of the planning pass, the import itself, each skipping the members it does not want by inflating them). It is
+        // inflated ONCE (natively) into a temp file, which then goes the same way as a stored tar: read in place, members by offset.
+        // Only when the disk has room for it; otherwise the streaming path below.
+        if (!gz && e.method == ZipArchiveEntry.DEFLATED && e.size > (64L shl 20) && tmp.usableSpace > e.size + (1L shl 30)) {
+            val t = ZipEntryStreams.open(zip, e).use { spill(it, base, e.size, progressLabel = base) }
+            try {
+                FileChannel.open(t.toPath(), StandardOpenOption.READ).use { c ->
+                    val src = ChannelSource(c)
+                    importTarStream(streamOf(src), base, depth + 1, src)
+                }
+            } finally { deleteTree(t.parentFile ?: t) }
+            return
+        }
+        ZipEntryStreams.open(zip, e).use { s ->
             if (gz) importCompressed(ArcStreams.gzip(s), base, depth + 1)
-            else importTarStream(s, base, depth + 1, reopen = { zip.getInputStream(e) })
+            else importTarStream(s, base, depth + 1, reopen = { ZipEntryStreams.open(zip, e) })
         }
     }
 
@@ -2258,7 +2389,7 @@ class Importer(
                         val pick = cands.firstOrNull { it.name.replace('\\', '/').substringBeforeLast('/', "") == xmlDir }
                             ?: cands.minByOrNull { it.name.length }!!
                         onProgress(lt(R.string.imp_edl, base), -1f)
-                        zip.getInputStream(pick).use { i -> File(chunks, base).outputStream().use { o -> copyReporting(i, o, base, pick.size, R.string.imp_edl) } }
+                        ZipEntryStreams.open(zip, pick).use { i -> File(chunks, base).outputStream().use { o -> copyReporting(i, o, base, pick.size, R.string.imp_edl) } }
                     }
                     FirmwareToolset.combineEdl(plan, chunks, raw) { msg -> log(msg) }
                     deleteTree(chunks)
@@ -2328,6 +2459,7 @@ class Importer(
                     n.contains("__MACOSX/") || base.startsWith("._") -> drain(entryStream)
                     // an image, tar or folder the person did not pick for its partition
                     plan != null && n in plan.skip -> drain(entryStream)
+                    isSplash(base) && systemRel(sysRoot, n) == null -> takeSplash(n, entryStream)
                     // Sony .sin / .ftf: handled by name once the archive is read (see importSin)
                     isSonyName(base) && e.size > 0 -> nested.add(spill(entryStream, base) to "archive")
                     systemRel(sysRoot, n) != null -> {
@@ -2606,7 +2738,11 @@ class Importer(
         val fb = first.array()
         val need = GptDisk.headSize(fb, fb.size) ?: throw LocalizedIOException("$name: unreadable GPT", R.string.imp_unreadable_gpt, name)
         val head = ByteBuffer.allocate(need).also { src.read(0, it) }.array()
-        val picks = GptDisk.pick(GptDisk.parse(head) ?: throw LocalizedIOException("$name: unreadable GPT", R.string.imp_unreadable_gpt, name))
+        val table = GptDisk.parse(head) ?: throw LocalizedIOException("$name: unreadable GPT", R.string.imp_unreadable_gpt, name)
+        table.firstOrNull { isSplash(it.name) }?.let { p ->
+            if (p.start < src.size) takeSplash(p.name, SliceSource(src, p.start, minOf(p.size, src.size - p.start)))
+        }
+        val picks = GptDisk.pick(table)
         if (picks.isEmpty()) throw LocalizedIOException("$name: no boot/recovery/system partition in GPT", R.string.imp_no_boot_recovery_system_partition_in, name)
         log("$name: full dump, partitions " + picks.joinToString { "${it.second.name} ${it.second.size shr 20} MB" })
         // all partitions of the disk go through the pipeline together (a super partition is expanded there, in place)
@@ -2631,7 +2767,9 @@ class Importer(
             if (n + got < need) return false
             head = big
         }
-        val picks = GptDisk.pick(GptDisk.parse(head) ?: return false)
+        val table = GptDisk.parse(head) ?: return false
+        val picks = GptDisk.pick(table)
+        val splashPart = table.firstOrNull { isSplash(it.name) && it.size <= app.aemu.core.SplashScreens.MAX_BYTES }
         if (picks.isEmpty()) { log("$label: GPT disk without boot/recovery/system partitions"); return true }
         log("$label: full dump, partitions " + picks.joinToString { "${it.second.name} ${it.second.size shr 20} MB" })
         // What is written out: whole GPT partitions, and for a "super" partition its logical partitions (read from the
@@ -2672,6 +2810,9 @@ class Importer(
                     outs.add(Out(GptDisk.Kind.SUPER, base, abs, File(dir, "super-$base.img")))
                 }
             }
+            splashPart?.let {
+                outs.add(Out(GptDisk.Kind.OEM, null, listOf(LpMetadata.Extent(it.start, it.size)), File(dir, "splash.img"), it.name))
+            }
             if (outs.isEmpty()) { log("$label: nothing to import in the GPT disk"); return true }
             for ((i, o) in outs.withIndex()) {
                 var off = 0L
@@ -2711,7 +2852,8 @@ class Importer(
                 if (cancelled) throw IOException("cancelled")
                 FileChannel.open(o.file.toPath(), StandardOpenOption.READ).use { c ->
                     val src = ChannelSource(c)
-                    if (o.logical != null) applyLogical(o.logical, src) else applyGptPart(o.kind, src, o.part)
+                    if (o.part != null && isSplash(o.part)) takeSplash(o.part, src)
+                    else if (o.logical != null) applyLogical(o.logical, src) else applyGptPart(o.kind, src, o.part)
                 }
                 o.file.delete()
             }
@@ -3031,7 +3173,7 @@ class Importer(
         } finally { t.delete() }
     }
 
-    private fun spillEntry(zip: ZipFile, e: ZipArchiveEntry): File = zip.getInputStream(e).use { spill(it, e.name.substringAfterLast('/'), e.size) }
+    private fun spillEntry(zip: ZipFile, e: ZipArchiveEntry): File = ZipEntryStreams.open(zip, e).use { spill(it, e.name.substringAfterLast('/'), e.size) }
 
     /**
      * Copies a stream into a temp file that keeps its ORIGINAL name. Uniqueness comes from a
@@ -3045,13 +3187,19 @@ class Importer(
         val t = File(dir, safe)
         if (i is ExtractedEntry && i.moveTo(t)) return t
         try {
+            val tStart = System.nanoTime()
+            var readNs = 0L
+            var writeNs = 0L
+            var spilled = 0L
             t.outputStream().use { o ->
                 val buffer = ByteArray(1 shl 20)
                 var count = 0L
                 var empty = 0
                 while (true) {
                     if (cancelled) throw IOException("cancelled")
+                    val r0 = System.nanoTime()
                     val n = i.read(buffer)
+                    readNs += System.nanoTime() - r0
                     if (n < 0) break
                     // a read that returns nothing must not spin forever (a source that answers 0 bytes without ending)
                     if (n == 0) {
@@ -3062,10 +3210,20 @@ class Importer(
                     count += n
                     if (count > 16L * 1024 * 1024 * 1024 || tmp.usableSpace < n + 32L * 1024 * 1024)
                         throw LocalizedIOException("Not enough space to unpack firmware", R.string.imp_not_enough_space_to_unpack_firmware)
+                    val w0 = System.nanoTime()
                     o.write(buffer, 0, n)
+                    writeNs += System.nanoTime() - w0
                     // unpacking a big file takes minutes: say how far it is, whatever the container
                     byteProgress(R.string.imp_unpacking, progressLabel ?: safe, count, total)
                 }
+                spilled = count
+            }
+            // a slow unpack names the slow layer in the log: reading (decoder + whatever feeds it) or writing the temp file
+            if (spilled >= (64L shl 20)) {
+                val sec = maxOf((System.nanoTime() - tStart) / 1e9, 0.001)
+                log("spilled $safe: ${spilled shr 20} MB in ${"%.1f".format(sec)} s (${"%.1f".format(spilled / 1048576.0 / sec)} MB/s); " +
+                    "read ${"%.1f".format(readNs / 1e9)} s, write ${"%.1f".format(writeNs / 1e9)} s" +
+                    ArcStreams.stats(i).let { if (it.isEmpty()) "" else "; $it" } + "; decoder: ${NativeArc.engine()}")
             }
             return t
         } catch (toss: Throwable) { deleteTree(dir); throw toss }
@@ -3196,6 +3354,7 @@ class Importer(
                         e.isFile -> { writeFile(p, tar.nonClosing(), e.mode); if (partGroup == "vendor") gotVendor = true }
                     }
                 }
+                isSplash(base) && e.isFile && !e.isSymbolicLink && !e.isLink && !inSystemDump(n) -> takeSplash(n, tar.nonClosing())
                 isSonyName(base) && e.isFile && e.size > 0 -> importSonyFile(spill(tar.nonClosing(), base), depth)
                 base.equals("system.yaffs2.img", true) && e.isFile -> {
                     val t = spill(tar.nonClosing(), base)
@@ -3320,8 +3479,12 @@ class Importer(
 
     private fun InputStream.nonClosing(): InputStream = object : java.io.FilterInputStream(this) { override fun close() {} }
 
+    private var lz4EngineLogged = false
     private fun maybeLz4(s: InputStream, name: String): InputStream =
-        if (name.endsWith(".lz4", true)) ArcStreams.lz4Any(s.nonClosing()) else s.nonClosing()
+        if (name.endsWith(".lz4", true)) {
+            if (!lz4EngineLogged) { lz4EngineLogged = true; log("lz4 member $name: decoder ${NativeArc.engine()}") }
+            ArcStreams.lz4Any(s.nonClosing())
+        } else s.nonClosing()
 
     private fun hardlink(n: String, target: String) {
         val src = FirmwareContainers.destination(root, target.removePrefix("./").trimStart('/'))
@@ -3355,7 +3518,12 @@ class Importer(
             val h = ByteArray(buf.remaining()).also { buf.get(it) }
             val codec = ImageCodecs.detect(h, null)
             if (codec != null) {
+                val t0 = System.nanoTime()
                 val f = spill(ImageCodecs.open(codec, streamOf(src)), "image.img")
+                run {
+                    val ms = maxOf((System.nanoTime() - t0) / 1_000_000, 1L)
+                    log("image: ${codec.name.lowercase()} unpacked in ${ms / 1000.0} s (${(f.length() / 1048.576 / ms).toInt()} MB/s), decoder: ${NativeArc.engine()}")
+                }
                 try {
                     if (f.length() < 2) throw LocalizedIOException("compressed file is empty: image", R.string.imp_compressed_file_is_empty, "image")
                     log("image: ${codec.name.lowercase()}-compressed, unpacked ${f.length() shr 20} MB")
@@ -3477,11 +3645,11 @@ class Importer(
                     when {
                         e.isDirectory -> f.mkdirs()
                         e.isUnixSymlink -> {
-                            val target = zip.getInputStream(e).use { String(it.readBytes(), Charsets.UTF_8) }
+                            val target = ZipEntryStreams.open(zip, e).use { String(it.readBytes(), Charsets.UTF_8) }
                             if (target.isNotEmpty()) symlinks.add(target to "/$rel")
                         }
                         else -> {
-                            zip.getInputStream(e).use { writeFile(rel, it, e.unixMode.takeIf { m -> m != 0 }) }
+                            ZipEntryStreams.open(zip, e).use { writeFile(rel, it, e.unixMode.takeIf { m -> m != 0 }) }
                         }
                     }
                     if (++n % 4 == 0) progressTimed(lt(R.string.ota_detail_with_name, mount, inner.substringAfterLast('/')), -1f)
@@ -3800,7 +3968,7 @@ class Importer(
         for (e in usable.filter { LOOSE_RAMDISK.matches(rel(it).substringAfterLast('/')) && it.size in 1024..MAX_RAMDISK }
             .sortedBy { rel(it).count { c -> c == '/' } }) {
             val rd = runCatching {
-                val raw = zip.getInputStream(e).use { it.readBytes() }
+                val raw = ZipEntryStreams.open(zip, e).use { it.readBytes() }
                 BootImage.decompress(raw)?.let { BootImage.cpio(it) }
             }.getOrNull()
             if (!rd.isNullOrEmpty() && LegacyFirmware.hasInitScript(rd.map { it.name })) {
@@ -3821,7 +3989,7 @@ class Importer(
             if (!n.startsWith(dir) || e.size > MAX_RAMDISK) continue
             val name = n.removePrefix(dir)
             if (name.isEmpty()) continue
-            val data = zip.getInputStream(e).use { it.readBytes() }
+            val data = ZipEntryStreams.open(zip, e).use { it.readBytes() }
             if (e.isUnixSymlink) { out.add(BootImage.CpioEntry(name, 0xA000 or 0x1ff, data)); continue }
             val perm = e.unixMode.and(0xfff).takeIf { it != 0 } ?: if (name.startsWith("sbin/") || name == "init" || name.endsWith(".sh")) 0x1ed else 0x1a4
             out.add(BootImage.CpioEntry(name, 0x8000 or perm, data))
@@ -3894,7 +4062,7 @@ class Importer(
                 if (cancelled) throw IOException("cancelled")
                 val base = e.name.substringAfterLast('/')
                 onProgress(lt(R.string.imp_extracting, base), 0.1f)
-                zip.getInputStream(e).use { importCrxEntry(it, e.size, base, depth) }
+                ZipEntryStreams.open(zip, e).use { importCrxEntry(it, e.size, base, depth) }
                 if (gotSystem) break
             }
         }
@@ -3990,6 +4158,19 @@ class Importer(
     }
 
     // ------------------------------------------------------------------ файлы, ссылки, права
+
+    /**
+     * Added for AEmulator Plus (2026-12-15). Firefox OS flashable zips (B2G-<device>-<date>.zip, 2012-2013) install Gaia, the
+     * web-app registry (webapps.json) and the preloaded databases (settings, permissions) into /data/local, not into /system:
+     * their updater-script extracts "data" to /data and the top-level "webapps" and "OfflineCache" folders to /data/local/...
+     * Gecko 18 reads /data/local/webapps/webapps.json first, then /system/b2g/webapps/webapps.json; with neither it has no apps,
+     * no system app and nothing to draw, and fb0 stays black. Null for entries that are not part of it.
+     */
+    private fun fxosDataRel(n: String): String? = when {
+        n.startsWith("data/local/") && n.length > "data/local/".length -> n
+        (n.startsWith("webapps/") || n.startsWith("OfflineCache/")) && n.indexOf('/') < n.length - 1 -> "data/local/$n"
+        else -> null
+    }
 
     private fun writeFile(rel: String, i: InputStream, mode: Int?) {
         if (rel.startsWith("system/") && isCareMapMetadata(rel.removePrefix("system/"))) return

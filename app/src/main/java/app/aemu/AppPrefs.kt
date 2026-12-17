@@ -211,6 +211,9 @@ object AppPrefs {
             keypad = p.getBoolean("def_keypad", false),
             spen = p.getBoolean("def_spen", false),
             gamepad = p.getBoolean("def_gamepad", false),
+            vrHeadset = p.getBoolean("def_vr_headset", false),
+            dexEmulation = p.getBoolean("def_dex_emulation", false),
+            desktopModeEmulation = p.getBoolean("def_desktop_mode_emulation", false),
             keepScreenOn = p.getBoolean("def_awake", d.keepScreenOn),
             showLed = p.getBoolean("def_led", d.showLed),
         )
@@ -221,7 +224,8 @@ object AppPrefs {
         .putBoolean("def_nav", s.showNavBar).putBoolean("def_awake", s.keepScreenOn).putBoolean("def_led", s.showLed)
         .putString("def_nav_buttons", s.navButtons).putBoolean("def_trackball", s.trackball)
         .putBoolean("def_trackball_dpad", s.trackballDpad).putInt("def_trackball_step", s.trackballStepDp)
-        .putBoolean("def_mouse", s.mouse).putBoolean("def_keyboard", s.keyboard).putBoolean("def_keypad", s.keypad).putBoolean("def_spen", s.spen).putBoolean("def_gamepad", s.gamepad).apply()
+        .putBoolean("def_mouse", s.mouse).putBoolean("def_keyboard", s.keyboard).putBoolean("def_keypad", s.keypad).putBoolean("def_spen", s.spen).putBoolean("def_gamepad", s.gamepad).putBoolean("def_vr_headset", s.vrHeadset)
+        .putBoolean("def_dex_emulation", s.dexEmulation).putBoolean("def_desktop_mode_emulation", s.desktopModeEmulation).apply()
 
     /** Контекст с выбранным языком — для attachBaseContext каждой активности. */
     /**

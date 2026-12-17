@@ -41,6 +41,27 @@ class ThermalSysfsTest {
         assertEquals("30000", temp(root).readText().trim())
     }
 
+    @Test fun supermanHalGetsItsZonesAndTrips() {
+        val root = tmp()
+        File(root, "system/vendor/bin/hw").mkdirs()
+        File(root, "system/vendor/bin/hw/android.hardware.thermal@2.0-service.superman").writeText("")
+        ThermalSysfs.apply(root, VmSettings())
+        val zones = File(root, "sys/class/thermal").listFiles()!!.filter { File(it, "type").isFile }
+            .associateBy { File(it, "type").readText().trim() }
+        for (name in listOf("cpu0-thermal", "cpu1-thermal", "smbb-bif")) assertTrue(name, name in zones)
+        val cpu = zones.getValue("cpu0-thermal")
+        assertEquals("passive", File(cpu, "trip_point_0_type").readText().trim())
+        assertEquals("110000", File(cpu, "trip_point_1_temp").readText().trim())
+    }
+
+    @Test fun otherFirmwareGetsNoSupermanZones() {
+        val root = tmp()
+        ThermalSysfs.apply(root, VmSettings())
+        val types = File(root, "sys/devices/virtual/thermal").listFiles()!!
+            .mapNotNull { File(it, "type").takeIf(File::isFile)?.readText()?.trim() }
+        assertFalse("cpu0-thermal" in types)
+    }
+
     @Test fun parsesDegreesAndMillidegrees() {
         assertEquals(30000, ThermalSysfs.parseInput("30"))
         assertEquals(30500, ThermalSysfs.parseInput("30,5"))

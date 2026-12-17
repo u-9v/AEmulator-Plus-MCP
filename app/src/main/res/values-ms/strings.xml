@@ -941,6 +941,8 @@
     <string name="m_gps">Pengurus GPS</string>
     <string name="vs_gps">GPS teremulasi</string>
     <string name="vs_gps_sub">Memberi tetamu penerima GPS dan menambah pengurus GPS ke menu ⋮: taip koordinat, pilih titik pada peta atau biarkan kedudukan bergerak, semasa VM berjalan. Apl mendapat lokasi GPS sebenar dengan satelit dan NMEA, bukan lokasi olok-olok. Jika ia melaporkan tiada GPS, hidupkan Lokasi dalam tetamu. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">Penerima GPS tetamu disambungkan.</string>
     <string name="gps_guest_waiting">Menunggu penerima GPS tetamu (ia bersambung selepas tetamu dibut).</string>
     <string name="gps_now">Tetamu berada di %1$s</string>

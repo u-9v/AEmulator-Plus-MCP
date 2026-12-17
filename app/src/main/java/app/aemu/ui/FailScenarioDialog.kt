@@ -35,7 +35,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.aemu.R
-import app.aemu.core.AvbState
 import app.aemu.core.FailUnsupportedReason
 import app.aemu.core.FailedUpdateKind
 import app.aemu.core.FirmwareFailSupport
@@ -47,19 +46,14 @@ import app.aemu.core.ScenarioSupport
 fun FailScenarioDialog(
     support: FirmwareFailSupport,
     modemCrashed: Boolean,
-    currentAvbState: AvbState,
     onTriggerModemCrash: (ModemCrashMode) -> Unit,
     onRecoverModem: () -> Unit,
     onTriggerCantLoadRecovery: (RecoveryCorruptReason) -> Unit,
-    onApplyAvbAndReboot: (AvbState) -> Unit,
     onTriggerFailedUpdate: (FailedUpdateKind) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var modemMode by remember { mutableStateOf(ModemCrashMode.SSR_RECOVER) }
     var corruptReason by remember { mutableStateOf(RecoveryCorruptReason.DATA_CORRUPT) }
-    var avbState by remember(currentAvbState) {
-        mutableStateOf(if (currentAvbState.isNonGreen) currentAvbState else AvbState.ORANGE)
-    }
     var updateKind by remember { mutableStateOf(FailedUpdateKind.SIGNATURE_FAILED) }
 
     AlertDialog(
@@ -141,28 +135,6 @@ fun FailScenarioDialog(
                         onClick = { onTriggerCantLoadRecovery(corruptReason); onDismiss() },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(stringResource(R.string.fail_corrupt_trigger)) }
-                }
-
-                // 4. Android Verified Boot (Non-Green States)
-                FailSectionCard(
-                    title = stringResource(R.string.fail_avb_title),
-                    subtitle = stringResource(R.string.fail_avb_sub),
-                    support = support.verifiedBoot,
-                    api = support.api,
-                ) {
-                    CompactDropdownRow(
-                        label = stringResource(R.string.fail_avb_state),
-                        selectedText = avbStateLabel(avbState),
-                        options = AvbState.entries,
-                        optionLabel = { avbStateLabel(it) },
-                        enabled = support.verifiedBoot.supported,
-                        onSelect = { avbState = it },
-                    )
-                    FilledTonalButton(
-                        enabled = support.verifiedBoot.supported,
-                        onClick = { onApplyAvbAndReboot(avbState); onDismiss() },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text(stringResource(R.string.fail_avb_apply_reboot)) }
                 }
 
                 // 5. Failed Update Screen (real /sbin/recovery)
@@ -277,12 +249,13 @@ private fun <T> CompactDropdownRow(
 }
 
 @Composable
-fun avbStateLabel(state: AvbState): String = stringResource(
+fun avbStateLabel(state: app.aemu.core.AvbState): String = stringResource(
     when (state) {
-        AvbState.GREEN -> R.string.fail_avb_green
-        AvbState.YELLOW -> R.string.fail_avb_yellow
-        AvbState.ORANGE -> R.string.fail_avb_orange
-        AvbState.RED -> R.string.fail_avb_red
+        app.aemu.core.AvbState.STOCK -> R.string.vs_boot_stock
+        app.aemu.core.AvbState.GREEN -> R.string.fail_avb_green
+        app.aemu.core.AvbState.YELLOW -> R.string.fail_avb_yellow
+        app.aemu.core.AvbState.ORANGE -> R.string.fail_avb_orange
+        app.aemu.core.AvbState.RED -> R.string.fail_avb_red
     },
 )
 

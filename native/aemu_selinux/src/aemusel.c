@@ -78,6 +78,20 @@ static int type_permissive(aemusel *s, uint32_t sid)
 
 /* ------------------------------------------------------------------ policy */
 
+/*
+ * Added for AEmulator Plus (2026-12-16). The engine starts stand-ins of its own (app_process services, the radio HAL) as the
+ * guest's init, and a firmware's policy has no transition for them: enforcing, their exec is refused (exit 126), and so would
+ * be what they register. A split policy gets a permissive domain for such services (aemusel_cil.c); a binary policy cannot be
+ * extended that way, so there init's own domain is marked permissive. Only this daemon's copy changes, not the policy image.
+ */
+static void permit_init(aemusel *s, policydb_t *p)
+{
+    type_datum_t *t = hashtab_search(p->p_types.table, "init");
+    if (!t) { se_log(s, "aemusel: the policy has no type \"init\", nothing made permissive"); return; }
+    if (ebitmap_set_bit(&p->permissive_map, t->s.value, 1)) se_log(s, "aemusel: init could not be made permissive");
+    else se_log(s, "aemusel: init is permissive (the engine's services run in it)");
+}
+
 aemusel *aemusel_new(const aemusel_cfg *cfg)
 {
     aemusel *s = calloc(1, sizeof *s);
@@ -258,6 +272,7 @@ int se_load_policy_locked(aemusel *s, const void *data, size_t len)
         return -EINVAL;
     }
     evaluate_conds(np);
+    if (s->cfg.permissive_init) permit_init(s, np);
     if ((int)np->policyvers > s->cfg.policyvers) {
         se_log(s, "aemusel: policy version %u is newer than policyvers %d", np->policyvers, s->cfg.policyvers);
         sepol_sidtab_destroy(&ns); policydb_destroy(np); free(np); free(copy);

@@ -45,4 +45,31 @@ class TabRegistryTest {
         assertEquals("0123456789...", TabRegistry.shortName("0123456789A"))
         assertEquals("Android 14...", TabRegistry.shortName("Android 14 Pixel 8"))
     }
+
+    @Test fun vmStatesMapToTabStatus() {
+        assertEquals(VmSlots.Status.BOOTING, VmSlots.Status.fromVmState("PREPARING"))
+        assertEquals(VmSlots.Status.BOOTING, VmSlots.Status.fromVmState("BOOTING"))
+        assertEquals(VmSlots.Status.FAILED, VmSlots.Status.fromVmState("FAILED"))
+        assertEquals(VmSlots.Status.RUNNING, VmSlots.Status.fromVmState("RUNNING"))
+        assertEquals(VmSlots.Status.RUNNING, VmSlots.Status.fromVmState("STOPPING"))
+        assertEquals(VmSlots.Status.RUNNING, VmSlots.Status.fromVmState("STOPPED"))
+    }
+
+    @Test fun slotStatusRoundTripsAndIgnoresStaleOrMalformedEntries() {
+        for (s in VmSlots.Status.entries) {
+            assertEquals(s, VmSlots.Status.parse(VmSlots.Status.format("abc123", s), "abc123"))
+        }
+        assertEquals(VmSlots.Status.RUNNING, VmSlots.Status.parse(VmSlots.Status.format("other1", VmSlots.Status.FAILED), "abc123"))
+        assertEquals(VmSlots.Status.RUNNING, VmSlots.Status.parse(null, "abc123"))
+        assertEquals(VmSlots.Status.RUNNING, VmSlots.Status.parse("", "abc123"))
+        assertEquals(VmSlots.Status.RUNNING, VmSlots.Status.parse("abc123 UNKNOWN", "abc123"))
+    }
+
+    @Test fun groupTabStatusPrioritizesFailedThenBooting() {
+        assertEquals(VmSlots.Status.FAILED, VmSlots.Status.combine(listOf(VmSlots.Status.RUNNING, VmSlots.Status.FAILED)))
+        assertEquals(VmSlots.Status.FAILED, VmSlots.Status.combine(listOf(VmSlots.Status.BOOTING, VmSlots.Status.FAILED)))
+        assertEquals(VmSlots.Status.BOOTING, VmSlots.Status.combine(listOf(VmSlots.Status.RUNNING, VmSlots.Status.BOOTING)))
+        assertEquals(VmSlots.Status.RUNNING, VmSlots.Status.combine(listOf(VmSlots.Status.RUNNING, VmSlots.Status.RUNNING)))
+        assertEquals(VmSlots.Status.RUNNING, VmSlots.Status.combine(emptyList()))
+    }
 }

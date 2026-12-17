@@ -1385,6 +1385,11 @@ public final class FirmwareToolset {
             case 6:{byte[]out=new byte[Math.max(expected,1)];long n=Zstd.decompress(out,raw);if(Zstd.isError(n))throw new IOException("SquashFS Zstd error: "+Zstd.getErrorName(n));return Arrays.copyOf(out,(int)n);}
             default:throw new IOException("SquashFS compression "+compression+" is not supported");}}
         static byte[] lz4Block(byte[]src,int expected)throws IOException {
+            // libaemuarc first (a SquashFS block is one LZ4 block of at most [expected] bytes); a block that does not fit, or no library: the tolerant loop below
+            if(NativeArc.AVAILABLE){
+                try{return ArcStreams.lz4Block(src,0,src.length,Math.max(expected,256));}
+                catch(IOException|UnsatisfiedLinkError ex){/* fall through */}
+            }
             int cap=Math.max(expected,256),op=0,ip=0;byte[]out=new byte[cap];
             while(ip<src.length){
                 int token=src[ip++]&255;

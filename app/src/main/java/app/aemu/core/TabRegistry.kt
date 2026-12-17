@@ -20,7 +20,12 @@ object TabRegistry {
     const val ACTION_CHANGED = "app.aemu.TABS_CHANGED"
 
     /** One tab: [ids] has one machine, or two (base first) that share the screen, the second one on side [pos]. */
-    class Tab(val ids: List<String>, val pos: Char? = null, val names: List<String> = ids) {
+    class Tab(
+        val ids: List<String>,
+        val pos: Char? = null,
+        val names: List<String> = ids,
+        val status: VmSlots.Status = VmSlots.Status.RUNNING,
+    ) {
         val isGroup get() = ids.size > 1
         val id get() = ids[0]
         fun otherThan(id: String): String? = ids.firstOrNull { it != id }
@@ -143,7 +148,9 @@ object TabRegistry {
                 }.also { if (it.map(::format) != all.map(::format)) write(ctx, it) }
             }
         }.getOrDefault(emptyList())
-        return tabs.map { t -> Tab(t.ids, t.pos, t.ids.map { nameOf(ctx, it) }) }
+        return tabs.map { t ->
+            Tab(t.ids, t.pos, t.ids.map { nameOf(ctx, it) }, VmSlots.Status.combine(t.ids.map { snap.statusOf(it) }))
+        }
     }
 
     private val names = HashMap<String, Pair<String, Long>>()

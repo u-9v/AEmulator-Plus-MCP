@@ -71,8 +71,56 @@ int main(void) {
     struct { int version, num_fds, num_ints, fd, magic, flags, size, offset; uint64_t base; } d = { 12, 1, 8, 5, 0x3141592, 0, 4 * 4096, 0, 0xa3d00000ull };
     CHECK(meta_note_at(&d) == 0);
     uint8_t *k = mmap(0, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    CHECK(k != MAP_FAILED);
     d.base = (uint64_t)(uintptr_t)k; d.size = size;
-    CHECK(meta_note_at(&d) == (struct meta_note *)(k + size - META_ROOM));
+    struct meta_note *kn = (struct meta_note *)(k + size - META_ROOM);
+    kn->magic = META_NOTE;
+    CHECK(meta_note_at(&d) == kn);
+
+    /* Qualcomm 28/29 layout (size@13, offset@14, width/height@7/8, QCOM9_NOTE_TAG, QCOM_W_BASE) */
+    int q[40];
+    rom = (struct rgb_note_handle){ 12, 1, 8, 9, 0x3141592, 0x22, size, 64, 0 }; /* r->base == 0: QCOM_W_BASE supplies VA */
+    memset(q, 0, sizeof(q));
+    q[0] = 12; q[1] = 1; q[2] = QCOM_NOTE_INTS;
+    q[3] = 9; q[QCOM_W_FD_META] = -1; q[QCOM_W_MAGIC] = 0x3141592;
+    q[7] = 1080; q[8] = 2400; /* width/height (non-zero, must not be confused with 23..27 size/offset) */
+    q[QCOM9_W_SIZE] = size; q[QCOM9_W_OFFSET] = 64; q[QCOM_W_FLAGS] = 0x22;
+    *(uint64_t *)&q[QCOM_W_ROM] = (uintptr_t)&rom; q[QCOM_W_PID] = getpid();
+    q[QCOM_W_TAG] = (int)QCOM9_NOTE_TAG; *(uint64_t *)&q[QCOM_W_BASE] = (uint64_t)(uintptr_t)k;
+    CHECK(meta_note_at(q) == kn);
+    CHECK(note_handle_read(q, &p) == 1 && p.size == size && p.offset == 64 && p.flags == 0x22 && p.base == (uint64_t)(uintptr_t)k);
+
+    /* stale/cleared tag after unregister preserves size/offset/flags with base=0 */
+    q[QCOM_W_TAG] = 0; *(uint64_t *)&q[QCOM_W_BASE] = 0; q[QCOM_W_PID] = 0;
+    CHECK(meta_note_at(q) == 0);
+    CHECK(note_handle_read(q, &p) == 1 && p.size == size && p.offset == 64 && p.flags == 0x22 && p.base == 0);
+
+    /* wrong PID or mutated rom->fd or unmapped rom is refused */
+    q[QCOM_W_TAG] = (int)QCOM9_NOTE_TAG; *(uint64_t *)&q[QCOM_W_BASE] = (uint64_t)(uintptr_t)k;
+    q[QCOM_W_PID] = getpid() + 1;
+    CHECK(meta_note_at(q) == 0);
+    q[QCOM_W_PID] = getpid();
+    rom.fd = 10;
+    CHECK(meta_note_at(q) == 0);
+    rom.fd = 9;
+    *(uint64_t *)&q[QCOM_W_ROM] = 0xa3d00000ull;
+    CHECK(meta_note_at(q) == 0);
+
+    /* Qualcomm 23..27 layout (size@7, offset@8, word 13 == 0, QCOM_NOTE_TAG, fallback to r->base) */
+    rom.base = (uint64_t)(uintptr_t)k;
+    memset(q, 0, sizeof(q));
+    q[0] = 12; q[1] = 1; q[2] = QCOM_NOTE_INTS;
+    q[3] = 9; q[QCOM_W_FD_META] = -1; q[QCOM_W_MAGIC] = 0x3141592;
+    q[QCOM7_W_SIZE] = size; q[QCOM7_W_OFFSET] = 32; q[QCOM_W_FLAGS] = 0x11;
+    *(uint64_t *)&q[QCOM_W_ROM] = (uintptr_t)&rom; q[QCOM_W_PID] = getpid();
+    q[QCOM_W_TAG] = (int)QCOM_NOTE_TAG;
+    CHECK(meta_note_at(q) == kn);
+    CHECK(note_handle_read(q, &p) == 1 && p.size == size && p.offset == 32 && p.flags == 0x11 && p.base == (uint64_t)(uintptr_t)k);
+
+    /* real Qualcomm private_handle_t ('gmsm') is rejected */
+    q[QCOM_W_MAGIC] = 0x676d736d;
+    CHECK(note_handle_read(q, &p) == 0);
+
     munmap(k, size);
 
     puts(fails ? "FAILED" : "ok");

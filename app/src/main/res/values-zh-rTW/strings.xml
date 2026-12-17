@@ -844,6 +844,8 @@
     <string name="m_gps">GPS 管理員</string>
     <string name="vs_gps">模擬 GPS</string>
     <string name="vs_gps_sub">為客體提供 GPS 接收器，並在 ⋮ 選單中加入 GPS 管理員：在虛擬機器執行時輸入座標、在地圖上選點或讓位置移動。應用程式取得的是含衛星與 NMEA 資料的真實 GPS 定位，而非模擬位置。如果應用程式回報沒有 GPS，請在客體中開啟定位。Android 1.0–17。</string>
+    <string name="vs_hwcodec">主機硬體編解碼器</string>
+    <string name="vs_hwcodec_sub">實驗性功能。訪客系統的影片解碼器與編碼器（H.264、H.265、VP8、VP9、MPEG-4、H.263）改用這支手機的硬體編解碼器，而非緩慢的軟體編解碼器。適用於具有 OMX 編解碼服務的訪客系統（Android 8–14），其他訪客系統仍使用軟體編解碼器。若影片無法播放，請關閉此選項。下次完整啟動時生效。</string>
     <string name="gps_guest_linked">客體 GPS 接收器已連線。</string>
     <string name="gps_guest_waiting">正在等待客體的 GPS 接收器（客體開機完成後會連線）。</string>
     <string name="gps_now">客體位於 %1$s</string>

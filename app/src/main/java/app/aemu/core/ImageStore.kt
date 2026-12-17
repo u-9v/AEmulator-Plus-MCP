@@ -39,18 +39,17 @@ class VmPaths(val ctx: Context, val id: String) {
     val tunDns6: File get() = File(bin, "tun.dns6")
 
     /**
-     * The guest runner's environment for the emulated VPN, or null when it is not to be on: the hub must be up and the HTTP debugger
-     * off (both use the runner's connect() redirect, AEMU64_NETDBG / AEMU64_NETDNS). Null leaves /dev/net/tun absent and every
+     * The guest runner's environment for the emulated VPN, or null when it is not to be on: the hub must be up and the redirect free (or shared, [front]) (both use the runner's connect() redirect, AEMU64_NETDBG / AEMU64_NETDNS). Null leaves /dev/net/tun absent and every
      * connection direct, as before: a half-working VPN is worse than none.
      */
-    fun tunEnv(debuggerOn: Boolean): Map<String, String>? {
-        if (!tunActive || debuggerOn || !tundSock.exists()) return null
+    fun tunEnv(redirectBusy: Boolean, front: Boolean = false): Map<String, String>? {
+        // Modified for AEmulator Plus (2026-12-15): [front]: the redirect's doors are the gateway's (NetGateway), which hands connections to the hub itself,
+        // so the hub's doors are not put into AEMU64_NETDBG / AEMU64_NETDNS
+        if (!tunActive || (redirectBusy && !front) || !tundSock.exists()) return null
         val p = runCatching { tundPorts.readText().trim().split(" ").map { it.toInt() } }.getOrNull()
             ?.takeIf { it.size == 2 && it[0] > 0 && it[1] > 0 } ?: return null
-        val m = linkedMapOf(
-            "AEMU64_TUND" to tundSock.absolutePath, "AEMU64_TUNFLAG" to tundFlag.absolutePath,
-            "AEMU64_NETDBG" to p[0].toString(), "AEMU64_NETDNS" to p[1].toString(),
-        )
+        val m = linkedMapOf("AEMU64_TUND" to tundSock.absolutePath, "AEMU64_TUNFLAG" to tundFlag.absolutePath)
+        if (!front) { m["AEMU64_NETDBG"] = p[0].toString(); m["AEMU64_NETDNS"] = p[1].toString() }
         val ex = runCatching { tunExempt.readText().filter { it.isDigit() || it == ',' }.take(70) }.getOrDefault("")
         if (ex.isNotEmpty()) m["AEMU64_TUNEXEMPT"] = ex
         return m

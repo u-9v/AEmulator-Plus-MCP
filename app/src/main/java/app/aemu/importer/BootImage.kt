@@ -93,6 +93,20 @@ object BootImage {
         return if (end in 4097L until img.size.toLong()) img.copyOf(end.toInt()) else img
     }
 
+    /**
+     * How many bytes from the start of an "ANDROID!" image hold its header, kernel and ramdisk, read from the header
+     * in [head] (at least 44 bytes); null when [head] is no such header. A partition dump is padded far past this.
+     */
+    fun ramdiskEnd(head: ByteArray): Long? {
+        if (head.size < 44 || String(head, 0, 8, Charsets.ISO_8859_1) != "ANDROID!") return null
+        val bb = ByteBuffer.wrap(head).order(ByteOrder.LITTLE_ENDIAN)
+        fun u(o: Int) = bb.getInt(o).toLong() and 0xffffffffL
+        val gki = u(40).let { it == 3L || it == 4L } && u(20) in 1024L..4096L
+        val page = if (gki) 4096L else u(36).let { if (it in 2048L..131072L) it else 2048L }
+        fun align(n: Long) = (n + page - 1) / page * page
+        return page + align(u(8)) + align(u(if (gki) 12 else 16))
+    }
+
     fun ramdisk(raw: ByteArray): List<CpioEntry>? {
         val img = stripHtcSignature(raw)
         val bb = ByteBuffer.wrap(img).order(ByteOrder.LITTLE_ENDIAN)

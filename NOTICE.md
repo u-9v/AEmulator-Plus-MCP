@@ -147,7 +147,6 @@ Added the HTTP debugger (`app/src/main/java/app/aemu/netdebug/`, `native/common/
 its hooks in `GuestVm`, `GuestRunner`, `DnsProxy`, `GuestImage`, the VM menu and settings, and the native engine's
 runner (`native/guest64/*/run64.c`).
 
-
 ## Native archive library (native/archive), 2026-11-18
 
 `libaemuarc.so` vendors unmodified decoder sources: zlib 1.3.1 (zlib license), bzip2 1.0.8 (bzip2 license), LZ4 1.10.0 library (BSD-2-Clause),
@@ -191,7 +190,6 @@ sources without this change rebuild bit-identical to the previous binaries). The
 feature is off there. The Kotlin app code was not compiled with Gradle and nothing was run on a device or in qemu (only
 `VirtualInput.kt` and `XperiaPlayTest.kt` were compiled with a stand-alone kotlinc, and `tests/vinput-slider-ioctl.c` run on
 the host); the strings exist in English only.
-
 
 ## 2026-11-25: Open GL bridge for the 32-bit engines
 
@@ -293,7 +291,6 @@ run on a device or in qemu (only the two drivers were built, not loaded in a gue
   `GetPhysicalDeviceProperties2` reads the table through the first word of the physical device object and calls slot 424, then slot 432) the Chrome GPU-process crash at pc 0 is a table that is
   not the live instance's; the loader fills those slots from the driver unconditionally, and the bridge driver does return both names. This is the best explanation found,
   NOT confirmed (needs the phone). `tests/e2e.c` `instances_case`: two live instances, destroy the first, use the second.
-
 
 ## 2026-12-03: Vulkan bridge, textures of hardware buffers follow their gralloc buffer
 
@@ -444,7 +441,6 @@ the read-only mask of an ashmem region on a kernel without `F_SEAL_FUTURE_WRITE`
 qemu-aarch64 (including the forced "missing" mode and the release rules); a built runner starts, probes and caches under qemu-aarch64.
 NOT done: running on a phone (the uname trap, a kernel without the seal), an Android boot, compiling the Kotlin changes; the libraries are zig builds, not the NDK builds they replace. GPL-3.0.
 
-
 ## 2026-12-07 — MADV_WIPEONFORK, clone3 and close_range stand-ins for phones with an older kernel (AEmulator Plus)
 
 Every guest program died in libc start-up on a phone with a 3.18 kernel (`arc4random data MADV_WIPEONFORK failed: Invalid argument`, then
@@ -503,3 +499,129 @@ exited with 137. Bluetooth stays an optional VM setting (off by default). Not bu
   `TreeFixer.kt`.
 - **2026-12-12**: `TreeFixer.kt`: software GL is linked as `libGLES.so` on ARM 5.x/6.0 with the Phone GPU off; the graphics
   allocator stays declared when MediaTek's `merged_hal_service` serves it.
+
+## 2026-12-13: Firefox OS (B2G) firmware import and boot
+
+- `core/FirefoxOs.kt` (new): recognises a Gonk Firefox OS tree (`system/b2g/b2g` with `libxul.so` or `application.ini`), names it from the Gecko
+  milestone in `platform.ini` ("Firefox OS 1.1"), and supplies the start of Gecko (`/system/bin/b2g.sh`, or the same environment inline) and `mediaserver`.
+- `GuestVm.kt`: `firefoxOs`; `nativeBoot` is also true for a framework-less Firefox OS tree, and `doMmi` starts Gecko through it: no factory-mode
+  properties, the normal touch mode, `mediaserver` first, Gecko started again (up to 3 times) when it exits. `doBoot` refuses a tree without
+  `framework.jar`, so this tree could not be started before.
+- `Analyzer.kt`: skin "Firefox OS <release>" ahead of the form-factor and vendor rules, a 320x480 / 160 dpi default screen, profile version 27 (images
+  imported earlier are re-analysed once).
+- `NavControls.kt`, `VmActivity.kt`: Home, Back, volume and power as the default buttons of a Firefox OS image.
+- `FirefoxOsTest.kt` (new), `docs/firefox-os.md` (new), `docs/import-format-support.md`, `README.md`.
+- Not built with Gradle and not run on a device or in qemu. The logic of `FirefoxOs.kt` and its test were compiled and run on a JVM against the extracted ZTE Open V1.1.0B01 system tree.
+
+## 2026-12-13 — Host hardware codecs (AEmulator Plus)
+Added `native/codechal/` (hardware codec passthrough: `omx_abi.h`, `codec_core.h`, the OpenMAX vendor plugin `omx_plugin.c`, a Zig build script, host tests with a fake host bridge and an OMX client, an ABI comparison against the Android headers),
+`CodecEmu.kt`, `CodecProtocol.kt`, `CodecFrames.kt`, `CodecBridge.kt`, `docs/emulated-codec.md`, tests `CodecProtocolTest.kt`, `CodecFramesTest.kt`, `CodecEmuTest.kt`, the assets `engines/common*/libstagefrighthw.aemu_host*.so`;
+modified `GuestImage.kt`, `GuestVm.kt`, `TreeFixer.kt`, `MediaCodecsPolicy.kt`, `SettingsSheet.kt`, `res/values*/strings.xml`, `README.md`.
+`omx_abi.h` declares the layouts of OpenMAX IL 1.1.2 (Khronos) as Android 8.1 and 16 use them (`frameworks/native` `media_plugin/media/openmax`, `media/hardware/HardwareAPI.h`, Apache-2.0 / Khronos licence): only values, struct layouts and the plugin base class's virtual
+method order are taken from them, and `tests/abi_real.c` and `abi_mine.c` (`run.sh`, `abi_cross.sh`) check every one against the real headers. The plugin contract follows `frameworks/av` `OMXStore` / `OMXMaster` (Apache-2.0). GPL-3.0. Not run on a booted guest, see `docs/emulated-codec.md`.
+
+## 2026-12-14: zygote 137 on an Android 8.1 Samsung firmware (native arm64 engine): the ANR dump of system_server
+
+- Log of SM-G610M (Android 8.1, 32-bit firmware under qemu-arm): `Zygote: Process <system_server> exited cleanly (1)`, so system_server
+  ended by itself (status 1), not by a signal; zygote's own SIGKILL after that is the "137". Just before: system_server dumping itself
+  (`libdebuggerd_client: started dumping process`), `libbacktrace: Timed out waiting for signal handler to get ucontext data`,
+  `libc: attempted to use currently-in-use fallback allocator`, `libc: recursed signal handler call, exiting`. The mechanism is read from
+  that log, not proven; the slowness that causes the ANR in the first place (system_server's main thread in `TelecomService.onBind` for
+  20+ s) is not explained.
+- `native/xattrshim/xattr_shim.c`: `tgkill(…, 33)` (libbacktrace's thread signal) fails at once with EINVAL, every other call goes to the
+  kernel. `libaemushim.so` has the same guard, but the native arm64 engine preloads only `libaemuxattr.so` into a 32-bit-only firmware
+  (`libaemushim.so: missing in the guest tree` in the diag), so the guard was absent here.
+- `native/xattrshim/build-zig.sh` (new, same recipe as `native/guestshim/build-zig.sh`); `assets/engines/common/libaemuxattr.so` rebuilt with
+  it (TreeFixer installs the new file into the guest tree at the next start).
+- `core/DumpDeathPolicy.kt` (new) and `GuestVm.kt`: the "SIGKILL (cause not established)" failure names this chain when the log shows it.
+  More specific causes assigned after it still win. `DumpDeathPolicyTest.kt` (new).
+- Not built with Gradle and not run on a device. The rebuilt library was run under qemu-arm in a freestanding test (signal 33 returns
+  EINVAL and the process survives; signal 0 and a bad tid reach the kernel; the same call without the guard kills the process).
+  `DumpDeathPolicy` and its test were compiled and run on a JVM, including against the uploaded guest log (finds pid 31671).
+  The shipped library was built with zig, not the NDK (its `__errno` import carries the `@LIBC` tag, like `libaemushim.so`).
+
+## 2026-12-14: "Share > AEmulator Plus": save a file from another app into a VM's SD card folder
+
+- `ui/ShareToVmActivity.kt` (new, exported, ACTION_SEND / ACTION_SEND_MULTIPLE of `*/*`, label "AEmulator Plus"): the share sheet entry. A dialog lists the
+  VMs (name, brand + model, Android version, ID); tapping one opens the built-in folder chooser rooted at that VM's card folder on the phone
+  (`<storage>/AEmulator/<name> (<id>)`, or the folder the VM's card was pointed at); "Save here" copies the shared files into the folder shown.
+  The copy runs in that window (the right to read a shared content:// URI ends with it); a failure removes what was already written.
+  A share with no file in it (plain text) gets a notice, nothing is saved.
+- `core/SdcardShare.kt` (new, no Android types): the sender's file name is cleaned (never a path, no characters FAT refuses, at most 255 bytes
+  with the extension kept), a taken name becomes "name (2).ext" (nothing is overwritten), the destination must be inside the card folder
+  (links resolved), the bytes go to a temporary file first. Shares are refused when the URI is of this app's own `FileProvider` or a `file://`
+  path inside the app's private data: another app could otherwise make this one copy files only it can read onto shared storage.
+- `core/Sdcard.kt`: `resolve()`, the card folder of a VM that has not booted yet (after a boot: the folder the guest was given; before it: what
+  `choose()` would pick, so the file is where the guest will look). `ui/VmFileBrowser.kt`: `FolderChooserDialog` is `internal` instead of private.
+- `AndroidManifest.xml`, `res/values/strings_share_to_vm.xml` and `values-ru`: the other locales fall back to English until translated.
+- `SdcardShareTest.kt` (new).
+- Not built with Gradle and not run on a device: the activity (Compose) was checked against the signatures it calls only. `SdcardShare` and its
+  13 tests were compiled and run on a JVM.
+
+## 2026-12-16 — Host codecs: AV1, audio, an OMX service for Android 11+ (AEmulator Plus)
+Added `native/codechal/omx_service.c`, `build-service-zig.sh`, `tests/service_fake.c`, `tests/service_test.sh`, `app/.../core/CodecAudio.kt`, the tests `CodecAudioTest.kt`, `CodecServiceTest.kt`, the assets `engines/codec-omx/` and `engines/codec-omx-x86_64/`;
+modified `omx_plugin.c`, `omx_abi.h`, `tests/plugin_test.c`, `tests/abi_*`, `CodecEmu.kt`, `CodecProtocol.kt`, `CodecBridge.kt`, `TreeFixer.kt`, `res/values/strings.xml`, `docs/emulated-codec.md`, `README.md`, and the four `libstagefrighthw.aemu_host*.so`.
+AV1 and AAC / MP3 / FLAC / Opus (decoders; AAC and FLAC also encoders) through the same plugin and bridge; an OMX service for guests of Android 11+ without one, which takes the framework's `Omx` and `OmxStore` from the guest's own libraries by mangled name
+(the engine's Android 8.1 launcher cannot link there). OpenMAX audio layouts and values come from `frameworks/native` `media_plugin/media/openmax` (Apache-2.0 / Khronos licence), compared with the real headers of Android 8.1, 14, 15 and 16 by `tests/abi_*`;
+the service follows `frameworks/av` `services/mediacodec/main_codecservice.cpp` and `media/libstagefright/omx` (Apache-2.0). GPL-3.0. Not run on a booted guest.
+
+## 2026-12-16: Editable on-screen gamepad controls (profiles, bindings, per-game choice, import / export)
+
+The fixed floating pad of the generic Gamepad input method is replaced by full-screen on-screen controls with an editor.
+
+- `core/PadLayout.kt` (new, no Android types except `org.json`): profile / element / binding model, sanitising of every field, JSON file format
+  (`aemu-pad-profile`, version 1). `core/PadActions.kt` (new): reference-counted press / release of bindings (two elements on one target share it),
+  D-pad and stick geometry. `core/PadLayoutStore.kt` (new): profile library plus the profile each machine uses, one JSON file in `filesDir`.
+  `core/PadChoices.kt` (new): names of the gamepad buttons and keyboard keys offered.
+- `core/InputService.kt`: `virtualTouch()` / `virtualTouchRelease()`; fingers held by a "touch" binding are added to the real ones in `touch()`.
+- `ui/PadControls.kt` (new): overlay and editor (add / move / resize / remove / duplicate buttons, D-pad, sticks; per-element and per-profile opacity;
+  gamepad / D-pad / trigger / keyboard / screen-point / none bindings; profile menu: new, duplicate, rename, delete, import, export).
+  `ui/VmActivity.kt` hosts it and the file pickers; `ui/GuestScreen.kt` `guestPoint()`; `ui/VirtualInputUi.kt` loses the old fixed `GamepadWindow`.
+- Strings in `res/values/pad_editor.xml` (English only; other locales fall back to it); `vi_gamepad_sub` reworded in English.
+- The built-in layout is never changed: editing it makes a copy. Profiles are shared by the machines that pick them; duplicate one for a machine of its own.
+- Not built with Gradle and not run on a device. The model, JSON, binding engine and store (`PadLayoutTest.kt`, 31 tests) were compiled and run on a
+  stand-alone kotlinc with a small `org.json` / JUnit stand-in. The Compose code in `PadControls.kt` and the activity edits were only read through and
+  checked for syntax, not type-checked against Compose.
+
+## 2026-12-16: firmware GPS driver no longer put back when Emulated GPS is off
+
+- `core/TreeFixer.kt` `removeGnssLegacy()` moved every parked `gps.*.so` back, including the ones `sanitize()` had set aside at import. On a Samsung
+  GT-S7568 (`gps.sc8810.so`) system_server then crashed with SIGSEGV in thread LocationManager right after boot completion.
+- `core/GpsEmu.kt` `settleFirmwareModules()` (new) keeps them aside and sets aside again the ones an earlier build restored.
+- `GpsFirmwareModulesTest.kt` (new, 5 tests) compiled and run on a stand-alone kotlinc with small stand-ins. Not built with Gradle, not run on a device.
+
+## 2026-12-16: no sound on firmware with only a board audio policy module
+
+- `sanitize()` sets `audio_policy.<board>.so` aside expecting a default module. Samsung SM-G130H 4.4.2 has only `audio_policy.scx15.so`, so
+  AudioPolicyService had no module: no output, `AudioTrack: Could not get audio output`.
+- `core/BoardAudioPolicy.kt` (new), called from `TreeFixer.fixup()` up to API 19, installs the parked module as `audio_policy.default.so` when none exists.
+- `BoardAudioPolicyTest.kt` (new, 5 tests) compiled and run on a stand-alone kotlinc with small stand-ins. Not built with Gradle, not run on a device.
+
+## 2026-12-16: Android 1.x GL apps killed "for memory" (Fruit Ninja on 1.6)
+
+- `libEGL` of 1.x loaded the firmware's `libhgl.so` beside the bridge; its `requestGPU` made SurfaceFlinger serve the app's surfaces from PMEM, which
+  the stand-in device files cannot map. `core/LegacyHardwareGl.kt` (new), called from `TreeFixer.eglConfig()`, sets the driver aside.
+- `LegacyHardwareGlTest.kt` compiled and run on a stand-alone kotlinc with small stand-ins. Not built with Gradle, not run on a device.
+
+## 2026-12-16: Firefox OS radio (SIM status, incoming calls and messages, signal)
+
+- `core/GeckoModem.kt` (new): the modem of a Firefox OS guest, the RIL socket protocol of Android 4.x as Gecko's `ril_worker.js` uses it: radio power,
+  SIM card (ready / absent / PIN / PUK, live), registration, operator, signal, calls (incoming, outgoing, waiting, conference), short messages
+  (`SmsPdu`: GSM 7-bit, UCS-2, concatenated) in both directions, USSD, network selection, the data call. `GeckoQuirks` reads the `ro.moz.ril.*` switches
+  of the firmware's `build.prop`. Reuses `LegacySimIo` and `SimCards` for the SIM files. No Android classes.
+- `core/GeckoRilStub.kt` (new): serves the modem on `/dev/socket/rilproxy`.
+- `GuestVm.kt`: `startGeckoRadio` before Gecko starts (only with the Radio setting on), `ro.moz.ril.numclients=1` for a dual-SIM Gecko, `ringCall`,
+  `hangUpCall`, `receiveSms`, `setReportedNetworkType` for Firefox OS, teardown step.
+- `ui/VmActivity.kt`, `res/values/strings_firefox_radio.xml` (new): *Radio and SIM card* dialog (SIM state, signal, network type), *Caller hangs up*,
+  messages and calls routed to the Firefox OS modem. Other locales fall back to English until translated.
+- `GeckoModemTest.kt` (new, 22 tests), `tools/gecko-ril-check/` (new): runs the firmware's own `ril_worker.js` against the modem.
+- `docs/firefox-os.md`, `README.md`.
+- Not built with Gradle and not run on a device. `GeckoModem`, `GeckoQuirks` and `SmsPdu` and the 22 tests were compiled and run on a JVM, and the modem was
+  run against the unmodified RIL workers of the ZTE Open, Nexus S and Spice Mi-FX1 firmwares (see `docs/firefox-os.md`). The Compose dialog and the `GuestVm`
+  wiring were checked against the signatures they call only.
+
+## 2026-12-17: Settings crashing on Dalvik guests (aemu-wifi segfault)
+
+`WifiStub.watch()` called `getClass()` on an `IBinder` in a log line. javac emitted `invoke-interface IBinder.getClass`: Dalvik threw
+NoSuchMethodError the first time and segfaulted the second, "wifi" died, and every `WifiManager` user crashed with a
+NullPointerException (Android 4.2.2 TouchWiz: Settings, Dropbox, AllShare). The call is removed and `aemu-wifi.jar` rebuilt.

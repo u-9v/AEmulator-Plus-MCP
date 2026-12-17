@@ -846,6 +846,8 @@
     <string name="m_gps">Správca GPS</string>
     <string name="vs_gps">Emulovaná GPS</string>
     <string name="vs_gps_sub">Poskytne hosťovanému systému prijímač GPS a pridá do ponuky ⋮ správcu GPS: za chodu VM zadávajte súradnice, vyberte bod na mape alebo nechajte polohu pohybovať sa. Aplikácie dostanú skutočnú GPS polohu so satelitmi a NMEA, nie falošnú polohu. Ak hlásia, že GPS nie je, zapnite v hosťovanom systéme Polohu. Android 1.0 – 17.</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">Prijímač GPS hosťovaného systému je pripojený.</string>
     <string name="gps_guest_waiting">Čaká sa na prijímač GPS hosťovaného systému (pripojí sa po spustení systému).</string>
     <string name="gps_now">Hosťovaný systém je na pozícii %1$s</string>

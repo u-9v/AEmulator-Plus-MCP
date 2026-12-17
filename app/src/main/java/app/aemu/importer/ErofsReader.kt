@@ -1,5 +1,6 @@
 package app.aemu.importer
 
+import app.aemu.archive.ArcStreams
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.io.InputStream
@@ -369,29 +370,11 @@ class ErofsReader(private val src: RandomSource, private val checkCancelled: () 
         return out
     }
 
-    /** LZ4 block; stops when the output is full (an extent may take only the start of what its blocks hold) */
+    /** LZ4 block; stops when the output is full (an extent may take only the start of what its blocks hold). libaemuarc when loaded. */
     private fun lz4(inp: ByteArray, from: Int, out: ByteArray) {
-        var i = from
-        var o = 0
-        while (i < inp.size && o < out.size) {
-            val token = inp[i++].toInt() and 0xff
-            var lit = token shr 4
-            if (lit == 15) while (i < inp.size) { val v = inp[i++].toInt() and 0xff; lit += v; if (v != 255) break }
-            val nl = minOf(lit, out.size - o, inp.size - i)
-            System.arraycopy(inp, i, out, o, nl)
-            i += lit; o += nl
-            if (o >= out.size || i + 2 > inp.size) break
-            val dist = (inp[i].toInt() and 0xff) or ((inp[i + 1].toInt() and 0xff) shl 8)
-            i += 2
-            var len = token and 15
-            if (len == 15) while (i < inp.size) { val v = inp[i++].toInt() and 0xff; len += v; if (v != 255) break }
-            len += 4
-            if (dist == 0 || dist > o) throw IOException("EROFS: broken LZ4 data")
-            var s = o - dist
-            val end = minOf(o + len, out.size)
-            while (o < end) out[o++] = out[s++]
-        }
-        if (o < out.size) throw IOException("EROFS: LZ4 data ends early")
+        val n = try { ArcStreams.lz4BlockPartial(inp, from, inp.size - from, out, 0, out.size) }
+                catch (e: IOException) { throw IOException("EROFS: broken LZ4 data", e) }
+        if (n < out.size) throw IOException("EROFS: LZ4 data ends early")
     }
 
     private fun packedData(): ByteArray {

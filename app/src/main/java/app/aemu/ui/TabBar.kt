@@ -2,8 +2,11 @@
 package app.aemu.ui
 
 import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -17,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -31,6 +35,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -40,8 +46,9 @@ import app.aemu.core.Keeper
 import app.aemu.core.TabRegistry
 import app.aemu.core.VmSlots
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Moving between the windows (library and machines) of the one app task. */
 internal object TabNav {
@@ -112,7 +119,7 @@ internal object TabActions {
     }
 }
 
-/** The open tabs, refreshed once a second while the window is on screen. */
+/** The open tabs, refreshed on tab/status broadcasts and once a second while the window is on screen. */
 @Composable
 internal fun rememberVmTabs(): State<List<TabRegistry.Tab>> {
     val ctx = LocalContext.current.applicationContext
@@ -120,9 +127,24 @@ internal fun rememberVmTabs(): State<List<TabRegistry.Tab>> {
     val state = remember { mutableStateOf<List<TabRegistry.Tab>>(emptyList()) }
     LaunchedEffect(owner) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                state.value = withContext(Dispatchers.IO) { runCatching { TabRegistry.live(ctx) }.getOrDefault(state.value) }
-                delay(1000)
+            val trigger = Channel<Unit>(Channel.CONFLATED)
+            val rx = object : BroadcastReceiver() {
+                override fun onReceive(c: Context, i: Intent) { trigger.trySend(Unit) }
+            }
+            val filter = IntentFilter().apply {
+                addAction(TabRegistry.ACTION_CHANGED)
+                addAction(VmSlots.ACTION_STATUS_CHANGED)
+            }
+            runCatching {
+                ContextCompat.registerReceiver(ctx, rx, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            }
+            try {
+                while (true) {
+                    state.value = withContext(Dispatchers.IO) { runCatching { TabRegistry.live(ctx) }.getOrDefault(state.value) }
+                    withTimeoutOrNull(1000) { trigger.receive() }
+                }
+            } finally {
+                runCatching { ctx.unregisterReceiver(rx) }
             }
         }
     }
@@ -174,42 +196,70 @@ internal fun VmTabStrip(
                         label = { Icon(Icons.Rounded.Home, stringResource(R.string.tab_home), Modifier.size(FilterChipDefaults.IconSize)) },
                     )
                     for (tab in tabs) {
-                        val selected = current != null && current in tab.ids
-                        val dragName = tab.names[0]
-                        val dragBg = cs.secondaryContainer.toArgb()
-                        val dragFg = cs.onSecondaryContainer.toArgb()
-                        val dragModifier = if (allowSplitDrag && !tab.isGroup && !selected) {
-                            // press, hold and drag onto the screen: the tab's machine goes next to this window's
-                            Modifier.pointerInput(tab.id) {
-                                detectDragGesturesAfterLongPress(
-                                    onDragStart = { DragTab.start(view, tab.id, TabRegistry.shortName(dragName), dragBg, dragFg) },
-                                    onDrag = { _, _ -> },
-                                    onDragEnd = {},
-                                    onDragCancel = {},
-                                )
-                            }
-                        } else Modifier
-                        InputChip(
-                            selected = selected,
-                            onClick = { if (!selected) TabNav.openTab(ctx, tab) },
-                            modifier = dragModifier,
-                            label = {
-                                Text(
-                                    if (tab.isGroup) stringResource(R.string.tab_group_title) else TabRegistry.shortName(tab.names[0]),
-                                    maxLines = 1, softWrap = false,
-                                )
-                            },
-                            trailingIcon = {
-                                // the chip itself switches to the tab; only this icon closes it
-                                Box(
-                                    Modifier.size(24.dp).clip(CircleShape)
-                                        .clickable { if (tab.isGroup || inSplit) TabDialogActivity.open(ctx, tab.id) else closing = tab },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(Icons.Rounded.Close, stringResource(if (tab.isGroup) R.string.tab_split_action else R.string.tab_close), Modifier.size(InputChipDefaults.IconSize))
+                        key(tab.ids) {
+                            val selected = current != null && current in tab.ids
+                            val dragName = tab.names[0]
+                            val dragBg = cs.secondaryContainer.toArgb()
+                            val dragFg = cs.onSecondaryContainer.toArgb()
+                            val dragModifier = if (allowSplitDrag && !tab.isGroup && !selected) {
+                                // press, hold and drag onto the screen: the tab's machine goes next to this window's
+                                Modifier.pointerInput(tab.id) {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = { DragTab.start(view, tab.id, TabRegistry.shortName(dragName), dragBg, dragFg) },
+                                        onDrag = { _, _ -> },
+                                        onDragEnd = {},
+                                        onDragCancel = {},
+                                    )
                                 }
-                            },
-                        )
+                            } else Modifier
+                            val statusIcon: (@Composable () -> Unit)? = when (tab.status) {
+                                VmSlots.Status.BOOTING -> {
+                                    {
+                                        val desc = stringResource(R.string.tab_status_booting)
+                                        Box(Modifier.size(InputChipDefaults.IconSize), contentAlignment = Alignment.Center) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(16.dp).semantics { contentDescription = desc },
+                                                strokeWidth = 2.dp,
+                                                color = if (selected) cs.onSecondaryContainer else cs.primary,
+                                            )
+                                        }
+                                    }
+                                }
+                                VmSlots.Status.FAILED -> {
+                                    {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Error,
+                                            contentDescription = stringResource(R.string.tab_status_failed),
+                                            modifier = Modifier.size(InputChipDefaults.IconSize),
+                                            tint = cs.error,
+                                        )
+                                    }
+                                }
+                                VmSlots.Status.RUNNING -> null
+                            }
+                            InputChip(
+                                selected = selected,
+                                onClick = { if (!selected) TabNav.openTab(ctx, tab) },
+                                modifier = dragModifier,
+                                leadingIcon = statusIcon,
+                                label = {
+                                    Text(
+                                        if (tab.isGroup) stringResource(R.string.tab_group_title) else TabRegistry.shortName(tab.names[0]),
+                                        maxLines = 1, softWrap = false,
+                                    )
+                                },
+                                trailingIcon = {
+                                    // the chip itself switches to the tab; only this icon closes it
+                                    Box(
+                                        Modifier.size(24.dp).clip(CircleShape)
+                                            .clickable { if (tab.isGroup || inSplit) TabDialogActivity.open(ctx, tab.id) else closing = tab },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(Icons.Rounded.Close, stringResource(if (tab.isGroup) R.string.tab_split_action else R.string.tab_close), Modifier.size(InputChipDefaults.IconSize))
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
                 if (onHide != null) {

@@ -335,22 +335,40 @@ static void do_txn(struct thread *th, struct c_txn *m, size_t len, int *fds, int
     /* the sizes come from the client: nothing is added up before they are known to be sane */
     if (t->data_size > MAX_TXN || t->offsets_size > MAX_TXN || t->extra_size > MAX_TXN || (t->offsets_size & 7)) {
         for (int i = 0; i < nfds; i++) close(fds[i]);
-        free(t); thread_error(th, BR_FAILED_REPLY); return;
+        free(t);
+        if (reply && th->stack && th->stack->to_thread == th) txn_fail(th->stack, BR_FAILED_REPLY);
+        thread_error(th, BR_FAILED_REPLY); return;
     }
     u64 total = ((t->data_size + 7) & ~7UL) + t->offsets_size;
     char *data;
     if (m->h.flags & F_BIG) {
         struct stat st;
-        if (nfds < 1) { free(t); thread_error(th, BR_FAILED_REPLY); return; }
+        if (nfds < 1) {
+            free(t);
+            if (reply && th->stack && th->stack->to_thread == th) txn_fail(th->stack, BR_FAILED_REPLY);
+            thread_error(th, BR_FAILED_REPLY); return;
+        }
         t->memfd = fds[0]; fds++; nfds--;
         /* a descriptor shorter than the buffer it claims to hold would kill this process with SIGBUS on first touch (the padding
          * after the data is not written by the front end when there is nothing behind it) */
         u64 need = (t->offsets_size || t->extra_size ? ((t->data_size + 7) & ~7UL) : t->data_size) + t->offsets_size + t->extra_size;
-        if (fstat(t->memfd, &st) < 0 || (u64)st.st_size < need) { close(t->memfd); for (int i = 0; i < nfds; i++) close(fds[i]); free(t); thread_error(th, BR_FAILED_REPLY); return; }
+        if (fstat(t->memfd, &st) < 0 || (u64)st.st_size < need) {
+            close(t->memfd); for (int i = 0; i < nfds; i++) close(fds[i]); free(t);
+            if (reply && th->stack && th->stack->to_thread == th) txn_fail(th->stack, BR_FAILED_REPLY);
+            thread_error(th, BR_FAILED_REPLY); return;
+        }
         data = mmap(0, total ? total : 1, PROT_READ | PROT_WRITE, MAP_SHARED, t->memfd, 0);
-        if (data == MAP_FAILED) { close(t->memfd); for (int i = 0; i < nfds; i++) close(fds[i]); free(t); thread_error(th, BR_FAILED_REPLY); return; }
+        if (data == MAP_FAILED) {
+            close(t->memfd); for (int i = 0; i < nfds; i++) close(fds[i]); free(t);
+            if (reply && th->stack && th->stack->to_thread == th) txn_fail(th->stack, BR_FAILED_REPLY);
+            thread_error(th, BR_FAILED_REPLY); return;
+        }
     } else {
-        if (total + t->extra_size > INLINE_MAX + 4096) { for (int i = 0; i < nfds; i++) close(fds[i]); free(t); thread_error(th, BR_FAILED_REPLY); return; }
+        if (total + t->extra_size > INLINE_MAX + 4096) {
+            for (int i = 0; i < nfds; i++) close(fds[i]); free(t);
+            if (reply && th->stack && th->stack->to_thread == th) txn_fail(th->stack, BR_FAILED_REPLY);
+            thread_error(th, BR_FAILED_REPLY); return;
+        }
         /* what the message does not carry is zero (the front end leaves out the padding after the data when no offsets follow) */
         u64 need = total + t->extra_size, have = len - sizeof *m;
         data = t->data = malloc(need + 8);

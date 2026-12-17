@@ -844,6 +844,8 @@
     <string name="m_gps">GPS yöneticisi</string>
     <string name="vs_gps">Emüle edilmiş GPS</string>
     <string name="vs_gps_sub">Misafire bir GPS alıcısı verir ve ⋮ menüsüne bir GPS yöneticisi ekler: VM çalışırken koordinat yazın, haritada bir nokta seçin veya konumun hareket etmesini sağlayın. Uygulamalar sahte konum değil, uydular ve NMEA içeren gerçek bir GPS konumu alır. GPS yok diyorlarsa misafirde Konum\'u açın. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Ana makine donanım codec’leri</string>
+    <string name="vs_hwcodec_sub">Deneysel. Konuğun video kod çözücüleri ve kodlayıcıları (H.264, H.265, VP8, VP9, MPEG-4, H.263) yavaş yazılım codec’leri yerine bu telefonun donanım codec’lerini kullanır. Konukta OMX codec hizmeti olduğunda çalışır (Android 8–14); diğer konuklar yazılım codec’lerini korur. Video oynatılmazsa kapatın. Bir sonraki tam açılışta uygulanır.</string>
     <string name="gps_guest_linked">Misafir GPS alıcısı bağlandı.</string>
     <string name="gps_guest_waiting">Misafirin GPS alıcısı bekleniyor (misafir açıldıktan sonra bağlanır).</string>
     <string name="gps_now">Misafir şurada: %1$s</string>

@@ -41,14 +41,10 @@
     <string name="fail_corrupt_trigger">Reboot into recovery prompt</string>
 
     <!-- 4. Android Verified Boot -->
-    <string name="fail_avb_title">Android Verified Boot (AVB)</string>
-    <string name="fail_avb_sub">Sets real bootloader properties (ro.boot.verifiedbootstate, ro.boot.veritymode, ro.boot.flash.locked, ro.boot.vbmeta.device_state) and /proc/cmdline, then reboots Android.</string>
-    <string name="fail_avb_state">Verified boot state</string>
     <string name="fail_avb_green">Green (verified / locked)</string>
     <string name="fail_avb_yellow">Yellow (custom key / locked)</string>
     <string name="fail_avb_orange">Orange (unlocked bootloader)</string>
     <string name="fail_avb_red">Red (dm-verity eio / corrupt)</string>
-    <string name="fail_avb_apply_reboot">Save &amp; reboot</string>
 
     <!-- 5. Failed Update Screen -->
     <string name="fail_update_title">Failed update (real recovery)</string>
@@ -61,7 +57,8 @@
     <string name="fail_update_trigger">Reboot &amp; fail update in recovery</string>
 
     <!-- VM Settings (Debug category) -->
-    <string name="vs_avb_state">Android Verified Boot state</string>
-    <string name="vs_avb_state_sub">Sets real ro.boot.verifiedbootstate, ro.boot.veritymode, ro.boot.flash.locked, ro.boot.vbmeta.device_state, and /proc/cmdline flags. Applies on next boot.</string>
+    <string name="vs_avb_state">Bootloader state</string>
+    <string name="vs_boot_stock">Stock (unchanged)</string>
+    <string name="vs_avb_state_sub">What the guest reports about verified boot: boot properties, /proc/cmdline and, on Android 7+, key attestation (re-issued certificates). Offline checks only. Stock changes nothing. Applies on next boot.</string>
     <string name="vs_avb_state_unsupported">Requires Android 6.0 (API 23) or newer (this firmware is API %1$d).</string>
 </resources>

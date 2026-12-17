@@ -13,24 +13,36 @@ import java.util.zip.ZipOutputStream
 /**
  * Android Verified Boot (Verified Boot 1.0 on API 23–25, AVB 2.0 on API 26+) boot states.
  *
- * GREEN is normal verified boot (default: no overrides). Non-green states inject the real
+ * STOCK is the default (no overrides). Every other state injects the real
  * bootloader `ro.boot.*` system properties and `/proc/cmdline` flags (`androidboot.*`) so
- * the guest firmware itself observes the non-green verified boot state on reboot.
+ * the guest firmware itself observes that verified boot state on the next boot, and drives the attested RootOfTrust
+ * ([BootAttestation]).
  */
 enum class AvbState(val id: String) {
+    /** Nothing is changed: no boot properties, no attestation hook, the original software attestation certificates. */
+    STOCK("stock"),
     GREEN("green"),
     YELLOW("yellow"),
     ORANGE("orange"),
     RED("red");
 
-    val isNonGreen: Boolean get() = this != GREEN
+    val isSet: Boolean get() = this != STOCK
+    val locked: Boolean get() = this != ORANGE
+    /** KeyMint VerifiedBootState: Verified, SelfSigned, Unverified, Failed. */
+    val attestationValue: Int get() = when (this) { STOCK, GREEN -> 0; YELLOW -> 1; ORANGE -> 2; RED -> 3 }
 
     /** Real bootloader properties injected into the guest when this AVB state is active. */
     fun bootProperties(api: Int = 26, isSamsung: Boolean = false): Map<String, String> {
-        if (this == GREEN || api < MIN_API) return emptyMap()
+        if (this == STOCK || api < MIN_API) return emptyMap()
         val props = LinkedHashMap<String, String>()
         when (this) {
-            GREEN -> return emptyMap()
+            STOCK -> return emptyMap()
+            GREEN -> {
+                props["ro.boot.verifiedbootstate"] = "green"
+                props["ro.boot.flash.locked"] = "1"
+                props["ro.boot.veritymode"] = "enforcing"
+                if (api >= 26) props["ro.boot.vbmeta.device_state"] = "locked"
+            }
             YELLOW -> {
                 props["ro.boot.verifiedbootstate"] = "yellow"
                 props["ro.boot.flash.locked"] = "1"
@@ -50,13 +62,17 @@ enum class AvbState(val id: String) {
                 if (api >= 26) props["ro.boot.vbmeta.device_state"] = "locked"
             }
         }
-        if (isSamsung) props["ro.boot.warranty_bit"] = "1"
+        if (isSamsung) props["ro.boot.warranty_bit"] = if (this == GREEN) "0" else "1"
         return props
     }
 
     /** Kernel `/proc/cmdline` tokens matching this verified boot state. */
     fun cmdlineString(api: Int = 26): String = when (this) {
-        GREEN -> "androidboot.verifiedbootstate=green androidboot.veritymode=enforcing"
+        STOCK -> "androidboot.verifiedbootstate=green androidboot.veritymode=enforcing"
+        GREEN -> buildString {
+            append("androidboot.verifiedbootstate=green androidboot.veritymode=enforcing androidboot.flash.locked=1")
+            if (api >= 26) append(" androidboot.vbmeta.device_state=locked")
+        }
         YELLOW -> buildString {
             append("androidboot.verifiedbootstate=yellow androidboot.veritymode=enforcing androidboot.flash.locked=1")
             if (api >= 26) append(" androidboot.vbmeta.device_state=locked")
@@ -79,9 +95,9 @@ enum class AvbState(val id: String) {
         const val AVB2_API = 26
 
         fun fromId(id: String?): AvbState {
-            val normalized = id?.trim()?.lowercase() ?: return GREEN
+            val normalized = id?.trim()?.lowercase() ?: return STOCK
             if (normalized == "red_corrupt" || normalized == "red_no_os") return RED
-            return entries.firstOrNull { it.id == normalized } ?: GREEN
+            return entries.firstOrNull { it.id == normalized } ?: STOCK
         }
     }
 }
@@ -491,12 +507,12 @@ object RecoveryFailStaging {
 
     /**
      * Updates `<root>/proc/cmdline` to reflect [avbState] on API >= 23, or cleans up a previously
-     * written non-green cmdline when reset to [AvbState.GREEN].
+     * written cmdline when reset to [AvbState.STOCK].
      */
     fun applyAvbProcCmdline(rootDir: File, binDir: File, avbState: AvbState, api: Int) {
         val cmdline = File(rootDir, "proc/cmdline")
         val marker = avbCmdlineMarker(binDir)
-        if (avbState.isNonGreen && api >= AvbState.MIN_API) {
+        if (avbState.isSet && api >= AvbState.MIN_API) {
             runCatching {
                 cmdline.parentFile?.mkdirs()
                 cmdline.writeText(avbState.cmdlineString(api) + "\n", Charsets.UTF_8)
@@ -506,7 +522,7 @@ object RecoveryFailStaging {
             }
         } else if (marker.isFile) {
             runCatching {
-                cmdline.writeText(AvbState.GREEN.cmdlineString(api) + "\n", Charsets.UTF_8)
+                cmdline.writeText(AvbState.STOCK.cmdlineString(api) + "\n", Charsets.UTF_8)
                 cmdline.setReadable(true, false)
             }
             marker.delete()

@@ -941,6 +941,8 @@
     <string name="m_gps">مدير GPS</string>
     <string name="vs_gps">GPS مُحاكى</string>
     <string name="vs_gps_sub">يمنح الضيف مستقبل GPS ويضيف مدير GPS إلى القائمة ⋮: اكتب الإحداثيات أو اختر نقطة على خريطة أو دع الموقع يتحرك أثناء تشغيل الجهاز الافتراضي. تحصل التطبيقات على تحديد موقع GPS حقيقي بأقمار صناعية وNMEA، وليس موقعًا وهميًا. إذا أبلغت أنه لا يوجد GPS، فعّل الموقع في الضيف. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">مستقبل GPS في الضيف متصل.</string>
     <string name="gps_guest_waiting">في انتظار مستقبل GPS في الضيف (يتصل بعد إقلاع الضيف).</string>
     <string name="gps_now">الضيف في %1$s</string>

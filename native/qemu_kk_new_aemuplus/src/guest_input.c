@@ -61,10 +61,12 @@
 #include "qemu/osdep.h"
 #include "qemu.h"
 #include "user-internals.h"
+#include "qemu/path.h"
 
 #include <pthread.h>
 #include <poll.h>
 #include <linux/input.h>
+#include <sys/stat.h>
 
 #include "guest_input.h"
 #include "guest_input_pump.h"
@@ -199,12 +201,31 @@ static int in_single(void)
  * (закрытие гостевого описателя ЛЮБЫМ путём, не только close) и что за приветствие он
  * шлёт стенду сразу после подключения.
  */
+/* Is there a FIFO at the guest path [gpath] in the guest's tree? (path() maps it, as guest_fs.c does) */
+static int in_tree_has_fifo(const char *gpath)
+{
+    struct stat st;
+    const char *host = path(gpath);
+
+    return host && stat(host, &st) == 0 && S_ISFIFO(st.st_mode);
+}
+
 int guest_input_try_open(const char *path, int *fd)
 {
     if (!path || strcmp(path, "/dev/input/event0") != 0) {
         return 0;
     }
     in_path_init();
+    if (!g_gi_path[0] && in_tree_has_fifo(path)) {
+        /*
+         * Recovery (AEmulator Plus, 2026-12-13): no framework device was asked for, but the tree holds a FIFO at this
+         * very path, which the host app feeds with input events. It is the recovery's own node, not ours to refuse:
+         * an absolute open("/dev/input/event0") used to get ENOENT here and only a minui that goes through
+         * openat(dirfd) (the exact-string match above misses it) ever reached the FIFO. Its EVIOC* answers come
+         * from guest_input_fifo_ioctl().
+         */
+        return 0;
+    }
     if (!g_gi_path[0]) {
         /* Приложение путь не задало — устройства нет. Честный отказ лучше
          * немого устройства: в гостевом логе будет видно, чего не хватает. */
@@ -254,14 +275,140 @@ static const unsigned in_keys[] = {
     KEY_POWER,         /* 116 */
 };
 
-/* Ответ на EVIOCG* — 1, если обработали. arg — ГОСТЕВОЙ адрес. */
-int guest_input_ioctl(int fd, unsigned long req, abi_ulong arg, abi_long *ret)
+/*
+ * ★★ Recovery input probes (AEmulator Plus, 2026-12-13).
+ *
+ * A recovery has no Android framework: its minui opens /dev/input/event<N> itself. The host app puts a FIFO there and
+ * writes `struct input_event` records into it (InputService.openRecoveryFifo). A FIFO answers no EVIOC* ioctl
+ * (ENOTTY), and the vendor minui builds that probe the device before using it close it when they get no sensible
+ * answer: LG's ev_add_device wants EVIOCGBIT(EV_ABS) to show ABS_MT_POSITION_X/Y, the ev_init of LG, Samsung ICS and
+ * CyanogenMod 10 wants EVIOCGBIT(0) to show EV_KEY or EV_REL (or EV_ABS). The app used to find those Thumb-2 checks in
+ * the recovery binary by byte signature and turn the conditional branch into an unconditional one. Here the FIFO is
+ * simply given the answers of a touch screen with keys, the same ones the framework's device gives
+ * (input_answer(), kind IN_RECOVERY) -- whatever code does the probing.
+ *
+ * Recognised by what the descriptor is, not by who opened it: a FIFO whose path ends in dev/input/event<digits>.
+ * The verdict is cached per descriptor (like is_fb_fd in guest_fb.c) and dropped on close.
+ *
+ * Multitouch protocol B: some recoveries only recognise a swipe with ABS_MT_SLOT and TRACKING_ID = -1 on release. The
+ * host app sends protocol B when it is told to. GUEST_INPUT_PROTO=B advertises ABS_MT_SLOT in EVIOCGBIT(EV_ABS) (a
+ * client that does not know it ignores the bit); a client that then reads its range (EVIOCGABS(ABS_MT_SLOT)) is
+ * proven to speak protocol B, and GUEST_INPUT_INFO=<host path> receives {IN_INFO_MAGIC, 1} so the host switches its
+ * stream. Without GUEST_INPUT_PROTO the host stays on its default stream.
+ */
+#define IN_INFO_MAGIC 0x4e494e49u      /* "ININ" little-endian */
+#define IN_MAXFD 16
+static int in_fifo_yes[IN_MAXFD], in_fifo_no[IN_MAXFD];
+
+static int in_tbl_has(const int *t, int fd)
 {
-    /* ★ Номер признаётся, только если за ним ТОТ ЖЕ сокет (Р-119): номер, закрытый мимо
-     * перехвата, ядро отдаёт другому файлу, и его ioctl — не наши. */
-    if (!gi_owns(fd)) {
+    for (int i = 0; i < IN_MAXFD; i++) {
+        if (t[i] == fd + 1) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void in_tbl_add(int *t, int fd)
+{
+    for (int i = 0; i < IN_MAXFD; i++) {
+        if (!t[i]) {
+            t[i] = fd + 1;
+            return;
+        }
+    }
+    t[fd % IN_MAXFD] = fd + 1;         /* full: the oldest slot of this number goes */
+}
+
+static void in_tbl_del(int *t, int fd)
+{
+    for (int i = 0; i < IN_MAXFD; i++) {
+        if (t[i] == fd + 1) {
+            t[i] = 0;
+        }
+    }
+}
+
+/* "…/dev/input/event<digits>" */
+static int in_is_event_path(const char *p)
+{
+    static const char dir[] = "dev/input/event";
+    size_t n = strlen(p), d = sizeof dir - 1, i;
+
+    for (i = n; i > 0 && g_ascii_isdigit(p[i - 1]); i--) {
+    }
+    if (i == n || i < d || memcmp(p + i - d, dir, d) != 0) {
         return 0;
     }
+    return i == d || p[i - d - 1] == '/';
+}
+
+static int in_is_recovery_fifo(int fd)
+{
+    char link[64], target[PATH_MAX];
+    struct stat st;
+
+    if (fd < 0) {
+        return 0;
+    }
+    if (in_tbl_has(in_fifo_yes, fd)) {
+        return 1;
+    }
+    if (in_tbl_has(in_fifo_no, fd)) {
+        return 0;
+    }
+    if (fstat(fd, &st) < 0) {
+        return 0;                      /* not cached: the descriptor may be going away */
+    }
+    int ours = 0;
+    if (S_ISFIFO(st.st_mode)) {
+        snprintf(link, sizeof link, "/proc/self/fd/%d", fd);
+        ssize_t n = readlink(link, target, sizeof target - 1);
+        if (n > 0) {
+            target[n] = 0;
+            ours = in_is_event_path(target);
+        }
+    }
+    in_tbl_add(ours ? in_fifo_yes : in_fifo_no, fd);
+    return ours;
+}
+
+static int in_proto_b(void)
+{
+    const char *e = getenv("GUEST_INPUT_PROTO");
+
+    return e && (e[0] == 'B' || e[0] == 'b');
+}
+
+static void in_note_asked_slot(void)
+{
+    static int told;
+    const char *path = getenv("GUEST_INPUT_INFO");
+    uint32_t w[2] = { IN_INFO_MAGIC, 1 };
+
+    if (told || !path || path[0] != '/') {
+        return;
+    }
+    told = 1;
+    int f = open(path, O_WRONLY | O_CREAT | O_CLOEXEC, 0644);
+    if (f >= 0) {
+        if (pwrite(f, w, sizeof w, 0) != (ssize_t)sizeof w) {
+            told = 0;                  /* try again on the next ask */
+        }
+        close(f);
+    }
+}
+
+/*
+ * Which kind of device answers. The Android framework's touch screen (the socket pair above) speaks multitouch
+ * protocol A and has ABS_MT_TRACKING_ID; the FIFO a recovery reads (guest_input_fifo_ioctl) is read by minui-like
+ * code that wants EV_KEY or EV_REL to be present and ABS_MT_POSITION_X/Y to show up, and may speak protocol B.
+ */
+enum { IN_FRAMEWORK, IN_RECOVERY };
+
+static int input_answer(int kind, unsigned long req, abi_ulong arg, abi_long *ret)
+{
     unsigned nr = _IOC_NR(req);
     size_t sz = _IOC_SIZE(req);
     void *host = arg ? g2h_untagged(arg) : NULL;
@@ -386,6 +533,13 @@ int guest_input_ioctl(int fd, unsigned long req, abi_ulong arg, abi_long *ret)
                 for (unsigned i = 0; i < ARRAY_SIZE(in_keys); i++) {
                     bit_set(b, sz, in_keys[i]);
                 }
+                /* a recovery may ask for any key (KEY_END, vendor codes); Android
+                 * does not get these, KEY_Q would make it an alphabetic keyboard */
+                if (kind == IN_RECOVERY) {
+                    for (unsigned k = 1; k < BTN_MISC; k++) {
+                        bit_set(b, sz, k);
+                    }
+                }
             } else if (ev == EV_ABS && in_single()) {
                 /* Однопальцевый: EventHub увидит ABS_X/ABS_Y и BTN_TOUCH и
                  * заведёт SingleTouchInputMapper вместо мультитачевого. */
@@ -405,6 +559,9 @@ int guest_input_ioctl(int fd, unsigned long req, abi_ulong arg, abi_long *ret)
                 bit_set(b, sz, ABS_MT_WIDTH_MAJOR);
                 bit_set(b, sz, ABS_MT_PRESSURE);
                 bit_set(b, sz, ABS_MT_TRACKING_ID);
+                if (kind == IN_RECOVERY && in_proto_b()) {
+                    bit_set(b, sz, ABS_MT_SLOT);
+                }
             }
         }
         *ret = (abi_long)sz;
@@ -449,6 +606,13 @@ int guest_input_ioctl(int fd, unsigned long req, abi_ulong arg, abi_long *ret)
         case ABS_MT_TRACKING_ID:
             ai.maximum = 31;      /* MAX_POINTER_ID в 2.3 равен 31 */
             break;
+        case ABS_MT_SLOT:
+            /* only a protocol B client asks (the framework of 2.3 never does); one finger, see InputService */
+            if (kind == IN_RECOVERY) {
+                ai.maximum = 0;
+                in_note_asked_slot();
+            }
+            break;
         default:
             break;                /* нули: ось «не существует» */
         }
@@ -478,8 +642,30 @@ int guest_input_ioctl(int fd, unsigned long req, abi_ulong arg, abi_long *ret)
     return 1;
 }
 
+/* Ответ на EVIOCG* — 1, если обработали. arg — ГОСТЕВОЙ адрес. */
+int guest_input_ioctl(int fd, unsigned long req, abi_ulong arg, abi_long *ret)
+{
+    /* ★ Номер признаётся, только если за ним ТОТ ЖЕ сокет (Р-119): номер, закрытый мимо
+     * перехвата, ядро отдаёт другому файлу, и его ioctl — не наши. */
+    if (!gi_owns(fd)) {
+        return 0;
+    }
+    return input_answer(IN_FRAMEWORK, req, arg, ret);
+}
+
+int guest_input_fifo_ioctl(int fd, unsigned long req, abi_ulong arg, abi_long *ret)
+{
+    /* only evdev requests: ('E' << 8) in the type field; everything else is not ours, whatever the descriptor is */
+    if (((req >> 8) & 0xff) != 'E' || !in_is_recovery_fifo(fd)) {
+        return 0;
+    }
+    return input_answer(IN_RECOVERY, req, arg, ret);
+}
+
 void guest_input_close(int fd)
 {
+    in_tbl_del(in_fifo_yes, fd);
+    in_tbl_del(in_fifo_no, fd);
     /* Номер больше не наш. Переносчик уйдёт сам, как только закроется последняя копия
      * гостевого конца (Р-119, guest_input_pump.h). */
     gi_close(fd);

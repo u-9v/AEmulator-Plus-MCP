@@ -589,9 +589,9 @@ private fun PreviewDialog(node: VmNode, canChange: Boolean, onDismiss: () -> Uni
     }
 }
 
-/** Folder chooser used for the copy destination. */
+/** Folder chooser used for the copy destination (and, since 2026-12-14, for a file shared from another app: ShareToVmActivity). */
 @Composable
-private fun FolderChooserDialog(
+internal fun FolderChooserDialog(
     title: String, confirm: String, root: File?, start: File?, accept: (File) -> Boolean,
     makeDir: (File, String) -> Unit, onDismiss: () -> Unit, onChoose: (File) -> Unit, onSystemPicker: (() -> Unit)?,
 ) {

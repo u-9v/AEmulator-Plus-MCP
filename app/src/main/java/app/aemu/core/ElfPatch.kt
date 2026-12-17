@@ -793,6 +793,40 @@ object ElfPatch {
         return n
     }
 
+    /**
+     * MediaTek libmtk_drvb.so: sec_drv_base_check(cmd, answer) signs the caller's 6-word [answer], and the caller verifies it.
+     * Its entry is replaced by the success path alone: mtk_drvb_respond_prepare(0, answer) unless already prepared, then
+     * mtk_drvb_respond(answer). No check, no daemon, no /dev/devmap. Returns true when written, false when already there,
+     * null when the library does not have the three functions as ARM code.
+     */
+    fun drvbAlwaysAnswer(f: File): Boolean? {
+        val d = runCatching { f.readBytes() }.getOrNull() ?: return null
+        val names = setOf("sec_drv_base_check", "mtk_drvb_respond_prepare", "mtk_drvb_respond")
+        val syms = symbolsIn(d, names) ?: return null
+        if (syms.size != names.size || syms.values.any { (it shr 40) != 0L }) return null
+        val at = syms.getValue("sec_drv_base_check").toInt()
+        fun branch(op: Int, index: Int, to: String) =
+            op or (((syms.getValue(to).toInt() - (at + index * 4 + 8)) shr 2) and 0x00ffffff)
+        val code = intArrayOf(
+            0xe92d4010.toInt(), // push {r4, lr}
+            0xe1a04001.toInt(), // mov r4, r1
+            0xe5912014.toInt(), // ldr r2, [r1, #20]
+            0xe3003043.toInt(), // movw r3, #0x0043
+            0xe3453423.toInt(), // movt r3, #0x5423
+            0xe1120003.toInt(), // tst r2, r3
+            0x03a00000,         // moveq r0, #0
+            branch(0x0b000000, 7, "mtk_drvb_respond_prepare"), // bleq
+            0xe1a00004.toInt(), // mov r0, r4
+            0xe8bd4010.toInt(), // pop {r4, lr}
+            branch(0xea000000.toInt(), 10, "mtk_drvb_respond"), // b
+        )
+        if (at + code.size * 4 > d.size) return null
+        val want = ByteBuffer.allocate(code.size * 4).order(ByteOrder.LITTLE_ENDIAN).apply { code.forEach { putInt(it) } }.array()
+        if (d.copyOfRange(at, at + want.size).contentEquals(want)) return false
+        RandomAccessFile(f, "rw").use { raf -> raf.seek(at.toLong()); raf.write(want) }
+        return true
+    }
+
     /** IPCThreadState::attemptIncStrongHandle(int32_t): the only place libbinder sends BC_ATTEMPT_ACQUIRE */
     const val ATTEMPT_ACQUIRE_FN = "_ZN7android14IPCThreadState22attemptIncStrongHandleEi"
     private const val BC_ATTEMPT_ACQUIRE = 0x4008630a               // _IOW('c', 10, struct {int, int}) of the 32-bit protocol

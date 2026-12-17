@@ -28,10 +28,16 @@ class DnsProxy(private val paths: VmPaths, private val api: Int, private val log
     /** the HTTP debugger, when the VM uses it: names are answered (and logged, and possibly overridden) by it */
     @Volatile var debugger: app.aemu.netdebug.NetDebugger? = null
 
+    /** the connection gateway, when the VM uses it (SOCKS5 proxy / VPN apps): names are answered through it (a stand-in the proxy resolves, or through the tunnel) */
+    @Volatile var gateway: app.aemu.socks.NetGateway? = null
+
     private fun lookup(host: String): List<InetAddress> {
         val d = debugger
-        if (d == null || host.all { it.isDigit() || it == '.' || it == ':' }) return InetAddress.getAllByName(host).toList()
-        return d.answer(host) ?: throw java.net.UnknownHostException(host)
+        val literal = host.all { it.isDigit() || it == '.' || it == ':' }
+        if (d != null && !literal) return d.answer(host) ?: throw java.net.UnknownHostException(host)
+        val g = gateway
+        if (g != null && !literal) return g.resolve(host)
+        return InetAddress.getAllByName(host).toList()
     }
 
     @Synchronized

@@ -1520,7 +1520,7 @@ static void sd_touch(const char *rest)
 
             snprintf(marker, sizeof marker, ".sd_%s", tops[i]);
             snprintf(cur, sizeof cur, "%u", gen);
-            if (rfd < 0 || gen == 0) {          /* no policy yet: nothing to list */
+            if (rfd < 0) {                      /* gen 0 is normal: a pre-6.10 status page never counts the boot's load */
                 if (rfd >= 0) {
                     close(rfd);
                 }

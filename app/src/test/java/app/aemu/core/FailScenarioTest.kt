@@ -20,7 +20,8 @@ class FailScenarioTest {
 
     @Test
     fun avbState_bootProperties_matchApiAndSamsung() {
-        assertTrue(AvbState.GREEN.bootProperties(api = 30, isSamsung = true).isEmpty())
+        assertTrue(AvbState.STOCK.bootProperties(api = 30, isSamsung = true).isEmpty())
+        assertEquals("green", AvbState.GREEN.bootProperties(api = 30)["ro.boot.verifiedbootstate"])
         assertTrue(AvbState.ORANGE.bootProperties(api = 22, isSamsung = false).isEmpty())
 
         // API 23–25: Verified Boot 1.0 (no vbmeta properties)
@@ -47,8 +48,8 @@ class FailScenarioTest {
 
     @Test
     fun avbState_fromId_handlesLegacyRedIds() {
-        assertEquals(AvbState.GREEN, AvbState.fromId(null))
-        assertEquals(AvbState.GREEN, AvbState.fromId("unknown"))
+        assertEquals(AvbState.STOCK, AvbState.fromId(null))
+        assertEquals(AvbState.STOCK, AvbState.fromId("unknown"))
         assertEquals(AvbState.YELLOW, AvbState.fromId("YELLOW"))
         assertEquals(AvbState.ORANGE, AvbState.fromId("orange"))
         assertEquals(AvbState.RED, AvbState.fromId("red"))
@@ -289,7 +290,7 @@ class FailScenarioTest {
         assertTrue(RecoveryFailStaging.avbCmdlineMarker(bin).isFile)
 
         // Reset to GREEN: restores green cmdline and clears marker
-        RecoveryFailStaging.applyAvbProcCmdline(root, bin, AvbState.GREEN, api = 29)
+        RecoveryFailStaging.applyAvbProcCmdline(root, bin, AvbState.STOCK, api = 29)
         assertTrue(cmdline.readText().contains("androidboot.verifiedbootstate=green"))
         assertFalse(RecoveryFailStaging.avbCmdlineMarker(bin).exists())
     }
@@ -301,7 +302,7 @@ class FailScenarioTest {
         assertEquals(AvbState.ORANGE.id, parsed.avbState)
 
         // Legacy persisted JSON with "red_corrupt" and removed "bootFailMode" parses cleanly
-        val legacyJson = original.toJson().put("avbState", "red_corrupt").put("bootFailMode", "samsung_upload")
+        val legacyJson = original.toJson().also { it.remove("bootState") }.put("avbState", "red_corrupt").put("bootFailMode", "samsung_upload")
         val normalized = VmSettings.fromJson(legacyJson)
         assertEquals(AvbState.RED.id, normalized.avbState)
     }

@@ -1,6 +1,8 @@
 /* Added for AEmulator Plus (2026-12-06): emulated GPS. GPL-3.0; see LICENSE and NOTICE.md. */
 package app.aemu.core
 
+import java.io.File
+import java.nio.file.Files
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
@@ -67,6 +69,34 @@ object GpsEmu {
     const val SERVICE_DIR_X86_64 = "engines/gnss-hal-x86_64"
 
     enum class Path { STUB, LEGACY, HIDL, AIDL }
+
+    /** hw directories whose GPS modules the standard preparation (sanitize(), the n64 vendor-HAL pass) always sets aside */
+    private val ASIDE_DIRS = listOf("system/lib/hw", "vendor/lib/hw", "system/vendor/lib/hw", "system/lib64/hw", "system/vendor/lib64/hw")
+    private val PARKED_MODULE = Regex("(vendor|odm)#lib(64)?#hw#gps\\..*\\.so")
+
+    /**
+     * Added for AEmulator Plus, 2026-12-16. What becomes of the firmware's GPS modules when our legacy module is not in use. In
+     * [ASIDE_DIRS] they stay set aside: they drive a chip this phone does not have. Putting them back crashed system_server
+     * (Samsung GT-S7568, gps.sc8810.so: SIGSEGV in thread LocationManager after the SiRF reset failed). A live one, put back by an
+     * earlier build, is set aside again. A copy already in [parked] is the firmware's own and is never overwritten.
+     * Elsewhere (/vendor/lib64, /odm) only the GPS switch moves them, so they come back.
+     */
+    fun settleFirmwareModules(root: File, parked: File, log: (String) -> Unit) {
+        for (dir in ASIDE_DIRS) File(root, dir).listFiles()?.forEach { f ->
+            val link = Files.isSymbolicLink(f.toPath())
+            if (!f.name.startsWith("gps.") || !f.name.endsWith(".so") || (!f.isFile && !link)) return@forEach
+            val dst = File(parked, "$dir/${f.name}".replace('/', '#'))
+            val kept = dst.exists() || Files.isSymbolicLink(dst.toPath())
+            parked.mkdirs()
+            if (if (kept) f.delete() else f.renameTo(dst)) log("$dir/${f.name}: GPS module set aside (no such receiver on this phone)")
+        }
+        parked.listFiles()?.filter { PARKED_MODULE.matches(it.name) }?.forEach { p ->
+            val path = p.name.replace('#', '/')
+            val dst = File(root, path)
+            if (path.substringBeforeLast('/') !in ASIDE_DIRS && !dst.exists() && dst.parentFile?.isDirectory == true && p.renameTo(dst))
+                log("${dst.name}: the firmware's GPS module is back")
+        }
+    }
 
     /** Which hardware interface carries the receiver; [serviceable] = the tree can run a GNSS service (treble, 64-bit side, a vendor partition). */
     fun path(api: Int, serviceable: Boolean): Path = when {

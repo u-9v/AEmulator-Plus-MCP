@@ -942,6 +942,8 @@
     <string name="m_gps">Manager GPS</string>
     <string name="vs_gps">GPS emulat</string>
     <string name="vs_gps_sub">Oferă invitatului un receptor GPS și adaugă un manager GPS în meniul ⋮: introduceți coordonate, alegeți un punct pe hartă sau lăsați poziția să se miște cât timp rulează VM-ul. Aplicațiile primesc o poziție GPS reală, cu sateliți și NMEA, nu o locație simulată. Dacă raportează că nu există GPS, activați Locația în invitat. Android 1.0–17.</string>
+    <string name="vs_hwcodec">Host hardware codecs</string>
+    <string name="vs_hwcodec_sub">Experimental. The guest’s video decoders and encoders (H.264, H.265, VP8, VP9, MPEG-4, H.263) run on this phone’s hardware codecs instead of slow software ones. Works where the guest has an OMX codec service (Android 8–14); other guests keep software codecs. If video stops playing, turn it off. Applies at the next full boot.</string>
     <string name="gps_guest_linked">Receptorul GPS al invitatului este conectat.</string>
     <string name="gps_guest_waiting">Se așteaptă receptorul GPS al invitatului (se conectează după ce invitatul a pornit).</string>
     <string name="gps_now">Invitatul se află la %1$s</string>

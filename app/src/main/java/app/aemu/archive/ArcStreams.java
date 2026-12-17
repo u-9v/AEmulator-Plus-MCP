@@ -64,6 +64,10 @@ public final class ArcStreams {
         boolean legacy = n == 4 && m[0] == 0x02 && m[1] == 0x21 && m[2] == 0x4c && m[3] == 0x18;
         return legacy ? lz4Legacy(p) : lz4(p);
     }
+    /** Where a native decoder stream spent its time (decoder vs. source), or an empty string for any other stream. For the import log. */
+    public static String stats(InputStream in) {
+        return in instanceof NativeInputStream ? ((NativeInputStream) in).stats() : "";
+    }
     public static InputStream zstd(InputStream in) throws IOException { return open(NativeArc.ZSTD, in); }
     public static InputStream brotli(InputStream in) throws IOException { return open(NativeArc.BROTLI, in); }
 
@@ -133,5 +137,42 @@ public final class ArcStreams {
         try (InputStream s = new BlockLZ4CompressorInputStream(new ByteArrayInputStream(data, off, len))) {
             return s.readAllBytes();
         }
+    }
+
+    /**
+     * A raw LZ4 block decoded only as far as [outLen] bytes into out[outOff..] (an EROFS extent may take only the start of what its
+     * blocks hold). Returns the number of bytes written; fewer than [outLen] when the block ends first. libaemuarc does it when
+     * loaded; the Java loop is the fallback (JVM unit tests).
+     */
+    public static int lz4BlockPartial(byte[] in, int off, int len, byte[] out, int outOff, int outLen) throws IOException {
+        if (NativeArc.AVAILABLE) {
+            try {
+                return NativeArc.lz4BlockPartial(in, off, len, out, outOff, outLen);
+            } catch (UnsatisfiedLinkError e) { /* an older libaemuarc without it: fall through to Java */ }
+        }
+        return lz4BlockPartialJava(in, off, len, out, outOff, outLen);
+    }
+
+    private static int lz4BlockPartialJava(byte[] in, int off, int len, byte[] out, int outOff, int outLen) throws IOException {
+        int i = off, end = off + len, o = 0;
+        while (i < end && o < outLen) {
+            int token = in[i++] & 0xff;
+            int lit = token >>> 4;
+            if (lit == 15) while (i < end) { int v = in[i++] & 0xff; lit += v; if (v != 255) break; }
+            int nl = Math.min(lit, Math.min(outLen - o, end - i));
+            System.arraycopy(in, i, out, outOff + o, nl);
+            i += lit; o += nl;
+            if (o >= outLen || i + 2 > end) break;
+            int dist = (in[i] & 0xff) | ((in[i + 1] & 0xff) << 8);
+            i += 2;
+            int ml = token & 15;
+            if (ml == 15) while (i < end) { int v = in[i++] & 0xff; ml += v; if (v != 255) break; }
+            ml += 4;
+            if (dist == 0 || dist > o) throw new IOException("Corrupt compressed data");
+            int s = outOff + o - dist, stop = Math.min(o + ml, outLen);
+            if (dist >= stop - o) { System.arraycopy(out, s, out, outOff + o, stop - o); o = stop; }
+            else while (o < stop) out[outOff + o++] = out[s++];
+        }
+        return o;
     }
 }

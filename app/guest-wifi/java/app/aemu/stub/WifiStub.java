@@ -1,4 +1,5 @@
-/* Modified for AEmulator Plus, 2026-11-01: Android 8 - 17. GPL-3.0; see LICENSE and NOTICE.md. */
+/* Modified for AEmulator Plus, 2026-11-01: Android 8 - 17.
+ * Modified for AEmulator Plus, 2026-12-17: the watcher no longer crashes on Dalvik. GPL-3.0; see LICENSE and NOTICE.md. */
 package app.aemu.stub;
 
 import android.os.Build;
@@ -162,7 +163,9 @@ public final class WifiStub {
                         if (takeovers++ == 0) Refl.log("service \"wifi\" registered");
                         else if (takeovers <= 3) Refl.log("service \"wifi\" taken back from the framework's own");
                     } else if (forced++ < 3) {
-                        Refl.log("service \"wifi\" registered again; the check said it is ours (" + (seen == null ? "null" : seen.getClass().getName()) + ")");
+                        // no seen.getClass() here: javac emits it as invoke-interface IBinder.getClass, which Dalvik (4.x) cannot
+                        // run - a NoSuchMethodError the first time, a segfault in libdvm the next, and "wifi" dies with the process
+                        Refl.log("service \"wifi\" registered again; the check said it is ours");
                     }
                 } catch (Throwable e) {
                     // a refused registration must not end the watcher (it also registers the network and publishes the state)
