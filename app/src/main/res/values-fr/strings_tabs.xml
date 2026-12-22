@@ -16,4 +16,6 @@
     <string name="tab_split_failed">Cette machine ne peut plus être ajoutée à cet onglet.</string>
     <string name="tab_split_text">Chaque machine retrouve son propre onglet. Les deux continuent de tourner.</string>
     <string name="tab_split_title">Diviser les 2 onglets ?</string>
+    <string name="tab_status_booting">Démarrage</string>
+    <string name="tab_status_failed">Échec du démarrage</string>
 </resources>

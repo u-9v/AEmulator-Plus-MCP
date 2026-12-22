@@ -261,6 +261,19 @@ __attribute__((used)) static void _start_main(void *raw_args) {
     array.fini_array = __FINI_ARRAY__;
     __libc_init(raw_args, 0, main, &array);
 }
+#if defined(__aarch64__)
 __asm__(".text; .global _start; .type _start,%function; _start:"
         "bti j; mov x29,#0; mov x30,#0; mov x0,sp; b _start_main; .size _start, .-_start");
+#elif defined(__arm__)
+__asm__(".text; .arm; .global _start; .type _start,%function; .p2align 2; _start:"
+        "mov fp,#0; mov lr,#0; mov r0,sp; bl _start_main; .size _start, .-_start");
+#elif defined(__x86_64__)
+__asm__(".text; .global _start; .type _start,@function; _start:"
+        "xor %ebp,%ebp; mov %rsp,%rdi; and $-16,%rsp; call _start_main; .size _start, .-_start");
+#elif defined(__i386__)
+__asm__(".text; .global _start; .type _start,@function; _start:"
+        "xor %ebp,%ebp; mov %esp,%eax; and $-16,%esp; sub $12,%esp; push %eax; call _start_main; .size _start, .-_start");
+#else
+#error "no process entry point for this architecture"
+#endif
 #endif

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">რადიო და SIM ბარათი</string>
+    <string name="radio_off">ამ ტელეფონს ემულირებული რადიო არ აქვს: ის გამორთულია VM-ის პარამეტრებში (რადიო), ან Firefox OS ჯერ არ გაშვებულა.</string>
+    <string name="radio_sim">SIM ბარათი</string>
+    <string name="radio_sim_ready">ჩადებულია და მზადაა</string>
+    <string name="radio_sim_absent">SIM ბარათი არ არის</string>
+    <string name="radio_sim_pin">ჩაკეტილია, ითხოვს PIN-ს (1234)</string>
+    <string name="radio_sim_puk">დაბლოკილია, ითხოვს PUK-ს (12345678)</string>
+    <string name="radio_signal">სიგნალი: %1$d 31-დან</string>
+    <string name="m_call_hangup">დამრეკავი თიშავს</string>
+    <string name="m_call_no_call">ზარი არ არის</string>
+    <string name="m_call_not_ready">ტელეფონს ახლა ზარის მიღება არ შეუძლია: რადიო გამორთულია, გამოსადეგი SIM ბარათი არ არის, ან Firefox OS ჯერ მოდემთან არ დაკავშირებულა</string>
+</resources>

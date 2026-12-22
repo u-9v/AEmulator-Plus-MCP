@@ -5,6 +5,7 @@ usage: verify.py <aidl-src> <trace.txt>
 Checks per transaction: interface header, descriptor, one-way flag, response code, every argument decodes with the AIDL type,
 parcelable sizes are exact, no bytes left over; per request: exactly one response with the right code and the serial echoed.
 """
+import os
 import struct, sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 import aidlmodel as A
@@ -108,7 +109,7 @@ for ln in lines:
         if r.i32() != 0: fail('meta status')
         if k == '0':
             v = r.i32()
-            if v != 5: fail('interface version %d' % v)
+            if v != int(os.environ.get('AIDL_VER', '5')): fail('interface version %d' % v)
         else:
             h = r.s16()
             if len(h) != 40: fail('hash %r' % h)

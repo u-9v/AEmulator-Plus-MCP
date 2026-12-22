@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch wird erkannt, aber bisher können nur 32-Bit-Images (armhf), etwa die 16.04-Images, gestartet werden.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Dieses Ubuntu-Touch-Image enthält kein Qt (qmlscene), das die erste Stufe benötigt.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Die Ubuntu-Touch-Sitzung (qmlscene) ist fehlgeschlagen (Code %1$s). Siehe ihr Protokoll im Protokollordner der VM.</string>
+    <string name="vmfail_ubuntutouch_no_container">Dieses Ubuntu-Touch-Image enthält keinen Android-Container (var/lib/lxc/android/system.img), den die Shell benötigt.</string>
+</resources>

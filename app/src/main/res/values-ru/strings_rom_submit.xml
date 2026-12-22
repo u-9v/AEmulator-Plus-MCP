@@ -10,15 +10,13 @@
     <string name="submit_rom_version">Версия ROM</string>
     <string name="submit_device">Устройство</string>
     <string name="submit_url">URL для загрузки</string>
-    <string name="submit_size_mb">Размер файла в МБ (необязательно)</string>
     <string name="submit_emulator">Версия эмулятора (необязательно)</string>
     <string name="submit_by">Ваше имя</string>
     <string name="submit_notes">Примечания (необязательно)</string>
     <string name="submit_send">Отправить</string>
     <string name="submit_required">Обязательно</string>
     <string name="submit_bad_url">Введите корректную ссылку http(s)</string>
-    <string name="submit_bad_size">Введите число, 0 или больше</string>
-    <string name="submit_success">Спасибо! Ваш ROM отправлен и появится в каталоге после проверки.</string>
+    <string name="submit_success">Спасибо! Ваш ROM отправлен и появится в каталоге после проверки.\n\nОбработка заявки занимает до 48 часов.</string>
     <string name="submit_another">Отправить ещё</string>
     <string name="submit_close">Закрыть</string>
     <string name="submit_categories_failed">Не удалось загрузить категории: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Отправил(а): %1$s</string>
     <string name="submit_not_direct_title">Нужна прямая ссылка</string>
     <string name="submit_not_direct_text">Ссылка должна быть прямой ссылкой на файл прошивки. Ссылки на веб-страницы и на файлообменники, которые сначала открывают страницу, не принимаются.\n\nРекомендуемый сайт для загрузки — archive.org.</string>
+    <string name="submit_android_version">Версия Android (необязательно)</string>
 </resources>

@@ -23,7 +23,9 @@ public final class ZipEntryStreams {
             InputStream raw = zip.getRawInputStream(e);
             if (raw != null) {
                 try {
-                    return new NativeInputStream(NativeArc.DEFLATE, raw);
+                    long packed = e.getCompressedSize();
+                    int cap = packed >= 0 && packed < (1 << 18) ? (int) packed + 64 : 1 << 18; // small entries: a small buffer
+                    return new NativeInputStream(NativeArc.DEFLATE, raw, cap);
                 } catch (UnsatisfiedLinkError | IOException ex) {
                     raw.close(); // fall through to the Java reader
                 }

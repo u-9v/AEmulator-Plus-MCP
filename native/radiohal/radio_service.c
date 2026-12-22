@@ -7,6 +7,7 @@
 #define D_CONFIG_11 "android.hardware.radio.config@1.1::IRadioConfig"
 #define D_SEC "vendor.samsung.hardware.radio.secbridge@1.0::ISecBridge"
 #define D_BASE "android.hidl.base@1.0::IBase"
+#define D_MTK "vendor.mediatek.hardware.radio_ex@1.0::IMtkRadio"
 #define TOK_RESP "android.hardware.radio@1.0::IRadioResponse"
 #define TOK_RESP_11 "android.hardware.radio@1.1::IRadioResponse"
 #define TOK_RESP_12 "android.hardware.radio@1.2::IRadioResponse"
@@ -24,7 +25,9 @@
 #define NODE_SEC1 1
 #define NODE_SEC2 2
 #define NODE_CONFIG 3
-static u8 g_nodes[4];
+#define NODE_MTK 4
+#define NODE_MTK_IMS 5
+static u8 g_nodes[6];
 /* Added for AEmulator Plus (2026-12-07): dual SIM. The service runs once per SIM slot: "aemu-radio" (slot1, the default) and
  * "aemu-radio2" (started with the argument 2: registers IRadio/slot2, reads aemu-radio2.conf, talks on /dev/socket/aemu-radio2). */
 static int g_slot;
@@ -41,9 +44,11 @@ static i32 g_state;
 static i32 g_pref = -1;
 static i32 g_i0, g_i1;
 static const char *g_s[5];
-static int g_present, g_up, g_rat;
+static int g_present, g_up, g_rat, g_nr_sa, g_nr_mmwave;
 static int g_hidl14, g_data_active;
-static int g_reported_rat = -1;
+/* AEmulator Plus, 2026-12-21: hidl11=1 also registers IRadio@1.1 (KaiOS 3 waits for that version); the 1.0 methods answer as before */
+static int g_hidl11;
+static int g_reported_rat = -1, g_reported_nr_sa = -1, g_reported_nr_mmwave = -1;
 static int g_sim_power = 1;
 static i32 g_preferred_bitmap = -1;
 static i32 g_call = -1;
@@ -244,7 +249,7 @@ static void ind_mobile_link(int data_changed) {
     pb_init(&p, 1024, 12);
     pb_cstr(&p, TOK_IND_14);
     pb_i32(&p, 0);
-    pb_channels_14(&p, active && is_lte_family(g_rat), g_rat);
+    pb_channels_14(&p, active && is_lte_family(g_rat), g_rat, g_nr_sa, g_nr_mmwave);
     send_txn(BC_TRANSACTION, g_ind.handle, IND_PHYSICAL_CHANNELS_14, TF_ONE_WAY, &p);
 }
 
@@ -266,6 +271,8 @@ static void load_state(void) {
     g_present = cfg_int("sim") != 0 && (!g_hidl14 || g_sim_power);
     g_up = cfg_int("up") != 0 && (!g_hidl14 || (g_state == 10 && g_sim_power));
     g_rat = g_reported_rat >= 0 ? g_reported_rat : cfg_int("rat");
+    g_nr_sa = g_reported_nr_sa >= 0 ? g_reported_nr_sa : cfg_int("nr_sa") != 0;
+    g_nr_mmwave = g_reported_nr_mmwave >= 0 ? g_reported_nr_mmwave : cfg_int("nr_mmwave") != 0;
     if (g_pref < 0) g_pref = is_lte_family(g_rat) ? 9 : 0;
 }
 
@@ -298,10 +305,10 @@ static void respond_new(u32 code, const char *descriptor, i32 serial, i32 error)
     switch (code) {
     case 134: pb_empty_struct(&response, 8); break;
     case 140: if (g_call >= 0) pb_calls(&response, 1); else pb_empty_vec(&response); break;
-    case 142: pb_reg_new(&response, 1, g_up, is_lte_family(g_rat) ? 3 : g_rat); break;
+    case 142: pb_reg_new(&response, 1, g_up, is_lte_family(g_rat) ? 3 : g_rat, 0); break;
     case 146: pb_i32(&response, 1); break;
     case 149: pb_empty_vec(&response); break;
-    case 150: pb_reg_new(&response, 0, g_up, g_rat); break;
+    case 150: pb_reg_new(&response, 0, g_up, g_rat, g_nr_sa); break;
     case 151: pb_card_14(&response, g_present); break;
     case 152: pb_i32(&response, g_preferred_bitmap); break;
     case 154: pb_setup_14(&response, 1, g_up && g_data_active, 0); break;
@@ -311,7 +318,7 @@ static void respond_new(u32 code, const char *descriptor, i32 serial, i32 error)
         pb_empty_children(&response, parent, 0, 2);
         pb_i32(&response, 0);
         break;
-    case 158: pb_signal_14(&response, g_up, g_rat); break;
+    case 158: pb_signal_14(&response, g_up, g_rat, g_nr_mmwave); break;
     default: break;
     }
     send_txn(BC_TRANSACTION, g_resp.handle, code, TF_ONE_WAY, &response);
@@ -507,22 +514,41 @@ static void ibase(int kind, u32 code, int oneway) {
     };
     static const char *const chain_config[] = { D_CONFIG_11, D_CONFIG_10, D_BASE };
     int modern = g_hidl14 && kind == NODE_RADIO;
+    static const char *const chain_11[] = { "android.hardware.radio@1.1::IRadio", D_RADIO, D_BASE };
     int config = kind == NODE_CONFIG;
+    int v11 = g_hidl11 && !g_hidl14 && kind == NODE_RADIO;
     const char *desc = config ? D_CONFIG_11 : kind == NODE_RADIO ? (modern ? D_RADIO_14 : D_RADIO) : D_SEC;
     const char *const chain[] = { desc, D_BASE };
     struct pb p;
+    if (kind == NODE_MTK || kind == NODE_MTK_IMS) {
+        static const char *const chain_mtk[] = { D_MTK, D_BASE };
+        if (code == IB_CHAIN) {
+            pb_init(&p, 512, 8);
+            pb_i32(&p, 0);
+            pb_string_vec(&p, chain_mtk, 2);
+            send_txn(BC_REPLY, 0, 0, 0, &p);
+            return;
+        }
+        if (code == IB_DESCRIPTOR) {
+            pb_init(&p, 256, 4);
+            pb_i32(&p, 0);
+            pb_string(&p, D_MTK);
+            send_txn(BC_REPLY, 0, 0, 0, &p);
+            return;
+        }
+    }
     switch (code) {
     case IB_PING: case IB_DEBUG: reply_ok_empty(); break;
     case IB_CHAIN:
         pb_init(&p, 512, 8);
         pb_i32(&p, 0);
-        pb_string_vec(&p, config ? chain_config : modern ? chain_14 : chain, config ? 3 : modern ? 6 : 2);
+        pb_string_vec(&p, config ? chain_config : modern ? chain_14 : v11 ? chain_11 : chain, config || v11 ? 3 : modern ? 6 : 2);
         send_txn(BC_REPLY, 0, 0, 0, &p);
         break;
     case IB_DESCRIPTOR:
         pb_init(&p, 256, 4);
         pb_i32(&p, 0);
-        pb_string(&p, desc);
+        pb_string(&p, v11 ? chain_11[0] : desc);
         send_txn(BC_REPLY, 0, 0, 0, &p);
         break;
     case IB_HASH_CHAIN:
@@ -661,6 +687,11 @@ static void handle_txn(const struct btd *tr) {
         if (!oneway) reply_status(UNKNOWN_TRANSACTION);
     } else if (tr->code >= 0x0f000000u) {
         ibase(kind, tr->code, oneway);
+    } else if (kind == NODE_MTK || kind == NODE_MTK_IMS) {
+        /* MediaTek extension: accept setResponseFunctions{Mtk,Ims} and keep no callbacks. Without this service
+         * HwMtkRIL.getMtkRadioProxy posts EVENT_RADIO_PROXY_DEAD to itself and the RIL resets forever.
+         * Vendor requests (one-way) are dropped. */
+        if (!oneway) reply_ok_empty();
     } else if (kind == NODE_CONFIG && tr->code >= 1 && tr->code <= 7) {
         on_config_request(tr->code, (const u8 *)(uptr)tr->buffer, (u32)tr->data_size, &r);
     } else if (kind == NODE_RADIO && tr->code == 1) {
@@ -793,9 +824,24 @@ static void cs_line(char *l) {
 
     LOG(L_INFO, "command: %.12s", l);
     if (g_hidl14 && strncmp(l, "rat ", 4) == 0) {
-        rat = parse_int(l + 4);
-        if (rat < 1 || rat > RAT_NR || rat == 18 || rat == g_reported_rat) return;
+        int sa = 0, mmwave = 0;
+        q = l + 4;
+        rat = parse_int(q);
+        while (*q && *q != ' ') q++;
+        if (*q == ' ') {
+            while (*q == ' ') q++;
+            sa = parse_int(q) != 0;
+            while (*q && *q != ' ') q++;
+            if (*q == ' ') {
+                while (*q == ' ') q++;
+                mmwave = parse_int(q) != 0;
+            }
+        }
+        if (rat < 1 || rat > RAT_NR || rat == 18) return;
+        if (rat == g_reported_rat && sa == g_reported_nr_sa && mmwave == g_reported_nr_mmwave) return;
         g_reported_rat = rat;
+        g_reported_nr_sa = sa;
+        g_reported_nr_mmwave = mmwave;
         g_preferred_bitmap = preferred_raf(rat);
         load_state();
         ind(3, 0, 0);
@@ -853,11 +899,15 @@ int main(int argc, char **argv, char **envp) {
     rw(NULL, 0, NULL);
     cfg_load();
     g_hidl14 = cfg_int("hidl14") != 0;
+    g_hidl11 = cfg_int("hidl11") != 0;
     if (!register_retry(NODE_RADIO, g_slot_name, 240)) {
         LOG(L_ERR, "%s/%s was not accepted by hwservicemanager", g_hidl14 ? D_RADIO_14 : D_RADIO, g_slot_name);
         return 1;
     }
     LOG(L_INFO, "registered %s/%s", g_hidl14 ? D_RADIO_14 : D_RADIO, g_slot_name);
+    /* MediaTek firmware: hwservicemanager refuses these where the manifest does not list them, which is harmless */
+    if (register_retry(NODE_MTK, g_slot ? "mtk_slot2" : "mtk_slot1", 1)) LOG(L_INFO, "registered %s", D_MTK);
+    if (register_retry(NODE_MTK_IMS, g_slot ? "mtk_ims_slot2" : "mtk_ims_slot1", 1)) LOG(L_INFO, "registered %s (IMS)", D_MTK);
     /* the radio config and the Samsung bridge are phone-wide: only the first instance registers them */
     if (g_slot == 0 && g_hidl14 && cfg_int("radio_config")) {
         if (register_retry(NODE_CONFIG, "default", 3)) LOG(L_INFO, "registered %s/default", D_CONFIG_11);
@@ -903,5 +953,13 @@ __attribute__((used)) static void _start_main(void *raw_args) {
     array.fini_array = __FINI_ARRAY__;
     __libc_init(raw_args, 0, main, &array);
 }
+#if defined(__aarch64__)
 __asm__(".text; .global _start; .type _start,%function; _start:"
         "bti j; mov x29,#0; mov x30,#0; mov x0,sp; b _start_main; .size _start, .-_start");
+#elif defined(__arm__)
+/* 2026-12-20: the 32-bit build (build-service-zig32.sh) for firmware with no 64-bit side; the binder structs stay the 64-bit-protocol ones */
+__asm__(".text; .arm; .global _start; .type _start,%function; _start:"
+        "mov fp,#0; mov lr,#0; mov r0,sp; b _start_main; .size _start, .-_start");
+#else
+#error unsupported architecture
+#endif

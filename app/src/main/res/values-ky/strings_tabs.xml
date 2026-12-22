@@ -16,4 +16,6 @@
     <string name="tab_split_action">Бөлүү</string>
     <string name="tab_bar_hide">Өтмөктөр тилкесин жашыруу</string>
     <string name="tab_bar_show">Өтмөктөр тилкесин көрсөтүү</string>
+    <string name="tab_status_booting">Жүктөлүүдө</string>
+    <string name="tab_status_failed">Жүктөлгөн жок</string>
 </resources>

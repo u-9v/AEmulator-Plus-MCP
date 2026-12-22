@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Предаване</string>
+    <string name="cast_hint">Възпроизвежда се на Chromecast приемника на тази VM. Той зарежда плейъра Cast от Google, затова VM се нуждае от интернет. И други устройства могат да предават към нея по обичайния начин, когато я виждат.</string>
+    <string name="cast_url">Уеб адрес на видео, аудио или картина</string>
+    <string name="cast_url_go">Предаване</string>
+    <string name="cast_file">Избор на файл…</string>
+    <string name="cast_busy">Работи се… на приемника може да му трябва време да стартира плейъра</string>
+    <string name="cast_idle">Няма връзка</string>
+    <string name="cast_waiting">Изчаква се приемникът да започне да слуша (127.0.0.1:8009)… последен отговор: %1$s</string>
+    <string name="cast_reconnect">Свързване</string>
+    <string name="cast_connected">Свързано, нищо не се възпроизвежда</string>
+    <string name="cast_play">Пускане</string>
+    <string name="cast_pause">Пауза</string>
+    <string name="cast_stop">Спиране</string>
+    <string name="cast_volume">Сила на звука</string>
+    <string name="cast_end">Спиране на предаването</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">رادیو و سیم‌کارت</string>
+    <string name="radio_off">این گوشی رادیوی شبیه‌سازی‌شده ندارد: در تنظیمات ماشین مجازی (رادیو) خاموش است، یا Firefox OS هنوز شروع نشده است.</string>
+    <string name="radio_sim">سیم‌کارت</string>
+    <string name="radio_sim_ready">جاگذاری‌شده و آماده</string>
+    <string name="radio_sim_absent">سیم‌کارت وجود ندارد</string>
+    <string name="radio_sim_pin">قفل است، PIN می‌خواهد (1234)</string>
+    <string name="radio_sim_puk">مسدود است، PUK می‌خواهد (12345678)</string>
+    <string name="radio_signal">سیگنال: %1$d از 31</string>
+    <string name="m_call_hangup">تماس‌گیرنده قطع می‌کند</string>
+    <string name="m_call_no_call">تماسی وجود ندارد</string>
+    <string name="m_call_not_ready">گوشی اکنون نمی‌تواند تماس بگیرد: رادیو خاموش است، سیم‌کارت قابل‌استفاده‌ای نیست، یا Firefox OS هنوز به مودم وصل نشده است</string>
+</resources>

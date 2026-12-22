@@ -32,6 +32,26 @@ object HwcFallback {
     /** the stand-in is in the guest's hw directory right now */
     fun installed(root: File): Boolean = isStandIn(File(root, "system/lib/hw/hwcomposer.default.so"))
 
+    /**
+     * Added for AEmulator Plus (2026-12-18). Engine asset of the HWC 1.2 composer (native/hwchal) that GuestVm / TreeFixer lay in
+     * for a 64-bit firmware whose own SurfaceFlinger has been put back (GuestVm.useFirmwareSurfaceFlinger) on a kernel that ships no
+     * composer of its own (API 21 - 25). The binary is the one of kernels 26 - 29 (hwc.c has no per-kernel code: it recognises the
+     * engine gralloc's note by its tag).
+     */
+    const val FIRMWARE_SF_COMPOSER = "engines/n64-26/vendor#lib64#hw#hwcomposer.default.so"
+
+    /** the guest path that composer goes to (libhardware looks in /vendor/lib64/hw before /system/lib64/hw) */
+    const val FIRMWARE_SF_COMPOSER_NAME = "vendor#lib64#hw#hwcomposer.default.so"
+
+    /** marker the SurfaceFlinger swap leaves in system/.aemu-parked */
+    fun firmwareSfMarker(root: File) = File(root, "system/.aemu-parked/firmware-sf")
+
+    /** a hwcomposer module a 64-bit SurfaceFlinger can load is in the tree (the board's own is parked at import, the engine's goes in per kernel) */
+    fun hasComposer64(root: File): Boolean =
+        listOf("system/lib64/hw", "vendor/lib64/hw", "system/vendor/lib64/hw", "odm/lib64/hw").any { dir ->
+            File(root, dir).listFiles()?.any { it.isFile && it.name.startsWith("hwcomposer.") && it.name.endsWith(".so") } == true
+        }
+
     /** SIGSEGV (139) or SIGABRT (134) of surfaceflinger: what the vendor-composer mismatch looks like */
     fun isCrashExit(code: Int): Boolean = code == 139 || code == 134
 

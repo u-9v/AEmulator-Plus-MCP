@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">מסך פתיחה</string>
+    <string name="splash_default_title">מסך פתיחה ברירת מחדל</string>
+    <string name="splash_app_default">ברירת המחדל של האפליקציה</string>
+    <string name="splash_none">ללא</string>
+    <string name="splash_firmware">מהקושחה</string>
+    <string name="splash_firmware_splash">מהקושחה: splash</string>
+    <string name="splash_firmware_logo">מהקושחה: לוגו</string>
+    <string name="splash_custom">תמונה מותאמת אישית</string>
+    <string name="splash_choose">בחירת תמונה…</string>
+    <string name="splash_bad_image">לא ניתן לקרוא את הקובץ כתמונה, splash או מחיצת לוגו</string>
+</resources>

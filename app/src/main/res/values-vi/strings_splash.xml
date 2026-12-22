@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Màn hình chào</string>
+    <string name="splash_default_title">Màn hình chào mặc định</string>
+    <string name="splash_app_default">Mặc định của ứng dụng</string>
+    <string name="splash_none">Không có</string>
+    <string name="splash_firmware">Từ firmware</string>
+    <string name="splash_firmware_splash">Từ firmware: splash</string>
+    <string name="splash_firmware_logo">Từ firmware: logo</string>
+    <string name="splash_custom">Ảnh tùy chỉnh</string>
+    <string name="splash_choose">Chọn ảnh…</string>
+    <string name="splash_bad_image">Không đọc được tệp này dưới dạng ảnh, splash hoặc phân vùng logo</string>
+</resources>

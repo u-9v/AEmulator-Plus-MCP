@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">In virtueller Maschine speichern</string>
+    <string name="share_header_one">„%1$s“ wird auf der SD-Karte der gewählten VM gespeichert.</string>
+    <string name="share_header_many">%1$d Dateien werden auf der SD-Karte der gewählten VM gespeichert.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Es gibt noch keine virtuellen Maschinen. Importiere zuerst eine Firmware in AEmulator Plus.</string>
+    <string name="share_no_files">Diese Freigabe enthält keine Datei zum Speichern.</string>
+    <string name="share_choose_folder">SD-Karte · %1$s</string>
+    <string name="share_save_here">Hier speichern</string>
+    <string name="share_saving">Wird gespeichert…</string>
+    <string name="share_saved_one">„%1$s“ in %2$s gespeichert</string>
+    <string name="share_saved_many">%1$d Dateien in %2$s gespeichert</string>
+    <string name="share_card_unavailable">Der SD-Karten-Ordner dieser VM kann nicht geöffnet werden. Prüfe, ob AEmulator Plus auf den Telefonspeicher zugreifen darf.</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Aloitusnäyttö</string>
+    <string name="splash_default_title">Oletusaloitusnäyttö</string>
+    <string name="splash_app_default">Sovelluksen oletus</string>
+    <string name="splash_none">Ei mitään</string>
+    <string name="splash_firmware">Laiteohjelmistosta</string>
+    <string name="splash_firmware_splash">Laiteohjelmistosta: splash</string>
+    <string name="splash_firmware_logo">Laiteohjelmistosta: logo</string>
+    <string name="splash_custom">Oma kuva</string>
+    <string name="splash_choose">Valitse kuva…</string>
+    <string name="splash_bad_image">Tiedostoa ei voitu lukea kuvana eikä splash- tai logo-osiona</string>
+</resources>

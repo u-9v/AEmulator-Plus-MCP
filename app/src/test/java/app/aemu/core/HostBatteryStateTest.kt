@@ -74,4 +74,55 @@ class HostBatteryStateTest {
         assertTrue(events.first { it.contains("POWER_SUPPLY_NAME=ac") }.contains("POWER_SUPPLY_ONLINE=1"))
         assertTrue(events.first { it.contains("POWER_SUPPLY_NAME=usb") }.contains("POWER_SUPPLY_ONLINE=0"))
     }
+    @Test fun manualBatterySupportsWiredWirelessAndDischarging() {
+        val wired = HostBatteryState.manual(72, charging = true, wireless = false, api = 34)
+        assertEquals(72, wired.percent)
+        assertEquals(2, wired.status)
+        assertTrue(wired.ac)
+        assertFalse(wired.wireless)
+
+        val wireless = HostBatteryState.manual(72, charging = true, wireless = true, api = 34)
+        assertEquals(72, wireless.percent)
+        assertEquals(2, wireless.status)
+        assertFalse(wireless.ac)
+        assertFalse(wireless.usb)
+        assertTrue(wireless.wireless)
+        val cmd = wireless.command(34, wired)
+        assertTrue(cmd.contains("set ac 0"))
+        assertTrue(cmd.contains("set wireless 1"))
+
+        val wirelessJb = HostBatteryState.manual(60, charging = true, wireless = true, api = 17)
+        assertTrue(wirelessJb.wireless)
+        assertFalse(wirelessJb.ac)
+
+        val legacyFallback = HostBatteryState.manual(60, charging = true, wireless = true, api = 16)
+        assertFalse(legacyFallback.wireless)
+        assertTrue(legacyFallback.ac)
+
+        val unplugged = HostBatteryState.manual(150, charging = false, wireless = true, api = 34)
+        assertEquals(100, unplugged.percent)
+        assertEquals(3, unplugged.status)
+        assertEquals(0, unplugged.plugged)
+    }
+    @Test fun virtualSysfsWritesWirelessChargerNodes() {
+        val root = Files.createTempDirectory("battery-wireless-root").toFile()
+        try {
+            HostBatteryState.manual(55, charging = true, wireless = true, api = 34).writeSysfs(root)
+            assertEquals("55\n", root.resolve("sys/class/power_supply/battery/capacity").readText())
+            assertEquals("Charging\n", root.resolve("sys/class/power_supply/battery/status").readText())
+            assertEquals("0\n", root.resolve("sys/class/power_supply/ac/online").readText())
+            assertEquals("0\n", root.resolve("sys/class/power_supply/usb/online").readText())
+            assertEquals("Wireless\n", root.resolve("sys/class/power_supply/wireless/type").readText())
+            assertEquals("1\n", root.resolve("sys/class/power_supply/wireless/online").readText())
+        } finally { root.deleteRecursively() }
+    }
+    @Test fun forGuestApiFallsBackWirelessToAcBeforeApi17() {
+        val state = HostBatteryState.from(80, 100, 2, 4)!!
+        val preJb = state.forGuestApi(16)
+        assertTrue(preJb.ac)
+        assertFalse(preJb.wireless)
+        val jbMr1 = state.forGuestApi(17)
+        assertFalse(jbMr1.ac)
+        assertTrue(jbMr1.wireless)
+    }
 }

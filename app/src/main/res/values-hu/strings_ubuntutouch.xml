@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Az Ubuntu Touch felismerhető, de egyelőre csak a 32 bites (armhf) lemezképek indíthatók, például a 16.04.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Ebben az Ubuntu Touch lemezképben nincs Qt (qmlscene), amely az első szakaszhoz kell.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Az Ubuntu Touch munkamenet (qmlscene) meghiúsult (kód: %1$s). Lásd a naplót a VM naplómappájában.</string>
+    <string name="vmfail_ubuntutouch_no_container">Ebben az Ubuntu Touch lemezképben nincs Android-tároló (var/lib/lxc/android/system.img), amely a héjnak kell.</string>
+</resources>

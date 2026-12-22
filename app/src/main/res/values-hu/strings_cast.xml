@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Átküldés</string>
+    <string name="cast_hint">A VM Chromecast-vevőjén játssza le. Ez a Google Cast lejátszóját tölti be, ezért a VM-nek internet kell. Más eszközök is átküldhetnek rá a szokásos módon, ha látják.</string>
+    <string name="cast_url">Videó, hang vagy kép webcíme</string>
+    <string name="cast_url_go">Átküldés</string>
+    <string name="cast_file">Fájl kiválasztása…</string>
+    <string name="cast_busy">Folyamatban… a vevőnek eltarthat egy ideig a lejátszó elindítása</string>
+    <string name="cast_idle">Nincs kapcsolat</string>
+    <string name="cast_waiting">Várakozás, hogy a vevő figyelni kezdjen (127.0.0.1:8009)… utolsó válasz: %1$s</string>
+    <string name="cast_reconnect">Csatlakozás</string>
+    <string name="cast_connected">Csatlakozva, nincs lejátszás</string>
+    <string name="cast_play">Lejátszás</string>
+    <string name="cast_pause">Szünet</string>
+    <string name="cast_stop">Leállítás</string>
+    <string name="cast_volume">Hangerő</string>
+    <string name="cast_end">Átküldés leállítása</string>
+</resources>

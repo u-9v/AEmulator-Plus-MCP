@@ -6,7 +6,6 @@
     <string name="catalog_tested_on">Emulador %1$s</string>
     <string name="submit_action">Enviar uma ROM</string>
     <string name="submit_another">Enviar outra</string>
-    <string name="submit_bad_size">Digite um número, 0 ou mais</string>
     <string name="submit_bad_url">Digite um link http(s) válido</string>
     <string name="submit_by">Seu nome</string>
     <string name="submit_categories_failed">Não foi possível carregar as categorias: %1$s</string>
@@ -27,10 +26,10 @@
     <string name="submit_required">Obrigatório</string>
     <string name="submit_rom_version">Versão da ROM</string>
     <string name="submit_send">Enviar</string>
-    <string name="submit_size_mb">Tamanho do arquivo em MB (opcional)</string>
-    <string name="submit_success">Obrigado! Sua ROM foi enviada e aparecerá no catálogo após a revisão.</string>
+    <string name="submit_success">Obrigado! Sua ROM foi enviada e aparecerá no catálogo após a revisão.\n\nO processamento de um envio leva até 48 horas.</string>
     <string name="submit_title">Enviar uma ROM</string>
     <string name="submit_url">URL de download</string>
     <string name="submit_variant">Variante</string>
     <string name="submit_version">Categoria de versão</string>
+    <string name="submit_android_version">Versão do Android (opcional)</string>
 </resources>

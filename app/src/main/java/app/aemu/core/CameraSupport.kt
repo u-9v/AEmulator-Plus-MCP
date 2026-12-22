@@ -22,6 +22,18 @@ object CameraSupport {
     const val N64_MAX_API = 37
     /** the last release whose camera service takes a module API 1.0 HAL */
     const val MODULE_1_0_MAX_API = 24
+    /**
+     * Android 6.0 (API 23), universal engine. Its camera service is the module API 2.4 generation (CameraFlashlight / set_torch_mode,
+     * a full camera_info), but the 1.0 build fills in only facing and orientation of the structure it is handed. A real connect
+     * (CameraClient::initialize, right after the HAL's open) then ended in mediaserver SIGSEGV with PC 0x2 on a MediaTek 6.0
+     * firmware (MT6580). The 2.4 build, the one 7.1 already runs, writes the whole structure.
+     */
+    const val MODULE_2_4_UNIVERSAL_API = 23
+
+    /** the HAL1 host-camera build the universal engine installs for [api] (camera.oem.so in the guest) */
+    fun universalAsset(api: Int): String =
+        if (api == MODULE_2_4_UNIVERSAL_API) "engines/common/camera.aemu_host_24.so" else "engines/common/camera.aemu_host.so"
+
     /** first release with a HAL 3 only camera service (the 64-bit HAL 3.3 build) */
     const val HAL3_MIN_API = 30
     /** Android 8.0: camera device 3.2 (its provider knows no newer device) */

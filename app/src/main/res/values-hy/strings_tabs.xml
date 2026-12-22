@@ -16,4 +16,6 @@
     <string name="tab_split_failed">Այդ մեքենան այլևս չի կարող ավելացվել այս ներդիրին։</string>
     <string name="tab_split_text">Յուրաքանչյուր մեքենա վերադառնում է իր սեփական ներդիրին։ Երկուսն էլ շարունակում են աշխատել։</string>
     <string name="tab_split_title">Բաժանե՞լ 2 ներդիրը։</string>
+    <string name="tab_status_booting">Բեռնվում է</string>
+    <string name="tab_status_failed">Չհաջողվեց բեռնել</string>
 </resources>

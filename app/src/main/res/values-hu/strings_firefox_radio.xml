@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Rádió és SIM-kártya</string>
+    <string name="radio_off">Ennek a telefonnak nincs emulált rádiója: ki van kapcsolva a VM beállításaiban (Rádió), vagy a Firefox OS még nem indult el.</string>
+    <string name="radio_sim">SIM-kártya</string>
+    <string name="radio_sim_ready">Behelyezve, használatra kész</string>
+    <string name="radio_sim_absent">Nincs SIM-kártya</string>
+    <string name="radio_sim_pin">Zárolva, PIN-kódot kér (1234)</string>
+    <string name="radio_sim_puk">Letiltva, PUK-kódot kér (12345678)</string>
+    <string name="radio_signal">Jelerősség: %1$d / 31</string>
+    <string name="m_call_hangup">A hívó leteszi</string>
+    <string name="m_call_no_call">Nincs hívás</string>
+    <string name="m_call_not_ready">A telefon most nem tud hívást fogadni: a rádió ki van kapcsolva, nincs használható SIM-kártya, vagy a Firefox OS még nem csatlakozott a modemhez</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">მისასალმებელი ეკრანი</string>
+    <string name="splash_default_title">ნაგულისხმევი მისასალმებელი ეკრანი</string>
+    <string name="splash_app_default">აპის ნაგულისხმევი</string>
+    <string name="splash_none">არცერთი</string>
+    <string name="splash_firmware">მიკროპროგრამიდან</string>
+    <string name="splash_firmware_splash">მიკროპროგრამიდან: splash</string>
+    <string name="splash_firmware_logo">მიკროპროგრამიდან: ლოგო</string>
+    <string name="splash_custom">მორგებული სურათი</string>
+    <string name="splash_choose">სურათის არჩევა…</string>
+    <string name="splash_bad_image">ეს ფაილი ვერ წაიკითხა როგორც სურათი, splash ან ლოგოს დანაყოფი</string>
+</resources>

@@ -55,4 +55,5 @@
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="m_scale_1x_on">Користи големина на пиксел 1×</string>
     <string name="m_scale_1x_off">Прилагоди го екранот на прозорецот</string>
+    <string name="nav_lock">Заклучи</string>
 </resources>

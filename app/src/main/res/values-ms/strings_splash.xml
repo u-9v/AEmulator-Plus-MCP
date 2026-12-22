@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Skrin percikan</string>
+    <string name="splash_default_title">Skrin percikan lalai</string>
+    <string name="splash_app_default">Lalai apl</string>
+    <string name="splash_none">Tiada</string>
+    <string name="splash_firmware">Daripada perisian tegar</string>
+    <string name="splash_firmware_splash">Daripada perisian tegar: splash</string>
+    <string name="splash_firmware_logo">Daripada perisian tegar: logo</string>
+    <string name="splash_custom">Imej tersuai</string>
+    <string name="splash_choose">Pilih imej…</string>
+    <string name="splash_bad_image">Fail ini tidak dapat dibaca sebagai imej, splash atau partition logo</string>
+</resources>

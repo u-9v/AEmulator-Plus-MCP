@@ -1,7 +1,7 @@
 /* Host smoke test of native/hwcomposer/hwcomposer.c (glibc build): sh tests/hwc-host-smoke.sh
  * Opens the module the way the composer@2.4 passthrough does and checks what that HAL needs at start:
  * getFunction() answers every descriptor 1..70 (the HAL logs "failed to get hwcomposer2 function N" and exits otherwise,
- * 54 = GET_DISPLAY_CAPABILITIES in the guest log), a physical display exists, config 1 (the only one) has the framebuffer size. */
+ * 54 = GET_DISPLAY_CAPABILITIES in the guest log), a physical display exists, config 0 (the only one) has the framebuffer size. */
 #include <dlfcn.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -25,8 +25,8 @@ int main(int argc, char **argv) {
     printf("getDisplayCapabilities(54): r=%d n=%u\n", r, n);
     typedef int32_t (*attr_fn)(hwc2_device_t *, hwc2_display_t, hwc2_config_t, int32_t, int32_t *);
     attr_fn attr = (attr_fn)dev->getFunction(dev, HWC2_FUNCTION_GET_DISPLAY_ATTRIBUTE);
-    int32_t w = 0, h = 0; attr(dev, 0, 1, HWC2_ATTRIBUTE_WIDTH, &w); attr(dev, 0, 1, HWC2_ATTRIBUTE_HEIGHT, &h);
-    printf("config 1: %dx%d\n", w, h);
+    int32_t w = 0, h = 0; attr(dev, 0, 0, HWC2_ATTRIBUTE_WIDTH, &w); attr(dev, 0, 0, HWC2_ATTRIBUTE_HEIGHT, &h);
+    printf("config 0: %dx%d\n", w, h);
     printf("%s\n", bad || r != 0 || w <= 0 || h <= 0 ? "FAIL" : "PASS");
     return bad || r != 0 || w <= 0 || h <= 0;
 }

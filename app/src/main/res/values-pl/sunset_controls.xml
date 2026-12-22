@@ -51,4 +51,5 @@
     <string name="vi_spen_toggle">Tryb S-Pen</string>
     <string name="m_scale_1x_on">Użyj rozmiaru pikseli 1×</string>
     <string name="m_scale_1x_off">Dopasuj ekran do okna</string>
+    <string name="nav_lock">Zablokuj</string>
 </resources>

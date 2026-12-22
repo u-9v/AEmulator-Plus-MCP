@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Cast</string>
+    <string name="cast_hint">Diputar di penerima Chromecast VM ini. Ia memuat pemutar media Cast dari Google, jadi VM memerlukan internet. Perangkat lain juga dapat melakukan cast ke sana seperti biasa setelah melihatnya.</string>
+    <string name="cast_url">Alamat web video, audio, atau gambar</string>
+    <string name="cast_url_go">Cast</string>
+    <string name="cast_file">Pilih file…</string>
+    <string name="cast_busy">Memproses… penerima mungkin perlu waktu untuk memulai pemutarnya</string>
+    <string name="cast_idle">Tidak terhubung</string>
+    <string name="cast_waiting">Menunggu penerima mulai mendengarkan (127.0.0.1:8009)… jawaban terakhir: %1$s</string>
+    <string name="cast_reconnect">Hubungkan</string>
+    <string name="cast_connected">Terhubung, tidak ada yang diputar</string>
+    <string name="cast_play">Putar</string>
+    <string name="cast_pause">Jeda</string>
+    <string name="cast_stop">Berhenti</string>
+    <string name="cast_volume">Volume</string>
+    <string name="cast_end">Hentikan cast</string>
+</resources>

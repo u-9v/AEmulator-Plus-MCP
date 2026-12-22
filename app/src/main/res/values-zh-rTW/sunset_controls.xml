@@ -55,4 +55,5 @@
     <string name="vi_xperia_play_sub">在客體中註冊 Xperia Play 的滑蓋開關，並在導覽列加入一個可滑出、收回小鍵盤的按鈕。滑出時，浮動遊戲手把（方向鍵、叉、圓、方、三角、L、R、Start、Select、Menu、Play）會將按鍵送至客體，韌體會認為滑蓋已打開（略過鍵盤鎖）。不模擬類比觸控板。僅適用於 R800 機器（R800i、R800a、R800at、R800x）；需要完全重新啟動虛擬機器。</string>
     <string name="vi_xperia_play_toggle">滑出 Xperia Play 遊戲手把</string>
     <string name="vi_xperia_play_title">Xperia Play</string>
+    <string name="nav_lock">鎖定</string>
 </resources>

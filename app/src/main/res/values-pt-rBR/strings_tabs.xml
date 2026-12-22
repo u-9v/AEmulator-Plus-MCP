@@ -16,4 +16,6 @@
     <string name="tab_split_failed">Essa máquina não pode mais ser adicionada a esta aba.</string>
     <string name="tab_split_text">Cada máquina volta para uma aba própria. As duas continuam rodando.</string>
     <string name="tab_split_title">Dividir 2 abas?</string>
+    <string name="tab_status_booting">Iniciando</string>
+    <string name="tab_status_failed">Falha ao iniciar</string>
 </resources>

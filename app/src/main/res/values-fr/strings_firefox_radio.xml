@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Radio et carte SIM</string>
+    <string name="radio_off">Ce téléphone n’a pas de radio émulée : elle est désactivée dans les réglages de la VM (Radio), ou Firefox OS n’a pas encore démarré.</string>
+    <string name="radio_sim">Carte SIM</string>
+    <string name="radio_sim_ready">Insérée et prête</string>
+    <string name="radio_sim_absent">Aucune carte SIM</string>
+    <string name="radio_sim_pin">Verrouillée, demande le PIN (1234)</string>
+    <string name="radio_sim_puk">Bloquée, demande le PUK (12345678)</string>
+    <string name="radio_signal">Signal : %1$d sur 31</string>
+    <string name="m_call_hangup">L’appelant raccroche</string>
+    <string name="m_call_no_call">Aucun appel en cours</string>
+    <string name="m_call_not_ready">Le téléphone ne peut pas prendre d’appel : la radio est éteinte, aucune carte SIM n’est utilisable ou Firefox OS n’est pas encore connecté au modem</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Сачувај у виртуелну машину</string>
+    <string name="share_header_one">„%1$s“ ће бити сачувано на SD картицу VM-а који изаберете.</string>
+    <string name="share_header_many">Број датотека које ће бити сачуване на SD картицу изабраног VM-а: %1$d.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Још нема виртуелних машина. Прво увезите фирмвер у AEmulator Plus.</string>
+    <string name="share_no_files">У овом дељењу нема датотеке за чување.</string>
+    <string name="share_choose_folder">SD картица · %1$s</string>
+    <string name="share_save_here">Сачувај овде</string>
+    <string name="share_saving">Чување…</string>
+    <string name="share_saved_one">Сачувано „%1$s“ у %2$s</string>
+    <string name="share_saved_many">Сачувано датотека: %1$d у %2$s</string>
+    <string name="share_card_unavailable">Није могуће отворити фасциклу SD картице овог VM-а. Проверите да ли AEmulator Plus сме да користи меморију телефона.</string>
+</resources>

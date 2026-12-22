@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch njihet, por deri tani mund të nisen vetëm imazhe 32-bit (armhf), si 16.04.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Ky imazh Ubuntu Touch nuk ka Qt (qmlscene), që i duhet fazës së parë.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Sesioni Ubuntu Touch (qmlscene) dështoi (kodi %1$s). Shihni regjistrin te dosja e regjistrave të VM-së.</string>
+    <string name="vmfail_ubuntutouch_no_container">Ky imazh Ubuntu Touch nuk ka kontejner Android (var/lib/lxc/android/system.img), që i duhet guaskës.</string>
+</resources>

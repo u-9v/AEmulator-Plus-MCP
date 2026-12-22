@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Įrašyti į virtualiąją mašiną</string>
+    <string name="share_header_one">„%1$s“ bus įrašytas į pasirinktos VM SD kortelę.</string>
+    <string name="share_header_many">Failų, kurie bus įrašyti į pasirinktos VM SD kortelę: %1$d.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Virtualiųjų mašinų dar nėra. Pirmiausia importuokite programinę įrangą programoje „AEmulator Plus“.</string>
+    <string name="share_no_files">Šiame bendrinime nėra failo, kurį būtų galima įrašyti.</string>
+    <string name="share_choose_folder">SD kortelė · %1$s</string>
+    <string name="share_save_here">Įrašyti čia</string>
+    <string name="share_saving">Įrašoma…</string>
+    <string name="share_saved_one">„%1$s“ įrašytas į %2$s</string>
+    <string name="share_saved_many">Įrašyta failų: %1$d į %2$s</string>
+    <string name="share_card_unavailable">Nepavyksta atidaryti šios VM SD kortelės aplanko. Patikrinkite, ar „AEmulator Plus“ leidžiama naudoti telefono saugyklą.</string>
+</resources>

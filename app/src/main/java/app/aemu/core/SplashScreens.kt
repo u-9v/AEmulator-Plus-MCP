@@ -1,4 +1,5 @@
-/* Added for AEmulator Plus, 2026-12-17: splash screens (a static picture shown until the guest draws). GPL-3.0; see LICENSE and NOTICE.md. */
+/* Added for AEmulator Plus, 2026-12-17: splash screens (a static picture shown until the guest draws). GPL-3.0; see LICENSE and NOTICE.md.
+   Modified for AEmulator Plus (2026-12-18): MediaTek logo.bin and any-size framebuffer dumps (SplashRaw); the splash and the logo of a firmware are both kept. */
 package app.aemu.core
 
 import android.content.Context
@@ -15,20 +16,49 @@ import java.util.zip.GZIPInputStream
  * Where splash screens live and how a firmware's splash file is read.
  *
  * [VmSettings.splash]: "" = the default of the app settings (none until one is picked), [NONE] = no splash for this machine,
- * otherwise the name of a PNG in the machine's folder ([IMPORTED] came with the firmware).
+ * otherwise the name of a PNG in the machine's folder: [FIRMWARE_SPLASH] / [FIRMWARE_LOGO] came with the firmware (its splash.* and
+ * its logo.* files are both kept, so either can be chosen), [IMPORTED] is the one picture older imports kept, "splash-<n>.png" was picked by hand.
  */
 object SplashScreens {
     const val NONE = "none"
     const val IMPORTED = "splash.png"
+    const val FIRMWARE_SPLASH = "splash-fw-splash.png"
+    const val FIRMWARE_LOGO = "splash-fw-logo.png"
     /** The largest splash file or partition read. */
     const val MAX_BYTES = 64 shl 20
     private const val MAX_SIDE = 4096
 
-    private val NAME = Regex("(?i)splash(_[ab])?(\\.(img|png|bmp|jpe?g|webp|gif|heic|heif))?(\\.lz4)?")
-    private val OWN_FILE = Regex("splash(-\\d+)?\\.png")
+    private const val PICTURES = "png|bmp|jpe?g|webp|gif|heic|heif|avif"
+    /** splash / logo (Qualcomm and MediaTek name the boot picture's partition or file either way), slot "_a" or "_b", optional .img / .bin or a picture suffix, optional .lz4. */
+    private val NAME = Regex("(?i)(splash|logo)(_[ab])?(\\.(img|bin|$PICTURES))?(\\.lz4)?")
+    private val OWN_FILE = Regex("splash(-\\d+|-fw-(splash|logo))?\\.png")
 
     fun isSplashName(base: String) = NAME.matches(base)
+
+    /**
+     * How sure a name is to be the firmware's boot picture: 3 splash.*, 2 logo / logo.img / logo.bin (a partition dump), 1 logo.png and the other
+     * picture files (could be any artwork shipped in a package), 0 no splash. A better-ranked file replaces an earlier, worse one.
+     */
+    fun rank(base: String): Int {
+        val m = NAME.matchEntire(base) ?: return 0
+        if (m.groupValues[1].equals("splash", true)) return 3
+        val ext = m.groupValues[3].removePrefix(".").lowercase()
+        return if (ext.isEmpty() || ext == "img" || ext == "bin") 2 else 1
+    }
     fun isOwnFile(name: String) = OWN_FILE.matches(name)
+
+    /** "splash" or "logo" for a name [isSplashName] accepts: a firmware may carry both, and each is kept. */
+    fun family(base: String): String? = NAME.matchEntire(base)?.groupValues?.get(1)?.lowercase()
+
+    /** The file in the machine's folder that holds the firmware's [family] picture. */
+    fun firmwareFile(family: String) = if (family == "splash") FIRMWARE_SPLASH else FIRMWARE_LOGO
+
+    /** A picture that came with the firmware (not one the person chose): never cleaned up when another is picked. */
+    fun isFirmwareFile(name: String) = name == IMPORTED || name == FIRMWARE_SPLASH || name == FIRMWARE_LOGO
+
+    /** Of the pictures an import took ([family] -> [rank]), the file the machine starts with: the best ranked, splash before logo on a tie; null for none. */
+    fun firmwareChoice(taken: Map<String, Int>): String? =
+        taken.entries.maxWithOrNull(compareBy<Map.Entry<String, Int>>({ it.value }, { it.key == "splash" }))?.let { firmwareFile(it.key) }
 
     fun appDefault(ctx: Context) = File(File(ctx.filesDir, "splash"), "default.png")
 
@@ -63,11 +93,12 @@ object SplashScreens {
     }
 
     /**
-     * A picture file, or a splash partition: Qualcomm's "SPLASH!!" header (BGR888, plain or RLE), pictures packed behind a
-     * vendor header (gzip'ed or not, the first one is the boot picture), or a headerless framebuffer dump of a known size.
+     * A picture file, or a splash / logo partition: MediaTek's logo.bin (see [SplashRaw]), Qualcomm's "SPLASH!!" header (BGR888, plain
+     * or RLE), pictures packed behind a vendor header (gzip'ed or not, the first one is the boot picture), or a headerless framebuffer dump.
      */
     fun decode(data: ByteArray): Bitmap? {
         picture(data, 0)?.let { return it }
+        runCatching { SplashRaw.mtkLogo(data) }.getOrNull()?.let { return bitmap(it) }
         // headers and packed pictures start on a 512 byte boundary
         for (at in 0 until minOf(data.size - 24, 4 shl 20) step 512) {
             if (matches(data, at, "SPLASH!!")) qualcomm(data, at)?.let { return it }
@@ -77,8 +108,10 @@ object SplashScreens {
             }
             if (at > 0) picture(data, at)?.let { return it }
         }
-        return raw(data)
+        return runCatching { SplashRaw.framebuffer(data) }.getOrNull()?.let { bitmap(it) }
     }
+
+    private fun bitmap(p: RawPicture): Bitmap = Bitmap.createBitmap(p.argb, p.width, p.height, Bitmap.Config.ARGB_8888)
 
     private fun matches(d: ByteArray, at: Int, s: String) = at + s.length <= d.size && s.indices.all { d[at + it] == s[it].code.toByte() }
 
@@ -125,28 +158,6 @@ object SplashScreens {
         }
         if (n < px.size) return null
         return Bitmap.createBitmap(px, width, height, Bitmap.Config.ARGB_8888)
-    }
-
-    private val RAW_SIZES = listOf(
-        240 to 320, 240 to 400, 320 to 480, 480 to 800, 480 to 854, 540 to 960, 600 to 1024, 720 to 1280, 768 to 1280,
-        800 to 1280, 1080 to 1920, 1200 to 1920, 1440 to 2560,
-    )
-
-    /** A dump with no header: the size alone tells the geometry (RGB565, BGR888 or BGRA_8888, portrait). */
-    private fun raw(d: ByteArray): Bitmap? {
-        for (bytes in intArrayOf(2, 3, 4)) {
-            val (w, h) = RAW_SIZES.firstOrNull { it.first * it.second * bytes == d.size } ?: continue
-            val px = IntArray(w * h) { k ->
-                val i = k * bytes
-                if (bytes == 2) {
-                    val v = (d[i].toInt() and 255) or ((d[i + 1].toInt() and 255) shl 8)
-                    val r = v shr 11; val g = (v shr 5) and 63; val b = v and 31
-                    -0x1000000 or (((r shl 3) or (r shr 2)) shl 16) or (((g shl 2) or (g shr 4)) shl 8) or ((b shl 3) or (b shr 2))
-                } else -0x1000000 or ((d[i + 2].toInt() and 255) shl 16) or ((d[i + 1].toInt() and 255) shl 8) or (d[i].toInt() and 255)
-            }
-            return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
-        }
-        return null
     }
 
     /** The rule that ends the splash: at least [MIN_PIXELS] pixels of the frame about to be shown are not black. */

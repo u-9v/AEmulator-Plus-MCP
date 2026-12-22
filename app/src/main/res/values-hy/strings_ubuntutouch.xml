@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch-ը ճանաչված է, բայց առայժմ հնարավոր է գործարկել միայն 32-բիթանոց (armhf) պատկերներ, օրինակ՝ 16.04-ի։</string>
+    <string name="vmfail_ubuntutouch_no_qt">Այս Ubuntu Touch պատկերը չունի Qt (qmlscene), որն անհրաժեշտ է առաջին փուլին։</string>
+    <string name="vmfail_ubuntutouch_program_exited">Ubuntu Touch սեանսը (qmlscene) ձախողվեց (կոդ %1$s)։ Տե՛ս դրա մատյանը VM-ի մատյանների պանակում։</string>
+    <string name="vmfail_ubuntutouch_no_container">Այս Ubuntu Touch պատկերը չունի Android կոնտեյներ (var/lib/lxc/android/system.img), որն անհրաժեշտ է թաղանթին։</string>
+</resources>

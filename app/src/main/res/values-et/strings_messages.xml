@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: MBR-is pole süsteemipartitsiooni</string>
     <string name="warn_arm64">64-bitine püsivara: toetatud on ainult 32-bitine ARM.</string>
     <string name="warn_no_healthd">Buudiplaanis pole healthd-d (/sbin/healthd puudub; ramdisk jäeti impordil vahele?): system_server takerdub BatteryService\'i.</string>
+    <string name="imp_castos_missing_library">CastOS: %1$s puudub. boot.img ramdisk peab sisaldama glibc-d ja libc++-i: kasutage sellesse süsteemi kuuluvat boot.img-d.</string>
+    <string name="vmfail_castos_program_exited">CastOS-i käivitusanimatsioon nurjus (kood %1$s). Vaadake logi boot_animation VM-i logikaustas.</string>
 </resources>

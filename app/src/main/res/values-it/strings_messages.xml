@@ -237,4 +237,6 @@
     <string name="ota_squash_files_modified">%1$d file di /system sono stati modificati dall\'app o da te e non possono essere ricostruiti, es. %2$s. Un\'immagine di sistema SquashFS si ricostruisce solo da file non modificati. Nulla è stato cambiato.</string>
     <string name="warn_arm64">Firmware a 64 bit: è supportato solo ARM a 32 bit.</string>
     <string name="warn_no_healthd">Nessun healthd nel piano di avvio (/sbin/healthd mancante; ramdisk saltato all’import?): system_server si bloccherà in BatteryService.</string>
+    <string name="imp_castos_missing_library">CastOS: manca %1$s. Il ramdisk di boot.img deve contenere glibc e libc++: usa il boot.img di questo sistema.</string>
+    <string name="vmfail_castos_program_exited">Animazione di avvio CastOS non riuscita (codice %1$s). Vedi il registro boot_animation nella cartella dei registri della VM.</string>
 </resources>

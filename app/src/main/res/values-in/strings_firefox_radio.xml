@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Radio dan kartu SIM</string>
+    <string name="radio_off">Ponsel ini tidak memiliki radio emulasi: dimatikan di setelan VM (Radio), atau Firefox OS belum berjalan.</string>
+    <string name="radio_sim">Kartu SIM</string>
+    <string name="radio_sim_ready">Terpasang dan siap</string>
+    <string name="radio_sim_absent">Tidak ada kartu SIM</string>
+    <string name="radio_sim_pin">Terkunci, meminta PIN (1234)</string>
+    <string name="radio_sim_puk">Diblokir, meminta PUK (12345678)</string>
+    <string name="radio_signal">Sinyal: %1$d dari 31</string>
+    <string name="m_call_hangup">Penelepon menutup telepon</string>
+    <string name="m_call_no_call">Tidak ada panggilan</string>
+    <string name="m_call_not_ready">Ponsel tidak dapat menerima panggilan sekarang: radio mati, tidak ada kartu SIM yang dapat dipakai, atau Firefox OS belum terhubung ke modem</string>
+</resources>

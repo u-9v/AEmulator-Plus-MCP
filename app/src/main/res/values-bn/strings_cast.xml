@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">কাস্ট</string>
+    <string name="cast_hint">এই VM-এর Chromecast রিসিভারে চলে। এটি Google থেকে Cast মিডিয়া প্লেয়ার লোড করে, তাই VM-এর ইন্টারনেট দরকার। অন্য ডিভাইসও একে দেখতে পেলে স্বাভাবিকভাবে কাস্ট করতে পারে।</string>
+    <string name="cast_url">ভিডিও, অডিও বা ছবির ওয়েব ঠিকানা</string>
+    <string name="cast_url_go">কাস্ট</string>
+    <string name="cast_file">ফাইল বেছে নিন…</string>
+    <string name="cast_busy">কাজ চলছে… রিসিভারের প্লেয়ার চালু হতে কিছুটা সময় লাগতে পারে</string>
+    <string name="cast_idle">সংযুক্ত নয়</string>
+    <string name="cast_waiting">রিসিভার শোনা শুরু করার অপেক্ষা (127.0.0.1:8009)… শেষ উত্তর: %1$s</string>
+    <string name="cast_reconnect">সংযোগ করুন</string>
+    <string name="cast_connected">সংযুক্ত, কিছু চলছে না</string>
+    <string name="cast_play">চালান</string>
+    <string name="cast_pause">বিরতি</string>
+    <string name="cast_stop">থামান</string>
+    <string name="cast_volume">ভলিউম</string>
+    <string name="cast_end">কাস্টিং বন্ধ করুন</string>
+</resources>

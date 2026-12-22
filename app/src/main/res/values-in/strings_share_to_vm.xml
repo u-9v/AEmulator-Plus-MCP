@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Simpan ke mesin virtual</string>
+    <string name="share_header_one">“%1$s” akan disimpan ke kartu SD VM yang Anda pilih.</string>
+    <string name="share_header_many">%1$d file akan disimpan ke kartu SD VM yang Anda pilih.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Belum ada mesin virtual. Impor firmware di AEmulator Plus terlebih dahulu.</string>
+    <string name="share_no_files">Tidak ada file untuk disimpan dalam berbagi ini.</string>
+    <string name="share_choose_folder">Kartu SD · %1$s</string>
+    <string name="share_save_here">Simpan di sini</string>
+    <string name="share_saving">Menyimpan…</string>
+    <string name="share_saved_one">“%1$s” disimpan ke %2$s</string>
+    <string name="share_saved_many">%1$d file disimpan ke %2$s</string>
+    <string name="share_card_unavailable">Folder kartu SD VM ini tidak dapat dibuka. Pastikan AEmulator Plus diizinkan memakai penyimpanan ponsel.</string>
+</resources>

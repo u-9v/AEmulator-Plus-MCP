@@ -91,4 +91,12 @@ class HuaweiAppTest {
         val src = MemSource(file(packet(0, ByteArray(64))) + ByteArray(512))
         assertEquals(1, HuaweiApp.packets(src).size)
     }
+
+    /** the packet names of Huawei Y6s JAT-L41 9.1.0.355 (EMUI 9.1, MT6765): RECOVERY_VENDOR's ramdisk is vendor/ only and went over /vendor */
+    @Test fun recoverySidePackets_areNotBootImages() {
+        for (n in listOf("RECOVERY_RAMDISK", "RECOVERY_VENDOR", "RECOVERY_VBMETA", "ERECOVERY_KERNEL", "ERECOVERY_RAMDIS", "ERECOVERY_VENDOR", "recovery"))
+            assertTrue(n, HuaweiApp.isRecoverySide(n))
+        for (n in listOf("BOOT", "SYSTEM", "VENDOR", "ODM", "CUST", "PRODUCT", "DTBO", "VBMETA", "LK", "PRELOADER", "", "INPUT"))
+            assertFalse(n, HuaweiApp.isRecoverySide(n))
+    }
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">รู้จัก Ubuntu Touch แล้ว แต่ขณะนี้เริ่มได้เฉพาะอิมเมจ 32 บิต (armhf) เช่น 16.04</string>
+    <string name="vmfail_ubuntutouch_no_qt">อิมเมจ Ubuntu Touch นี้ไม่มี Qt (qmlscene) ซึ่งจำเป็นในขั้นแรก</string>
+    <string name="vmfail_ubuntutouch_program_exited">เซสชัน Ubuntu Touch (qmlscene) ล้มเหลว (รหัส %1$s) ดูบันทึกในโฟลเดอร์บันทึกของ VM</string>
+    <string name="vmfail_ubuntutouch_no_container">อิมเมจ Ubuntu Touch นี้ไม่มีคอนเทนเนอร์ Android (var/lib/lxc/android/system.img) ซึ่งเชลล์ต้องใช้</string>
+</resources>

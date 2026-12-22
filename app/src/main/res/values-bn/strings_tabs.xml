@@ -16,4 +16,6 @@
     <string name="tab_split_failed">সেই মেশিনটি আর এই ট্যাবে যোগ করা যাবে না।</string>
     <string name="tab_split_text">প্রতিটি মেশিন নিজের ট্যাবে ফিরে যাবে। দুটোই চালু থাকবে।</string>
     <string name="tab_split_title">2টি ট্যাব ভাগ করবেন?</string>
+    <string name="tab_status_booting">বুট হচ্ছে</string>
+    <string name="tab_status_failed">বুট ব্যর্থ</string>
 </resources>

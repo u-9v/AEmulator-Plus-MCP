@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Käynnistysanimaatio</string>
+    <string name="bootanim_firmware">Laiteohjelmiston oletus</string>
+    <string name="bootanim_custom">Oma zip (%1$s), käytössä seuraavasta käynnistyksestä</string>
+    <string name="bootanim_choose">Tuo bootanimation.zip…</string>
+    <string name="bootanim_hint">Zip asennetaan nimellä bootanimation.zip sinne, mistä Android sitä etsii, ja käytetään tavallista käynnistysanimaatio-ohjelmaa riippumatta siitä, mitä laiteohjelmisto yleensä käynnistää (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Tämä ei ole käynnistysanimaatio: %1$s</string>
+</resources>

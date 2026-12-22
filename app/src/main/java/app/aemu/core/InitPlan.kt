@@ -210,7 +210,7 @@ object InitPlan {
             val bin = sv.argv.first()
             val base = bin.substringAfterLast('/')
             // (a HAL marked oneshot is one its client restarts: the audio service)
-            (!sv.disabled || isStartedDisabledHal(sv)) && (!sv.oneshot || bin.substringBeforeLast('/').endsWith("/bin/hw") || isOplusMmList(bin)) && sv.cls != "charger" && !isLpm(sv.name, base, sv.cls) &&
+            (!sv.disabled || isStartedDisabledHal(sv)) && (!sv.oneshot || bin.substringBeforeLast('/').endsWith("/bin/hw") || isOplusMmList(bin) || isUnisocUmmd(bin)) && sv.cls != "charger" && !isLpm(sv.name, base, sv.cls) &&
                 sv.name !in known && sv.name !in SKIP && base !in SKIP_BIN &&
                 // префиксом совпадают только явные «xxx_» и длинные имена: иначе «sh» отсекал бы shelld (MIUI) и т.п.
                 // Samsung's sensorhubservice is a binder service system_server waits for without a timeout (S4/S5 TouchWiz), not a sensor daemon
@@ -221,7 +221,7 @@ object InitPlan {
                 // second" lines), audioserver never answered, system_server's main thread hung in AudioSystem.setMasterBalance and
                 // the watchdog killed it after 65 s; zygote leaves with its system_server (exit 137).
                 (bin.startsWith("/system/bin/") || bin.startsWith("/system/xbin/") || bin.startsWith("/vendor/bin/") || bin.startsWith("/apex/") ||
-                    isHidlAllocator(bin) || isOplusMmList(bin)) &&
+                    isHidlAllocator(bin) || isOplusMmList(bin) || isUnisocUmmd(bin)) &&
                 File(root, bin.removePrefix("/")).isFile
         }.map { sv -> GuestService(sv.name, sv.argv, sv.sockets.toMap(), delayMs = 200, optional = true,
             // the camera service connects to itself (the API 1 parameters of each camera) and trusts that call only
@@ -232,16 +232,19 @@ object InitPlan {
             // system_server starts itself for the ABI of the WebView package)
             onDemand = api >= 26 && sv.cls == "default") }
         // Added for AEmulator Plus (2026-12-04): see healthHalFallback
-        val extrasWithHealth = healthHalFallback(extras + out, root, api)?.let { extras + it } ?: extras
+        val extrasWithHealthOnly = healthHalFallback(extras + out, root, api)?.let { extras + it } ?: extras
+        // Added for AEmulator Plus (2026-12-20): see displayEngineFallback
+        val extrasWithHealth = displayEngineFallback(extrasWithHealthOnly + out, root, api)?.let { extrasWithHealthOnly + it } ?: extrasWithHealthOnly
         // Treble (8.0+): the HALs are programs of their own (/vendor/bin/hw), and surfaceflinger, keystore and
         // system_server wait for the ones the vendor manifest lists: they go up right after the service managers
         // (Added 2026-11-18: Oplus's MMListService goes up with the HALs: audioserver asks for it for every playback thread)
-        val (mmList, extras2) = extrasWithHealth.partition { isOplusMmList(it.argv.first()) }
+        // (Added 2026-12-19: Unisoc's ummd goes up the same way: system_server connects to its socket during boot, see isUnisocUmmd)
+        val (mmList, extras2) = extrasWithHealth.partition { isOplusMmList(it.argv.first()) || isUnisocUmmd(it.argv.first()) }
         val (halsRaw, rest) = extras2.partition { it.argv.first().substringBeforeLast('/').endsWith("/bin/hw") }
         val hals = deduplicateHalServices(halsRaw)
         val sf = out.indexOfFirst { it.name == "surfaceflinger" }.let { if (it < 0) out.size else it }
         out.addAll(sf, hals.map { it.copy(delayMs = 100, optional = false) })
-        out.addAll(sf + hals.size, mmList.map { it.copy(delayMs = 100) })
+        out.addAll(sf + hals.size, mmList.map { if (isUnisocUmmd(it.argv.first())) it.copy(delayMs = 100, onDemand = false) else it.copy(delayMs = 100) })
         val z = out.indexOfFirst { it.name == "zygote" }.let { if (it < 0) out.size else it }
         out.addAll(z, rest)
         // Added for AEmulator Plus (2026-12-09): firmware with the BlueZ 4 stack (see BlueZStack). The framework's BluetoothService reaches
@@ -302,6 +305,39 @@ object InitPlan {
             return GuestService("vendor.health-default", listOf("/$d/${f.name}"), delayMs = 200, optional = true)
         }
         return null
+    }
+
+    /**
+     * Added for AEmulator Plus (2026-12-20). HUAWEI EMUI 9 (Honor 9, hi3660, Android 9): /system/bin/displayengineserver is the native
+     * display-engine service the framework's DisplayEngineService talks to. Its rc file is in the tree, but no service of the plan ran
+     * the program (the filter above drops oneshot / disabled non-HAL entries), so the framework logged "[effect] binder is null!",
+     * getEffect() failed for the panel name, HwEyeProtectionSplineImpl.getLcdPanelName() threw a NullPointerException, the
+     * DisplayPowerController was never built and WindowManager's first brightness call killed system_server (zygote: 137).
+     * Start the program when it is in the tree and nothing planned runs it. Not before Android 8 (no such program there).
+     */
+    internal fun displayEngineFallback(planned: List<GuestService>, root: File, api: Int): GuestService? {
+        if (api < 26) return null
+        if (planned.any { it.argv.firstOrNull()?.substringAfterLast('/') == DISPLAY_ENGINE_SERVER }) return null
+        if (!File(root, "system/bin/$DISPLAY_ENGINE_SERVER").isFile) return null
+        return GuestService(DISPLAY_ENGINE_SERVER, listOf("/system/bin/$DISPLAY_ENGINE_SERVER"), delayMs = 200, optional = true)
+    }
+
+    private const val DISPLAY_ENGINE_SERVER = "displayengineserver"
+
+    /** The software codec service: a program of the media.swcodec APEX (10+), which serves the Codec2 "software" store. */
+    internal fun isSoftwareCodecService(s: GuestService): Boolean =
+        s.name == "media.swcodec" || s.argv.firstOrNull()?.substringAfterLast('/') == "mediaswcodec"
+
+    /**
+     * Added for AEmulator Plus (2026-12-19). The order of a plan whose zygote starts early (GuestVm.zygoteEarlier): [head] up to and
+     * including netd, then [zygote], then [tail]. The software codec service stays ahead of zygote: mediaserver asks for
+     * android.hardware.media.c2@1.0::IComponentStore/software as soon as it starts, and with swcodec behind zygote (and the 45
+     * services after it) that was "Waited one second for ...IComponentStore/software" and ~3 s before the store registered.
+     * It is a single cheap service and zygote needs ~35 s before system_server anyway.
+     */
+    internal fun zygoteEarlierOrder(head: List<GuestService>, zygote: List<GuestService>, tail: List<GuestService>): List<GuestService> {
+        val codecs = tail.filter { !it.onDemand && isSoftwareCodecService(it) }
+        return head + codecs + zygote + tail.filterNot { t -> codecs.any { it === t } }
     }
 
     /**
@@ -400,7 +436,21 @@ object InitPlan {
 
     private val VENDOR_WIFI_HAL = Regex("""(?i)^vendor\.[a-z0-9_]+\.hardware\.wifi@[0-9.]+-service(\..+)?$""")
 
-    private fun isStartedDisabledHal(sv: RcService) = isThermalHal(sv) || isVibratorHal(sv) || isWifiHal(sv)
+    /**
+     * Added for AEmulator Plus (2026-12-19). Transsion's scheduler HAL (vendor.transsion.performance.sched.aidl-service, service
+     * vendor.trans_sched_aidl) is "disabled" in its rc: the vendor init starts it from its own trigger, which this plan never runs.
+     * system_server's TranAegeanComponentImpl (ActivityManagerService.systemReady) then finds no AIDL proxy ("aegean_SchedCapAIDL: init
+     * proxy=null,IBinder=null"), falls back to the HIDL vendor.transsion.performance.sched@1.0::ITransSched, which nothing here serves, and
+     * HwBinder.getService throws an uncaught NoSuchElementException: "Failure starting system services", the system zygote dies
+     * (itel S688LN, Android 15; zygote exit 137). It is started at boot like the other HALs of /bin/hw.
+     */
+    private fun isTransSchedHal(sv: RcService): Boolean {
+        val bin = sv.argv.first()
+        return bin.substringBeforeLast('/').endsWith("/bin/hw") &&
+            (sv.name == "vendor.trans_sched_aidl" || bin.substringAfterLast('/').startsWith("vendor.transsion.performance.sched"))
+    }
+
+    internal fun isStartedDisabledHal(sv: RcService) = isThermalHal(sv) || isVibratorHal(sv) || isWifiHal(sv) || isTransSchedHal(sv)
 
     /** Службы init, которые не запускаем: их роль играет хост, или они лезут в железо. */
     /**
@@ -451,6 +501,18 @@ object InitPlan {
     fun isOplusMmList(bin: String): Boolean =
         bin == "/system_ext/bin/mmlistservice" || bin == "/system/system_ext/bin/mmlistservice"
 
+    /**
+     * Added 2026-12-19. Unisoc / Transsion (itel, Tecno, Infinix) Android 15 firmware keeps the memory-management daemon ummd
+     * (/system_ext/bin/ummd, init/ummd.rc, socket "ummd") in system_ext, a place the plan did not start programs from. Its client is
+     * system_server: UFwProcessListImpl.setOomAdj -> UmmdConnection.waitForConnection waits for the socket INSIDE
+     * ActivityManagerService's lock (UnisocActivityManagerServiceImpl + ActivityManagerProcLock), retrying every second ("Connect
+     * ummd socket failed: No such file or directory"). Every other binder thread and the main thread then queue behind that
+     * lock ("Blocked in handler on main thread for 66s"), so com.android.phone, systemui, the launcher, setup wizard, GMS and the
+     * networkstack all "failed to complete startup" and system apps never come up.
+     */
+    fun isUnisocUmmd(bin: String): Boolean =
+        bin == "/system_ext/bin/ummd" || bin == "/system/system_ext/bin/ummd"
+
     private val SKIP = setOf(
         // drvbd: MediaTek's DRVB chip-check daemon. It can only fail here; libmtk_drvb.so is patched to answer by itself
         "drvbd",
@@ -476,7 +538,7 @@ object InitPlan {
         "ueventd", "vold", "rild", "ril-daemon", "adbd", "debuggerd", "debuggerd64", "console", "dbus", "bluetoothd",
         "btld", "wpa_supplicant", "p2p_supplicant", "dhcpcd", "racoon", "mtpd", "qemud", "goldfish-setup", "goldfish-logcat",
         "dumpstate", "flash_recovery", "recovery", "redbend_ua", "sreadaheadd", "lpm", "lpmkey", "playlpm", "charger", "macloader",
-        "mfgloader", "wlandutservice", "bt_dut_cmd", "bootanim", "samsungani", "playsound", "powersnd", BootMediaServices.LEGACY_LOGO, "sdcard", "fuse_sdcard0",
+        "mfgloader", "wlandutservice", "bt_dut_cmd", "bootanim", "samsungani", "playsound", "powersnd", BootMediaServices.LEGACY_LOGO, BootMediaServices.PLAYLOGO, "sdcard", "fuse_sdcard0",
         "healthd", "logd", "lmkd", "watchdogd", "ril-daemon1", "ril-daemon2", "fota", "gpsd", "sensors", "akmd",
         "rmt_storage", "qmuxd", "netmgrd", "thermald", "mpdecision", "thermal-engine", "time_daemon", "diag", "common_time", "tf_daemon",
     )
@@ -544,7 +606,7 @@ object InitPlan {
 
     /** Служба, которую гость может попросить через ctl.start (например bootanim). */
     fun optional(name: String, img: GuestImage, root: File): GuestService? = when (name) {
-        "bootanim", "bootanimation", "samsungani", "playsound", "powersnd", BootMediaServices.LEGACY_LOGO -> BootMediaServices.resolve(root, name)
+        "bootanim", "bootanimation", "samsungani", "playsound", "powersnd", BootMediaServices.LEGACY_LOGO, BootMediaServices.PLAYLOGO -> BootMediaServices.resolve(root, name)
         else -> null
     }
 
@@ -577,6 +639,38 @@ object InitPlan {
         if (!exe.startsWith("app_process") && !(exe.startsWith("zygote") && inTree)) return null
         val sockets = if (sv.sockets.isEmpty() && !exe.startsWith("app_process")) mapOf(name to "0660") else sv.sockets.toMap()
         return GuestService(sv.name, sv.argv, sockets, uid = 0, gid = 0, onDemand = true)
+    }
+
+    const val LAZY_NVRAM_PREFIX = "vendor.mediatek.hardware.nvram@"
+
+    /** The disabled service whose .rc declares "interface <name> <instance>", for a HIDL "name/instance" request. */
+    fun lazyHidl(iface: String, root: File): GuestService? {
+        val name = iface.substringBefore('/')
+        val instance = iface.substringAfter('/', "")
+        val ws = Regex("\\s+")
+        for (dir in listOf("vendor/etc/init", "system/vendor/etc/init")) {
+            for (f in File(root, dir).listFiles().orEmpty().filter { it.isFile && it.name.endsWith(".rc") }.sortedBy { it.name }) {
+                var service = ""
+                var argv = emptyList<String>()
+                var declares = false
+                var disabled = false
+                // the trailing "service" line closes the last block
+                for (raw in runCatching { f.readLines() }.getOrDefault(emptyList()) + "service") {
+                    val t = raw.trim().split(ws)
+                    if (t[0] == "service" || t[0] == "on") {
+                        if (declares && disabled && File(root, argv.first().removePrefix("/")).isFile)
+                            return GuestService(service, argv, emptyMap(), uid = 0, gid = 0, onDemand = true)
+                        declares = false; disabled = false
+                        argv = if (t[0] == "service" && t.size >= 3) t.drop(2) else emptyList()
+                        service = if (argv.isEmpty()) "" else t[1]
+                    } else if (argv.isNotEmpty()) {
+                        if (t[0] == "disabled") disabled = true
+                        if (t[0] == "interface" && t.size >= 3 && t[1] == name && t[2] == instance) declares = true
+                    }
+                }
+            }
+        }
+        return null
     }
 
     /**

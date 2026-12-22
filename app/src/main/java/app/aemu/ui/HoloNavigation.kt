@@ -119,6 +119,8 @@ internal fun HoloNavButton(button: NavButton, label: String, onClick: () -> Unit
             NavButton.CENTER -> Icons.Rounded.RadioButtonChecked
             NavButton.CALL -> Icons.Rounded.Call
             NavButton.END_CALL -> Icons.Rounded.CallEnd
+            NavButton.SOFT_LEFT -> Icons.Rounded.KeyboardDoubleArrowLeft
+            NavButton.SOFT_RIGHT -> Icons.Rounded.KeyboardDoubleArrowRight
             NavButton.LOCK -> Icons.Rounded.Lock
         }, null, Modifier.size(24.dp * theme.iconScale * compact).graphicsLayer { rotationZ = iconRotation },
             tint = theme.iconColor?.let { Color(it) } ?: androidx.compose.material3.LocalContentColor.current)
@@ -218,6 +220,8 @@ internal object NavGlyphs {
             NavButton.LEFT -> lines(21f to 8f, 12f to 16f, 21f to 24f)
             NavButton.RIGHT -> lines(11f to 8f, 20f to 16f, 11f to 24f)
             NavButton.CENTER -> ring(16f, 16f, 7f)
+            NavButton.SOFT_LEFT -> lines(5f to 12f, 5f to 22f, 20f to 22f)
+            NavButton.SOFT_RIGHT -> lines(27f to 12f, 27f to 22f, 12f to 22f)
             NavButton.LOCK -> {
                 lines(8f to 15f, 24f to 15f, 24f to 26f, 8f to 26f, close = true)
                 lines(11.5f to 15f, 11.5f to 9f, 14f to 6f, 18f to 6f, 20.5f to 9f, 20.5f to 15f)

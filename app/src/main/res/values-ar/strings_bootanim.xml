@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">رسوم الإقلاع المتحركة</string>
+    <string name="bootanim_firmware">الافتراضي من البرنامج الثابت</string>
+    <string name="bootanim_custom">ملف zip مخصص (%1$s)، يُستخدم من التشغيل التالي</string>
+    <string name="bootanim_choose">استيراد bootanimation.zip…</string>
+    <string name="bootanim_hint">يُثبَّت ملف zip باسم bootanimation.zip حيث يبحث عنه Android ويُستخدم برنامج رسوم الإقلاع القياسي، أيًّا كان ما يشغّله البرنامج الثابت عادةً (samsungani وplaylogos1).</string>
+    <string name="bootanim_bad_zip">هذه ليست رسوم إقلاع متحركة: %1$s</string>
+</resources>

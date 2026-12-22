@@ -16,4 +16,6 @@
     <string name="tab_split_action">Atdalīt</string>
     <string name="tab_bar_hide">Paslēpt ciļņu joslu</string>
     <string name="tab_bar_show">Rādīt ciļņu joslu</string>
+    <string name="tab_status_booting">Notiek palaišana</string>
+    <string name="tab_status_failed">Neizdevās palaist</string>
 </resources>

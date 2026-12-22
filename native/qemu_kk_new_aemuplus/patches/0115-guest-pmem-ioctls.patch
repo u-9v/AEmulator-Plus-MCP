@@ -1,0 +1,35 @@
+--- a/linux-user/syscall.c
++++ b/linux-user/syscall.c
+@@ -158,6 +158,7 @@
+ #include "user/safe-syscall.h"
+ #include "qemu/guest-random.h"
+ #include "qemu/selfmap.h"
++#include "guest_pmem.h"
+ #include "guest_kill.h"
+ #include "guest_binder.h"
+ #include "guest_ids.h"
+@@ -6024,6 +6025,14 @@
+         }
+     }
+ 
++    {
++        abi_long pret;
++
++        if (guest_pmem_ioctl(fd, (uint32_t)cmd, arg, &pret)) {
++            return pret;
++        }
++    }
++
+     ie = ioctl_entries;
+     for(;;) {
+         if (ie->target_cmd == 0) {
+--- a/linux-user/meson.build
++++ b/linux-user/meson.build
+@@ -16,6 +16,7 @@
+   'guest_fwinit.c',
+   'guest_ids.c',
+   'guest_input.c',
++  'guest_pmem.c',
+   'guest_kill.c',
+   'guest_net.c',
+   'guest_oom.c',

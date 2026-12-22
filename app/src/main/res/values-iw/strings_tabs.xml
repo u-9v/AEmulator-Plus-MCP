@@ -16,4 +16,6 @@
     <string name="tab_split_action">פיצול</string>
     <string name="tab_bar_hide">הסתר את סרגל הלשוניות</string>
     <string name="tab_bar_show">הצג את סרגל הלשוניות</string>
+    <string name="tab_status_booting">מאתחל</string>
+    <string name="tab_status_failed">האתחול נכשל</string>
 </resources>

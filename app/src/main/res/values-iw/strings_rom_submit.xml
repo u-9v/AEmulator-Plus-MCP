@@ -10,15 +10,13 @@
     <string name="submit_rom_version">גרסת ה-ROM</string>
     <string name="submit_device">מכשיר</string>
     <string name="submit_url">כתובת URL להורדה</string>
-    <string name="submit_size_mb">גודל הקובץ ב-MB (אופציונלי)</string>
     <string name="submit_emulator">גרסת האמולטור (אופציונלי)</string>
     <string name="submit_by">השם שלך</string>
     <string name="submit_notes">הערות (אופציונלי)</string>
     <string name="submit_send">שלח</string>
     <string name="submit_required">חובה</string>
     <string name="submit_bad_url">הזן קישור http(s) תקין</string>
-    <string name="submit_bad_size">הזן מספר, 0 ומעלה</string>
-    <string name="submit_success">תודה! ה-ROM שלך נשלח ויופיע בקטלוג לאחר בדיקה.</string>
+    <string name="submit_success">תודה! ה-ROM שלך נשלח ויופיע בקטלוג לאחר בדיקה.\n\nהטיפול בהגשה נמשך עד 48 שעות.</string>
     <string name="submit_another">שליחת נוסף</string>
     <string name="submit_close">סגור</string>
     <string name="submit_categories_failed">לא ניתן היה לטעון קטגוריות: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">נשלח על ידי %1$s</string>
     <string name="submit_not_direct_title">נדרש קישור ישיר</string>
     <string name="submit_not_direct_text">ההגשות חייבות להיות קישורי הורדה ישירים לקובץ ה‑ROM. קישורים לדפי אינטרנט או לאחסון קבצים שפותחים קודם דף אינם מתקבלים.\n\nהמקום המומלץ להעלאה הוא archive.org.</string>
+    <string name="submit_android_version">גרסת Android (אופציונלי)</string>
 </resources>

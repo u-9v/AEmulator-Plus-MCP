@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Apraide</string>
+    <string name="cast_hint">Tiek atskaņots šīs VM Chromecast uztvērējā. Tas ielādē Cast atskaņotāju no Google, tāpēc VM vajadzīgs internets. Arī citas ierīces var apraidīt uz to parastajā veidā, kad to redz.</string>
+    <string name="cast_url">Video, audio vai attēla tīmekļa adrese</string>
+    <string name="cast_url_go">Apraidīt</string>
+    <string name="cast_file">Izvēlēties failu…</string>
+    <string name="cast_busy">Notiek darbs… uztvērējam atskaņotāja palaišana var aizņemt kādu laiku</string>
+    <string name="cast_idle">Nav savienots</string>
+    <string name="cast_waiting">Gaida, līdz uztvērējs sāk klausīties (127.0.0.1:8009)… pēdējā atbilde: %1$s</string>
+    <string name="cast_reconnect">Savienot</string>
+    <string name="cast_connected">Savienots, nekas netiek atskaņots</string>
+    <string name="cast_play">Atskaņot</string>
+    <string name="cast_pause">Pauzēt</string>
+    <string name="cast_stop">Apturēt</string>
+    <string name="cast_volume">Skaļums</string>
+    <string name="cast_end">Pārtraukt apraidi</string>
+</resources>

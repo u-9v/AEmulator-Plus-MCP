@@ -16,4 +16,6 @@
     <string name="tab_split_action">Ayır</string>
     <string name="tab_bar_hide">Vərəq panelini gizlət</string>
     <string name="tab_bar_show">Vərəq panelini göstər</string>
+    <string name="tab_status_booting">Yüklənir</string>
+    <string name="tab_status_failed">Yükləmək alınmadı</string>
 </resources>

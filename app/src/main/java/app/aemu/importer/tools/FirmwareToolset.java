@@ -1,4 +1,5 @@
 /* Modified for AEmulator Plus, 2026-11-06: encrypted (RC4 + CAB) LG KDZ and legacy MSTXMETX DZ. */
+/* Modified for AEmulator Plus, 2026-12-21: MediaTek LG TOT (SISI partition table): LG L20 D100 KDZ imported as system/boot/recovery. */
 package app.aemu.importer.tools;
 
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
@@ -116,7 +117,8 @@ public final class FirmwareToolset {
     public static final java.util.function.Predicate<String> DEFAULT_WANT = n -> {
         switch (n) {
             case "system": case "boot": case "recovery": case "oem": case "vendor": case "vendor_boot":
-            case "system_ext": case "product": case "odm": case "super": return true;
+            case "system_ext": case "product": case "odm": case "super":
+            case "tr_carrier": case "tr_company": case "tr_mi": case "tr_preload": case "tr_region": case "tr_theme": case "tranfs": return true;
             default: return false;
         }
     };
@@ -133,12 +135,25 @@ public final class FirmwareToolset {
         return extract(input, work, want, () -> false, log);
     }
 
+    /** Default number of worker threads for firmware importing based on logical CPU count. */
+    public static int defaultImportThreads(int cpus) {
+        if (cpus >= 9) return 6;
+        if (cpus >= 5) return 4;
+        if (cpus >= 3) return 2;
+        return 1;
+    }
+
     public static List<Artifact> extract(File input, File work, java.util.function.Predicate<String> want,
                                         java.util.function.BooleanSupplier cancelled, Consumer<String> log) throws Exception {
+        return extract(input, work, want, cancelled, log, 0);
+    }
+
+    public static List<Artifact> extract(File input, File work, java.util.function.Predicate<String> want,
+                                        java.util.function.BooleanSupplier cancelled, Consumer<String> log, int threads) throws Exception {
         if (!work.exists() && !work.mkdirs()) throw new IOException("cannot create work directory");
         String kind = detect(input);
         switch (kind) {
-            case "PAC": return Pac.extract(input, work, log);
+            case "PAC": return Pac.extract(input, work, want, log);
             case "SBF": return Sbf.extract(input, work, log);
             case "NBH": return Nbh.extract(input, work, log);
             case "HTC_RUU": return htcArtifacts(HtcFirmware.extractRuu(input, work, log));
@@ -163,7 +178,7 @@ public final class FirmwareToolset {
             case "OPS": return Ops.extract(input, work, log);
             case "PKG": return Pkg.extract(input, work, log);
             case "OTA_DAT_BR": return Collections.singletonList(new Artifact(OtaDatBr.extract(input, work, log), Role.SYSTEM));
-            case "OTA_PAYLOAD": return PayloadExtractor.extract(input, work, cancelled, log);
+            case "OTA_PAYLOAD": return PayloadExtractor.extract(input, work, cancelled, log, threads);
             default: return Collections.emptyList();
         }
     }
@@ -179,7 +194,12 @@ public final class FirmwareToolset {
 
     public static List<Artifact> extractWindow(FileChannel ch, long base, long size, File work, java.util.function.Predicate<String> only,
                                                java.util.function.BooleanSupplier cancelled, Consumer<String> log) throws Exception {
-        return PayloadExtractor.extractWindow(ch, base, size, work, only, cancelled, log);
+        return extractWindow(ch, base, size, work, only, cancelled, log, 0);
+    }
+
+    public static List<Artifact> extractWindow(FileChannel ch, long base, long size, File work, java.util.function.Predicate<String> only,
+                                               java.util.function.BooleanSupplier cancelled, Consumer<String> log, int threads) throws Exception {
+        return PayloadExtractor.extractWindow(ch, base, size, work, only, cancelled, log, threads);
     }
 
     /** True for an old LG KDZ (RC4-encrypted CAB). {@code head} is the start of the file, {@code size} its full length. */
@@ -404,28 +424,50 @@ public final class FirmwareToolset {
 
     // ===== PAC =================================================================
     /**
-     * Spreadtrum/Unisoc PAC. A PAC carries a dozen-plus partitions (FDL1/FDL2, nv, modem, userdata,
-     * cache, vendor, ...). Only system.img and boot.img matter for the emulator, so only those two
-     * are written out (as system.img / boot.img); everything else is skipped without being copied.
+     * Spreadtrum/Unisoc PAC. A PAC carries a dozen-plus partitions (FDL1/FDL2, nv, modem, userdata, cache, ...) next to the
+     * Android ones. Fixed to system / boot / recovery / oem until 2026-12-18, which dropped everything an Android 8+ firmware
+     * is made of (super, vendor, product, system_ext, odm, cust, vendor_boot ...). Now the caller's [want] predicate (the same
+     * one every other multi-partition container gets) decides, by partition name without slot suffix; the Unisoc-only
+     * partitions (FDL, nv, modem, boot loaders, userdata ...) are never wanted by it and stay in the container.
+     * Each wanted entry is written as "<name>.img" so the importer recognises it by name.
      */
     static final class Pac {
-        static final String[] WANTED = {"system.img", "boot.img", "recovery.img", "oem.img"};
-
         private static final class Ent {
             final int index; final String id, name; final long size, off;
             Ent(int i, String id, String name, long size, long off) { index=i; this.id=id; this.name=name; this.size=size; this.off=off; }
             String baseName() { int k = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')); return (k >= 0 ? name.substring(k + 1) : name).trim(); }
         }
 
-        /** Picks the entry for one wanted image: exact file name first, then the partition id ("system" / "boot"). */
-        static Ent pick(List<Ent> all, String wanted) {
-            for (Ent e : all) if (e.baseName().equalsIgnoreCase(wanted)) return e;
-            String partition = wanted.substring(0, wanted.length() - ".img".length());
-            for (Ent e : all) if (e.id.trim().equalsIgnoreCase(partition)) return e;
-            return null;
+        private static final java.util.regex.Pattern NUMBERED = java.util.regex.Pattern.compile("^[0-9]{1,3}[._-](?=[A-Za-z])");
+
+        /** "26.System_ext.img" -> "system_ext"; "vendor_a.bin" -> "vendor"; null for an inactive "_b" slot or an empty name. */
+        static String stemOf(String raw) {
+            if (raw == null) return null;
+            String x = raw.trim().toLowerCase(Locale.US);
+            int k = Math.max(x.lastIndexOf('/'), x.lastIndexOf('\\')); if (k >= 0) x = x.substring(k + 1);
+            x = NUMBERED.matcher(x).replaceFirst("");
+            for (String ext : new String[]{".img", ".bin", ".ext4", ".sparse", ".raw"}) while (x.endsWith(ext)) x = x.substring(0, x.length() - ext.length());
+            if (x.endsWith("_b")) return null;
+            if (x.endsWith("_a")) x = x.substring(0, x.length() - 2);
+            return x.isEmpty() ? null : x;
         }
 
-        static List<Artifact> extract(File f,File work,Consumer<String>log)throws Exception {
+        /** Ids written without underscores ("SystemExt", "VendorBoot") are the same partitions. */
+        static String canon(String stem) {
+            switch (stem.replace("_", "")) {
+                case "systemext": return "system_ext";
+                case "vendorboot": return "vendor_boot";
+                case "initboot": return "init_boot";
+                case "systemdlkm": return "system_dlkm";
+                case "vendordlkm": return "vendor_dlkm";
+                case "odmdlkm": return "odm_dlkm";
+                default: return stem;
+            }
+        }
+
+        static List<Artifact> extract(File f,File work,Consumer<String>log)throws Exception { return extract(f,work,DEFAULT_WANT,log); }
+
+        static List<Artifact> extract(File f,File work,java.util.function.Predicate<String> want,Consumer<String>log)throws Exception {
             final int FH=2580;
             File out=new File(work,"pac");out.mkdirs();List<Artifact>a=new ArrayList<>();
             try(RandomAccessFile r=new RandomAccessFile(f,"r")) {
@@ -440,19 +482,28 @@ public final class FirmwareToolset {
                     if(r.getFilePointer()+FH>r.length())break; byte[] x=new byte[FH];r.readFully(x); if(u32(x,0)!=FH)break;
                     String id=utf16(x,4,512), name=utf16(x,516,512);
                     long size=u32(x,1540)|(u32(x,1532)<<32), off=u32(x,1552)|(u32(x,1536)<<32);
-                    if(size<=0||off<0||off+size>r.length())continue;
+                    if(size<=0||off<0||off+size>r.length()){ if(size>0)log.accept("PAC: "+id.trim()+" ("+name.trim()+") lies outside the file, skipped"); continue; }
                     all.add(new Ent(i,id,name,size,off));
                 }
-                for(String wanted:WANTED) {
-                    Ent e=pick(all,wanted);
-                    if(e==null){log.accept("PAC: no "+wanted+" entry");continue;}
-                    File dst=new File(out,wanted);r.seek(e.off);
+                Set<String> taken=new HashSet<>();
+                for(Ent e:all) {
+                    // the file name decides first (like the old exact-name match), the partition id second
+                    String stem=null;
+                    for(String cand:new String[]{stemOf(e.baseName()),stemOf(e.id)}) {
+                        if(cand==null)continue; cand=canon(cand);
+                        if(want.test(cand)){stem=cand;break;}
+                    }
+                    if(stem==null||!taken.add(stem))continue;
+                    File dst=new File(out,stem+".img");r.seek(e.off);
                     try(OutputStream os=new BufferedOutputStream(new FileOutputStream(dst))){copy(r,os,e.size);}
-                    a.add(new Artifact(dst,roleFor(dst.getName())));log.accept("PAC: "+e.id+" ("+e.name+") -> "+dst.getName());
+                    // only the four classic images carry a role hint; for the others the name says what they are
+                    boolean classic=stem.equals("system")||stem.equals("boot")||stem.equals("recovery")||stem.equals("oem");
+                    a.add(new Artifact(dst,classic?roleFor(dst.getName()):Role.UNKNOWN));
+                    log.accept("PAC: "+e.id.trim()+" ("+e.name.trim()+") -> "+dst.getName());
                 }
                 log.accept("PAC: "+(all.size()-a.size())+" other partition(s) skipped");
             }
-            if(a.isEmpty())throw new IOException("PAC contains no system.img or boot.img");
+            if(a.isEmpty())throw new IOException("PAC contains no Android partition images");
             return a;
         }
     }
@@ -791,7 +842,10 @@ public final class FirmwareToolset {
                 if(magic!=0xAA55DD44L) throw new IOException("unsupported LG TOT/BIN AP header");
                 if(u32(readAt(r,0x2000,4),0)!=0xAA55EC33L) throw new IOException("invalid LG 44DD AP header");
                 List<Ent> es=read44ddEntries(r); if(es.isEmpty())throw new IOException("no LG TOT partitions");
-                fillNames44dd(r,es);
+                // Modified for AEmulator Plus (2026-12-21): MediaTek LG packages (LG L20 D100, MT6572) have no indexed name table; the names are in a
+                // table of "SISI" records at 0x80000 and the chunk addresses are eMMC addresses. See readSisi / fillNamesSisi.
+                Map<String,long[]> sisi=fillNamesSisi(r,es);
+                if(sisi==null) fillNames44dd(r,es);
                 Map<String,List<Ent>> groups=new LinkedHashMap<>();
                 for(Ent e:es) groups.computeIfAbsent(e.name.toLowerCase(Locale.US),k->new ArrayList<>()).add(e);
                 Map<String,Long> gpt=parseGptSizes(r);
@@ -802,7 +856,10 @@ public final class FirmwareToolset {
                     if(!partition.equals("system") && !partition.equals("boot") && !partition.equals("recovery") && !partition.equals("oem")) continue;
                     List<Ent> xs=ge.getValue();xs.sort(Comparator.comparingLong(e->e.diskOff));
                     long base=xs.get(0).diskOff, max=0;for(Ent e:xs)max=Math.max(max,e.diskOff+e.fileSize);String n=safe(xs.get(0).name);
-                    long sectors=gpt.getOrDefault(ge.getKey(),max-base), imageSize=sectors*BLOCK;
+                    // a partition of the SISI table starts where the table says, and is as big as the table says (an ext4 whose superblock counts more blocks than the file has is not mounted)
+                    long[] pr=sisi==null?null:sisi.get(partition);
+                    if(pr!=null) base=Math.min(base,pr[0]);
+                    long sectors=gpt.getOrDefault(ge.getKey(),pr!=null?Math.max(pr[1],max-base):max-base), imageSize=sectors*BLOCK;
                     File d=new File(out,n+".img");try(RandomAccessFile w=new RandomAccessFile(d,"rw")){w.setLength(imageSize);for(Ent e:xs){long dst=(e.diskOff-base)*BLOCK, src=DATA_START+e.fileOff*BLOCK, left=e.fileSize*BLOCK;if(dst<0||dst>=imageSize||src<0||src>=r.length())continue;w.seek(dst);r.seek(src);long avail=Math.min(left,Math.min(imageSize-dst,r.length()-src));copyRaf(r,w,avail);}}
                     a.add(new Artifact(d,roleFor(d.getName())));log.accept("LG TOT: "+d.getName()+" ("+xs.size()+" chunk(s))");
                 }
@@ -829,6 +886,53 @@ public final class FirmwareToolset {
                 if(alt){r.skipBytes(4); e.name=cstr(readBytes(r,20)); r.skipBytes(480);} else {r.skipBytes(504);} }
             if(!alt){ r.seek(0x2200); for(Ent e:ap.e){e.id=(int)u32(readAt(r,r.getFilePointer(),4),0); r.skipBytes(0); e.name=cstr(readAt(r,r.getFilePointer(),256));} }
             return ap;
+        }
+        // ---- MediaTek LG packages ("SISI" table) ---------------------------------------------------------------------------------
+        // Added for AEmulator Plus, 2026-12-21 (LG L20 D100, MT6572, KDZ LGD100AT-00-V10d: "no system/boot/recovery found").
+        // At 0x80000 sits a table: a 0x60-byte header (magic "SISI", type 1, size, "SI_FILE_INFO", chip name, "EMMC") and then one 0x140-byte
+        // record per partition: "SISI", type 2, size, flags, file name at +0x10, MediaTek partition name at +0x100, u64 start at +0x120
+        // (0 = right after the previous partition) and u64 size at +0x128. The 16-byte chunk entries at 0x2010 carry eMMC addresses, so a chunk
+        // belongs to the partition whose [start, start+size) holds its address. No name table at any of the offsets of fillNames44dd exists.
+        static final long SISI_AT=0x80000L;
+        static final class Part {String name; long start,size;}
+        static boolean isSisi(byte[] b,int o){return b.length>=o+4&&b[o]=='S'&&b[o+1]=='I'&&b[o+2]=='S'&&b[o+3]=='I';}
+        static List<Part> readSisi(RandomAccessFile r)throws IOException {
+            List<Part> o=new ArrayList<>();
+            if(r.length()<SISI_AT+0x200) return o;
+            byte[] h=readAt(r,SISI_AT,0x60);
+            if(!isSisi(h,0)||!"SI_FILE_INFO".equals(cstr(Arrays.copyOfRange(h,0xc,0x20)))) return o;
+            long hs=u32(h,8); if(hs<0x20||hs>0x1000) hs=0x60;
+            long pos=SISI_AT+hs, cursor=0;
+            for(int i=0;i<512&&pos+0x130<=r.length();i++){
+                byte[] b=readAt(r,pos,0x130);
+                if(!isSisi(b,0)) break;
+                long sz=u32(b,8); if(sz<0x130||sz>0x1000) break;
+                long start=u64(b,0x120), size=u64(b,0x128);
+                if(start==0) start=cursor;
+                String name=cstr(Arrays.copyOfRange(b,0x100,0x120));
+                if(size>0&&!name.isEmpty()){Part p=new Part();p.name=name;p.start=start;p.size=size;o.add(p);cursor=start+size;}
+                pos+=sz;
+            }
+            return o;
+        }
+        /** MediaTek partition name to the name the importer looks for. */
+        static String mtkName(String n){
+            String u=n.trim().toUpperCase(Locale.US);
+            switch(u){case "ANDROID":return "system";case "BOOTIMG":return "boot";case "RECOVERY":return "recovery";case "USRDATA":return "userdata";default:return n.trim().toLowerCase(Locale.US);}
+        }
+        /** Names the chunks by the partition their address falls in. Returns name -> {start sector, size in sectors}, or null when the file has no SISI table (nothing was changed then). */
+        static Map<String,long[]> fillNamesSisi(RandomAccessFile r,List<Ent> es)throws IOException {
+            List<Part> ps=readSisi(r); if(ps.isEmpty()) return null;
+            String[] names=new String[es.size()]; boolean any=false;
+            for(int i=0;i<es.size();i++){
+                long d=es.get(i).diskOff*BLOCK;
+                for(Part p:ps) if(d>=p.start&&d<p.start+p.size){names[i]=mtkName(p.name);any=true;break;}
+            }
+            if(!any) return null;
+            for(int i=0;i<es.size();i++) es.get(i).name=names[i]!=null?names[i]:"part_"+i;
+            Map<String,long[]> m=new HashMap<>();
+            for(Part p:ps){String n=mtkName(p.name); if(!m.containsKey(n)) m.put(n,new long[]{p.start/BLOCK,p.size/BLOCK});}
+            return m;
         }
         static List<Ent> read44ddEntries(RandomAccessFile r)throws IOException {
             List<Ent>o=new ArrayList<>(); r.seek(0x2010);
@@ -1498,26 +1602,37 @@ public final class FirmwareToolset {
             return extract(f, work, () -> false, log);
         }
         static List<Artifact> extract(File f, File work, java.util.function.BooleanSupplier cancelled, Consumer<String> log) throws Exception {
-            return extract(() -> new ChannelSeek(new FileInputStream(f).getChannel(), 0, f.length(), true), work, null, cancelled, log);
+            return extract(f, work, cancelled, log, 0);
+        }
+        static List<Artifact> extract(File f, File work, java.util.function.BooleanSupplier cancelled, Consumer<String> log, int threads) throws Exception {
+            return extract(() -> new ChannelSeek(new FileInputStream(f).getChannel(), 0, f.length(), true), work, null, cancelled, log, threads);
         }
         static List<Artifact> extractWindow(FileChannel ch, long base, long size, File work, Consumer<String> log) throws Exception {
             return extract(() -> new ChannelSeek(ch, base, base + size, false), work, null, log);
         }
         static List<Artifact> extractWindow(FileChannel ch, long base, long size, File work, java.util.function.Predicate<String> only, Consumer<String> log) throws Exception {
-            return extract(() -> new ChannelSeek(ch, base, base + size, false), work, only, () -> false, log);
+            return extract(() -> new ChannelSeek(ch, base, base + size, false), work, only, () -> false, log, 0);
         }
         static List<Artifact> extractWindow(FileChannel ch, long base, long size, File work, java.util.function.Predicate<String> only,
                                             java.util.function.BooleanSupplier cancelled, Consumer<String> log) throws Exception {
-            return extract(() -> new ChannelSeek(ch, base, base + size, false), work, only, cancelled, log);
+            return extractWindow(ch, base, size, work, only, cancelled, log, 0);
+        }
+        static List<Artifact> extractWindow(FileChannel ch, long base, long size, File work, java.util.function.Predicate<String> only,
+                                            java.util.function.BooleanSupplier cancelled, Consumer<String> log, int threads) throws Exception {
+            return extract(() -> new ChannelSeek(ch, base, base + size, false), work, only, cancelled, log, threads);
         }
         static List<Artifact> extract(SeekSource src, File work, Consumer<String> log) throws Exception {
-            return extract(src, work, null, () -> false, log);
+            return extract(src, work, null, () -> false, log, 0);
         }
         static List<Artifact> extract(SeekSource src, File work, java.util.function.Predicate<String> only, Consumer<String> log) throws Exception {
-            return extract(src, work, only, () -> false, log);
+            return extract(src, work, only, () -> false, log, 0);
         }
         static List<Artifact> extract(SeekSource src, File work, java.util.function.Predicate<String> only,
                                      java.util.function.BooleanSupplier cancelled, Consumer<String> log) throws Exception {
+            return extract(src, work, only, cancelled, log, 0);
+        }
+        static List<Artifact> extract(SeekSource src, File work, java.util.function.Predicate<String> only,
+                                     java.util.function.BooleanSupplier cancelled, Consumer<String> log, int requestedThreads) throws Exception {
             checkCancelled(cancelled);
             try (Seek r = src.open()) {
                 byte[] magic = new byte[4]; r.readFully(magic, 0, 4);
@@ -1552,7 +1667,7 @@ public final class FirmwareToolset {
                     jobs.put(p, dst);
                     images.put(stem, dst);
                 }
-                unpackAll(src, dataBase, blockSize, jobs, cancelled, log);
+                unpackAll(src, dataBase, blockSize, jobs, cancelled, log, requestedThreads);
                 // Retrofit dynamic partitions (Android 10 OTA with ota-retrofit-dynamic-partitions=yes): the payload's "system",
                 // "vendor" and "product" are the block devices of a virtual super partition, not file systems. The liblp metadata
                 // sits 4 KiB into the first of them and says where each logical partition (system, vendor, product ...) lies,
@@ -1569,7 +1684,7 @@ public final class FirmwareToolset {
                             File dst = createImage(out, dp);
                             LinkedHashMap<Partition, File> one = new LinkedHashMap<>();
                             one.put(dp, dst);
-                            unpackAll(src, dataBase, blockSize, one, cancelled, log);
+                            unpackAll(src, dataBase, blockSize, one, cancelled, log, requestedThreads);
                             images.put(ds, dst);
                         }
                     }
@@ -1600,9 +1715,13 @@ public final class FirmwareToolset {
         }
         static void unpackAll(SeekSource src, long dataBase, long blockSize, LinkedHashMap<Partition, File> jobs,
                               java.util.function.BooleanSupplier cancelled, Consumer<String> log) throws Exception {
+            unpackAll(src, dataBase, blockSize, jobs, cancelled, log, 0);
+        }
+        static void unpackAll(SeekSource src, long dataBase, long blockSize, LinkedHashMap<Partition, File> jobs,
+                              java.util.function.BooleanSupplier cancelled, Consumer<String> log, int requestedThreads) throws Exception {
             checkCancelled(cancelled);
-            int cpus = Runtime.getRuntime().availableProcessors();
-            int threads = Math.max(1, Math.min(6, cpus - 1));
+            int cpus = Math.max(1, Runtime.getRuntime().availableProcessors());
+            int threads = requestedThreads > 0 ? Math.min(requestedThreads, cpus) : defaultImportThreads(cpus);
             long ops = 0;
             for (Map.Entry<Partition, File> en : jobs.entrySet()) ops += en.getKey().ops.size();
             if (threads <= 1 || ops < 24) {
@@ -1659,7 +1778,7 @@ public final class FirmwareToolset {
         /** The partitions the importer consumes: boot, recovery, system, vendor, oem, super and the optional product-like ones. */
         static boolean wantedPartition(String stem) {
             switch (stem) {
-                case "boot": case "recovery": case "system": case "vendor": case "oem": case "super":
+                case "boot": case "recovery": case "system": case "vendor": case "oem": case "super": case "vendor_boot":
                 case "product": case "system_ext": case "odm": case "mi_ext": case "vgc": case "prism": case "optics":
                     return true;
                 default:

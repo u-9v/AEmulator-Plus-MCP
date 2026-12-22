@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">觸發韌體故障</string>
+    <string name="m_modem_recover">復原當掉的數據機</string>
+    <string name="fail_title">觸發韌體故障</string>
+    <string name="fail_subtitle">觸發目前韌體本身的當機、復原模式、RIL/Radio HAL 或 Verified Boot 機制。此韌體不支援的選項已停用。</string>
+    <string name="fail_supported_via">支援：%1$s</string>
+    <string name="fail_unsupported_prefix">不支援：%1$s</string>
+    <string name="fail_unsup_not_android">僅在已啟動進入 Android 時可用。</string>
+    <string name="fail_unsup_radio_off">虛擬機設定中已停用無線電模擬。</string>
+    <string name="fail_unsup_no_telephony">此韌體沒有電話/RIL 堆疊（僅限 Wi-Fi 或 ro.radio.noril=true）。</string>
+    <string name="fail_unsup_no_recovery">此虛擬機未安裝 recovery.img（/sbin/recovery）。</string>
+    <string name="fail_unsup_no_prompt_wipe">已安裝的 recovery（%1$s）不支援 --prompt_and_wipe_data。</string>
+    <string name="fail_unsup_no_update_pkg">已安裝的 recovery（%1$s）不支援 --update_package。</string>
+    <string name="fail_unsup_avb_api">Verified Boot（ro.boot.verifiedbootstate）需要 Android 6.0（API 23）以上版本（此韌體為 API %1$d）。</string>
+    <string name="fail_modem_title">數據機當機（CP crash）</string>
+    <string name="fail_modem_sub">終止客體的 Radio HAL 服務（API 26+），或傳送 RIL_UNSOL_MODEM_RESTART 並中斷 /dev/socket/rild，讓電話功能進入真正的數據機當機流程。</string>
+    <string name="fail_modem_crashed_badge">數據機目前已當掉（沒有服務）</string>
+    <string name="fail_modem_mode">當機行為</string>
+    <string name="fail_modem_mode_ssr">子系統重新啟動（6 秒後自動復原）</string>
+    <string name="fail_modem_mode_permanent">持續當機（復原前維持離線）</string>
+    <string name="fail_modem_trigger">讓數據機當機</string>
+    <string name="fail_modem_recover">復原數據機</string>
+    <string name="fail_modem_crashed_toast">已在客體電話功能觸發數據機當機</string>
+    <string name="fail_modem_recovered_toast">數據機已復原</string>
+    <string name="fail_corrupt_title">「Can’t load Android system」復原畫面</string>
+    <string name="fail_corrupt_sub">以 --prompt_and_wipe_data 和 --reason 重新啟動到此韌體真正的 /sbin/recovery，由 recovery 顯示它本身的資料毀損提示。</string>
+    <string name="fail_corrupt_reason">Recovery --reason 旗標</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">重新啟動到 recovery 提示</string>
+    <string name="fail_avb_green">綠色（已驗證／已鎖定）</string>
+    <string name="fail_avb_yellow">黃色（自訂金鑰／已鎖定）</string>
+    <string name="fail_avb_orange">橘色（開機載入程式已解鎖）</string>
+    <string name="fail_avb_red">紅色（dm-verity eio／已毀損）</string>
+    <string name="fail_update_title">更新失敗（真正的 recovery）</string>
+    <string name="fail_update_sub">在 /cache/recovery/ 放入會失敗的更新套件，並以 --update_package 重新啟動到此韌體真正的 /sbin/recovery，讓 recovery 自行出錯。</string>
+    <string name="fail_update_kind">故障套件</string>
+    <string name="fail_update_kind_sig">未簽署的 OTA zip（簽章驗證錯誤）</string>
+    <string name="fail_update_kind_corrupt">毀損／不完整的 zip（開啟封存檔錯誤）</string>
+    <string name="fail_update_kind_missing">套件路徑不存在（無法開啟檔案）</string>
+    <string name="fail_update_kind_status7">更新指令碼以 7 結束（custom/eng recovery 顯示 ERROR: 7）</string>
+    <string name="fail_update_trigger">重新啟動並讓更新在 recovery 中失敗</string>
+    <string name="vs_avb_state">開機載入程式狀態</string>
+    <string name="vs_boot_stock">原廠（不變更）</string>
+    <string name="vs_avb_state_sub">客體回報的驗證開機資訊：開機屬性、/proc/cmdline，以及 Android 7+ 的金鑰認證（重新簽發的憑證）。僅適用於離線檢查。「原廠」不做任何變更。下次開機時生效。</string>
+    <string name="vs_avb_state_unsupported">需要 Android 6.0（API 23）以上版本（此韌體為 API %1$d）。</string>
+</resources>

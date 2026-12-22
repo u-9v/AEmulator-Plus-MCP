@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch gjenkjennes, men foreløpig kan bare 32-biters (armhf) avbildninger, som 16.04, startes.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Denne Ubuntu Touch-avbildningen har ikke Qt (qmlscene), som første trinn trenger.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Ubuntu Touch-økten (qmlscene) mislyktes (kode %1$s). Se loggen i VM-ens loggmappe.</string>
+    <string name="vmfail_ubuntutouch_no_container">Denne Ubuntu Touch-avbildningen har ingen Android-beholder (var/lib/lxc/android/system.img), som skallet trenger.</string>
+</resources>

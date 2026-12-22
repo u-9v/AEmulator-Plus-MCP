@@ -51,4 +51,5 @@
     <string name="vi_spen_toggle">وضع S-Pen</string>
     <string name="m_scale_1x_on">استخدام حجم بكسل 1×</string>
     <string name="m_scale_1x_off">ملاءمة الشاشة للنافذة</string>
+    <string name="nav_lock">قفل</string>
 </resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch dikenali, tetapi sejauh ini hanya image 32-bit (armhf), seperti 16.04, yang dapat dijalankan.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Image Ubuntu Touch ini tidak memiliki Qt (qmlscene), yang diperlukan tahap pertama.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Sesi Ubuntu Touch (qmlscene) gagal (kode %1$s). Lihat log-nya di folder log VM.</string>
+    <string name="vmfail_ubuntutouch_no_container">Image Ubuntu Touch ini tidak memiliki container Android (var/lib/lxc/android/system.img), yang diperlukan shell.</string>
+</resources>

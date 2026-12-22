@@ -181,6 +181,10 @@ object ThermalSysfs {
         }.onFailure { log("thermal: cannot update zone 17: ${it.message}") }
         runCatching { applyExtras(root, want ?: COOL_MILLI_C) }
             .onFailure { log("thermal: cannot write the HAL's zones: ${it.message}") }
+        // Pixel's thermal HAL iterates /sys/class/powercap and aborts on the phone's "Permission denied"; an empty
+        // directory in the tree is served instead and reads as "no power-cap zones".
+        runCatching { File(root, "sys/class/powercap").let { it.mkdirs(); openDirs(root, it) } }
+            .onFailure { log("thermal: cannot make /sys/class/powercap: ${it.message}") }
         runCatching { mirrorClassDir(root) }
             .onFailure { log("thermal: cannot write /sys/class/thermal: ${it.message}") }
         return want

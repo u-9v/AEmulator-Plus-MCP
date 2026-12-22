@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">اسپلیش اسکرین</string>
+    <string name="splash_default_title">پہلے سے طے شدہ اسپلیش اسکرین</string>
+    <string name="splash_app_default">ایپ کی پہلے سے طے شدہ</string>
+    <string name="splash_none">کوئی نہیں</string>
+    <string name="splash_firmware">فرم ویئر سے</string>
+    <string name="splash_firmware_splash">فرم ویئر سے: splash</string>
+    <string name="splash_firmware_logo">فرم ویئر سے: لوگو</string>
+    <string name="splash_custom">حسب ضرورت تصویر</string>
+    <string name="splash_choose">تصویر منتخب کریں…</string>
+    <string name="splash_bad_image">اس فائل کو تصویر، splash یا لوگو پارٹیشن کے طور پر پڑھا نہیں جا سکا</string>
+</resources>

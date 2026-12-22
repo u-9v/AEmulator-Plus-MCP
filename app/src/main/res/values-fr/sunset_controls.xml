@@ -55,4 +55,5 @@
     <string name="vi_xperia_play_sub">Enregistre le commutateur de glissière de l’Xperia Play dans le système et ajoute à la barre de navigation un bouton qui sort et rentre le pavé. Tant qu’il est sorti, une manette flottante (croix directionnelle, Croix, Rond, Carré, Triangle, L, R, Start, Select, Menu, Play) envoie ses touches au système, et le firmware voit la glissière ouverte (le verrouillage des touches est contourné). Les pavés tactiles analogiques ne sont pas émulés. Uniquement pour une machine R800 (R800i, R800a, R800at, R800x) ; nécessite un redémarrage complet de la VM.</string>
     <string name="vi_xperia_play_toggle">Sortir la manette Xperia Play</string>
     <string name="vi_xperia_play_title">Xperia Play</string>
+    <string name="nav_lock">Verrouiller</string>
 </resources>

@@ -31,29 +31,25 @@ class RecoveryPropertyAreaTest {
     private fun bin(bytes: ByteArray): File = tmp.newFile().also { it.writeBytes(bytes) }
 
     @Test fun staticArmUnderTheTranslatorGetsTheArea() {
-        assertTrue(RecoveryImage.needsPropertyArea(bin(elf(40, 1)), GuestArch.ARM, is64 = false, native32 = false))
+        assertTrue(RecoveryImage.needsPropertyArea(bin(elf(40, 1)), GuestArch.ARM, is64 = false))
     }
 
     @Test fun dynamicArmKeepsItsShims() {
-        assertFalse(RecoveryImage.needsPropertyArea(bin(elf(40, 3)), GuestArch.ARM, is64 = false, native32 = false))
-    }
-
-    @Test fun staticArmRunNativelyIsLeftAlone() {
-        assertFalse(RecoveryImage.needsPropertyArea(bin(elf(40, 1)), GuestArch.ARM, is64 = false, native32 = true))
+        assertFalse(RecoveryImage.needsPropertyArea(bin(elf(40, 3)), GuestArch.ARM, is64 = false))
     }
 
     @Test fun sixtyFourBitRecoveryIsServedByTheEngine() {
-        assertFalse(RecoveryImage.needsPropertyArea(bin(elf(40, 1)), GuestArch.ARM, is64 = true, native32 = false))
-        assertFalse(RecoveryImage.needsPropertyArea(bin(elf(3, 1)), GuestArch.X86, is64 = true, native32 = false))
+        assertFalse(RecoveryImage.needsPropertyArea(bin(elf(40, 1)), GuestArch.ARM, is64 = true))
+        assertFalse(RecoveryImage.needsPropertyArea(bin(elf(3, 1)), GuestArch.X86, is64 = true))
     }
 
     @Test fun i386StillGetsItWhateverTheBinaryLooksLike() {
-        assertTrue(RecoveryImage.needsPropertyArea(bin(elf(3, 1)), GuestArch.X86, is64 = false, native32 = false))
-        assertTrue(RecoveryImage.needsPropertyArea(File(tmp.root, "missing"), GuestArch.X86, is64 = false, native32 = false))
+        assertTrue(RecoveryImage.needsPropertyArea(bin(elf(3, 1)), GuestArch.X86, is64 = false))
+        assertTrue(RecoveryImage.needsPropertyArea(File(tmp.root, "missing"), GuestArch.X86, is64 = false))
     }
 
     @Test fun unreadableOrNotElfIsNotArmStatic() {
-        assertFalse(RecoveryImage.needsPropertyArea(File(tmp.root, "missing"), GuestArch.ARM, is64 = false, native32 = false))
-        assertFalse(RecoveryImage.needsPropertyArea(bin(ByteArray(100)), GuestArch.ARM, is64 = false, native32 = false))
+        assertFalse(RecoveryImage.needsPropertyArea(File(tmp.root, "missing"), GuestArch.ARM, is64 = false))
+        assertFalse(RecoveryImage.needsPropertyArea(bin(ByteArray(100)), GuestArch.ARM, is64 = false))
     }
 }

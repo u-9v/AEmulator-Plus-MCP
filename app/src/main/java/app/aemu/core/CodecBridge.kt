@@ -193,6 +193,14 @@ class CodecBridge(
         @Volatile private var closed = false
         /** bumped by every flush: output that was taken from the codec before it belongs to the past and is dropped */
         @Volatile private var epoch = 0
+        /**
+         * Orders [flush] against the pump's dequeueOutputBuffer: a flush that lands while a dequeue is in progress cancels it and the
+         * call throws IllegalStateException, which used to be reported as a codec error and ended the session on every pause, stop and
+         * seek. The dequeue holds the (fair) lock for at most its 10 ms timeout, the flush takes it for the whole flush.
+         */
+        private val codecLock = java.util.concurrent.locks.ReentrantLock(true)
+        /** true from the start of a flush until its answer has gone out: what the pump sees fail in that time belongs to the flush */
+        @Volatile private var flushing = false
         private val csd = ArrayList<ByteArray>()
         private var pump: Thread? = null
         private var sentW = 0
@@ -358,17 +366,22 @@ class CodecBridge(
          * flush() discards what was queued as a config buffer.
          */
         fun flush(id: Int) {
+            flushing = true
             try {
-                codec.flush()
-                if (!o.encoder) for (d in csd) {
-                    val idx = codec.dequeueInputBuffer(100_000)
-                    if (idx < 0) break
-                    val b = codec.getInputBuffer(idx) ?: break
-                    b.clear(); b.put(d)
-                    codec.queueInputBuffer(idx, 0, d.size, 0, MediaCodec.BUFFER_FLAG_CODEC_CONFIG)
-                }
-            } catch (e: Exception) { log("codec: ${hc.name}: flush: $e") }
-            out.lock.withLock { epoch++; out.send(C.resp(id, C.ST_OK)) }
+                try {
+                    codecLock.withLock {
+                        codec.flush()
+                        if (!o.encoder) for (d in csd) {
+                            val idx = codec.dequeueInputBuffer(100_000)
+                            if (idx < 0) break
+                            val b = codec.getInputBuffer(idx) ?: break
+                            b.clear(); b.put(d)
+                            codec.queueInputBuffer(idx, 0, d.size, 0, MediaCodec.BUFFER_FLAG_CODEC_CONFIG)
+                        }
+                    }
+                } catch (e: Exception) { log("codec: ${hc.name}: flush: $e") }
+                out.lock.withLock { epoch++; out.send(C.resp(id, C.ST_OK)) }
+            } finally { flushing = false }
         }
 
         fun config(key: Int, value: Int) {
@@ -396,12 +409,22 @@ class CodecBridge(
             val info = MediaCodec.BufferInfo()
             while (!closed && !out.broken) {
                 val seen = epoch
-                val idx = try { codec.dequeueOutputBuffer(info, 10_000) } catch (e: Exception) { if (!closed) fail("output: $e"); return }
+                val idx = try { codecLock.withLock { codec.dequeueOutputBuffer(info, 10_000) } } catch (e: Exception) {
+                    if (closed) return
+                    if (flushing || seen != epoch) continue   // a flush's doing, not the codec's
+                    fail("output: $e"); return
+                }
                 when {
                     idx == MediaCodec.INFO_TRY_AGAIN_LATER || idx == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED -> continue
                     idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> { if (o.audio && !o.encoder) readAudioFormat(); continue }   // a picture's size comes from each frame's Image
                     idx >= 0 -> {
-                        val ok = try { deliver(idx, info, seen); true } catch (e: Exception) { if (!closed) fail("output: $e"); false }
+                        val ok = try { deliver(idx, info, seen); true } catch (e: Exception) {
+                            when {
+                                closed -> false
+                                flushing || seen != epoch -> { log("codec: ${hc.name}: output dropped by a flush: $e"); true }   // its buffer index went stale
+                                else -> { fail("output: $e"); false }
+                            }
+                        }
                         try { codec.releaseOutputBuffer(idx, false) } catch (_: Exception) {}
                         if (!ok) return   // the guest has been told; the session ends with its connection
                     }

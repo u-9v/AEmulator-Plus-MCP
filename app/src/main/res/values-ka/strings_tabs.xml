@@ -16,4 +16,6 @@
     <string name="tab_split_failed">ის მანქანა აღარ შეიძლება დაემატოს ამ ჩანართს.</string>
     <string name="tab_split_text">თითოეული მანქანა საკუთარ ჩანართზე ბრუნდება. ორივე გაგრძელებს მუშაობას.</string>
     <string name="tab_split_title">გავყოთ 2 ჩანართი?</string>
+    <string name="tab_status_booting">იტვირთება</string>
+    <string name="tab_status_failed">ჩატვირთვა ვერ მოხერხდა</string>
 </resources>

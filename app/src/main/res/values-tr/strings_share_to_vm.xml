@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Sanal makineye kaydet</string>
+    <string name="share_header_one">“%1$s” seçtiğiniz VM’nin SD kartına kaydedilecek.</string>
+    <string name="share_header_many">%1$d dosya seçtiğiniz VM’nin SD kartına kaydedilecek.</string>
+    <string name="share_vm_id">Kimlik: %1$s</string>
+    <string name="share_no_vms">Henüz sanal makine yok. Önce AEmulator Plus’ta donanım yazılımı içe aktarın.</string>
+    <string name="share_no_files">Bu paylaşımda kaydedilecek dosya yok.</string>
+    <string name="share_choose_folder">SD kart · %1$s</string>
+    <string name="share_save_here">Buraya kaydet</string>
+    <string name="share_saving">Kaydediliyor…</string>
+    <string name="share_saved_one">“%1$s”, %2$s konumuna kaydedildi</string>
+    <string name="share_saved_many">%1$d dosya %2$s konumuna kaydedildi</string>
+    <string name="share_card_unavailable">Bu VM’nin SD kart klasörü açılamıyor. AEmulator Plus’ın telefon depolamasını kullanma izni olduğunu kontrol edin.</string>
+</resources>

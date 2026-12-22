@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Hoạt ảnh khởi động</string>
+    <string name="bootanim_firmware">Mặc định của firmware</string>
+    <string name="bootanim_custom">Tệp zip tùy chỉnh (%1$s), dùng từ lần khởi động tiếp theo</string>
+    <string name="bootanim_choose">Nhập bootanimation.zip…</string>
+    <string name="bootanim_hint">Tệp zip được cài thành bootanimation.zip tại nơi Android tìm và chương trình hoạt ảnh khởi động chuẩn được dùng, bất kể firmware thường chạy gì (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Đây không phải hoạt ảnh khởi động: %1$s</string>
+</resources>

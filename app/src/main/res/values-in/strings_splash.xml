@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Layar pembuka</string>
+    <string name="splash_default_title">Layar pembuka default</string>
+    <string name="splash_app_default">Default aplikasi</string>
+    <string name="splash_none">Tidak ada</string>
+    <string name="splash_firmware">Dari firmware</string>
+    <string name="splash_firmware_splash">Dari firmware: splash</string>
+    <string name="splash_firmware_logo">Dari firmware: logo</string>
+    <string name="splash_custom">Gambar khusus</string>
+    <string name="splash_choose">Pilih gambar…</string>
+    <string name="splash_bad_image">File ini tidak dapat dibaca sebagai gambar, splash, atau partisi logo</string>
+</resources>

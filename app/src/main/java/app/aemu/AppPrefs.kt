@@ -192,6 +192,26 @@ object AppPrefs {
     fun lastUpdateCheck(ctx: Context): Long = sp(ctx).getLong("last_update_check", 0L)
     fun setLastUpdateCheck(ctx: Context, v: Long) = sp(ctx).edit().putLong("last_update_check", v).apply()
 
+    /** Maximum number of threads available for firmware importing on this device. */
+    fun maxImportThreads(): Int = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
+
+    /** Default number of worker threads for firmware importing based on logical CPU count. */
+    fun defaultImportThreads(cpus: Int = maxImportThreads()): Int =
+        app.aemu.importer.tools.FirmwareToolset.defaultImportThreads(cpus)
+
+    /** Effective number of threads used for firmware importing (0 in prefs = device default). */
+    fun importThreads(ctx: Context): Int {
+        val max = maxImportThreads()
+        val raw = sp(ctx).getInt("import_threads", 0)
+        return if (raw <= 0) defaultImportThreads(max) else raw.coerceIn(1, max)
+    }
+
+    /** Stores the firmware import thread count; passing <= 0 resets to the automatic device default. */
+    fun setImportThreads(ctx: Context, threads: Int) {
+        val v = if (threads <= 0) 0 else threads.coerceIn(1, maxImportThreads())
+        sp(ctx).edit().putInt("import_threads", v).apply()
+    }
+
     /** Умолчания, которые получает только что импортированная система. */
     fun defaults(ctx: Context): VmSettings {
         val p = sp(ctx)

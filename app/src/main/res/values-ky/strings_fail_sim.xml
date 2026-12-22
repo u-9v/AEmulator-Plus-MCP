@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Микропрограмма бузулуусун козгоо</string>
+    <string name="m_modem_recover">Кулаган модемди калыбына келтирүү</string>
+    <string name="fail_title">Микропрограмма бузулуусун козгоо</string>
+    <string name="fail_subtitle">Учурда ачык микропрограмманын өз кулоо, калыбына келтирүү, RIL/Radio HAL же Verified Boot механизмдерин ишке киргизет. Бул микропрограмма колдобогон параметрлер өчүрүлгөн.</string>
+    <string name="fail_supported_via">Колдоого алынат: %1$s</string>
+    <string name="fail_unsupported_prefix">Колдоого алынбайт: %1$s</string>
+    <string name="fail_unsup_not_android">Android жүктөлгөндө гана жеткиликтүү.</string>
+    <string name="fail_unsup_radio_off">Радио эмуляциясы VM жөндөөлөрүндө өчүрүлгөн.</string>
+    <string name="fail_unsup_no_telephony">Бул микропрограммада телефония/RIL стеги жок (Wi-Fi гана же ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Бул VMде recovery.img (/sbin/recovery) орнотулган эмес.</string>
+    <string name="fail_unsup_no_prompt_wipe">Орнотулган recovery (%1$s) --prompt_and_wipe_data параметрин колдобойт.</string>
+    <string name="fail_unsup_no_update_pkg">Орнотулган recovery (%1$s) --update_package параметрин колдобойт.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) үчүн Android 6.0 (API 23) же жаңыраак талап кылынат (бул микропрограмма API %1$d).</string>
+    <string name="fail_modem_title">Модемдин кулашы (CP crash)</string>
+    <string name="fail_modem_sub">Коноктун Radio HAL кызматын токтотот (API 26+) же RIL_UNSOL_MODEM_RESTART жөнөтүп, /dev/socket/rild байланышын үзөт, ошондо телефония чыныгы модем кулоо жолуна түшөт.</string>
+    <string name="fail_modem_crashed_badge">Модем учурда кулаган (кызмат жок)</string>
+    <string name="fail_modem_mode">Кулоо учурундагы жүрүм-турум</string>
+    <string name="fail_modem_mode_ssr">Ички тутумду кайра ишке киргизүү (6 секундда автоматтык калыбына келет)</string>
+    <string name="fail_modem_mode_permanent">Туруктуу кулоо (калыбына келтирилгенче офлайн)</string>
+    <string name="fail_modem_trigger">Модемди кулатуу</string>
+    <string name="fail_modem_recover">Модемди калыбына келтирүү</string>
+    <string name="fail_modem_crashed_toast">Конок телефониясында модемдин кулашы козголду</string>
+    <string name="fail_modem_recovered_toast">Модем калыбына келтирилди</string>
+    <string name="fail_corrupt_title">«Android тутумун жүктөө мүмкүн эмес» recovery экраны</string>
+    <string name="fail_corrupt_sub">--prompt_and_wipe_data жана --reason менен ушул микропрограмманын чыныгы /sbin/recovery режимине кайра жүктөйт, ошондо recovery бузулган маалымат тууралуу өз билдирүүсүн көрсөтөт.</string>
+    <string name="fail_corrupt_reason">Recovery --reason желекчеси</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Recovery билдирүүсүнө кайра жүктөө</string>
+    <string name="fail_avb_green">Жашыл (текшерилген / кулпуланган)</string>
+    <string name="fail_avb_yellow">Сары (ыңгайлаштырылган ачкыч / кулпуланган)</string>
+    <string name="fail_avb_orange">Кызгылт сары (кулпусу ачылган жүктөгүч)</string>
+    <string name="fail_avb_red">Кызыл (dm-verity eio / бузулган)</string>
+    <string name="fail_update_title">Ийгиликсиз жаңыртуу (чыныгы recovery)</string>
+    <string name="fail_update_sub">/cache/recovery/ ичине ийгиликсиз боло турган жаңыртуу топтомун коюп, --update_package менен ушул микропрограмманын чыныгы /sbin/recovery режимине кайра жүктөйт, ошондо recovery табигый түрдө ката берет.</string>
+    <string name="fail_update_kind">Ката берүүчү топтом</string>
+    <string name="fail_update_kind_sig">Кол коюлбаган OTA zip (кол тамганы текшерүү катасы)</string>
+    <string name="fail_update_kind_corrupt">Бузулган / кесилген zip (архивди ачуу катасы)</string>
+    <string name="fail_update_kind_missing">Топтомдун жолу жок (файлды ачуу мүмкүн эмес)</string>
+    <string name="fail_update_kind_status7">Updater скрипти 7 коду менен чыгат (ыңгайлаштырылган/eng recovery\'де ERROR: 7)</string>
+    <string name="fail_update_trigger">Кайра жүктөп, recovery\'де жаңыртууну ийгиликсиз кылуу</string>
+    <string name="vs_avb_state">Жүктөгүчтүн абалы</string>
+    <string name="vs_boot_stock">Заводдук (өзгөрүүсүз)</string>
+    <string name="vs_avb_state_sub">Конок текшерилген жүктөлүү жөнүндө эмнени билдирет: жүктөлүү касиеттери, /proc/cmdline жана Android 7+ версияларында ачкыч аттестациясы (кайра берилген сертификаттар). Офлайн текшерүүлөр гана. Заводдук эч нерсени өзгөртпөйт. Кийинки жүктөлүүдө колдонулат.</string>
+    <string name="vs_avb_state_unsupported">Android 6.0 (API 23) же жаңыраак талап кылынат (бул микропрограмма API %1$d).</string>
+</resources>

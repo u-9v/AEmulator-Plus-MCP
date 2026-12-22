@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">बूट ऐनिमेशन</string>
+    <string name="bootanim_firmware">फ़र्मवेयर का डिफ़ॉल्ट</string>
+    <string name="bootanim_custom">कस्टम zip (%1$s), अगली शुरुआत से इस्तेमाल होगा</string>
+    <string name="bootanim_choose">bootanimation.zip इंपोर्ट करें…</string>
+    <string name="bootanim_hint">zip को bootanimation.zip के रूप में वहां इंस्टॉल किया जाता है जहां Android उसे खोजता है, और मानक बूट ऐनिमेशन प्रोग्राम इस्तेमाल होता है, चाहे फ़र्मवेयर आम तौर पर कुछ भी चलाता हो (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">यह बूट ऐनिमेशन नहीं है: %1$s</string>
+</resources>

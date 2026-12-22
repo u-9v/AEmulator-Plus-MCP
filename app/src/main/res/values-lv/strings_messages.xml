@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: MBR nav sistēmas nodalījuma</string>
     <string name="warn_arm64">64 bitu programmaparatūra: atbalstīts ir tikai 32 bitu ARM.</string>
     <string name="warn_no_healthd">Sāknēšanas plānā nav healthd (/sbin/healthd trūkst; ramdisk izlaists importējot?): system_server iesprūdīs BatteryService.</string>
+    <string name="imp_castos_missing_library">CastOS: trūkst %1$s. boot.img ramdisk jāsatur glibc un libc++: izmantojiet šai sistēmai atbilstošo boot.img.</string>
+    <string name="vmfail_castos_program_exited">CastOS palaišanas animācija neizdevās (kods %1$s). Skatiet žurnālu boot_animation VM žurnālu mapē.</string>
 </resources>

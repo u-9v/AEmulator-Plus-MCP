@@ -1,6 +1,9 @@
 package app.aemu.core
 
+import java.io.DataInputStream
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipFile
 
@@ -86,6 +89,52 @@ object BootClasspathRepair {
             if (found.size == 1 && found[0] !in have) found[0] else e
         }
     }
+
+    /**
+     * 2026-12-21. Android 10 boot image with more components than the init script's class path names. HUAWEI EMUI 11
+     * (kirin9000): boot.art says 47 components and there is a boot-zframework.z.art, but init.environ.rc leaves
+     * /system/framework/zframework.z.jar out. ART then takes the 47th entry (conscrypt.jar) for the last component ("Failed
+     * to open .../boot-conscrypt.art"; dex2oat: "received 47, expected non-zero and <= 46") and runs without an image. The
+     * stripped services.jar cannot be loaded that way: ClassNotFoundException com.android.server.SystemServer, and the
+     * zygote kills itself (exit 137).
+     *
+     * A jar of system/framework that has an image component but is not in [list] is put in, at the place the image
+     * addresses give it. Unchanged unless that makes the number of components exactly the one boot.art states.
+     */
+    fun addImageJars(root: File, list: String): String = runCatching {
+        val dir = listOf("system/framework/arm64", "system/framework/arm").map { File(root, it) }
+            .firstOrNull { File(it, "boot.art").isFile } ?: return@runCatching list
+        // (component count, image address) of an Android 10 image ("art\n", version "074"), else null
+        fun header(f: File): Pair<Long, Long>? {
+            if (!f.isFile || f.length() < 20) return null
+            val b = ByteArray(20)
+            DataInputStream(f.inputStream()).use { it.readFully(b) }
+            if (String(b, 0, 8, Charsets.ISO_8859_1) != "art\n074\u0000") return null
+            val bb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN)
+            return (bb.getInt(12).toLong() and 0xffffffffL) to (bb.getInt(16).toLong() and 0xffffffffL)
+        }
+        val count = header(File(dir, "boot.art"))?.first ?: return@runCatching list
+        val entries = list.split(':').filter { it.isNotBlank() }.toMutableList()
+        fun name(e: String) = e.substringAfterLast('/').removeSuffix(".jar")
+        // the first entry's component is boot.art itself, the others are boot-<jar>.art
+        fun begin(i: Int) = header(File(dir, if (i == 0) "boot.art" else "boot-${name(entries[i])}.art"))?.second
+        val have = entries.indices.count { begin(it) != null }
+        if (have >= count) return@runCatching list
+        val named = entries.map(::name).toSet()
+        val missing = dir.list().orEmpty()
+            .filter { it.startsWith("boot-") && it.endsWith(".art") }
+            .map { it.removePrefix("boot-").removeSuffix(".art") }
+            .filter { it !in named && File(root, "system/framework/$it.jar").isFile }
+            .mapNotNull { n -> header(File(dir, "boot-$n.art"))?.let { n to it.second } }
+            .sortedBy { it.second }
+        if (have + missing.size.toLong() != count) return@runCatching list
+        for ((n, at) in missing) {
+            val next = entries.indices.firstOrNull { i -> begin(i)?.let { it > at } == true }
+            val index = next ?: (entries.indices.last { begin(it) != null } + 1)
+            entries.add(index, "/system/framework/$n.jar")
+        }
+        entries.joinToString(":")
+    }.getOrDefault(list)
 
     /** Forget the cached answer: the tree changed (a jar was patched or replaced). */
     fun forget(root: File) { cache.keys.removeAll { it.startsWith(root.absolutePath + "|") } }

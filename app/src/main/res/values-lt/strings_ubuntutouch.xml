@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">„Ubuntu Touch“ atpažįstama, bet kol kas galima paleisti tik 32 bitų (armhf) atvaizdus, pvz., 16.04.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Šiame „Ubuntu Touch“ atvaizde nėra Qt (qmlscene), kurio reikia pirmajam etapui.</string>
+    <string name="vmfail_ubuntutouch_program_exited">„Ubuntu Touch“ seansas (qmlscene) nepavyko (kodas %1$s). Žr. žurnalą VM žurnalų aplanke.</string>
+    <string name="vmfail_ubuntutouch_no_container">Šiame „Ubuntu Touch“ atvaizde nėra „Android“ konteinerio (var/lib/lxc/android/system.img), kurio reikia apvalkalui.</string>
+</resources>

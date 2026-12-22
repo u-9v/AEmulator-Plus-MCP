@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Úvodní obrazovka</string>
+    <string name="splash_default_title">Výchozí úvodní obrazovka</string>
+    <string name="splash_app_default">Výchozí aplikace</string>
+    <string name="splash_none">Žádná</string>
+    <string name="splash_firmware">Z firmwaru</string>
+    <string name="splash_firmware_splash">Z firmwaru: splash</string>
+    <string name="splash_firmware_logo">Z firmwaru: logo</string>
+    <string name="splash_custom">Vlastní obrázek</string>
+    <string name="splash_choose">Vybrat obrázek…</string>
+    <string name="splash_bad_image">Soubor se nepodařilo přečíst jako obrázek, oddíl splash ani logo</string>
+</resources>

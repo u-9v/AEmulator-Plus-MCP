@@ -1107,6 +1107,12 @@ __attribute__((used)) static void _start_main(void *raw_args) {
     array.fini_array = __FINI_ARRAY__;
     __libc_init(raw_args, 0, main, &array);
 }
+#ifdef __arm__
+// 2026-12-22: the same entry for a firmware with no 64-bit side (build-hwsm32.sh)
+__asm__(".text; .arm; .global _start; .type _start,%function; _start:"
+        "mov fp,#0; mov lr,#0; mov r0,sp; b _start_main; .size _start, .-_start");
+#else
 __asm__(".text; .global _start; .type _start,%function; _start:"
         "bti j; mov x29,#0; mov x30,#0; mov x0,sp; b _start_main; .size _start, .-_start");
+#endif
 #endif

@@ -236,4 +236,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: gan deighilt chórais san MBR</string>
     <string name="warn_arm64">Formhuire 64-giotán: ní thacaítear ach le ARM 32-giotán.</string>
     <string name="warn_no_healthd">Níl healthd sa phlean tosaithe (tá /sbin/healthd ar iarraidh; scipeáladh ramdisk ag allmhairiú?): stopfaidh system_server i BatteryService.</string>
+    <string name="imp_castos_missing_library">CastOS: tá %1$s ar iarraidh. Ní mór glibc agus libc++ a bheith i ramdisk an boot.img: úsáid an boot.img a bhaineann leis an gcóras seo.</string>
+    <string name="vmfail_castos_program_exited">Theip ar bheochan tosaithe CastOS (cód %1$s). Féach an loga boot_animation i bhfillteán logaí an VM.</string>
 </resources>

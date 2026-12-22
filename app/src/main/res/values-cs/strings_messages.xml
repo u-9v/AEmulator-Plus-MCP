@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: v MBR není žádný systémový oddíl</string>
     <string name="warn_arm64">64bitový firmware: podporován je pouze 32bitový ARM.</string>
     <string name="warn_no_healthd">V plánu startu není healthd (chybí /sbin/healthd; ramdisk přeskočen při importu?): system_server se zasekne v BatteryService.</string>
+    <string name="imp_castos_missing_library">CastOS: chybí %1$s. Ramdisk v boot.img musí obsahovat glibc a libc++: použijte boot.img patřící k tomuto systému.</string>
+    <string name="vmfail_castos_program_exited">Animace spouštění CastOS selhala (kód %1$s). Viz protokol boot_animation ve složce protokolů VM.</string>
 </resources>

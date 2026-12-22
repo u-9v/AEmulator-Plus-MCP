@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Lưu vào máy ảo</string>
+    <string name="share_header_one">“%1$s” sẽ được lưu vào thẻ SD của máy ảo bạn chọn.</string>
+    <string name="share_header_many">%1$d tệp sẽ được lưu vào thẻ SD của máy ảo bạn chọn.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Chưa có máy ảo nào. Hãy nhập firmware trong AEmulator Plus trước.</string>
+    <string name="share_no_files">Lượt chia sẻ này không có tệp để lưu.</string>
+    <string name="share_choose_folder">Thẻ SD · %1$s</string>
+    <string name="share_save_here">Lưu vào đây</string>
+    <string name="share_saving">Đang lưu…</string>
+    <string name="share_saved_one">Đã lưu “%1$s” vào %2$s</string>
+    <string name="share_saved_many">Đã lưu %1$d tệp vào %2$s</string>
+    <string name="share_card_unavailable">Không mở được thư mục thẻ SD của máy ảo này. Hãy kiểm tra AEmulator Plus được phép dùng bộ nhớ điện thoại.</string>
+</resources>

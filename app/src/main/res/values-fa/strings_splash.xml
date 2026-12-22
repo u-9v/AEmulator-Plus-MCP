@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">صفحهٔ آغازین</string>
+    <string name="splash_default_title">صفحهٔ آغازین پیش‌فرض</string>
+    <string name="splash_app_default">پیش‌فرض برنامه</string>
+    <string name="splash_none">هیچ‌کدام</string>
+    <string name="splash_firmware">از ثابت‌افزار</string>
+    <string name="splash_firmware_splash">از ثابت‌افزار: splash</string>
+    <string name="splash_firmware_logo">از ثابت‌افزار: logo</string>
+    <string name="splash_custom">تصویر دلخواه</string>
+    <string name="splash_choose">انتخاب تصویر…</string>
+    <string name="splash_bad_image">خواندن این پرونده به‌صورت تصویر، splash یا پارتیشن logo ممکن نشد</string>
+</resources>

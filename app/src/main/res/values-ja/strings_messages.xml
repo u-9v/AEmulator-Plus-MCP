@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: MBRにシステムパーティションがありません</string>
     <string name="warn_arm64">64 ビットファームウェア: サポートされるのは 32 ビット ARM のみです。</string>
     <string name="warn_no_healthd">起動プランに healthd がありません (/sbin/healthd が見つからない、インポート時に ramdisk をスキップした？): system_server は BatteryService で停止します。</string>
+    <string name="imp_castos_missing_library">CastOS: %1$s がありません。boot.imgのramdiskにはglibcとlibc++が必要です。このシステム用のboot.imgを使用してください。</string>
+    <string name="vmfail_castos_program_exited">CastOSの起動アニメーションが失敗しました（コード%1$s）。VMのログフォルダにあるboot_animationログを確認してください。</string>
 </resources>

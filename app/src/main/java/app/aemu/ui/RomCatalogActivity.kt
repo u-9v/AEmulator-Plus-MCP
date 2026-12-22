@@ -332,7 +332,9 @@ private fun SubmittedRomCard(rom: CatalogRom, d: RomDetails, onDownload: (String
                 Text(d.name, style = MaterialTheme.typography.titleMedium)
                 Text(rom.device, style = MaterialTheme.typography.bodyMedium)
                 // the version category is the folder this card is in, so it is not repeated here
-                if (d.romVersion.isNotBlank()) Text(d.romVersion, style = MaterialTheme.typography.bodyMedium)
+                // "{android version} | {firmware version}"; either half alone when the other is missing
+                listOf(d.androidVersion, d.romVersion).filter { it.isNotBlank() }.joinToString(" | ")
+                    .takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 val extras = listOfNotNull(d.fileSizeBytes?.let { Formatter.formatShortFileSize(ctx, it) },
                     d.emulatorVersion?.let { stringResource(R.string.catalog_tested_on, it) })
                 if (extras.isNotEmpty()) Text(extras.joinToString(" · "), style = MaterialTheme.typography.bodySmall,

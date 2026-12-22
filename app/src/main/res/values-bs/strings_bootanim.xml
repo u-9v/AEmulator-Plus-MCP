@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Animacija pokretanja</string>
+    <string name="bootanim_firmware">Zadano iz firmvera</string>
+    <string name="bootanim_custom">Prilagođeni zip (%1$s), koristi se od sljedećeg pokretanja</string>
+    <string name="bootanim_choose">Uvezi bootanimation.zip…</string>
+    <string name="bootanim_hint">Zip se instalira kao bootanimation.zip ondje gdje ga Android traži i koristi se standardni program za animaciju pokretanja, bez obzira na to što firmver inače pokreće (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Ovo nije animacija pokretanja: %1$s</string>
+</resources>

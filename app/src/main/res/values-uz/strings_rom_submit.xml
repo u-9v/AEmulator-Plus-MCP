@@ -10,15 +10,13 @@
     <string name="submit_rom_version">ROM versiyasi</string>
     <string name="submit_device">Qurilma</string>
     <string name="submit_url">Yuklab olish URL manzili</string>
-    <string name="submit_size_mb">Fayl hajmi MB hisobida (ixtiyoriy)</string>
     <string name="submit_emulator">Emulyator versiyasi (ixtiyoriy)</string>
     <string name="submit_by">Ismingiz</string>
     <string name="submit_notes">Izohlar (ixtiyoriy)</string>
     <string name="submit_send">Yuborish</string>
     <string name="submit_required">Majburiy</string>
     <string name="submit_bad_url">Yaroqli http(s) havolasini kiriting</string>
-    <string name="submit_bad_size">Son kiriting, 0 yoki undan koʻp</string>
-    <string name="submit_success">Rahmat! ROMingiz yuborildi va koʻrib chiqilgandan keyin katalogda paydo boʻladi.</string>
+    <string name="submit_success">Rahmat! ROMingiz yuborildi va koʻrib chiqilgandan keyin katalogda paydo boʻladi.\n\nYuborilgan maʼlumotni qayta ishlash 48 soatgacha davom etadi.</string>
     <string name="submit_another">Yana bittasini yuborish</string>
     <string name="submit_close">Yopish</string>
     <string name="submit_categories_failed">Toifalarni yuklab boʻlmadi: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Yuboruvchi: %1$s</string>
     <string name="submit_not_direct_title">To\'g\'ridan-to\'g\'ri havola kerak</string>
     <string name="submit_not_direct_text">Taqdim etilganlar ROM faylining to\'g\'ridan-to\'g\'ri yuklab olish havolalari bo\'lishi kerak. Veb-sahifalarga yoki avval sahifa ochadigan fayl xostlariga havolalar qabul qilinmaydi.\n\nYuklash ucho tavsiya etilgan joy archive.org.</string>
+    <string name="submit_android_version">Android versiyasi (ixtiyoriy)</string>
 </resources>

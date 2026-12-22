@@ -30,8 +30,8 @@ internal enum class LegacyRootPackage(val method: RootMethod, val packageName: S
 
     fun offered(img: GuestImage): Boolean = when (this) {
         SUPERSU -> (img.api in 21..25 && img.engine == Engine.N64) ||
-            (img.api in 18..19 && img.engine == Engine.KK && !GuestRunner.usesDirectNative32(img))
-        CHAINSDD -> img.api in 3..17 && img.engine == Engine.KK && !GuestRunner.usesDirectNative32(img)
+            (img.api in 18..19 && img.engine == Engine.KK)
+        CHAINSDD -> img.api in 3..17 && img.engine == Engine.KK
     }
 
     fun runner(paths: VmPaths, img: GuestImage): File = paths.nativeBin(when {

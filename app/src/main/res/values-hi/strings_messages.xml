@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: MBR में कोई सिस्टम पार्टीशन नहीं है</string>
     <string name="warn_arm64">64-बिट फ़र्मवेयर: केवल 32-बिट ARM समर्थित है।</string>
     <string name="warn_no_healthd">बूट प्लान में healthd नहीं है (/sbin/healthd गुम है; आयात में ramdisk छोड़ दिया गया?): system_server BatteryService में अटक जाएगा।</string>
+    <string name="imp_castos_missing_library">CastOS: %1$s मौजूद नहीं है. boot.img रैमडिस्क में glibc और libc++ होने चाहिए: इसी सिस्टम का boot.img इस्तेमाल करें.</string>
+    <string name="vmfail_castos_program_exited">CastOS बूट ऐनिमेशन फ़ेल हुआ (कोड %1$s). VM लॉग फ़ोल्डर में boot_animation लॉग देखें.</string>
 </resources>

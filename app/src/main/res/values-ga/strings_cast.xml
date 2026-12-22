@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Teilg</string>
+    <string name="cast_hint">Seinntear é ar ghlacadóir Chromecast an VM seo. Lódálann sé seinnteoir meán Cast ó Google, mar sin teastaíonn an t-idirlíon ón VM. Is féidir le gléasanna eile teilgean chuige sa ghnáthshlí freisin nuair a fheiceann siad é.</string>
+    <string name="cast_url">Seoladh gréasáin físe, fuaime nó pictiúir</string>
+    <string name="cast_url_go">Teilg</string>
+    <string name="cast_file">Roghnaigh comhad…</string>
+    <string name="cast_busy">Ag obair… d’fhéadfadh sé tamall a thógáil ar an nglacadóir a sheinnteoir a thosú</string>
+    <string name="cast_idle">Gan cheangal</string>
+    <string name="cast_waiting">Ag fanacht go dtosóidh an glacadóir ag éisteacht (127.0.0.1:8009)… an freagra deireanach: %1$s</string>
+    <string name="cast_reconnect">Ceangail</string>
+    <string name="cast_connected">Ceangailte, faic á seinm</string>
+    <string name="cast_play">Seinn</string>
+    <string name="cast_pause">Cuir ar sos</string>
+    <string name="cast_stop">Stad</string>
+    <string name="cast_volume">Airde fuaime</string>
+    <string name="cast_end">Stad den teilgean</string>
+</resources>

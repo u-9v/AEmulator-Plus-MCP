@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">ファームウェア障害を発生させる</string>
+    <string name="m_modem_recover">クラッシュしたモデムを復旧</string>
+    <string name="fail_title">ファームウェア障害を発生させる</string>
+    <string name="fail_subtitle">現在のファームウェア自体のクラッシュ、リカバリー、RIL/Radio HAL、Verified Bootの仕組みを作動させます。このファームウェアが対応していない項目は無効です。</string>
+    <string name="fail_supported_via">対応: %1$s</string>
+    <string name="fail_unsupported_prefix">非対応: %1$s</string>
+    <string name="fail_unsup_not_android">Androidの起動中のみ使用できます。</string>
+    <string name="fail_unsup_radio_off">VM設定で無線エミュレーションが無効になっています。</string>
+    <string name="fail_unsup_no_telephony">このファームウェアには電話/RILスタックがありません（Wi-Fi専用またはro.radio.noril=true）。</string>
+    <string name="fail_unsup_no_recovery">このVMにはrecovery.img（/sbin/recovery）がインストールされていません。</string>
+    <string name="fail_unsup_no_prompt_wipe">インストールされているリカバリー（%1$s）は --prompt_and_wipe_data に対応していません。</string>
+    <string name="fail_unsup_no_update_pkg">インストールされているリカバリー（%1$s）は --update_package に対応していません。</string>
+    <string name="fail_unsup_avb_api">Verified Boot（ro.boot.verifiedbootstate）にはAndroid 6.0（API 23）以降が必要です（このファームウェアはAPI %1$d）。</string>
+    <string name="fail_modem_title">モデムのクラッシュ（CP crash）</string>
+    <string name="fail_modem_sub">ゲストのRadio HALサービスを終了する（API 26以降）か、RIL_UNSOL_MODEM_RESTARTを送信して/dev/socket/rildを切断し、電話機能に実際のモデムクラッシュ処理を実行させます。</string>
+    <string name="fail_modem_crashed_badge">モデムは現在クラッシュしています（圏外）</string>
+    <string name="fail_modem_mode">クラッシュ時の動作</string>
+    <string name="fail_modem_mode_ssr">サブシステム再起動（6秒後に自動復旧）</string>
+    <string name="fail_modem_mode_permanent">継続的なクラッシュ（復旧するまでオフライン）</string>
+    <string name="fail_modem_trigger">モデムをクラッシュさせる</string>
+    <string name="fail_modem_recover">モデムを復旧</string>
+    <string name="fail_modem_crashed_toast">ゲストの電話機能でモデムクラッシュを発生させました</string>
+    <string name="fail_modem_recovered_toast">モデムを復旧しました</string>
+    <string name="fail_corrupt_title">「Can’t load Android system」リカバリー</string>
+    <string name="fail_corrupt_sub">--prompt_and_wipe_data と --reason を指定してこのファームウェア本来の/sbin/recoveryで再起動し、リカバリー自身のデータ破損画面を表示させます。</string>
+    <string name="fail_corrupt_reason">リカバリーの --reason フラグ</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">リカバリー画面へ再起動</string>
+    <string name="fail_avb_green">緑（検証済み/ロック）</string>
+    <string name="fail_avb_yellow">黄（カスタム鍵/ロック）</string>
+    <string name="fail_avb_orange">橙（ブートローダーのロック解除）</string>
+    <string name="fail_avb_red">赤（dm-verity eio/破損）</string>
+    <string name="fail_update_title">アップデート失敗（実際のリカバリー）</string>
+    <string name="fail_update_sub">失敗するアップデートパッケージを/cache/recovery/に配置し、--update_package を指定してこのファームウェア本来の/sbin/recoveryで再起動し、リカバリー自体を失敗させます。</string>
+    <string name="fail_update_kind">失敗させるパッケージ</string>
+    <string name="fail_update_kind_sig">未署名のOTA zip（署名検証エラー）</string>
+    <string name="fail_update_kind_corrupt">破損/欠損したzip（アーカイブを開けないエラー）</string>
+    <string name="fail_update_kind_missing">存在しないパッケージパス（ファイルを開けない）</string>
+    <string name="fail_update_kind_status7">更新スクリプトが7で終了（custom/engリカバリーでERROR: 7）</string>
+    <string name="fail_update_trigger">再起動してリカバリーで更新を失敗させる</string>
+    <string name="vs_avb_state">ブートローダーの状態</string>
+    <string name="vs_boot_stock">純正（変更なし）</string>
+    <string name="vs_avb_state_sub">確認付きブートについてゲストが報告する内容です: 起動プロパティ、/proc/cmdline、Android 7以降ではキー構成証明（再発行した証明書）。オフラインの確認にのみ有効です。「純正」は何も変更しません。次回の起動時に適用されます。</string>
+    <string name="vs_avb_state_unsupported">Android 6.0（API 23）以降が必要です（このファームウェアはAPI %1$d）。</string>
+</resources>

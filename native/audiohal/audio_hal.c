@@ -214,6 +214,9 @@ struct audio_hw_device {
 
 struct out {
     struct audio_stream_out s;   /* первым полем: указатель на out == указатель на поток */
+    /* Хвост потока у AudioFlinger новее 4.4 (6.0+: get_presentation_position, 8.0+: start/stop/mmap/metadata) читает слоты
+       за последним нашим: без запаса там лежал бы fd и прочие поля, а не NULL. Запас — только нули. */
+    fnp tail_pad[12];
     int fd;
     uint32_t device;
     uint64_t frames;
@@ -221,6 +224,10 @@ struct out {
 
 struct in {
     struct audio_stream_in s;    /* первым полем: указатель на in == указатель на поток */
+    /* 6.0+ (7.1 в том числе): после get_input_frames_lost идёт get_capture_position, дальше (8.0+) start/stop/mmap.
+       AudioFlinger зовёт слот, если он не NULL: на месте fd (-1) это был прыжок на 0xffffffff, SIGSEGV в AudioIn_xx
+       при первой же записи (Google «OK Google» / любой микрофон), audioserver падал. Запас — только нули. */
+    fnp tail_pad[12];
     int fd;
     uint32_t rate;
     uint32_t channels;           /* 1 или 2 */

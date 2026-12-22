@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Radijas ir SIM kortelė</string>
+    <string name="radio_off">Šis telefonas neturi emuliuojamo radijo: jis išjungtas VM nustatymuose (Radio) arba „Firefox OS“ dar nepasileido.</string>
+    <string name="radio_sim">SIM kortelė</string>
+    <string name="radio_sim_ready">Įdėta ir paruošta</string>
+    <string name="radio_sim_absent">Nėra SIM kortelės</string>
+    <string name="radio_sim_pin">Užrakinta, prašo PIN (1234)</string>
+    <string name="radio_sim_puk">Užblokuota, prašo PUK (12345678)</string>
+    <string name="radio_signal">Signalas: %1$d iš 31</string>
+    <string name="m_call_hangup">Skambinantysis padeda ragelį</string>
+    <string name="m_call_no_call">Skambučio nėra</string>
+    <string name="m_call_not_ready">Telefonas dabar negali priimti skambučio: radijas išjungtas, nėra tinkamos SIM kortelės arba „Firefox OS“ dar neprisijungė prie modemo</string>
+</resources>

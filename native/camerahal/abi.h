@@ -50,6 +50,12 @@ typedef struct {
     int (*set_parameters)(cam_device *, const char *); char *(*get_parameters)(cam_device *);
     void (*put_parameters)(cam_device *, char *);
     int (*command)(cam_device *, int, int, int); void (*release)(cam_device *); int (*dump)(cam_device *, int);
+    /* Added for AEmulator Plus, 2026-12-19: vendor slots after dump().  The standard camera_device_ops_t ends at dump, but
+     * MediaTek's Android 6.0 libcameraservice (Masstel N660s, MT6580) loads one more pointer at ops+0x5c, tests it with
+     * CBZ and calls it when it is not zero.  The table used to end right after dump, so that load read whatever the
+     * compiler placed next in .data.rel.ro (the word 2) and mediaserver died with SIGSEGV pc=0x00000002 in
+     * CameraClient/Binder_x on the first connect.  Zeroed slots are the "not implemented" answer such callers check for. */
+    void *vendor[8];
 } cam_ops;
 struct cam_device { cam_device_common common; cam_ops *ops; void *priv; };
 /* module API 2.x: camera_module_t after get_camera_info = set_callbacks, get_vendor_tag_ops, open_legacy, set_torch_mode, init */
@@ -89,4 +95,8 @@ _Static_assert(sizeof(cam_info_24) == 0x30, "camera_info 2.4 (64-bit)");
 #else
 _Static_assert(offsetof(cam_module, set_torch_mode) == 0x94, "set_torch_mode slot");
 _Static_assert(sizeof(cam_info_24) == 0x1c, "camera_info 2.4");
+#endif
+#if __SIZEOF_POINTER__ == 4
+_Static_assert(offsetof(cam_ops, vendor) == 0x5c, "first vendor ops slot (MediaTek 6.0 reads it)");
+_Static_assert(sizeof(cam_ops) == 0x5c + 8 * 4, "ops table keeps zeroed vendor slots");
 #endif

@@ -10,15 +10,13 @@
     <string name="submit_rom_version">ROM-versie</string>
     <string name="submit_device">Apparaat</string>
     <string name="submit_url">Download-URL</string>
-    <string name="submit_size_mb">Bestandsgrootte in MB (optioneel)</string>
     <string name="submit_emulator">Emulatorversie (optioneel)</string>
     <string name="submit_by">Je naam</string>
     <string name="submit_notes">Opmerkingen (optioneel)</string>
     <string name="submit_send">Indienen</string>
     <string name="submit_required">Verplicht</string>
     <string name="submit_bad_url">Voer een geldige http(s)-link in</string>
-    <string name="submit_bad_size">Voer een getal in, 0 of meer</string>
-    <string name="submit_success">Bedankt! Je ROM is ingediend en verschijnt na beoordeling in de catalogus.</string>
+    <string name="submit_success">Bedankt! Je ROM is ingediend en verschijnt na beoordeling in de catalogus.\n\nHet verwerken van een inzending duurt maximaal 48 uur.</string>
     <string name="submit_another">Nog een indienen</string>
     <string name="submit_close">Sluiten</string>
     <string name="submit_categories_failed">Categorieën laden mislukt: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Ingediend door %1$s</string>
     <string name="submit_not_direct_title">Directe link vereist</string>
     <string name="submit_not_direct_text">Inzendingen moeten directe downloadlinks naar het ROM-bestand zijn. Links naar webpagina’s of naar bestandsservers die eerst een pagina openen, worden niet geaccepteerd.\n\nDe aanbevolen plek om te uploaden is archive.org.</string>
+    <string name="submit_android_version">Android-versie (optioneel)</string>
 </resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Ekran powitalny</string>
+    <string name="splash_default_title">Domyślny ekran powitalny</string>
+    <string name="splash_app_default">Domyślny aplikacji</string>
+    <string name="splash_none">Brak</string>
+    <string name="splash_firmware">Z oprogramowania</string>
+    <string name="splash_firmware_splash">Z oprogramowania: splash</string>
+    <string name="splash_firmware_logo">Z oprogramowania: logo</string>
+    <string name="splash_custom">Własny obraz</string>
+    <string name="splash_choose">Wybierz obraz…</string>
+    <string name="splash_bad_image">Nie udało się odczytać pliku jako obrazu, splash ani partycji logo</string>
+</resources>

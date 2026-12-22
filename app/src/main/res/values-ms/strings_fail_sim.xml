@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Cetuskan kegagalan perisian tegar</string>
+    <string name="m_modem_recover">Pulihkan modem yang ranap</string>
+    <string name="fail_title">Cetuskan kegagalan perisian tegar</string>
+    <string name="fail_subtitle">Mencetuskan mekanisme ranap, pemulihan, RIL/Radio HAL atau Verified Boot milik perisian tegar yang sedang dibuka. Pilihan yang tidak disokong dilumpuhkan.</string>
+    <string name="fail_supported_via">Disokong: %1$s</string>
+    <string name="fail_unsupported_prefix">Tidak disokong: %1$s</string>
+    <string name="fail_unsup_not_android">Hanya tersedia semasa dibut ke dalam Android.</string>
+    <string name="fail_unsup_radio_off">Contohan radio dilumpuhkan dalam tetapan VM.</string>
+    <string name="fail_unsup_no_telephony">Perisian tegar ini tiada tindanan telefoni/RIL (Wi-Fi sahaja atau ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">VM ini tiada recovery.img (/sbin/recovery) dipasang.</string>
+    <string name="fail_unsup_no_prompt_wipe">Pemulihan yang dipasang (%1$s) tidak menyokong --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Pemulihan yang dipasang (%1$s) tidak menyokong --update_package.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) memerlukan Android 6.0 (API 23) atau lebih baharu (perisian tegar ini API %1$d).</string>
+    <string name="fail_modem_title">Ranap modem (CP crash)</string>
+    <string name="fail_modem_sub">Menamatkan perkhidmatan Radio HAL tetamu (API 26+) atau menghantar RIL_UNSOL_MODEM_RESTART dan memutuskan /dev/socket/rild supaya telefoni melalui laluan ranap modem sebenar.</string>
+    <string name="fail_modem_crashed_badge">Modem sedang ranap (Tiada Perkhidmatan)</string>
+    <string name="fail_modem_mode">Tingkah laku ranap</string>
+    <string name="fail_modem_mode_ssr">Mula semula subsistem (pulih automatik dalam 6 s)</string>
+    <string name="fail_modem_mode_permanent">Ranap berterusan (kekal luar talian sehingga dipulihkan)</string>
+    <string name="fail_modem_trigger">Ranapkan modem</string>
+    <string name="fail_modem_recover">Pulihkan modem</string>
+    <string name="fail_modem_crashed_toast">Ranap modem dicetuskan pada telefoni tetamu</string>
+    <string name="fail_modem_recovered_toast">Modem dipulihkan</string>
+    <string name="fail_corrupt_title">Pemulihan “Can’t load Android system”</string>
+    <string name="fail_corrupt_sub">But semula ke /sbin/recovery sebenar perisian tegar ini dengan --prompt_and_wipe_data dan --reason supaya pemulihan memaparkan gesaan data rosaknya sendiri.</string>
+    <string name="fail_corrupt_reason">Bendera --reason pemulihan</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">But semula ke gesaan pemulihan</string>
+    <string name="fail_avb_green">Hijau (disahkan / berkunci)</string>
+    <string name="fail_avb_yellow">Kuning (kunci tersuai / berkunci)</string>
+    <string name="fail_avb_orange">Jingga (pemuat but dibuka kunci)</string>
+    <string name="fail_avb_red">Merah (dm-verity eio / rosak)</string>
+    <string name="fail_update_title">Kemas kini gagal (pemulihan sebenar)</string>
+    <string name="fail_update_sub">Meletakkan pakej kemas kini bermasalah dalam /cache/recovery/ dan but semula ke /sbin/recovery sebenar dengan --update_package supaya pemulihan gagal secara semula jadi.</string>
+    <string name="fail_update_kind">Pakej bermasalah</string>
+    <string name="fail_update_kind_sig">Zip OTA tidak ditandatangani (ralat pengesahan tandatangan)</string>
+    <string name="fail_update_kind_corrupt">Zip rosak / terpotong (ralat membuka arkib)</string>
+    <string name="fail_update_kind_missing">Laluan pakej tiada (tidak dapat membuka fail)</string>
+    <string name="fail_update_kind_status7">Skrip pengemas kini keluar dengan 7 (ERROR: 7 pada pemulihan custom/eng)</string>
+    <string name="fail_update_trigger">But semula dan gagalkan kemas kini dalam pemulihan</string>
+    <string name="vs_avb_state">Keadaan pemuat but</string>
+    <string name="vs_boot_stock">Asal (tidak diubah)</string>
+    <string name="vs_avb_state_sub">Perkara yang dilaporkan tetamu tentang but disahkan: sifat but, /proc/cmdline dan, pada Android 7+, pengakuan kunci (sijil dikeluarkan semula). Semakan luar talian sahaja. Asal tidak mengubah apa-apa. Digunakan pada but seterusnya.</string>
+    <string name="vs_avb_state_unsupported">Memerlukan Android 6.0 (API 23) atau lebih baharu (perisian tegar ini API %1$d).</string>
+</resources>

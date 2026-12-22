@@ -10,15 +10,13 @@
     <string name="submit_rom_version">Versão da ROM</string>
     <string name="submit_device">Dispositivo</string>
     <string name="submit_url">URL de transferência</string>
-    <string name="submit_size_mb">Tamanho do ficheiro em MB (opcional)</string>
     <string name="submit_emulator">Versão do emulador (opcional)</string>
     <string name="submit_by">O seu nome</string>
     <string name="submit_notes">Notas (opcional)</string>
     <string name="submit_send">Submeter</string>
     <string name="submit_required">Obrigatório</string>
     <string name="submit_bad_url">Introduza uma ligação http(s) válida</string>
-    <string name="submit_bad_size">Introduza um número, 0 ou mais</string>
-    <string name="submit_success">Obrigado! A sua ROM foi submetida e aparecerá no catálogo após análise.</string>
+    <string name="submit_success">Obrigado! A sua ROM foi submetida e aparecerá no catálogo após análise.\n\nO processamento de uma submissão demora até 48 horas.</string>
     <string name="submit_another">Submeter outra</string>
     <string name="submit_close">Fechar</string>
     <string name="submit_categories_failed">Não foi possível carregar as categorias: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Submetida por %1$s</string>
     <string name="submit_not_direct_title">Ligação direta necessária</string>
     <string name="submit_not_direct_text">As submissões têm de ser ligações diretas de transferência do ficheiro da ROM. Ligações para páginas web ou para servidores que primeiro abrem uma página não são aceites.\n\nO sítio recomendado para carregar é o archive.org.</string>
+    <string name="submit_android_version">Versão do Android (opcional)</string>
 </resources>

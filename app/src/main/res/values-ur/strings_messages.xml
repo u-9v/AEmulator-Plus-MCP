@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: MBR میں کوئی سسٹم پارٹیشن نہیں ہے</string>
     <string name="warn_arm64">64-بٹ فرم ویئر: صرف 32-بٹ ARM معاون ہے۔</string>
     <string name="warn_no_healthd">بوٹ پلان میں healthd نہیں ہے (/sbin/healthd غائب ہے؛ درآمد میں ramdisk چھوڑ دیا گیا؟): system_server BatteryService میں رک جائے گا۔</string>
+    <string name="imp_castos_missing_library">CastOS: %1$s غائب ہے۔ boot.img کی ramdisk میں glibc اور libc++ ہونا ضروری ہے: اسی سسٹم کی boot.img استعمال کریں۔</string>
+    <string name="vmfail_castos_program_exited">CastOS بوٹ اینیمیشن ناکام ہو گئی (کوڈ %1$s)۔ VM لاگ فولڈر میں boot_animation لاگ دیکھیں۔</string>
 </resources>

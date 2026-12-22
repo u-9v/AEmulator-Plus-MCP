@@ -10,15 +10,13 @@
     <string name="submit_rom_version">ROM verziója</string>
     <string name="submit_device">Eszköz</string>
     <string name="submit_url">Letöltési URL</string>
-    <string name="submit_size_mb">Fájlméret MB-ban (nem kötelező)</string>
     <string name="submit_emulator">Emulátor verziója (nem kötelező)</string>
     <string name="submit_by">A neved</string>
     <string name="submit_notes">Megjegyzések (nem kötelező)</string>
     <string name="submit_send">Beküldés</string>
     <string name="submit_required">Kötelező</string>
     <string name="submit_bad_url">Adj meg érvényes http(s) hivatkozást</string>
-    <string name="submit_bad_size">Adj meg egy számot, 0 vagy nagyobb</string>
-    <string name="submit_success">Köszönjük! A ROM-ot beküldted, az ellenőrzés után megjelenik a katalógusban.</string>
+    <string name="submit_success">Köszönjük! A ROM-ot beküldted, az ellenőrzés után megjelenik a katalógusban.\n\nA beküldés feldolgozása legfeljebb 48 órát vesz igénybe.</string>
     <string name="submit_another">Újabb beküldése</string>
     <string name="submit_close">Bezárás</string>
     <string name="submit_categories_failed">A kategóriák betöltése nem sikerült: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Beküldte: %1$s</string>
     <string name="submit_not_direct_title">Közvetlen hivatkozás szükséges</string>
     <string name="submit_not_direct_text">A beküldéseknek a ROM-fájlra mutató közvetlen letöltési hivatkozásoknak kell lenniük. Weboldalakra vagy először oldalt nyitó fájltárhelyekre mutató hivatkozások nem fogadhatók el.\n\nAz ajánlott feltöltési hely az archive.org.</string>
+    <string name="submit_android_version">Android-verzió (nem kötelező)</string>
 </resources>

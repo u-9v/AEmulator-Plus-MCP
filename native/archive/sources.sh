@@ -1,7 +1,7 @@
 # Source lists shared by build.sh and tests/run.sh (sourced, POSIX sh).
 TP=$ARC_DIR/third_party
 
-ARC_CORE="src/arc_codec.c src/c_zlib.c src/c_bz2.c src/c_lz4f.c src/c_lz4l.c src/c_zstd.c src/c_brotli.c src/c_lzma.c src/arc_7z.c src/arc_rar.c"
+ARC_CORE="src/arc_codec.c src/c_zlib.c src/c_bz2.c src/c_lz4f.c src/c_lz4l.c src/c_zstd.c src/c_brotli.c src/c_lzma.c src/arc_7z.c src/arc_rar.c src/arc_scan.c"
 ARC_JNI="src/arc_jni.c"
 
 # vendored libraries: "<group> <files...>"; every group is compiled with its own include path and defines

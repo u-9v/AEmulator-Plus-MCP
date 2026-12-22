@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">העברה (Cast)</string>
+    <string name="cast_hint">מתנגן במקלט ה-Chromecast של ה-VM הזה. הוא טוען את נגן המדיה Cast מ-Google, ולכן ה-VM צריך אינטרנט. גם מכשירים אחרים יכולים להעביר אליו בדרך הרגילה כשהם רואים אותו.</string>
+    <string name="cast_url">כתובת אינטרנט של סרטון, שמע או תמונה</string>
+    <string name="cast_url_go">העברה</string>
+    <string name="cast_file">בחירת קובץ…</string>
+    <string name="cast_busy">בתהליך… ייתכן שיעבור זמן עד שהמקלט יפעיל את הנגן</string>
+    <string name="cast_idle">לא מחובר</string>
+    <string name="cast_waiting">ממתין שהמקלט יתחיל להאזין (127.0.0.1:8009)… תשובה אחרונה: %1$s</string>
+    <string name="cast_reconnect">התחברות</string>
+    <string name="cast_connected">מחובר, שום דבר לא מתנגן</string>
+    <string name="cast_play">הפעלה</string>
+    <string name="cast_pause">השהיה</string>
+    <string name="cast_stop">עצירה</string>
+    <string name="cast_volume">עוצמת קול</string>
+    <string name="cast_end">הפסקת ההעברה</string>
+</resources>

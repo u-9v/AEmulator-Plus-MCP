@@ -9,7 +9,7 @@
 # Outputs:  camera.aemu_host64.so     arm64, camera module API 1.0     (Android 5.0 - 7.0, 64-bit camera service)
 #           camera.aemu_host64_24.so  arm64, camera module API 2.4     (Android 8.0 - 10, HIDL provider, HAL1 device)
 #           camera.aemu_host_24.so    arm32, camera module API 2.4     (Android 7.1, 32-bit camera service, openLegacy)
-# (camera.aemu_host.so, arm32 module 1.0, is the NDK build used by the universal engine and is not rebuilt here.)
+#           camera.aemu_host.so       arm32, camera module API 1.0     (universal engine, Android 4.0 - 5.1 and 6.0 fallback)
 set -eu
 ZIG=${ZIG:-python3 -m ziglang}
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -51,3 +51,4 @@ build() {
 build camera.aemu_host64.so    aarch64-linux-musl
 build camera.aemu_host64_24.so aarch64-linux-musl -DCAM_MODULE_24
 build camera.aemu_host_24.so   thumb-linux-musleabi -mcpu=cortex_a8 -DCAM_MODULE_24
+build camera.aemu_host.so      thumb-linux-musleabi -mcpu=cortex_a8

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Жүктелу анимациясы</string>
+    <string name="bootanim_firmware">Микробағдарламаның әдепкісі</string>
+    <string name="bootanim_custom">Арнаулы zip (%1$s), келесі іске қосудан бастап пайдаланылады</string>
+    <string name="bootanim_choose">bootanimation.zip импорттау…</string>
+    <string name="bootanim_hint">Zip файлы Android іздейтін жерге bootanimation.zip ретінде орнатылады және микробағдарлама әдетте нені іске қосса да (samsungani, playlogos1), стандартты жүктелу анимациясы бағдарламасы пайдаланылады.</string>
+    <string name="bootanim_bad_zip">Бұл жүктелу анимациясы емес: %1$s</string>
+</resources>

@@ -19,8 +19,8 @@ internal object PartitionNames {
     private val BOOT = Regex("(?i)boot(\\.img|_signed(\\.img)?)|boot_a\\.(img|bin)")
     private val OEM = Regex("(?i)oem(\\.ext4)?\\.img(\\.ext4)?|oem\\.ext[234]|oem_signed(\\.img)?|oem\\.rfs|oem_a\\.(img|bin)")
     private val VENDOR = Regex("(?i)vendor(\\.ext4)?\\.img(\\.ext4)?|vendor\\.ext[234]|vendor_a\\.(img|bin)")
-    /** More partitions that keep their name as the mount point (carrier / region packs, GKI module partitions). The guest asks for them by that very path. */
-    private const val EXTRA_NAMES = "cust|preload|carrier|hw_product|hw_odm|hw_country|special_preload|system_dlkm|vendor_dlkm|odm_dlkm"
+    /** More partitions that keep their name as the mount point (carrier / region packs, GKI module partitions, Transsion tr_* / tranfs). The guest asks for them by that very path. */
+    private const val EXTRA_NAMES = "cust|preload|carrier|hw_product|hw_odm|hw_country|special_preload|system_dlkm|vendor_dlkm|odm_dlkm|tr_carrier|tr_company|tr_mi|tr_preload|tr_region|tr_theme|tranfs"
     /**
      * Samsung's Odin packages call the /preload partition "hidden.img" (Galaxy S II GT-I9100 and its relatives: the partition table
      * says HIDDEN, the fstab mounts it on /preload). Stock /system/app on those phones holds links such as

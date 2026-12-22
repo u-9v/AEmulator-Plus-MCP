@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Ба вуҷуд овардани нокомии нармафзори дастгоҳ</string>
+    <string name="m_modem_recover">Барқарор кардани модеми аз кор афтода</string>
+    <string name="fail_title">Ба вуҷуд овардани нокомии нармафзори дастгоҳ</string>
+    <string name="fail_subtitle">Механизмҳои худи нармафзори кушодаи дастгоҳро оид ба садама, барқарорсозӣ, RIL/Radio HAL ё Verified Boot ба кор меандозад. Имконоте, ки ин нармафзор дастгирӣ намекунад, ғайрифаъоланд.</string>
+    <string name="fail_supported_via">Дастгирӣ мешавад: %1$s</string>
+    <string name="fail_unsupported_prefix">Дастгирӣ намешавад: %1$s</string>
+    <string name="fail_unsup_not_android">Танҳо ҳангоми боршуда будани Android дастрас аст.</string>
+    <string name="fail_unsup_radio_off">Эмулятсияи радио дар танзимоти VM ғайрифаъол аст.</string>
+    <string name="fail_unsup_no_telephony">Ин нармафзор стеки телефония/RIL надорад (танҳо Wi-Fi ё ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Дар ин VM recovery.img (/sbin/recovery) насб нашудааст.</string>
+    <string name="fail_unsup_no_prompt_wipe">Recovery-и насбшуда (%1$s) --prompt_and_wipe_data-ро дастгирӣ намекунад.</string>
+    <string name="fail_unsup_no_update_pkg">Recovery-и насбшуда (%1$s) --update_package-ро дастгирӣ намекунад.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) Android 6.0 (API 23) ё навтарро талаб мекунад (ин нармафзор API %1$d аст).</string>
+    <string name="fail_modem_title">Садамаи модем (CP crash)</string>
+    <string name="fail_modem_sub">Хадамоти Radio HAL-и меҳмонро (API 26+) қатъ мекунад ё RIL_UNSOL_MODEM_RESTART фиристода, /dev/socket/rild-ро ҷудо мекунад, то телефония ба роҳи воқеии садамаи модем ворид шавад.</string>
+    <string name="fail_modem_crashed_badge">Модем ҳоло аз кор афтодааст (хидмат нест)</string>
+    <string name="fail_modem_mode">Рафтор ҳангоми садама</string>
+    <string name="fail_modem_mode_ssr">Аз нав оғоз кардани зерсистема (барқароршавии худкор дар 6 сония)</string>
+    <string name="fail_modem_mode_permanent">Садамаи доимӣ (то барқарор кардан офлайн мемонад)</string>
+    <string name="fail_modem_trigger">Аз кор андохтани модем</string>
+    <string name="fail_modem_recover">Барқарор кардани модем</string>
+    <string name="fail_modem_crashed_toast">Садамаи модем дар телефонияи меҳмон ба вуҷуд оварда шуд</string>
+    <string name="fail_modem_recovered_toast">Модем барқарор шуд</string>
+    <string name="fail_corrupt_title">Барқарорсозии «Системаи Android бор намешавад»</string>
+    <string name="fail_corrupt_sub">Бо --prompt_and_wipe_data ва --reason ба /sbin/recovery-и воқеии ин нармафзор аз нав бор мекунад, то recovery паёми худро дар бораи вайрон шудани маълумот нишон диҳад.</string>
+    <string name="fail_corrupt_reason">Парчами --reason-и recovery</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Аз нав бор кардан ба дархости recovery</string>
+    <string name="fail_avb_green">Сабз (тасдиқшуда / қулфшуда)</string>
+    <string name="fail_avb_yellow">Зард (калиди дилхоҳ / қулфшуда)</string>
+    <string name="fail_avb_orange">Норинҷӣ (боркунаки қулфаш кушода)</string>
+    <string name="fail_avb_red">Сурх (dm-verity eio / вайрон)</string>
+    <string name="fail_update_title">Навсозии ноком (recovery-и воқеӣ)</string>
+    <string name="fail_update_sub">Ба /cache/recovery/ бастаи навсозии нокомшавандаро мегузорад ва бо --update_package ба /sbin/recovery-и воқеии ин нармафзор аз нав бор мекунад, то recovery ба таври табиӣ ноком шавад.</string>
+    <string name="fail_update_kind">Бастаи нокомшаванда</string>
+    <string name="fail_update_kind_sig">OTA zip-и имзонашуда (хатои санҷиши имзо)</string>
+    <string name="fail_update_kind_corrupt">Zip-и вайрон / буридашуда (хатои кушодани бойгонӣ)</string>
+    <string name="fail_update_kind_missing">Роҳи баста мавҷуд нест (файл кушода намешавад)</string>
+    <string name="fail_update_kind_status7">Скрипти Updater бо коди 7 мебарояд (ERROR: 7 дар recovery-и дилхоҳ/eng)</string>
+    <string name="fail_update_trigger">Аз нав бор кардан ва ноком кардани навсозӣ дар recovery</string>
+    <string name="vs_avb_state">Ҳолати боркунак</string>
+    <string name="vs_boot_stock">Заводӣ (бетағйир)</string>
+    <string name="vs_avb_state_sub">Он чи меҳмон дар бораи боркунии тасдиқшуда хабар медиҳад: хусусиятҳои боркунӣ, /proc/cmdline ва дар Android 7+ аттестатсияи калид (сертификатҳои аз нав додашуда). Танҳо санҷишҳои офлайн. Заводӣ чизеро тағйир намедиҳад. Дар боркунии навбатӣ татбиқ мешавад.</string>
+    <string name="vs_avb_state_unsupported">Android 6.0 (API 23) ё навтар лозим аст (ин нармафзор API %1$d аст).</string>
+</resources>

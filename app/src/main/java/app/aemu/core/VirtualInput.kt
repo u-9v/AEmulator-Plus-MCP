@@ -350,16 +350,30 @@ object HostGamepad {
  * screen: the guest's own gesture code turns taps into clicks and two fingers into scrolling. Coordinates are
  * normalised to the pad range, so the whole guest screen is the pad.
  */
-class TouchpadProtocol {
+class TouchpadProtocol(
+    /**
+     * Multi-touch protocol B (ABS_MT_SLOT, tracking id -1 to lift): what Android 14+ needs. Its touchpad code (the gesture
+     * library behind TouchpadInputMapper) does not understand protocol A, never moves the guest's pointer, and so the
+     * cursor is never drawn.
+     */
+    private val slots: Boolean = false,
+) {
     data class Contact(val id: Int, val x: Int, val y: Int)
 
     private var down = false
     private var last: List<Contact> = emptyList()
+    private val slotOf = HashMap<Int, Int>()          // protocol B: contact id -> slot
+    private val trackingOf = HashMap<Int, Int>()      // protocol B: contact id -> tracking id on the wire
+    private var nextTracking = 1
 
     /** Events for the new contact set, or an empty array when nothing changed. */
     fun frame(now: List<Contact>, nanos: Long): ByteArray {
         if (now.isEmpty() && !down) return ByteArray(0)
         if (now.isNotEmpty() && now == last) return ByteArray(0)
+        return if (slots) frameSlots(now, nanos) else frameLegacy(now, nanos)
+    }
+
+    private fun frameLegacy(now: List<Contact>, nanos: Long): ByteArray {
         val b = ByteBuffer.allocate((now.size * 6 + 6) * EV).order(ByteOrder.LITTLE_ENDIAN)
         fun put(type: Int, code: Int, value: Int) {
             b.putInt((nanos / 1_000_000_000).toInt()).putInt(((nanos % 1_000_000_000) / 1000).toInt())
@@ -381,6 +395,47 @@ class TouchpadProtocol {
         return b.array().copyOf(b.position())
     }
 
+    private fun frameSlots(now: List<Contact>, nanos: Long): ByteArray {
+        val b = ByteBuffer.allocate(((now.size + last.size) * 8 + 12) * EV).order(ByteOrder.LITTLE_ENDIAN)
+        fun put(type: Int, code: Int, value: Int) {
+            b.putInt((nanos / 1_000_000_000).toInt()).putInt(((nanos % 1_000_000_000) / 1000).toInt())
+            b.putShort(type.toShort()).putShort(code.toShort()).putInt(value)
+        }
+        val nowIds = now.map { it.id }.toSet()
+        // contacts that lifted: free their slot with tracking id -1
+        for (old in last) if (old.id !in nowIds) {
+            val slot = slotOf.remove(old.id) ?: continue
+            trackingOf.remove(old.id)
+            put(EV_ABS, ABS_MT_SLOT, slot)
+            put(EV_ABS, ABS_MT_TRACKING_ID, -1)
+        }
+        for (c in now.take(SLOTS)) {
+            var slot = slotOf[c.id]
+            val fresh = slot == null
+            if (slot == null) {
+                slot = (0 until SLOTS).firstOrNull { it !in slotOf.values } ?: continue
+                slotOf[c.id] = slot
+                trackingOf[c.id] = nextTracking
+                nextTracking = if (nextTracking >= 65535) 1 else nextTracking + 1
+            }
+            put(EV_ABS, ABS_MT_SLOT, slot)
+            if (fresh) put(EV_ABS, ABS_MT_TRACKING_ID, trackingOf.getValue(c.id))
+            put(EV_ABS, ABS_MT_POSITION_X, c.x.coerceIn(0, PAD_MAX))
+            put(EV_ABS, ABS_MT_POSITION_Y, c.y.coerceIn(0, PAD_MAX))
+            put(EV_ABS, ABS_MT_TOUCH_MAJOR, 40)
+            put(EV_ABS, ABS_MT_PRESSURE, 64)
+        }
+        val fingers = slotOf.size
+        val isDown = fingers > 0
+        if (isDown != down) { put(EV_KEY, BTN_TOUCH, if (isDown) 1 else 0); down = isDown }
+        put(EV_KEY, BTN_TOOL_FINGER, if (fingers == 1) 1 else 0)
+        put(EV_KEY, BTN_TOOL_DOUBLETAP, if (fingers == 2) 1 else 0)
+        put(EV_KEY, BTN_TOOL_TRIPLETAP, if (fingers >= 3) 1 else 0)
+        put(EV_SYN, SYN_REPORT, 0)
+        last = now
+        return b.array().copyOf(b.position())
+    }
+
     /** A click on the pad's own button (BTN_LEFT / BTN_RIGHT). */
     fun button(code: Int, pressed: Boolean, nanos: Long): ByteArray {
         val b = ByteBuffer.allocate(2 * EV).order(ByteOrder.LITTLE_ENDIAN)
@@ -394,11 +449,14 @@ class TouchpadProtocol {
 
     companion object {
         const val PAD_MAX = 4095
+        const val SLOTS = 10
         const val BTN_LEFT = 272
         const val BTN_RIGHT = 273
         private const val EV = 16
         private const val EV_SYN = 0; private const val EV_KEY = 1; private const val EV_ABS = 3
         private const val SYN_REPORT = 0; private const val SYN_MT_REPORT = 2
+        private const val ABS_MT_SLOT = 47; private const val BTN_TOOL_FINGER = 325
+        private const val BTN_TOOL_DOUBLETAP = 333; private const val BTN_TOOL_TRIPLETAP = 334
         private const val ABS_MT_TOUCH_MAJOR = 48; private const val ABS_MT_POSITION_X = 53
         private const val ABS_MT_POSITION_Y = 54; private const val ABS_MT_TRACKING_ID = 57; private const val ABS_MT_PRESSURE = 58
         private const val BTN_TOUCH = 330

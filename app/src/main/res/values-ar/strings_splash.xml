@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">شاشة البداية</string>
+    <string name="splash_default_title">شاشة البداية الافتراضية</string>
+    <string name="splash_app_default">افتراضي التطبيق</string>
+    <string name="splash_none">بلا</string>
+    <string name="splash_firmware">من البرنامج الثابت</string>
+    <string name="splash_firmware_splash">من البرنامج الثابت: splash</string>
+    <string name="splash_firmware_logo">من البرنامج الثابت: logo</string>
+    <string name="splash_custom">صورة مخصصة</string>
+    <string name="splash_choose">اختيار صورة…</string>
+    <string name="splash_bad_image">تعذّرت قراءة هذا الملف كصورة أو splash أو قسم logo</string>
+</resources>

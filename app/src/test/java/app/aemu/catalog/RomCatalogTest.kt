@@ -77,6 +77,17 @@ class RomCatalogTest {
         assertEquals(1, catalog.sections.last().romCount)
     }
 
+    @Test fun androidVersionIsReadAndMissingOneIsBlank() {
+        val catalog = RomJsonParser.parse("""{"roms":[
+            {"variant":"Android","name":"A","android_version":"14","rom_version":"UP1A.231005","device":"d","download_url":"https://example.org/a"},
+            {"variant":"Android","name":"B","rom_version":"1.0","device":"d","download_url":"https://example.org/b"},
+            {"variant":"Android","name":"C","android_version":null,"device":"d","download_url":"https://example.org/c"}]}""")
+        val d = catalog.sections.single().roms.map { it.details!! }
+        assertEquals(listOf("14", "", ""), d.map { it.androidVersion })
+        assertEquals("UP1A.231005", d[0].romVersion)
+        assertEquals(1, catalog.search("14").size)
+    }
+
     @org.junit.Test fun ipLockedHostsAreRecognised() {
         for (u in listOf("https://a.sf16.click/rom.zip", "https://sfxy.click/f", "https://cdn.yhcres.top/f",
             "https://downloads.sourceforge.net/project/x/rom.zip", "https://SourceForge.net./projects/x"))

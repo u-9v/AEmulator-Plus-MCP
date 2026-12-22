@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Proqram təminatı nasazlığını işə sal</string>
+    <string name="m_modem_recover">Çökmüş modemi bərpa et</string>
+    <string name="fail_title">Proqram təminatı nasazlığını işə sal</string>
+    <string name="fail_subtitle">Hazırda açıq proqram təminatının öz çökmə, bərpa, RIL/Radio HAL və ya Verified Boot mexanizmlərini işə salır. Bu proqram təminatının dəstəkləmədiyi seçimlər deaktivdir.</string>
+    <string name="fail_supported_via">Dəstəklənir: %1$s</string>
+    <string name="fail_unsupported_prefix">Dəstəklənmir: %1$s</string>
+    <string name="fail_unsup_not_android">Yalnız Android yükləndikdə əlçatandır.</string>
+    <string name="fail_unsup_radio_off">Radio emulyasiyası VM parametrlərində deaktiv edilib.</string>
+    <string name="fail_unsup_no_telephony">Bu proqram təminatında telefoniya/RIL steki yoxdur (yalnız Wi-Fi və ya ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Bu VM-də recovery.img (/sbin/recovery) quraşdırılmayıb.</string>
+    <string name="fail_unsup_no_prompt_wipe">Quraşdırılmış recovery (%1$s) --prompt_and_wipe_data seçimini dəstəkləmir.</string>
+    <string name="fail_unsup_no_update_pkg">Quraşdırılmış recovery (%1$s) --update_package seçimini dəstəkləmir.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) Android 6.0 (API 23) və ya daha yeni versiya tələb edir (bu proqram təminatı API %1$d-dir).</string>
+    <string name="fail_modem_title">Modem çökməsi (CP crash)</string>
+    <string name="fail_modem_sub">Qonaq Radio HAL xidmətini (API 26+) sonlandırır və ya RIL_UNSOL_MODEM_RESTART göndərib /dev/socket/rild bağlantısını kəsir ki, telefoniya əsl modem çökməsi yoluna daxil olsun.</string>
+    <string name="fail_modem_crashed_badge">Modem hazırda çöküb (Xidmət yoxdur)</string>
+    <string name="fail_modem_mode">Çökmə davranışı</string>
+    <string name="fail_modem_mode_ssr">Alt sistemin yenidən başladılması (6 saniyəyə avtomatik bərpa)</string>
+    <string name="fail_modem_mode_permanent">Davamlı çökmə (bərpa edilənə qədər oflayn qalır)</string>
+    <string name="fail_modem_trigger">Modemi çökdür</string>
+    <string name="fail_modem_recover">Modemi bərpa et</string>
+    <string name="fail_modem_crashed_toast">Qonaq telefoniyasında modem çökməsi işə salındı</string>
+    <string name="fail_modem_recovered_toast">Modem bərpa edildi</string>
+    <string name="fail_corrupt_title">“Android sistemini yükləmək olmur” bərpası</string>
+    <string name="fail_corrupt_sub">--prompt_and_wipe_data və --reason ilə bu proqram təminatının əsl /sbin/recovery mühitinə yenidən yükləyir ki, recovery öz zədələnmiş data bildirişini göstərsin.</string>
+    <string name="fail_corrupt_reason">Recovery --reason bayrağı</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Recovery bildirişinə yenidən yüklə</string>
+    <string name="fail_avb_green">Yaşıl (təsdiqlənib / kilidli)</string>
+    <string name="fail_avb_yellow">Sarı (xüsusi açar / kilidli)</string>
+    <string name="fail_avb_orange">Narıncı (kilidi açılmış yükləyici)</string>
+    <string name="fail_avb_red">Qırmızı (dm-verity eio / zədəli)</string>
+    <string name="fail_update_title">Uğursuz yeniləmə (əsl recovery)</string>
+    <string name="fail_update_sub">/cache/recovery/ qovluğunda uğursuz olacaq yeniləmə paketi hazırlayır və --update_package ilə bu proqram təminatının əsl /sbin/recovery mühitinə yenidən yükləyir ki, recovery təbii şəkildə xəta versin.</string>
+    <string name="fail_update_kind">Xətalı paket</string>
+    <string name="fail_update_kind_sig">İmzasız OTA zip (imza yoxlama xətası)</string>
+    <string name="fail_update_kind_corrupt">Zədəli / kəsilmiş zip (arxivi açma xətası)</string>
+    <string name="fail_update_kind_missing">Paket yolu yoxdur (Faylı açmaq olmur)</string>
+    <string name="fail_update_kind_status7">Updater skripti 7 kodu ilə çıxır (xüsusi/eng recovery-də ERROR: 7)</string>
+    <string name="fail_update_trigger">Yenidən yüklə və recovery-də yeniləməni uğursuz et</string>
+    <string name="vs_avb_state">Yükləyicinin vəziyyəti</string>
+    <string name="vs_boot_stock">Zavod vəziyyəti (dəyişməz)</string>
+    <string name="vs_avb_state_sub">Qonağın təsdiqlənmiş yükləmə barədə bildirdikləri: yükləmə xüsusiyyətləri, /proc/cmdline və Android 7+ versiyalarında açar attestasiyası (yenidən verilmiş sertifikatlar). Yalnız oflayn yoxlamalar. Zavod vəziyyəti heç nəyi dəyişmir. Növbəti yükləmədə tətbiq olunur.</string>
+    <string name="vs_avb_state_unsupported">Android 6.0 (API 23) və ya daha yeni versiya tələb olunur (bu proqram təminatı API %1$d-dir).</string>
+</resources>

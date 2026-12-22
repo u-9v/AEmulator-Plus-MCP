@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Prisistatymo ekranas</string>
+    <string name="splash_default_title">Numatytasis prisistatymo ekranas</string>
+    <string name="splash_app_default">Numatytasis programoje</string>
+    <string name="splash_none">Nėra</string>
+    <string name="splash_firmware">Iš programinės įrangos</string>
+    <string name="splash_firmware_splash">Iš programinės įrangos: splash</string>
+    <string name="splash_firmware_logo">Iš programinės įrangos: logo</string>
+    <string name="splash_custom">Pasirinktinis vaizdas</string>
+    <string name="splash_choose">Pasirinkti vaizdą…</string>
+    <string name="splash_bad_image">Nepavyko nuskaityti failo kaip vaizdo, splash ar logo skaidinio</string>
+</resources>

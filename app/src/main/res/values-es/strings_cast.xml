@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Transmitir</string>
+    <string name="cast_hint">Se reproduce en el receptor Chromecast de esta VM. Carga el reproductor multimedia Cast de Google, así que la VM necesita internet. Otros dispositivos también pueden transmitir a él de la forma habitual cuando lo vean.</string>
+    <string name="cast_url">Dirección web de un vídeo, audio o imagen</string>
+    <string name="cast_url_go">Transmitir</string>
+    <string name="cast_file">Elegir un archivo…</string>
+    <string name="cast_busy">Procesando… el receptor puede tardar en iniciar su reproductor</string>
+    <string name="cast_idle">Sin conexión</string>
+    <string name="cast_waiting">Esperando a que el receptor empiece a escuchar (127.0.0.1:8009)… última respuesta: %1$s</string>
+    <string name="cast_reconnect">Conectar</string>
+    <string name="cast_connected">Conectado, sin reproducción</string>
+    <string name="cast_play">Reproducir</string>
+    <string name="cast_pause">Pausa</string>
+    <string name="cast_stop">Detener</string>
+    <string name="cast_volume">Volumen</string>
+    <string name="cast_end">Dejar de transmitir</string>
+</resources>

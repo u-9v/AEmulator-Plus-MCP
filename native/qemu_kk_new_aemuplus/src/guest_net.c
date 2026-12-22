@@ -847,7 +847,33 @@ int guest_net_answer(int fd, const void *msg, size_t len)
 
     port = nl_port(fd);
     memset(buf, 0, sizeof(buf));
-    if ((req->nlmsg_flags & NLM_F_DUMP) == NLM_F_DUMP) {
+    /*
+     * ★★★★★ ДАМП — ЭТО ЛЮБОЙ ИЗ БИТОВ NLM_F_ROOT / NLM_F_MATCH, А НЕ ОБА СРАЗУ.
+     *
+     * Здесь стояло `(flags & NLM_F_DUMP) == NLM_F_DUMP` (оба бита, 0x300), и
+     * Android 2.3 из-за этого вешал приложения чёрным экраном (net.xdevelop.rm).
+     * getifaddrs() из libcore Gingerbread (ifaddrs-android.h) шлёт
+     *
+     *     nlmsg_flags = NLM_F_REQUEST | NLM_F_MATCH;     // 0x201, без ROOT
+     *     nlmsg_type  = RTM_GETADDR;
+     *
+     * и читает recv() до NLMSG_DONE. Такой запрос не был ни «дампом» (бит один),
+     * ни «ack» (нет NLM_F_ACK) — мы молча выходили по ветке «ни дамп, ни ack»,
+     * и recv в java.net.NetworkInterface.getAllInterfaceAddressesImpl вставал
+     * навсегда прямо в onResume главного потока → ANR через 5 секунд.
+     *
+     * Настоящее ядро ведёт себя иначе: rtnetlink_rcv_msg проверяет
+     * `nlh->nlmsg_flags & NLM_F_DUMP` — достаточно ЛЮБОГО бита из двух, и такой
+     * запрос получает полный дамп. Повторяем это, а не придумываем строже.
+     */
+    /*
+     * 2026-12-21: the bits are only a dump request on a GET. NLM_F_MATCH (0x200) is the same bit as NLM_F_CREATE, so
+     * `ip rule add` / `ip route add` (flags 0x605: REQUEST|ACK|CREATE|EXCL) were answered with NLMSG_DONE (20 B) instead of
+     * the ack (36 B); libnetlink drops that ("Unexpected reply!!!") and netd never came up. The kernel does the same
+     * check: rtnetlink_rcv_msg() looks at the flags only when (type & 3) == 2, i.e. RTM_GETxxx.
+     */
+    int is_get = req->nlmsg_type >= RTM_BASE && (req->nlmsg_type & 3) == 2;
+    if (is_get && (req->nlmsg_flags & NLM_F_DUMP)) {
         if (req->nlmsg_type == RTM_GETLINK) {
             n += make_link(buf + n, req, port);
         } else if (req->nlmsg_type == RTM_GETADDR) {

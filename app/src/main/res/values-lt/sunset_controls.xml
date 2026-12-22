@@ -51,4 +51,5 @@
     <string name="vi_spen_toggle">S-Pen režimas</string>
     <string name="m_scale_1x_on">Naudoti 1× pikselio dydį</string>
     <string name="m_scale_1x_off">Pritaikyti ekraną prie lango</string>
+    <string name="nav_lock">Užrakinti</string>
 </resources>

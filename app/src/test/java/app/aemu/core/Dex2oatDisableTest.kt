@@ -64,4 +64,32 @@ class Dex2oatDisableTest {
         p.inputStream.readBytes()
         assertEquals(1, p.waitFor())
     }
+
+    private fun run(api: Int, vararg args: String): Pair<Int, File> {
+        val f = File.createTempFile("d2o", ".sh").apply { writeText(Dex2oatDisable.script(api).lines().filterNot { it.startsWith("#!") }.joinToString("\n")); deleteOnExit() }
+        val p = ProcessBuilder(listOf("sh", f.path) + args).redirectErrorStream(true).start()
+        p.inputStream.readBytes()
+        return p.waitFor() to f
+    }
+
+    @Test fun nougatSystemServerCompileReportsSuccessAndRemovesTheOutput() {
+        val dir = tree(); val out = put(dir, "dalvik-cache/arm64/system@framework@services.jar@classes.dex", "")
+        assertEquals(0, run(24, "--zip-location=services.jar", "--oat-location=" + out.path).first)
+        assertFalse(out.exists())
+    }
+
+    @Test fun nougatBootImageAndAppCompilesStillFail() {
+        val dir = tree(); val out = put(dir, "dalvik-cache/arm/system@framework@boot.art", "")
+        assertEquals(1, run(24, "--image=" + out.path, "--oat-location=" + out.path).first)
+        val app = put(dir, "app/x/oat/arm64/base.odex", "")
+        assertEquals(1, run(24, "--oat-location=" + app.path).first)
+        assertTrue(app.exists())
+    }
+
+    @Test fun oreoAndNewerStayPlainFailure() {
+        val dir = tree(); val out = put(dir, "dalvik-cache/arm64/system@framework@services.jar@classes.dex", "")
+        assertEquals(1, run(26, "--oat-location=" + out.path).first)
+        assertTrue(out.exists())
+        assertFalse(Dex2oatDisable.script(26).contains("--oat-location"))
+    }
 }

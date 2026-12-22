@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Izraisīt programmaparatūras kļūmi</string>
+    <string name="m_modem_recover">Atjaunot avarējušo modemu</string>
+    <string name="fail_title">Izraisīt programmaparatūras kļūmi</string>
+    <string name="fail_subtitle">Iedarbina atvērtās programmaparatūras pašas avārijas, atkopšanas, RIL/Radio HAL vai Verified Boot mehānismus. Neatbalstītās opcijas ir atspējotas.</string>
+    <string name="fail_supported_via">Atbalstīts: %1$s</string>
+    <string name="fail_unsupported_prefix">Neatbalstīts: %1$s</string>
+    <string name="fail_unsup_not_android">Pieejams tikai tad, kad ir palaists Android.</string>
+    <string name="fail_unsup_radio_off">Radio emulācija ir atspējota VM iestatījumos.</string>
+    <string name="fail_unsup_no_telephony">Šai programmaparatūrai nav telefonijas/RIL steka (tikai Wi-Fi vai ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Šajā VM nav instalēts recovery.img (/sbin/recovery).</string>
+    <string name="fail_unsup_no_prompt_wipe">Instalētais recovery (%1$s) neatbalsta --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Instalētais recovery (%1$s) neatbalsta --update_package.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) nepieciešams Android 6.0 (API 23) vai jaunāks (šī programmaparatūra ir API %1$d).</string>
+    <string name="fail_modem_title">Modema avārija (CP crash)</string>
+    <string name="fail_modem_sub">Pārtrauc viesa Radio HAL pakalpojumu (API 26+) vai nosūta RIL_UNSOL_MODEM_RESTART un atvieno /dev/socket/rild, lai telefonija ietu īsto modema avārijas ceļu.</string>
+    <string name="fail_modem_crashed_badge">Modems pašlaik ir avarējis (nav pakalpojuma)</string>
+    <string name="fail_modem_mode">Uzvedība avārijas gadījumā</string>
+    <string name="fail_modem_mode_ssr">Apakšsistēmas restartēšana (atjaunojas pēc 6 s)</string>
+    <string name="fail_modem_mode_permanent">Pastāvīga avārija (bezsaistē līdz atjaunošanai)</string>
+    <string name="fail_modem_trigger">Izraisīt modema avāriju</string>
+    <string name="fail_modem_recover">Atjaunot modemu</string>
+    <string name="fail_modem_crashed_toast">Viesa telefonijā izraisīta modema avārija</string>
+    <string name="fail_modem_recovered_toast">Modems atjaunots</string>
+    <string name="fail_corrupt_title">Recovery “Nevar ielādēt Android sistēmu”</string>
+    <string name="fail_corrupt_sub">Restartē programmaparatūras īstajā /sbin/recovery ar --prompt_and_wipe_data un --reason, lai recovery parādītu savu paziņojumu par bojātiem datiem.</string>
+    <string name="fail_corrupt_reason">Recovery karodziņš --reason</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Restartēt recovery paziņojumā</string>
+    <string name="fail_avb_green">Zaļš (pārbaudīts / bloķēts)</string>
+    <string name="fail_avb_yellow">Dzeltens (pielāgota atslēga / bloķēts)</string>
+    <string name="fail_avb_orange">Oranžs (atbloķēts sāknēšanas ielādētājs)</string>
+    <string name="fail_avb_red">Sarkans (dm-verity eio / bojāts)</string>
+    <string name="fail_update_title">Neizdevies atjauninājums (īstais recovery)</string>
+    <string name="fail_update_sub">Sagatavo bojātu atjauninājuma pakotni mapē /cache/recovery/ un restartē īstajā /sbin/recovery ar --update_package, lai recovery pats ciestu neveiksmi.</string>
+    <string name="fail_update_kind">Bojāta pakotne</string>
+    <string name="fail_update_kind_sig">Neparakstīts OTA zip (paraksta pārbaudes kļūda)</string>
+    <string name="fail_update_kind_corrupt">Bojāts / aprauts zip (arhīva atvēršanas kļūda)</string>
+    <string name="fail_update_kind_missing">Trūkst pakotnes ceļa (nevar atvērt failu)</string>
+    <string name="fail_update_kind_status7">Atjaunināšanas skripts beidzas ar 7 (ERROR: 7 custom/eng recovery)</string>
+    <string name="fail_update_trigger">Restartēt un izraisīt atjauninājuma neveiksmi recovery</string>
+    <string name="vs_avb_state">Sāknēšanas ielādētāja stāvoklis</string>
+    <string name="vs_boot_stock">Oriģinālais (nemainīts)</string>
+    <string name="vs_avb_state_sub">Ko viesis ziņo par pārbaudīto sāknēšanu: sāknēšanas rekvizīti, /proc/cmdline un Android 7+ atslēgu apliecinājums (no jauna izsniegti sertifikāti). Tikai bezsaistes pārbaudes. Oriģinālais neko nemaina. Stājas spēkā nākamajā palaišanā.</string>
+    <string name="vs_avb_state_unsupported">Nepieciešams Android 6.0 (API 23) vai jaunāks (šī programmaparatūra ir API %1$d).</string>
+</resources>

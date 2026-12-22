@@ -51,4 +51,5 @@
     <string name="vi_spen_toggle">Λειτουργία S-Pen</string>
     <string name="m_scale_1x_on">Χρήση μεγέθους pixel 1×</string>
     <string name="m_scale_1x_off">Προσαρμογή οθόνης στο παράθυρο</string>
+    <string name="nav_lock">Κλείδωμα</string>
 </resources>

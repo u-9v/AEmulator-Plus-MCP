@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: дар MBR бахши низом нест</string>
     <string name="warn_arm64">Firmware-и 64-битӣ: танҳо ARM-и 32-битӣ дастгирӣ мешавад.</string>
     <string name="warn_no_healthd">Дар нақшаи боркунӣ healthd нест (/sbin/healthd нест; ҳангоми воридот ramdisk гузаронида шуд?): system_server дар BatteryService истода мемонад.</string>
+    <string name="imp_castos_missing_library">CastOS: %1$s нест. Ramdisk-и boot.img бояд glibc ва libc++ дошта бошад: boot.img-и ҳамин системаро истифода баред.</string>
+    <string name="vmfail_castos_program_exited">Аниматсияи боршавии CastOS ноком шуд (рамзи %1$s). Сабти boot_animation-ро дар ҷузвдони сабтҳои VM бинед.</string>
 </resources>

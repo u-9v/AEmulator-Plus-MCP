@@ -84,6 +84,16 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
             remap = true
             poke()
         }
+    /** Set while a boot logo program paints a picture smaller than the screen into fb0; it is stretched over the view. */
+    @Volatile var sourceSize: Pair<Int, Int>? = null
+        set(v) {
+            if (field == v) return
+            field = v
+            remap = true
+            poke()
+        }
+    private val srcW: Int get() = sourceSize?.first ?: w
+    private val srcH: Int get() = sourceSize?.second ?: h
     /** Samsung 2.x boot logo only: start as RGB565 (what the guest's fb0 reports) and switch to BGRA_8888, two pages, the moment the guest
      *  writes into the area behind the first 16-bit page, which a 16-bit picture never touches. Bytes already there when the logo
      *  starts (an earlier run's) are the baseline, not a verdict. */
@@ -228,7 +238,8 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
     }
 
     private fun tick() {
-        val d = direct
+        // (the GPU bridge's own frames must not cover a boot logo that only exists in fb0)
+        val d = if (sourceSize == null) direct else null
         if (d != null) {
             val n = d()
             val now = SystemClock.elapsedRealtime()
@@ -260,6 +271,7 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
         val reformat = remap
         if (reformat) remap = false
         if (logoAuto && format == 0) detectLogoFormat(f)
+        val w = srcW; val h = srcH     // one reading for the whole frame
         val pixels = w.toLong() * h * (if (format == 0) 2 else 4)
         if (buf != null) {
             val ino = runCatching { android.system.Os.stat(f.absolutePath).st_ino }.getOrDefault(0L)
@@ -467,7 +479,7 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
     /** the hwcomposer's count of frames written to fb0 (0 when the file has none) */
     private fun fbCount(): Int {
         val b = buf ?: return 0
-        val pixels = w * h * (if (format == 0) 2 else 4)
+        val pixels = srcW * srcH * (if (format == 0) 2 else 4)
         return if (pages < 2 && b.capacity() >= pixels + 8) b.getInt(pixels) else 0
     }
 

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">วิทยุและซิมการ์ด</string>
+    <string name="radio_off">โทรศัพท์นี้ไม่มีวิทยุจำลอง: ปิดอยู่ในการตั้งค่า VM (วิทยุ) หรือ Firefox OS ยังไม่เริ่มทำงาน</string>
+    <string name="radio_sim">ซิมการ์ด</string>
+    <string name="radio_sim_ready">ใส่แล้วและพร้อมใช้</string>
+    <string name="radio_sim_absent">ไม่มีซิมการ์ด</string>
+    <string name="radio_sim_pin">ล็อกอยู่ ต้องใช้ PIN (1234)</string>
+    <string name="radio_sim_puk">ถูกบล็อก ต้องใช้ PUK (12345678)</string>
+    <string name="radio_signal">สัญญาณ: %1$d จาก 31</string>
+    <string name="m_call_hangup">ผู้โทรวางสาย</string>
+    <string name="m_call_no_call">ไม่มีสายโทร</string>
+    <string name="m_call_not_ready">โทรศัพท์รับสายไม่ได้ในขณะนี้: วิทยุปิดอยู่ ไม่มีซิมการ์ดที่ใช้ได้ หรือ Firefox OS ยังไม่ได้เชื่อมต่อกับโมเด็ม</string>
+</resources>

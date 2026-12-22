@@ -28,6 +28,8 @@ internal fun NavButton.labelRes(): Int = when (this) {
     NavButton.CENTER -> R.string.nav_center
     NavButton.CALL -> R.string.nav_call
     NavButton.END_CALL -> R.string.nav_end_call
+    NavButton.SOFT_LEFT -> R.string.nav_soft_left
+    NavButton.SOFT_RIGHT -> R.string.nav_soft_right
     NavButton.LOCK -> R.string.nav_lock
 }
 

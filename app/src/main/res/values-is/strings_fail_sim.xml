@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Framkalla bilun í fastbúnaði</string>
+    <string name="m_modem_recover">Endurheimta hrunið mótald</string>
+    <string name="fail_title">Framkalla bilun í fastbúnaði</string>
+    <string name="fail_subtitle">Ræsir eigin hrun-, endurheimtar-, RIL/Radio HAL- eða Verified Boot-kerfi fastbúnaðarins sem er opinn. Valkostir sem þessi fastbúnaður styður ekki eru óvirkir.</string>
+    <string name="fail_supported_via">Stutt: %1$s</string>
+    <string name="fail_unsupported_prefix">Ekki stutt: %1$s</string>
+    <string name="fail_unsup_not_android">Aðeins í boði þegar Android er ræst.</string>
+    <string name="fail_unsup_radio_off">Slökkt er á útvarpshermun í stillingum sýndarvélarinnar.</string>
+    <string name="fail_unsup_no_telephony">Þessi fastbúnaður hefur engan síma-/RIL-stafla (aðeins Wi-Fi eða ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Ekkert recovery.img (/sbin/recovery) er uppsett á þessari sýndarvél.</string>
+    <string name="fail_unsup_no_prompt_wipe">Uppsetta endurheimtin (%1$s) styður ekki --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Uppsetta endurheimtin (%1$s) styður ekki --update_package.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) krefst Android 6.0 (API 23) eða nýrra (þessi fastbúnaður er API %1$d).</string>
+    <string name="fail_modem_title">Mótaldshrun (CP-hrun)</string>
+    <string name="fail_modem_sub">Stöðvar Radio HAL-þjónustu gestsins (API 26+) eða sendir RIL_UNSOL_MODEM_RESTART og aftengir /dev/socket/rild svo símkerfið fari í raunverulegt ferli mótaldshruns.</string>
+    <string name="fail_modem_crashed_badge">Mótaldið er hrunið (ekkert samband)</string>
+    <string name="fail_modem_mode">Hegðun við hrun</string>
+    <string name="fail_modem_mode_ssr">Endurræsing undirkerfis (sjálfvirk endurheimt eftir 6 sek.)</string>
+    <string name="fail_modem_mode_permanent">Viðvarandi hrun (ótengt þar til endurheimt)</string>
+    <string name="fail_modem_trigger">Láta mótald hrynja</string>
+    <string name="fail_modem_recover">Endurheimta mótald</string>
+    <string name="fail_modem_crashed_toast">Mótaldshrun framkallað í símkerfi gestsins</string>
+    <string name="fail_modem_recovered_toast">Mótald endurheimt</string>
+    <string name="fail_corrupt_title">Endurheimt: „Ekki hægt að hlaða Android-kerfið“</string>
+    <string name="fail_corrupt_sub">Endurræsir í raunverulegt /sbin/recovery fastbúnaðarins með --prompt_and_wipe_data og --reason svo endurheimtin birti sína eigin tilkynningu um skemmd gögn.</string>
+    <string name="fail_corrupt_reason">--reason-flagg endurheimtar</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Endurræsa í endurheimtarkvaðningu</string>
+    <string name="fail_avb_green">Grænt (sannreynt / læst)</string>
+    <string name="fail_avb_yellow">Gult (sérsniðinn lykill / læst)</string>
+    <string name="fail_avb_orange">Appelsínugult (ólæstur ræsistjóri)</string>
+    <string name="fail_avb_red">Rautt (dm-verity eio / skemmt)</string>
+    <string name="fail_update_title">Misheppnuð uppfærsla (raunveruleg endurheimt)</string>
+    <string name="fail_update_sub">Setur uppfærslupakka sem mun mistakast í /cache/recovery/ og endurræsir í raunverulegt /sbin/recovery fastbúnaðarins með --update_package svo endurheimtin mistakist á eðlilegan hátt.</string>
+    <string name="fail_update_kind">Pakki sem mistekst</string>
+    <string name="fail_update_kind_sig">Óundirrituð OTA zip-skrá (villa við sannprófun undirskriftar)</string>
+    <string name="fail_update_kind_corrupt">Skemmd / stýfð zip-skrá (villa við að opna safnskrá)</string>
+    <string name="fail_update_kind_missing">Slóð pakka vantar (ekki hægt að opna skrá)</string>
+    <string name="fail_update_kind_status7">Uppfærsluskrifta hættir með 7 (ERROR: 7 í sérsniðinni/eng endurheimt)</string>
+    <string name="fail_update_trigger">Endurræsa og láta uppfærslu mistakast í endurheimt</string>
+    <string name="vs_avb_state">Staða ræsistjóra</string>
+    <string name="vs_boot_stock">Upprunalegt (óbreytt)</string>
+    <string name="vs_avb_state_sub">Það sem gesturinn segir um sannreynda ræsingu: ræsieiginleikar, /proc/cmdline og, á Android 7+, lyklavottun (endurútgefin skilríki). Aðeins athuganir án nettengingar. Upprunalegt breytir engu. Tekur gildi við næstu ræsingu.</string>
+    <string name="vs_avb_state_unsupported">Krefst Android 6.0 (API 23) eða nýrra (þessi fastbúnaður er API %1$d).</string>
+</resources>

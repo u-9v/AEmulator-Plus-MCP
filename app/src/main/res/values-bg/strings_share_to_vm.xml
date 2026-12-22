@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Запазване във виртуална машина</string>
+    <string name="share_header_one">„%1$s“ ще бъде запазен на SD картата на избраната VM.</string>
+    <string name="share_header_many">Брой файлове, които ще бъдат запазени на SD картата на избраната VM: %1$d.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Все още няма виртуални машини. Първо импортирайте фърмуер в AEmulator Plus.</string>
+    <string name="share_no_files">В това споделяне няма файл за запазване.</string>
+    <string name="share_choose_folder">SD карта · %1$s</string>
+    <string name="share_save_here">Запазване тук</string>
+    <string name="share_saving">Запазване…</string>
+    <string name="share_saved_one">„%1$s“ е запазен в %2$s</string>
+    <string name="share_saved_many">Запазени файлове: %1$d в %2$s</string>
+    <string name="share_card_unavailable">Папката на SD картата на тази VM не може да се отвори. Проверете дали AEmulator Plus има право да използва паметта на телефона.</string>
+</resources>

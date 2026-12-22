@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch tanındı, ancak şimdilik yalnızca 16.04 gibi 32 bit (armhf) imajlar başlatılabiliyor.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Bu Ubuntu Touch imajında ilk aşamanın ihtiyaç duyduğu Qt (qmlscene) yok.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Ubuntu Touch oturumu (qmlscene) başarısız oldu (kod %1$s). VM günlük klasöründeki günlüğüne bakın.</string>
+    <string name="vmfail_ubuntutouch_no_container">Bu Ubuntu Touch imajında kabuğun ihtiyaç duyduğu Android kapsayıcısı (var/lib/lxc/android/system.img) yok.</string>
+</resources>

@@ -1,7 +1,7 @@
 package app.aemu.importer
 
 /**
- * Recognises the split-sparse naming schemes (`system` by default, any other partition such as `vendor` by name) found in vendor firmware and puts the
+ * Recognises the split-sparse naming schemes (`system` by default, any other partition such as `vendor`, `super`, `product` or `cust` by name) found in vendor firmware and puts the
  * chunks in the right order:
  *
  *   system.img_sparsechunk.N   system.img_sparsechunkN   system_sparsechunk.N  system_sparsechunkN
@@ -12,10 +12,37 @@ package app.aemu.importer
  * a set that starts at 0 and a set that starts at 1 both work, as does a set with gaps.
  */
 object SparseChunks {
+    /**
+     * Partitions whose chunks may also use the loose schemes (`system.0`, `vendor_3`): those names are ambiguous on their own, so
+     * they are trusted only for the partitions every split package has. Any other partition (product, system_ext, odm, cust,
+     * my_*, boot ...) is recognised by the explicit schemes only (`name.img_sparsechunk.N`, `name_sparsechunkN`, `name.img.N`).
+     */
+    private val LOOSE_OK = setOf("system", "vendor", "super")
     private val NAME = nameRegex("system")
 
-    private fun nameRegex(partition: String) =
-        Regex("(?i)(" + Regex.escape(partition) + "(?:(?:\\.img)?_sparsechunk\\.?|\\.img\\.?|[._]))(\\d{1,9})")
+    /** The slot suffix "_a" is the active slot and is part of the name; "_b" files are never matched. */
+    private fun nameRegex(partition: String): Regex {
+        val head = "(" + Regex.escape(partition) + "(?:_a)?"
+        val strong = "(?:\\.img)?_sparsechunk\\.?|\\.img\\.?"
+        return Regex("(?i)" + head + (if (partition in LOOSE_OK) "(?:$strong|[._])" else "(?:$strong)") + ")(\\d{1,9})")
+    }
+
+    private val ANY_STRONG = Regex("(?i)([a-z][a-z0-9_]*?)(?:_a)?(?:(?:\\.img)?_sparsechunk\\.?|\\.img\\.?)(\\d{1,9})")
+    private val ANY_LOOSE = Regex("(?i)(system|vendor|super)(?:_a)?[._](\\d{1,9})")
+
+    /**
+     * The partition a chunk file belongs to ("super" for super.img_sparsechunk.3, "system_ext" for system_ext.img.0), or null if
+     * the name is no chunk of any partition. Slot "_a" is dropped, "_b" copies are no chunks at all.
+     */
+    fun partitionOf(path: String): String? {
+        val b = baseName(path)
+        val m = ANY_STRONG.matchEntire(b) ?: ANY_LOOSE.matchEntire(b) ?: return null
+        val name = m.groupValues[1].lowercase()
+        return if (name.endsWith("_b")) null else name
+    }
+
+    /** Every partition that has chunk files among [paths]. */
+    fun partitions(paths: Collection<String>): Set<String> = paths.mapNotNullTo(LinkedHashSet()) { partitionOf(it) }
 
     class Chunk(val path: String, val index: Int)
 

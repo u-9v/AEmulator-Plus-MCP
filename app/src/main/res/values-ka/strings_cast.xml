@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">ტრანსლირება</string>
+    <string name="cast_hint">ეშვება ამ VM-ის Chromecast მიმღებზე. ის Cast მედიადამკვრელს Google-იდან ტვირთავს, ამიტომ VM-ს ინტერნეტი სჭირდება. სხვა მოწყობილობებსაც შეუძლიათ მასზე ჩვეულებრივად ტრანსლირება, როცა დაინახავენ.</string>
+    <string name="cast_url">ვიდეოს, აუდიოს ან სურათის ვებმისამართი</string>
+    <string name="cast_url_go">ტრანსლირება</string>
+    <string name="cast_file">აირჩიეთ ფაილი…</string>
+    <string name="cast_busy">მუშავდება… მიმღებს დამკვრელის გასაშვებად შეიძლება დრო დასჭირდეს</string>
+    <string name="cast_idle">არ არის დაკავშირებული</string>
+    <string name="cast_waiting">ელოდება, რომ მიმღებმა მოსმენა დაიწყოს (127.0.0.1:8009)… ბოლო პასუხი: %1$s</string>
+    <string name="cast_reconnect">დაკავშირება</string>
+    <string name="cast_connected">დაკავშირებულია, არაფერი უკრავს</string>
+    <string name="cast_play">დაკვრა</string>
+    <string name="cast_pause">პაუზა</string>
+    <string name="cast_stop">შეჩერება</string>
+    <string name="cast_volume">ხმა</string>
+    <string name="cast_end">ტრანსლირების შეწყვეტა</string>
+</resources>

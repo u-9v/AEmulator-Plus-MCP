@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Wirtual maşyna sakla</string>
+    <string name="share_header_one">“%1$s” saýlan VM-iňiziň SD kartyna saklanar.</string>
+    <string name="share_header_many">%1$d faýl saýlan VM-iňiziň SD kartyna saklanar.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Entek wirtual maşyn ýok. Ilki AEmulator Plus-da enjam programmasyny import ediň.</string>
+    <string name="share_no_files">Bu paýlaşmada saklanjak faýl ýok.</string>
+    <string name="share_choose_folder">SD kart · %1$s</string>
+    <string name="share_save_here">Şu ýere sakla</string>
+    <string name="share_saving">Saklanýar…</string>
+    <string name="share_saved_one">“%1$s” %2$s içine saklandy</string>
+    <string name="share_saved_many">%1$d faýl %2$s içine saklandy</string>
+    <string name="share_card_unavailable">Bu VM-iň SD kart bukjasyny açyp bolmaýar. AEmulator Plus-a telefonyň ýadyny ulanmaga rugsat berlendigini barlaň.</string>
+</resources>

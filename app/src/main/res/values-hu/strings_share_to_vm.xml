@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Mentés virtuális gépre</string>
+    <string name="share_header_one">A(z) „%1$s” a kiválasztott VM SD-kártyájára kerül.</string>
+    <string name="share_header_many">%1$d fájl kerül a kiválasztott VM SD-kártyájára.</string>
+    <string name="share_vm_id">Azonosító: %1$s</string>
+    <string name="share_no_vms">Még nincs virtuális gép. Először importáljon firmware-t az AEmulator Plusban.</string>
+    <string name="share_no_files">Ebben a megosztásban nincs menthető fájl.</string>
+    <string name="share_choose_folder">SD-kártya · %1$s</string>
+    <string name="share_save_here">Mentés ide</string>
+    <string name="share_saving">Mentés…</string>
+    <string name="share_saved_one">„%1$s” mentve ide: %2$s</string>
+    <string name="share_saved_many">%1$d fájl mentve ide: %2$s</string>
+    <string name="share_card_unavailable">A VM SD-kártyájának mappája nem nyitható meg. Ellenőrizze, hogy az AEmulator Plus hozzáférhet-e a telefon tárhelyéhez.</string>
+</resources>

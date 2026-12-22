@@ -16,4 +16,6 @@
     <string name="tab_split_failed">Diese Maschine kann nicht mehr zu diesem Tab hinzugefügt werden.</string>
     <string name="tab_split_text">Jede Maschine bekommt wieder einen eigenen Tab. Beide laufen weiter.</string>
     <string name="tab_split_title">2 Tabs teilen?</string>
+    <string name="tab_status_booting">Startet</string>
+    <string name="tab_status_failed">Start fehlgeschlagen</string>
 </resources>

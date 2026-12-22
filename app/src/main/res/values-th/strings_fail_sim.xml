@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">ทำให้เฟิร์มแวร์ขัดข้อง</string>
+    <string name="m_modem_recover">กู้คืนโมเด็มที่ขัดข้อง</string>
+    <string name="fail_title">ทำให้เฟิร์มแวร์ขัดข้อง</string>
+    <string name="fail_subtitle">เรียกใช้กลไกของเฟิร์มแวร์ที่เปิดอยู่เอง ได้แก่ การขัดข้อง โหมดกู้คืน RIL/Radio HAL หรือ Verified Boot ตัวเลือกที่เฟิร์มแวร์นี้ไม่รองรับจะถูกปิดใช้</string>
+    <string name="fail_supported_via">รองรับ: %1$s</string>
+    <string name="fail_unsupported_prefix">ไม่รองรับ: %1$s</string>
+    <string name="fail_unsup_not_android">ใช้ได้เฉพาะเมื่อบูตเข้า Android แล้ว</string>
+    <string name="fail_unsup_radio_off">การจำลองวิทยุถูกปิดในการตั้งค่า VM</string>
+    <string name="fail_unsup_no_telephony">เฟิร์มแวร์นี้ไม่มีสแต็กโทรศัพท์/RIL (ใช้ได้เฉพาะ Wi-Fi หรือ ro.radio.noril=true)</string>
+    <string name="fail_unsup_no_recovery">VM นี้ไม่ได้ติดตั้ง recovery.img (/sbin/recovery)</string>
+    <string name="fail_unsup_no_prompt_wipe">โหมดกู้คืนที่ติดตั้ง (%1$s) ไม่รองรับ --prompt_and_wipe_data</string>
+    <string name="fail_unsup_no_update_pkg">โหมดกู้คืนที่ติดตั้ง (%1$s) ไม่รองรับ --update_package</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) ต้องใช้ Android 6.0 (API 23) ขึ้นไป (เฟิร์มแวร์นี้คือ API %1$d)</string>
+    <string name="fail_modem_title">โมเด็มขัดข้อง (CP crash)</string>
+    <string name="fail_modem_sub">ยุติบริการ Radio HAL ของเกสต์ (API 26+) หรือส่ง RIL_UNSOL_MODEM_RESTART และตัดการเชื่อมต่อ /dev/socket/rild เพื่อให้ระบบโทรศัพท์เข้าสู่ขั้นตอนโมเด็มขัดข้องจริง</string>
+    <string name="fail_modem_crashed_badge">ขณะนี้โมเด็มขัดข้อง (ไม่มีบริการ)</string>
+    <string name="fail_modem_mode">ลักษณะการขัดข้อง</string>
+    <string name="fail_modem_mode_ssr">รีสตาร์ทระบบย่อย (กู้คืนอัตโนมัติใน 6 วินาที)</string>
+    <string name="fail_modem_mode_permanent">ขัดข้องถาวร (ออฟไลน์จนกว่าจะกู้คืน)</string>
+    <string name="fail_modem_trigger">ทำให้โมเด็มขัดข้อง</string>
+    <string name="fail_modem_recover">กู้คืนโมเด็ม</string>
+    <string name="fail_modem_crashed_toast">ทำให้โมเด็มขัดข้องในระบบโทรศัพท์เกสต์แล้ว</string>
+    <string name="fail_modem_recovered_toast">กู้คืนโมเด็มแล้ว</string>
+    <string name="fail_corrupt_title">โหมดกู้คืน “Can’t load Android system”</string>
+    <string name="fail_corrupt_sub">รีบูตเข้า /sbin/recovery จริงของเฟิร์มแวร์นี้ด้วย --prompt_and_wipe_data และ --reason เพื่อให้โหมดกู้คืนแสดงข้อความข้อมูลเสียหายของตัวเอง</string>
+    <string name="fail_corrupt_reason">แฟล็ก --reason ของโหมดกู้คืน</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">รีบูตเข้าสู่ข้อความโหมดกู้คืน</string>
+    <string name="fail_avb_green">เขียว (ยืนยันแล้ว / ล็อก)</string>
+    <string name="fail_avb_yellow">เหลือง (คีย์กำหนดเอง / ล็อก)</string>
+    <string name="fail_avb_orange">ส้ม (ปลดล็อกบูตโหลดเดอร์)</string>
+    <string name="fail_avb_red">แดง (dm-verity eio / เสียหาย)</string>
+    <string name="fail_update_title">อัปเดตล้มเหลว (โหมดกู้คืนจริง)</string>
+    <string name="fail_update_sub">วางแพ็กเกจอัปเดตที่จะล้มเหลวไว้ใน /cache/recovery/ แล้วรีบูตเข้า /sbin/recovery จริงด้วย --update_package เพื่อให้โหมดกู้คืนล้มเหลวเอง</string>
+    <string name="fail_update_kind">แพ็กเกจที่จะล้มเหลว</string>
+    <string name="fail_update_kind_sig">OTA zip ไม่มีลายเซ็น (ตรวจสอบลายเซ็นผิดพลาด)</string>
+    <string name="fail_update_kind_corrupt">zip เสียหาย / ไม่ครบ (เปิดไฟล์บีบอัดไม่ได้)</string>
+    <string name="fail_update_kind_missing">ไม่มีเส้นทางแพ็กเกจ (เปิดไฟล์ไม่ได้)</string>
+    <string name="fail_update_kind_status7">สคริปต์อัปเดตจบด้วยรหัส 7 (ERROR: 7 ในโหมดกู้คืน custom/eng)</string>
+    <string name="fail_update_trigger">รีบูตและทำให้อัปเดตล้มเหลวในโหมดกู้คืน</string>
+    <string name="vs_avb_state">สถานะบูตโหลดเดอร์</string>
+    <string name="vs_boot_stock">ดั้งเดิม (ไม่เปลี่ยนแปลง)</string>
+    <string name="vs_avb_state_sub">สิ่งที่เกสต์รายงานเกี่ยวกับ Verified Boot: คุณสมบัติการบูต, /proc/cmdline และบน Android 7+ คือการรับรองคีย์ (ใบรับรองที่ออกใหม่) ใช้กับการตรวจสอบแบบออฟไลน์เท่านั้น \"ดั้งเดิม\" ไม่เปลี่ยนอะไร มีผลเมื่อบูตครั้งถัดไป</string>
+    <string name="vs_avb_state_unsupported">ต้องใช้ Android 6.0 (API 23) ขึ้นไป (เฟิร์มแวร์นี้คือ API %1$d)</string>
+</resources>

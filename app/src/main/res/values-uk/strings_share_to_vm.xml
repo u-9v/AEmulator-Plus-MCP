@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Зберегти у віртуальну машину</string>
+    <string name="share_header_one">«%1$s» буде збережено на SD-картку вибраної ВМ.</string>
+    <string name="share_header_many">Файли (%1$d) буде збережено на SD-картку вибраної ВМ.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Віртуальних машин ще немає. Спочатку імпортуйте прошивку в AEmulator Plus.</string>
+    <string name="share_no_files">Тут немає файлу для збереження.</string>
+    <string name="share_choose_folder">SD-картка · %1$s</string>
+    <string name="share_save_here">Зберегти сюди</string>
+    <string name="share_saving">Збереження…</string>
+    <string name="share_saved_one">«%1$s» збережено в %2$s</string>
+    <string name="share_saved_many">Збережено файлів: %1$d, у %2$s</string>
+    <string name="share_card_unavailable">Не вдається відкрити теку SD-картки цієї ВМ. Перевірте, чи дозволено AEmulator Plus доступ до пам’яті телефона.</string>
+</resources>

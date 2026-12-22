@@ -51,4 +51,5 @@
     <string name="vi_spen_toggle">Način S-Pen</string>
     <string name="m_scale_1x_on">Koristi veličinu piksela 1×</string>
     <string name="m_scale_1x_off">Prilagodi zaslon prozoru</string>
+    <string name="nav_lock">Zaključaj</string>
 </resources>

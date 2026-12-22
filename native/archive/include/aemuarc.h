@@ -116,6 +116,22 @@ int arcrar_select(arcrar *a, uint32_t i);
 /* >0 bytes, 0 at the end of the entry, <0 an arc_status */
 int64_t arcrar_read(arcrar *a, uint8_t *buf, size_t cap);
 
+/* ---- scans (arc_scan.c) -------------------------------------------------------------------------------------- */
+
+/* Index of the first byte that is not zero in p[0..n), or n when they all are. */
+size_t arc_first_nonzero(const uint8_t *p, size_t n);
+/* flags[i] = 1 when block i (blk bytes at p + i * blk) holds a non-zero byte, else 0, for i < count. Returns how many are 1. */
+size_t arc_nonzero_blocks(const uint8_t *p, size_t blk, size_t count, uint8_t *flags);
+
+#define ARC_SIG_GZIP 1u   /* 1f 8b 08 */
+#define ARC_SIG_LZMA 2u   /* 5d 00 00 and 80 / 40 / 00 / 01: lzma-alone with a usual dictionary byte */
+#define ARC_SIG_XZ   4u   /* fd "7zXZ" */
+#define ARC_SIG_CPIO 8u   /* "070701" */
+/* Smallest i in [from, min(to, len)) where a signature of [mask] starts with all its bytes inside [0, len); -1 if none. */
+int64_t arc_find_sig(const uint8_t *p, size_t len, size_t from, size_t to, unsigned mask);
+/* The ARC_SIG_ bit (within [mask]) of the signature at [at], 0 if there is none. */
+unsigned arc_sig_kind(const uint8_t *p, size_t len, size_t at, unsigned mask);
+
 #pragma GCC visibility pop
 #ifdef __cplusplus
 }

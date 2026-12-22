@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Lagre i en virtuell maskin</string>
+    <string name="share_header_one">«%1$s» lagres på SD-kortet i VM-en du velger.</string>
+    <string name="share_header_many">%1$d filer lagres på SD-kortet i VM-en du velger.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Det finnes ingen virtuelle maskiner ennå. Importer fastvare i AEmulator Plus først.</string>
+    <string name="share_no_files">Det er ingen fil å lagre i denne delingen.</string>
+    <string name="share_choose_folder">SD-kort · %1$s</string>
+    <string name="share_save_here">Lagre her</string>
+    <string name="share_saving">Lagrer…</string>
+    <string name="share_saved_one">Lagret «%1$s» i %2$s</string>
+    <string name="share_saved_many">Lagret %1$d filer i %2$s</string>
+    <string name="share_card_unavailable">SD-kortmappen til denne VM-en kan ikke åpnes. Kontroller at AEmulator Plus har lov til å bruke telefonens lagring.</string>
+</resources>

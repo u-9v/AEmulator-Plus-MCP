@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">投放</string>
+    <string name="cast_hint">在此虛擬機的 Chromecast 接收器上播放。它會從 Google 載入 Cast 媒體播放器，因此虛擬機需要網路。其他裝置找到它後，也能照常投放到它。</string>
+    <string name="cast_url">影片、音訊或圖片的網址</string>
+    <string name="cast_url_go">投放</string>
+    <string name="cast_file">選擇檔案…</string>
+    <string name="cast_busy">處理中…接收器啟動播放器可能需要一點時間</string>
+    <string name="cast_idle">未連線</string>
+    <string name="cast_waiting">等待接收器開始監聽（127.0.0.1:8009）…最後回應：%1$s</string>
+    <string name="cast_reconnect">連線</string>
+    <string name="cast_connected">已連線，沒有播放內容</string>
+    <string name="cast_play">播放</string>
+    <string name="cast_pause">暫停</string>
+    <string name="cast_stop">停止</string>
+    <string name="cast_volume">音量</string>
+    <string name="cast_end">停止投放</string>
+</resources>

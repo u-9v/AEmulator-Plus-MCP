@@ -6,7 +6,6 @@
     <string name="catalog_tested_on">အီမူလေတာ %1$s</string>
     <string name="submit_action">ROM တင်ပါ</string>
     <string name="submit_another">နောက်ထပ် တင်ပါ</string>
-    <string name="submit_bad_size">နံပါတ် ရိုက်ထည့်ပါ၊ 0 သို့မဟုတ် ပိုသည်</string>
     <string name="submit_bad_url">တရားဝင် http(s) လင့်ခ် ရိုက်ထည့်ပါ</string>
     <string name="submit_by">သင့်နာမည်</string>
     <string name="submit_categories_failed">ကဏ္ဍများ ရယူ၍ မရပါ: %1$s</string>
@@ -27,10 +26,10 @@
     <string name="submit_required">လိုအပ်သည်</string>
     <string name="submit_rom_version">ROM ဗားရှင်း</string>
     <string name="submit_send">တင်ပါ</string>
-    <string name="submit_size_mb">ဖိုင်အရွယ်အစား MB (မသုံးလည်းရသည်)</string>
-    <string name="submit_success">ကျေးဇူးတင်ပါသည်! သင့် ROM တင်ပြီးပါပြီ၊ စစ်ဆေးပြီးနောက် catalog တွင် ပေါ်လာမည်။</string>
+    <string name="submit_success">ကျေးဇူးတင်ပါသည်! သင့် ROM တင်ပြီးပါပြီ၊ စစ်ဆေးပြီးနောက် catalog တွင် ပေါ်လာမည်။\n\nတင်သွင်းချက်ကို ဆောင်ရွက်ရန် ၄၈ နာရီအထိ ကြာပါသည်။</string>
     <string name="submit_title">ROM တင်ပါ</string>
     <string name="submit_url">ဒေါင်းလုဒ် URL</string>
     <string name="submit_variant">အမျိုးအစား</string>
     <string name="submit_version">ဗားရှင်း ကဏ္ဍ</string>
+    <string name="submit_android_version">Android ဗားရှင်း (မဖြစ်မနေ မဟုတ်)</string>
 </resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Emitiraj</string>
+    <string name="cast_hint">Reproducira se na Chromecast prijamniku ovog VM-a. On učitava Googleov Cast player, pa VM treba internet. I drugi uređaji mogu emitirati na njega na uobičajen način kad ga vide.</string>
+    <string name="cast_url">Web-adresa videozapisa, zvuka ili slike</string>
+    <string name="cast_url_go">Emitiraj</string>
+    <string name="cast_file">Odaberi datoteku…</string>
+    <string name="cast_busy">Radim… prijamniku može trebati neko vrijeme da pokrene player</string>
+    <string name="cast_idle">Nije povezano</string>
+    <string name="cast_waiting">Čeka se da prijamnik počne slušati (127.0.0.1:8009)… zadnji odgovor: %1$s</string>
+    <string name="cast_reconnect">Poveži</string>
+    <string name="cast_connected">Povezano, ništa se ne reproducira</string>
+    <string name="cast_play">Reproduciraj</string>
+    <string name="cast_pause">Pauziraj</string>
+    <string name="cast_stop">Zaustavi</string>
+    <string name="cast_volume">Glasnoća</string>
+    <string name="cast_end">Prekini emitiranje</string>
+</resources>

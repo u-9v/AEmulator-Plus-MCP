@@ -51,4 +51,5 @@
     <string name="vi_spen_toggle">حالت S-Pen</string>
     <string name="m_scale_1x_on">استفاده از اندازه پیکسل 1×</string>
     <string name="m_scale_1x_off">جا دادن صفحه در پنجره</string>
+    <string name="nav_lock">قفل</string>
 </resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Varpa</string>
+    <string name="cast_hint">Spilast á Chromecast-móttakara þessarar sýndarvélar. Hann hleður Cast-margmiðlunarspilaranum frá Google svo sýndarvélin þarf netsamband. Önnur tæki geta líka varpað til hennar á venjulegan hátt þegar þau sjá hana.</string>
+    <string name="cast_url">Veffang myndbands, hljóðs eða myndar</string>
+    <string name="cast_url_go">Varpa</string>
+    <string name="cast_file">Velja skrá…</string>
+    <string name="cast_busy">Vinnur… það getur tekið móttakarann smá stund að ræsa spilarann</string>
+    <string name="cast_idle">Ekki tengt</string>
+    <string name="cast_waiting">Bíð eftir að móttakarinn byrji að hlusta (127.0.0.1:8009)… síðasta svar: %1$s</string>
+    <string name="cast_reconnect">Tengjast</string>
+    <string name="cast_connected">Tengt, ekkert í spilun</string>
+    <string name="cast_play">Spila</string>
+    <string name="cast_pause">Gera hlé</string>
+    <string name="cast_stop">Stöðva</string>
+    <string name="cast_volume">Hljóðstyrkur</string>
+    <string name="cast_end">Hætta vörpun</string>
+</resources>

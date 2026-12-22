@@ -1,8 +1,10 @@
+/* Modified for AEmulator Plus, 2026-12-20: the scans for the start of a compressed kernel, an appended ramdisk or an initramfs cpio run in libaemuarc (Scan.find) instead of byte by byte in Kotlin. */
 /* Modified for AEmulator Super Plus, 2026-10-11: Sony ELF boot images. GPL-3.0; see LICENSE and NOTICE.md. */
 package app.aemu.importer
 
 import app.aemu.core.LegacyFirmware
 import app.aemu.archive.ArcStreams
+import app.aemu.archive.Scan
 import app.aemu.core.VmSettings
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -19,6 +21,8 @@ import java.util.zip.Inflater
 object BootImage {
     // Sunset: bound untrusted decompression, including embedded Samsung kernels.
     private const val MAX_DECODED = 128 * 1024 * 1024
+    /** The stream starts a compressed kernel can have inside a zImage. */
+    private const val COMPRESSED_SIGS = Scan.GZIP or Scan.LZMA or Scan.XZ
 
     /**
      * Memory ceiling for the LZMA / XZ decoders, in KiB (the unit of the xz-java constructors). The decoder needs the stream's
@@ -142,16 +146,16 @@ object BootImage {
      * the kernel followed by a gzip-compressed newc cpio, found by scanning for a gzip stream that holds init.rc.
      */
     private fun fromAppendedRamdisk(img: ByteArray): List<CpioEntry>? {
-        var i = 0
-        while (i < img.size - 16) {
-            if (img[i] == 0x1f.toByte() && img[i + 1] == 0x8b.toByte() && img[i + 2] == 0x08.toByte()) {
-                val entries = runCatching {
-                    val d = gunzipLenient(img.copyOfRange(i, img.size))
-                    if (d.size > 6 && String(d, 0, 6, Charsets.ISO_8859_1) == "070701") cpio(d) else null
-                }.getOrNull()
-                if (entries != null && holdsInitScript(entries)) return entries
-            }
-            i++
+        var at = 0
+        while (true) {
+            val i = Scan.find(img, at, img.size - 16, Scan.GZIP)
+            if (i < 0) break
+            at = i + 1
+            val entries = runCatching {
+                val d = gunzipLenient(img.copyOfRange(i, img.size))
+                if (d.size > 6 && String(d, 0, 6, Charsets.ISO_8859_1) == "070701") cpio(d) else null
+            }.getOrNull()
+            if (entries != null && holdsInitScript(entries)) return entries
         }
         return null
     }
@@ -216,13 +220,14 @@ object BootImage {
 
     private fun fromZImage(img: ByteArray): List<CpioEntry>? {
         // ищем сжатое ядро внутри zImage: gzip (большинство), LZMA/XZ (i9100 и др. кастомные ядра)
-        for (i in 0 until img.size - 6) {
-            val gz = img[i] == 0x1f.toByte() && img[i + 1] == 0x8b.toByte() && img[i + 2] == 0x08.toByte()
-            val lz = img[i] == 0x5d.toByte() && img[i + 1] == 0x00.toByte() && img[i + 2] == 0x00.toByte() &&
-                (img[i + 3] == 0x80.toByte() || img[i + 3] == 0x40.toByte() || img[i + 3] == 0x00.toByte() || img[i + 3] == 0x01.toByte())
-            val xz = img[i] == 0xfd.toByte() && img[i + 1] == '7'.code.toByte() && img[i + 2] == 'z'.code.toByte() &&
-                img[i + 3] == 'X'.code.toByte() && img[i + 4] == 'Z'.code.toByte()
-            if (!gz && !lz && !xz) continue
+        // the scan for the next stream start runs in libaemuarc (Scan); the same three signatures as before
+        var at = 0
+        while (true) {
+            val i = Scan.find(img, at, img.size - 6, COMPRESSED_SIGS).also { at = it + 1 }
+            if (i < 0) break
+            val kind = Scan.kindAt(img, i, COMPRESSED_SIGS)
+            val gz = kind == Scan.GZIP
+            val lz = kind == Scan.LZMA
             val kernel = runCatching {
                 val tail = img.copyOfRange(i, img.size)
                 when {
@@ -268,15 +273,17 @@ object BootImage {
 
     /** initramfs внутри распакованного ядра: несжатый cpio или gzip/lzma с cpio. */
     private fun findCpio(k: ByteArray): List<CpioEntry>? {
-        val magic = "070701".toByteArray()
-        var i = 0
-        while (i < k.size - 6) {
-            if (k[i] == magic[0] && k[i + 1] == magic[1] && k[i + 2] == magic[2] && k[i + 3] == magic[3] && k[i + 4] == magic[4] && k[i + 5] == magic[5]) {
+        var at = 0
+        while (true) {
+            // the next "070701" or gzip start, found natively (a kernel is tens of MB, nearly all of it neither)
+            val i = Scan.find(k, at, k.size - 6, Scan.CPIO or Scan.GZIP)
+            if (i < 0) break
+            at = i + 1
+            if (Scan.kindAt(k, i, Scan.CPIO) != 0) {
                 val entries = runCatching { cpio(k.copyOfRange(i, k.size)) }.getOrNull()
                 if (entries != null && entries.any { it.name == "init.rc" }) return entries
                 if (entries != null) nestedBoot(entries)?.let { return it }
-            }
-            if (k[i] == 0x1f.toByte() && k[i + 1] == 0x8b.toByte() && k[i + 2] == 0x08.toByte()) {
+            } else {
                 val inner = runCatching { gunzipLenient(k.copyOfRange(i, minOf(k.size, i + 64 * 1024 * 1024))) }.getOrNull()
                 if (inner != null && inner.size > 6 && String(inner, 0, 6) == "070701") {
                     val entries = runCatching { cpio(inner) }.getOrNull()
@@ -284,7 +291,6 @@ object BootImage {
                     if (entries != null) nestedBoot(entries)?.let { return it }
                 }
             }
-            i++
         }
         return null
     }
@@ -408,13 +414,13 @@ object BootImage {
 
     private fun findBannerInCompressed(img: ByteArray): String? {
         var tries = 0
-        for (i in 0 until img.size - 6) {
-            val gz = img[i] == 0x1f.toByte() && img[i + 1] == 0x8b.toByte() && img[i + 2] == 0x08.toByte()
-            val lz = img[i] == 0x5d.toByte() && img[i + 1] == 0x00.toByte() && img[i + 2] == 0x00.toByte() &&
-                (img[i + 3] == 0x80.toByte() || img[i + 3] == 0x40.toByte() || img[i + 3] == 0x00.toByte() || img[i + 3] == 0x01.toByte())
-            val xz = img[i] == 0xfd.toByte() && img[i + 1] == '7'.code.toByte() && img[i + 2] == 'z'.code.toByte() &&
-                img[i + 3] == 'X'.code.toByte() && img[i + 4] == 'Z'.code.toByte()
-            if (!gz && !lz && !xz) continue
+        var at = 0
+        while (true) {
+            val i = Scan.find(img, at, img.size - 6, COMPRESSED_SIGS).also { at = it + 1 }
+            if (i < 0) break
+            val kind = Scan.kindAt(img, i, COMPRESSED_SIGS)
+            val gz = kind == Scan.GZIP
+            val lz = kind == Scan.LZMA
             if (++tries > 64) return null
             val k = runCatching {
                 val tail = img.copyOfRange(i, img.size)

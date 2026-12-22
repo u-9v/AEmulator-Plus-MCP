@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Raidió agus cárta SIM</string>
+    <string name="radio_off">Níl raidió aithriste ar an bhfón seo: tá sé múchta i socruithe an VM (Raidió), nó níor thosaigh Firefox OS go fóill.</string>
+    <string name="radio_sim">Cárta SIM</string>
+    <string name="radio_sim_ready">Curtha isteach agus réidh</string>
+    <string name="radio_sim_absent">Gan cárta SIM</string>
+    <string name="radio_sim_pin">Faoi ghlas, ag iarraidh an PIN (1234)</string>
+    <string name="radio_sim_puk">Blocáilte, ag iarraidh an PUK (12345678)</string>
+    <string name="radio_signal">Comhartha: %1$d as 31</string>
+    <string name="m_call_hangup">Cuireann an glaoiteoir síos an fón</string>
+    <string name="m_call_no_call">Níl aon ghlao ann</string>
+    <string name="m_call_not_ready">Ní féidir leis an bhfón glao a ghlacadh anois: tá an raidió múchta, níl cárta SIM inúsáidte ann, nó níor cheangail Firefox OS leis an móideim go fóill</string>
+</resources>

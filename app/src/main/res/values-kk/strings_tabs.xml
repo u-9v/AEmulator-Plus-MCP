@@ -16,4 +16,6 @@
     <string name="tab_split_action">Бөлу</string>
     <string name="tab_bar_hide">Қойындылар жолағын жасыру</string>
     <string name="tab_bar_show">Қойындылар жолағын көрсету</string>
+    <string name="tab_status_booting">Жүктелуде</string>
+    <string name="tab_status_failed">Жүктелмеді</string>
 </resources>

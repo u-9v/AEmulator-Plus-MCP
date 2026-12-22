@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">virtual machine တွင် သိမ်းရန်</string>
+    <string name="share_header_one">“%1$s” ကို သင်ရွေးသည့် VM ၏ SD ကတ်တွင် သိမ်းမည်။</string>
+    <string name="share_header_many">ဖိုင် %1$d ခုကို သင်ရွေးသည့် VM ၏ SD ကတ်တွင် သိမ်းမည်။</string>
+    <string name="share_vm_id">ID- %1$s</string>
+    <string name="share_no_vms">virtual machine မရှိသေးပါ။ AEmulator Plus တွင် firmware ကို ဦးစွာ တင်သွင်းပါ။</string>
+    <string name="share_no_files">ဤမျှဝေမှုတွင် သိမ်းစရာ ဖိုင်မရှိပါ။</string>
+    <string name="share_choose_folder">SD ကတ် · %1$s</string>
+    <string name="share_save_here">ဤနေရာတွင် သိမ်းရန်</string>
+    <string name="share_saving">သိမ်းနေသည်…</string>
+    <string name="share_saved_one">“%1$s” ကို %2$s တွင် သိမ်းပြီးပြီ</string>
+    <string name="share_saved_many">ဖိုင် %1$d ခုကို %2$s တွင် သိမ်းပြီးပြီ</string>
+    <string name="share_card_unavailable">ဤ VM ၏ SD ကတ်ဖိုင်တွဲကို ဖွင့်မရပါ။ AEmulator Plus ကို ဖုန်း၏ သိုလှောင်ခန်း သုံးခွင့်ပြုထားကြောင်း စစ်ဆေးပါ။</string>
+</resources>

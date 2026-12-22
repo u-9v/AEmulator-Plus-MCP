@@ -8,6 +8,8 @@ enum class NavButton(val id: String, val scanCode: Int) {
     LEFT("left", 105), RIGHT("right", 106), CENTER("center", 353),
     /** Green and red phone keys of feature-phone era handsets: KEY_SEND (CALL) and KEY_END (ENDCALL). */
     CALL("call", 231), END_CALL("end_call", 107),
+    /** The two soft keys under the screen of a KaiOS phone (Linux KEY_... codes 357 and 358, SOFT_LEFT / SOFT_RIGHT in its keypad layout). */
+    SOFT_LEFT("soft_left", 357), SOFT_RIGHT("soft_right", 358),
     /** Samsung's Lock key, see [LockKey]. Not a choice in the settings: [NavControls.withLockKey] adds it for firmware that has it. */
     LOCK("lock", LockKey.SCAN);
 }
@@ -18,6 +20,11 @@ object NavControls {
     const val MMI_BUTTONS = "volume_up,volume_down,power,home,back"
     /** Added for AEmulator Plus (2026-12-13): Firefox OS phones have a Home key, a volume rocker and power; Back is the Escape key Gaia's screens answer to. */
     const val FIREFOX_BUTTONS = "home,back,volume_up,volume_down,power"
+    /**
+     * Added for AEmulator Plus (2026-12-21): the keypad of a KaiOS phone as the navigation strip: soft keys, the D-pad, its centre key, Call and
+     * End (the red key also ends the call and, held, is power). The digits are the Keypad input method's.
+     */
+    const val KAIOS_BUTTONS = "soft_left,up,center,down,soft_right,left,right,call,back,end_call,volume_up,volume_down,power"
     /**
      * Recoveries (CWM, stock AOSP, vendor ones) have no touch menu on old devices: volume moves the highlight, power
      * selects, back goes up a level. Used while booted into recovery when the user kept the default buttons.

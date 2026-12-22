@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">開機動畫</string>
+    <string name="bootanim_firmware">韌體預設</string>
+    <string name="bootanim_custom">自訂 zip（%1$s），下次啟動起使用</string>
+    <string name="bootanim_choose">匯入 bootanimation.zip…</string>
+    <string name="bootanim_hint">此 zip 會以 bootanimation.zip 安裝到 Android 尋找它的位置，並使用標準開機動畫程式，不論韌體通常啟動的是什麼（samsungani、playlogos1）。</string>
+    <string name="bootanim_bad_zip">這不是開機動畫：%1$s</string>
+</resources>

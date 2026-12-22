@@ -281,7 +281,7 @@ static void pb_setup_list(struct pb *p, int n) {
     }
 }
 
-static void pb_reg_new(struct pb *p, int voice, int up, int rat) {
+static void pb_reg_new(struct pb *p, int voice, int up, int rat, int nr_sa) {
     u32 identity_offset = voice ? 32 : 16;
     u32 size = voice ? 120 : 112;
     u8 *registration = aalloc(size);
@@ -307,12 +307,13 @@ static void pb_reg_new(struct pb *p, int voice, int up, int rat) {
     int parent, child, i;
 
     state[0] = up ? 1 : 0;
-    state[1] = up ? (nr ? RAT_LTE : rat) : 0;
+    state[1] = up ? ((nr && !nr_sa) ? RAT_LTE : rat) : 0;
     if (!voice) {
         state[3] = 1;
         if (up && lte) registration[104] = 1;
         if (up && nr) {
-            registration[107] = 1;
+            registration[107] = nr_sa ? 0 : 1;
+            registration[108] = 0;
             registration[109] = 1;
         }
     }
@@ -348,7 +349,7 @@ static void pb_reg_new(struct pb *p, int voice, int up, int rat) {
     }
 }
 
-static void pb_signal_14(struct pb *p, int up, int rat) {
+static void pb_signal_14(struct pb *p, int up, int rat, int nr_mmwave) {
     i32 *signal = aalloc(108);
     int i;
 
@@ -359,9 +360,12 @@ static void pb_signal_14(struct pb *p, int up, int rat) {
         signal[10] = 10;
         signal[11] = 100;
         if (rat == RAT_NR) {
-            signal[21] = 90;
-            signal[22] = 10;
-            signal[23] = 20;
+            signal[21] = nr_mmwave ? 78 : 85;
+            signal[22] = nr_mmwave ? 8 : 10;
+            signal[23] = nr_mmwave ? 25 : 20;
+            signal[24] = nr_mmwave ? 78 : 85;
+            signal[25] = nr_mmwave ? 8 : 10;
+            signal[26] = nr_mmwave ? 25 : 20;
         }
     } else if (up && rat == RAT_TD_SCDMA) {
         signal[14] = 20;
@@ -423,9 +427,13 @@ static void pb_setup_14(struct pb *p, int list, int active, int cause) {
     pb_empty_children(p, parent, 88, 1);
 }
 
-static void pb_channels_14(struct pb *p, int active, int rat) {
+static void pb_channels_14(struct pb *p, int active, int rat, int nr_sa, int nr_mmwave) {
     const int nr = rat == RAT_NR;
-    const int count = !active ? 0 : (nr || rat == RAT_LTE_CA) ? 2 : 1;
+    const int sa = nr && nr_sa;
+    const int count = !active ? 0 : (sa ? 1 : (nr || rat == RAT_LTE_CA) ? 2 : 1);
+    const int nr_bw = nr_mmwave ? 400000 : 100000;
+    const int nr_range = nr_mmwave ? 4 : 3;
+    const int nr_channel = nr_mmwave ? 2079165 : 633984;
     struct hstr *vector = aalloc(16);
     u8 *cells = aalloc(96);
     i32 *cid = aalloc(8);
@@ -440,11 +448,13 @@ static void pb_channels_14(struct pb *p, int active, int rat) {
         u8 *cell = cells + 48 * i;
         i32 *fields = (i32 *)cell;
         struct hstr *context_ids = (struct hstr *)(cell + 24);
+        int is_nr_cell = sa || (nr && i == 1);
 
         fields[0] = i == 0 ? 1 : 2;
-        fields[1] = i == 1 && nr ? 100000 : 20000;
-        fields[2] = i == 1 && nr ? RAT_NR : RAT_LTE;
-        fields[4] = i == 1 && nr ? 3 : 2;
+        fields[1] = is_nr_cell ? nr_bw : 20000;
+        fields[2] = is_nr_cell ? RAT_NR : RAT_LTE;
+        fields[4] = is_nr_cell ? nr_range : 2;
+        fields[5] = is_nr_cell ? nr_channel : 1850;
         fields[10] = i + 1;
         context_ids->ptr = (u64)(uptr)cid;
         context_ids->size = 1;

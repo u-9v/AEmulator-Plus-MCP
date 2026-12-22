@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Animasi but</string>
+    <string name="bootanim_firmware">Lalai perisian tegar</string>
+    <string name="bootanim_custom">Zip tersuai (%1$s), digunakan mulai permulaan seterusnya</string>
+    <string name="bootanim_choose">Import bootanimation.zip…</string>
+    <string name="bootanim_hint">Zip dipasang sebagai bootanimation.zip di tempat Android mencarinya dan program animasi but standard digunakan, walau apa pun yang biasanya dimulakan perisian tegar (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Ini bukan animasi but: %1$s</string>
+</resources>

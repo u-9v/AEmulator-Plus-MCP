@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">بث</string>
+    <string name="cast_hint">يُشغَّل على مستقبِل Chromecast في هذا الجهاز الافتراضي. يحمّل مشغّل وسائط Cast من Google، لذا يحتاج الجهاز إلى الإنترنت. ويمكن للأجهزة الأخرى البث إليه بالطريقة المعتادة متى ظهر لها.</string>
+    <string name="cast_url">عنوان ويب لفيديو أو صوت أو صورة</string>
+    <string name="cast_url_go">بث</string>
+    <string name="cast_file">اختيار ملف…</string>
+    <string name="cast_busy">جارٍ العمل… قد يستغرق المستقبِل وقتًا لبدء مشغّله</string>
+    <string name="cast_idle">غير متصل</string>
+    <string name="cast_waiting">في انتظار أن يبدأ المستقبِل الاستماع (127.0.0.1:8009)… آخر رد: %1$s</string>
+    <string name="cast_reconnect">اتصال</string>
+    <string name="cast_connected">متصل، لا يوجد تشغيل</string>
+    <string name="cast_play">تشغيل</string>
+    <string name="cast_pause">إيقاف مؤقت</string>
+    <string name="cast_stop">إيقاف</string>
+    <string name="cast_volume">مستوى الصوت</string>
+    <string name="cast_end">إيقاف البث</string>
+</resources>

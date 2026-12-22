@@ -10,15 +10,13 @@
     <string name="submit_rom_version">ROM 버전</string>
     <string name="submit_device">기기</string>
     <string name="submit_url">다운로드 URL</string>
-    <string name="submit_size_mb">파일 크기(MB, 선택 사항)</string>
     <string name="submit_emulator">에뮬레이터 버전(선택 사항)</string>
     <string name="submit_by">이름</string>
     <string name="submit_notes">메모(선택 사항)</string>
     <string name="submit_send">제출</string>
     <string name="submit_required">필수</string>
     <string name="submit_bad_url">올바른 http(s) 링크를 입력하세요</string>
-    <string name="submit_bad_size">0 이상의 숫자를 입력하세요</string>
-    <string name="submit_success">감사합니다! ROM이 제출되었으며 검토 후 카탈로그에 표시됩니다.</string>
+    <string name="submit_success">감사합니다! ROM이 제출되었으며 검토 후 카탈로그에 표시됩니다.\n\n제출물 처리에는 최대 48시간이 걸립니다.</string>
     <string name="submit_another">하나 더 제출</string>
     <string name="submit_close">닫기</string>
     <string name="submit_categories_failed">카테고리를 불러오지 못했습니다: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">제출자: %1$s</string>
     <string name="submit_not_direct_title">직접 링크 필요</string>
     <string name="submit_not_direct_text">제출은 ROM 파일의 직접 다운로드 링크여야 합니다. 웹페이지 링크나 페이지를 먼저 열어야 하는 파일 호스트는 받지 않습니다.\n\n업로드는 archive.org를 권장합니다.</string>
+    <string name="submit_android_version">Android 버전(선택사항)</string>
 </resources>

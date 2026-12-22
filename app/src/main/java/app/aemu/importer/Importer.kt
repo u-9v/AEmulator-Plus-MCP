@@ -1,3 +1,5 @@
+/* Modified for AEmulator Plus, 2026-12-20: decode and write overlap in the big extraction copies. writeFile, spill, the 7z / native rar unpackers and copyReporting hand the reading (decoding) of an entry to a helper thread that runs ahead of the writes (PipelinedCopy); an entry under 2 MB, and every write, progress and space check, stay on the importer's own thread. */
+/* Modified for AEmulator Plus, 2026-12-19: faster zip / rar / 7z unpacking of file trees: writeFile reads and writes in 1 MB blocks through one shared buffer, checks free space every 8 MB, renames rar / 7z members that were already unpacked to a temp file instead of copying them again (moveExtracted), sets modes with one chmod, and per-entry progress is throttled (entryProgress). FirmwareContainers.destination remembers the folders it has verified. */
 /* Modified for AEmulator Plus, 2026-11-22: a rar is first read by libaemuarc (RarReaders: RAR 3/4/5, PPMd, filters, solid; several times faster than junrar, and the only reader of RAR 5); junrar remains the fallback for what the native reader refuses (RAR 1.x/2.x, volume sets, custom filters) or fails on. */
 /* Modified for AEmulator Plus, 2026-11-18: a rar is unpacked whole to a temp folder in one pass and planned/imported from the files, like a 7z (extractRar, importExtractedArchive); planRar and its repeated per-member extraction are gone. */
 /* Modified for AEmulator Plus, 2026-11-15: Microsoft MS_ProjectA (Windows 10 Mobile Android subsystem) import: an LZX .cab holding aow.wim, or the bare WIM (importWindowsCab, importWimFile).
@@ -64,7 +66,7 @@ import java.nio.file.StandardOpenOption
  *  - Huawei dload/UPDATE.APP (packet chain, YAFFS2 system + boot/recovery images)
  *  - Acer flash package (*.bin / *.nb0: record table + YAFFS2 rootfs.img / system.img)
  *  - Sony Flashtool .ftf (ZIP из .sin v1–v4: system, kernel (ELF), fotakernel) и отдельные .sin
- *  - system.img: ext2/3/4, в том числе sparse (и разбитый на части: system.img_sparsechunk.N, system_sparsechunkN, system.img.N, system.N, system_N …)
+ *  - system.img: ext2/3/4, в том числе sparse (и разбитый на части: system.img_sparsechunk.N, <любой раздел>.img_sparsechunk.N (super, product, cust …), system_sparsechunkN, system.img.N, system.N, system_N …)
  *  - system.new.dat(.br) + system.transfer.list (OTA 5.x–6.x)
  *  - уже готовое дерево rootfs в tar.gz (например, из стендов HTC)
  *  - Microsoft MS_ProjectA (Windows 10 Mobile, подсистема Android): *.cab с aow.wim внутри, либо сам aow.wim
@@ -94,8 +96,8 @@ class Importer(
     private var gotSystem = false
     private var gotOem = false
     private var gotVendor = false
-    /** the firmware came with a splash picture (stored in the machine's folder, see SplashScreens) */
-    private var gotSplash = false
+    /** the splash pictures the firmware came with, kept in the machine's folder (see SplashScreens): family ("splash" / "logo") -> rank of the file it came from */
+    private val splashTaken = HashMap<String, Int>()
     /** a Samsung CSC package found in the firmware, kept aside until build.prop shows whether this is Samsung firmware */
     private var pendingCsc: File? = null
     /** The system partition held the whole root file system (Android 7+ A/B "system-as-root": init, init*.rc, sepolicy, sbin/ at its top). */
@@ -182,7 +184,7 @@ class Importer(
         useDeferredBoot()
         // build.prop is optional: some dumps/ports lack it, Analyzer infers the version from the tree
         // Modified for AEmulator Plus (2026-12-13): Firefox OS has no Java framework at all; it boots Gecko instead (FirefoxOs).
-        if (LegacyFirmware.frameworkDirName(root) == null && !app.aemu.core.FirefoxOs.isFirefoxOs(root) && !app.aemu.core.CastOs.isCastOs(root)) {
+        if (LegacyFirmware.frameworkDirName(root) == null && !app.aemu.core.FirefoxOs.isFirefoxOs(root) && !app.aemu.core.KaiOs.isKaiOs(root) && !app.aemu.core.CastOs.isCastOs(root) && !app.aemu.core.UbuntuTouch.isUbuntuTouch(root)) {
             if (!File(root, "system/build.prop").isFile)
                 throw LocalizedIOException("no Android system partition found in file", R.string.imp_no_android_system_partition_found_in)
             // Modified for AEmulator Plus (2026-12-06): a build.prop alone is no system (the boot would stop at "firmware tree missing").
@@ -190,10 +192,12 @@ class Importer(
             throw LocalizedIOException("system partition was not imported (no system/framework)", R.string.imp_no_android_system_partition_found_in)
         }
         finishTree()
-        // CastOS: glibc comes from the boot.img ramdisk, which a stock OTA ships encrypted
+        // CastOS: glibc and libc++ come from the boot.img ramdisk (xz-compressed in a stock OTA, gzip in EurekaROM); an image without them cannot run
         if (app.aemu.core.CastOs.isCastOs(root)) app.aemu.core.CastOs.missingLibrary(root)?.let {
-            throw LocalizedIOException("CastOS: $it is missing; add an unencrypted boot.img that matches this system", R.string.imp_castos_missing_library, it)
+            throw LocalizedIOException("CastOS: $it is missing; the boot.img ramdisk must carry glibc and libc++ (use the boot.img that belongs to this system)", R.string.imp_castos_missing_library, it)
         }
+        // Ubuntu Touch: the boot.img is Halium's initramfs (it finds and mounts the rootfs on a phone; nothing in it is a system)
+        ramdisk?.let { rd -> if (app.aemu.core.UbuntuTouch.isHaliumRamdisk(rd.map { it.name })) log("boot: Halium initramfs (Ubuntu Touch), ${rd.size} entries") }
         applyPendingCsc()
         // Samsung stock apps that are links into /preload: say at once if that partition did not come with the package
         runCatching { PreloadLinks.describe(PreloadLinks.scan(root)) }.getOrNull()?.let { log("preload: $it") }
@@ -208,7 +212,7 @@ class Importer(
         TreeFixer(ctx, paths, img, log).sanitize()
         // now, not at the first start: the phone's ART clean-up can delete the precompiled code of a VM that waits overnight
         TreeFixer(ctx, paths, img, log).run { shelterOat(); keepOatCopies() }
-        val settings = if (gotSplash) img.settings.copy(splash = app.aemu.core.SplashScreens.IMPORTED) else img.settings
+        val settings = app.aemu.core.SplashScreens.firmwareChoice(splashTaken)?.let { img.settings.copy(splash = it) } ?: img.settings
         ImageStore.save(ctx, img.copy(settings = settings, sizeBytes = ImageStore.du(paths.dir)))
         onProgress(lt(R.string.import_ready), 1f)
         log("import: $files files, ${bytes shr 20} MB")
@@ -244,6 +248,10 @@ class Importer(
     }
 
     private val VOLUME_NAME = Regex("(?i)(.+\\.(?:7z|zip|rar|tar))\\.(\\d{3})")
+    // Added 2026-12-20: any "<name>.001" style volume. Download sites rename "x.zip.001" to "x_zip_t0.001" (the dot of the inner
+    // extension became an underscore), so the archive extension cannot be required. Such a name only counts as a volume set when at
+    // least two files of the same stem were picked (see groupVolumes): a lone "foo.001" is passed on as an ordinary file.
+    private val GENERIC_VOLUME_NAME = Regex("(?i)(.+)\\.(\\d{3})")
 
     /**
      * Files picked together that are the volumes of one split archive (x.7z.001, x.7z.002 ...) become ONE source named like the
@@ -253,17 +261,28 @@ class Importer(
     private fun groupVolumes(sources: List<Source>, sets: java.util.IdentityHashMap<Source, List<Source>>): List<Source> {
         val out = ArrayList<Source>()
         val groups = LinkedHashMap<String, MutableList<Pair<Int, Source>>>()
+        val generic = LinkedHashMap<String, MutableList<Pair<Int, Source>>>()
+        // pass 1: names with a known archive extension are volumes on their own; every other "x.NNN" is only a candidate
         for (s in sources) {
             val base = s.name.replace('\\', '/').substringAfterLast('/')
             val m = VOLUME_NAME.matchEntire(base)
-            if (m == null) { out.add(s); continue }
-            groups.getOrPut(m.groupValues[1].lowercase()) { ArrayList() }.add(m.groupValues[2].toInt() to s)
+            if (m != null) { groups.getOrPut(m.groupValues[1].lowercase()) { ArrayList() }.add(m.groupValues[2].toInt() to s); continue }
+            val g = GENERIC_VOLUME_NAME.matchEntire(base)
+            if (g != null) generic.getOrPut(g.groupValues[1].lowercase()) { ArrayList() }.add(g.groupValues[2].toInt() to s)
+            else out.add(s)
+        }
+        // pass 2: candidates become a volume set when two or more share a stem and the first part (001) is among them
+        for ((_, list) in generic) {
+            if (list.size >= 2 && list.any { it.first == 1 }) {
+                val stem = GENERIC_VOLUME_NAME.matchEntire(list.minByOrNull { it.first }!!.second.name.replace('\\', '/').substringAfterLast('/'))!!.groupValues[1]
+                groups.getOrPut("generic:" + stem.lowercase()) { ArrayList() }.addAll(list)
+            } else list.forEach { out.add(it.second) }
         }
         for ((_, list) in groups) {
             list.sortBy { it.first }
             val first = list[0].second
             val firstBase = first.name.replace('\\', '/').substringAfterLast('/')
-            val archive = VOLUME_NAME.matchEntire(firstBase)!!.groupValues[1]
+            val archive = (VOLUME_NAME.matchEntire(firstBase) ?: GENERIC_VOLUME_NAME.matchEntire(firstBase))!!.groupValues[1]
             list.forEachIndexed { i, p ->
                 if (p.first != i + 1) throw IOException("volume $archive.${"%03d".format(i + 1)} of the split archive is missing: pick all of its parts together")
             }
@@ -390,14 +409,25 @@ class Importer(
         return buf.array()
     }
 
-    /** A splash file or partition of the firmware: the first one that can be read becomes the machine's splash screen. Never fails the import. */
+    /**
+     * A splash or logo file or partition of the firmware (splash.img, splash.bin, logo.bin, logo.img, a plain "logo", a picture named so ...).
+     * The firmware's splash and its logo are both kept, each as a picture of the machine, so either can be chosen in the settings; of several files
+     * of one kind the first one that can be read wins, a better ranked one replaces it. The machine starts with the best ranked of the two.
+     * Never fails the import.
+     */
     private fun takeSplash(name: String, read: () -> ByteArray?) {
-        if (gotSplash || !::paths.isInitialized) return
+        val base = name.replace('\\', '/').substringAfterLast('/')
+        val family = app.aemu.core.SplashScreens.family(base) ?: return
+        // splash.* beats logo / logo.bin, which beat logo.png and the like: a package's artwork must not shadow the boot picture
+        val rank = app.aemu.core.SplashScreens.rank(base)
+        if (!::paths.isInitialized || rank <= (splashTaken[family] ?: 0)) return
+        var taken = false
         runCatching {
             val data = read()
-            gotSplash = data != null && app.aemu.core.SplashScreens.save(data, File(paths.dir, app.aemu.core.SplashScreens.IMPORTED))
+            taken = data != null && app.aemu.core.SplashScreens.save(data, File(paths.dir, app.aemu.core.SplashScreens.firmwareFile(family)))
         }
-        log(if (gotSplash) "splash screen <- $name" else "splash: $name is not a picture this can read, skipped")
+        if (taken) splashTaken[family] = rank
+        log(if (taken) "splash screen ($family) <- $name" else "splash: $name is not a picture this can read, skipped")
     }
 
     private fun takeSplash(name: String, src: RandomSource): Unit = takeSplash(name) {
@@ -446,7 +476,14 @@ class Importer(
                 val part = PartKinds.logical(logical)
                 if (part.kind == PartKind.SKIP) { log("super: $logical skipped, not a name the guest root can hold"); continue }
                 val piece = SliceStaged("$logical.img", s, p.extents.map { it.superOffset to it.length }).also { it.origin = 1 }
-                picks.add(Pick(piece, part, "$logical.img") { piece.use { headOf(it, 4160) } })
+                // Modified for AEmulator Plus (2026-12-18): a delta super (MediaTek/Transsion "Open" super.img, flashed over the base
+                // one) lists system / vendor / product / system_ext with their full size, but their sparse chunks are DONT_CARE: the
+                // data is already in the base super. The table alone says "system", so such an empty partition used to beat the real
+                // one of the base super (same group, first in the archive wins) and the import ended with "no system partition found".
+                // A logical partition whose first bytes read as zeros holds no file system: leave it out, the real one is taken.
+                val lead = piece.use { headOf(it, 4160) }
+                if (PartitionChoice.isBlank(lead, lead.size)) { log("super: $logical is empty (no data in this image), skipped"); continue }
+                picks.add(Pick(piece, part, "$logical.img") { lead })
             }
         }
     }
@@ -516,6 +553,15 @@ class Importer(
         log("import: ${p.part.kind.name.lowercase()}${p.part.mount?.let { " -> /$it" } ?: ""} <- ${s.name}")
         keepStockImage = s.keepStock && p.part.kind == PartKind.SYSTEM
         try {
+            // vendor_boot only adds a vendor ramdisk over boot's: if its temp copy cannot be opened or read, say so and go on
+            if (p.part.kind == PartKind.VENDOR_BOOT) {
+                try { s.use { src -> takeVendorBoot(src) } }
+                catch (t: IOException) {
+                    if (cancelled || t.message == "cancelled") throw t
+                    log("vendor_boot: skipped, could not be read (${t.message ?: t.javaClass.simpleName})")
+                }
+                return
+            }
             s.use { src ->
                 when (p.part.kind) {
                     PartKind.SYSTEM -> {
@@ -640,7 +686,9 @@ class Importer(
             private var file: File? = null
             override val size: Long = maxOf(0L, e.size)
             override fun <T> use(block: (RandomSource) -> T): T {
-                val f = file ?: spillEntry(zip, e).also { file = it }
+                // the temp copy can be gone by the time it is read again (released, or the system trimmed the cache while a
+                // multi-GB super was being unpacked): inflate the entry again instead of failing with ENOENT
+                val f = file?.takeIf { it.isFile } ?: spillEntry(zip, e).also { file = it }
                 return FileChannel.open(f.toPath(), StandardOpenOption.READ).use { block(ChannelSource(it)) }
             }
             override fun release() { file?.delete(); file = null }
@@ -660,7 +708,7 @@ class Importer(
             private var raw: File? = null
             override val size: Long get() = raw?.length() ?: 0L
             override fun <T> use(block: (RandomSource) -> T): T {
-                val f = raw ?: build().also { raw = it }
+                val f = raw?.takeIf { it.isFile } ?: build().also { raw = it }
                 return FileChannel.open(f.toPath(), StandardOpenOption.READ).use { block(ChannelSource(it)) }
             }
             private fun build(): File {
@@ -687,16 +735,24 @@ class Importer(
      */
     private fun sparseSetStaged(parts: List<Staged>, partition: String): Staged? {
         if (parts.isEmpty()) return null
+        if (chunkPart(partition) == null) { parts.forEach { it.release() }; return null }
         val first = parts.first().name.substringAfterLast('/')
         if (!parts.all { p -> p.use { SparseSource.probe(it) } }) {
             log("ignoring $first: not a sparse image set"); parts.forEach { it.release() }; return null
         }
         log("sparse $partition in ${parts.size} part(s): ${parts.joinToString { it.name.substringAfterLast('/') }}")
         return SparseSetStaged("$partition.img", parts).also {
-            it.hint = if (partition == "system") Part.SYSTEM else Part.VENDOR
+            it.hint = chunkPart(partition)
             it.fallback = true
         }
     }
+
+    /** What a partition delivered as sparse chunks is, by its name (system, super, vendor, product, cust, ...); null for one the importer has no use for. */
+    private fun chunkPart(partition: String): Part? = PartKinds.classify("$partition.img", ByteArray(0), true, null)
+        .takeIf { it.kind != PartKind.SKIP && it.kind != PartKind.OTHER }
+
+    /** The partition a chunk file belongs to, if it is one the importer uses (any partition: super.img_sparsechunk.N, product.img_sparsechunk.N ...). */
+    private fun chunkPartitionOf(path: String): String? = SparseChunks.partitionOf(path)?.takeIf { chunkPart(it) != null }
 
     // ------------------------------------------------------------------ разбор контейнеров
 
@@ -781,6 +837,7 @@ class Importer(
             // its role decides, whatever the partition happened to be called in that container ("005-recovery.img", "mmcblk0p15", ...)
             role == FirmwareToolset.Role.OEM || isOemName(name.replace('\\', '/').substringAfterLast('/'), bare) ||
                 isVendorName(name.replace('\\', '/').substringAfterLast('/'), bare) ||
+                PartKinds.isVendorBoot(name.replace('\\', '/').substringAfterLast('/')) ||
                 isExtraName(name.replace('\\', '/').substringAfterLast('/'), bare) ||
                 PartitionNames.isSuper(name.replace('\\', '/').substringAfterLast('/'), bare) ||
                 role == FirmwareToolset.Role.RECOVERY && src.size < 64_000_000 && (isAndroidImage(h) || isLz4(h)) ->
@@ -818,7 +875,7 @@ class Importer(
     private fun importToolsetFile(source: File, name: String, depth: Int) {
         val toolWork = File(tmp, "tool-${System.nanoTime()}").apply { mkdirs() }
         try {
-            val artifacts = FirmwareToolset.extract(source, toolWork, wantedPartition, { cancelled }) { msg -> log(msg) }
+            val artifacts = FirmwareToolset.extract(source, toolWork, wantedPartition, { cancelled }, { msg -> log(msg) }, app.aemu.AppPrefs.importThreads(ctx))
             if (artifacts.isEmpty()) {
                 // *.bin is only a name guess ("allow-mbmloader-flashing-mbm.bin" of a Motorola package is a bootloader, not
                 // an LG container): inside an archive that is no reason to abort the whole import
@@ -856,7 +913,7 @@ class Importer(
         if (window == null || ch == null) { importToolsetFile(spillEntry(zip, e), base, depth); return }
         val toolWork = File(tmp, "tool-${System.nanoTime()}").apply { mkdirs() }
         try {
-            val artifacts = FirmwareToolset.extractWindow(ch, window.first, window.second, toolWork, wantedPartition, { cancelled }) { msg -> log(msg) }
+            val artifacts = FirmwareToolset.extractWindow(ch, window.first, window.second, toolWork, wantedPartition, { cancelled }, { msg -> log(msg) }, app.aemu.AppPrefs.importThreads(ctx))
             if (artifacts.isEmpty()) {
                 if (depth > 0 && base.endsWith(".bin", true)) { log("skipped $base: not a firmware container"); return }
                 throw LocalizedIOException("unknown file format \"$base\"", R.string.imp_unknown_file_format, base)
@@ -874,8 +931,7 @@ class Importer(
 
     private fun runFilesParallel(count: Int, body: (Int, Int, java.util.concurrent.atomic.AtomicBoolean) -> Unit) {
         if (count == 0) return
-        val cpus = Runtime.getRuntime().availableProcessors()
-        val threads = if (cpus >= 5) 4 else if (cpus >= 3) 2 else 1
+        val threads = app.aemu.AppPrefs.importThreads(ctx)
         val failed = java.util.concurrent.atomic.AtomicBoolean(false)
         if (threads <= 1 || count < 24) { body(0, count, failed); return }
         val pool = java.util.concurrent.Executors.newFixedThreadPool(threads)
@@ -948,6 +1004,16 @@ class Importer(
 
     /** [InputStream.copyTo] that reports its bytes, honours cancel and does not spin on a source that answers with nothing. */
     private fun copyReporting(i: InputStream, o: java.io.OutputStream, label: String, total: Long = -1, res: Int = R.string.imp_extracting, bufSize: Int = 1 shl 20): Long {
+        if (bufSize >= (1 shl 20)) {
+            // reading (decoding) runs ahead of the writes; byte counts, progress and cancel stay on this thread
+            var count = 0L
+            pipe.copy({ b -> readSome(i, b, label) }, { b, n ->
+                o.write(b, 0, n)
+                count += n
+                byteProgress(res, label, count, total)
+            }, { cancelled })
+            return count
+        }
         val buffer = ByteArray(bufSize)
         var count = 0L
         var empty = 0
@@ -1334,10 +1400,27 @@ class Importer(
         for (p in packets) {
             if (cancelled) throw IOException("cancelled")
             if (p.size < 4096 || p.size > 64_000_000) continue
-            if (String(head(p, 8), Charsets.ISO_8859_1) != "ANDROID!") continue
-            val data = readAllFrom(slice(p))
+            // Added 2026-12-20: the KERNEL packet of a Kirin EMUI 9 package (Honor 9 STF-L09) is a 0x1000-byte Huawei partition header
+            // (name "kernel") followed by the "ANDROID!" boot image; only a packet with the magic at its start was looked at, so the
+            // boot image of such a package never reached takeBoot.
+            val bootAt = when {
+                String(head(p, 8), Charsets.ISO_8859_1) == "ANDROID!" -> 0L
+                p.size > 8192 && p.name.equals("KERNEL", true) &&
+                    String(ByteArray(8).also { a -> SliceSource(src, p.dataOffset + 4096, 8).read(0, ByteBuffer.wrap(a)) }, Charsets.ISO_8859_1) == "ANDROID!" -> 4096L
+                else -> continue
+            }
+            val data = readAllFrom(if (bootAt == 0L) slice(p) else SliceSource(src, p.dataOffset + bootAt, p.size - bootAt))
             val tag = "$label id 0x%02x".format(p.id)
-            if (hasRecoveryBinary(data)) takeRecovery(data.inputStream(), "recovery ($tag)") else takeBoot(data)
+            if (hasRecoveryBinary(data)) takeRecovery(data.inputStream(), "recovery ($tag)")
+            else if (HuaweiApp.isRecoverySide(p.name)) {
+                // Added for AEmulator Plus (2026-12-19). RECOVERY_VENDOR / ERECOVERY_VENDOR (EMUI 9, MediaTek) are "ANDROID!" images
+                // whose ramdisk is only the recovery's own vendor/ tree (aptouch_daemon, tpd, 64-bit libthpinterface.so and
+                // libaftouch.so, init.recovery.*.rc, recovery.fstab). takeBoot() kept it as THE boot ramdisk when the real boot
+                // image was kernel-only, and it was laid over the firmware's /vendor: vendor/lib/libthpinterface.so (49896 bytes,
+                // 32-bit) became the recovery's ELF64 one, the touchscreen HAL could not load it ("is 64-bit instead of 32-bit"),
+                // system_server had no InputManagerService and the zygote exited. Such a fragment is no boot image.
+                log("huawei $label: ${p.name} (id 0x%02x) is a recovery-side image without a recovery binary; not used as the boot ramdisk".format(p.id))
+            } else takeBoot(data)
         }
 
         // Kirin EMUI 10+ packages have no system packet: system, vendor, odm ... are logical partitions of a "super" image,
@@ -1363,11 +1446,20 @@ class Importer(
             val s = slice(p)
             SparseSource.probe(s) || Ext4Reader.probe(s) || Yaffs2Reader.probe(s) || UbiFsReader.probe(s) || ErofsReader.probe(s)
         }
-        val systemPacket = fsParts.firstOrNull { it.id == HuaweiApp.ID_SYSTEM }
+        // Added 2026-12-20: Kirin packages name their packets; SYSTEM has id 0x0d000000 there, not 0
+        val systemPacket = fsParts.firstOrNull { it.name == "SYSTEM" }
+            ?: fsParts.firstOrNull { it.id == HuaweiApp.ID_SYSTEM }
             ?: fsParts.firstOrNull { looksLikeSystem(slice(it)) }
         if (systemPacket == null || gotSystem) {
             val what = if (gotSystem) "system already imported" else "no system partition"
             if (strict && !gotSystem) throw LocalizedIOException("\"$label\" has no system partition (customization-only package?); import UPDATE.APP instead", R.string.imp_has_no_system_partition_customization_only, label)
+            // Modified (2026-12-19): a package with no system partition at all is a customization package (update_sd_cust_*,
+            // update_sd_preload_*): its partitions are the point of it and go into the tree. A second full package keeps the old rule.
+            if (systemPacket == null && gotSystem) {
+                log("huawei $label: $what; importing its ${fsParts.size} partition(s) as customization")
+                importHuaweiExtras(fsParts, null, null, label, ::slice)
+                return
+            }
             log("huawei $label: $what; skipped ${fsParts.size} other partition(s)")
             return
         }
@@ -1392,8 +1484,16 @@ class Importer(
                 log("huawei $label: system/lib/libcutils.so is a link into /vendor, but the package has no vendor partition; the guest will not start")
             }
         }
-        // The remaining filesystems (cust, product, odm, ...) have no name in the packet header either, so their mount is chosen from
-        // what they hold. A partition no rule recognises is skipped, with its top-level folders in the log so the next rule is easy to add.
+        importHuaweiExtras(fsParts, systemPacket, vendorPacket, label, ::slice)
+    }
+
+    /**
+     * The remaining filesystems (cust, product, odm, preload ...) have a name in the packet header on Kirin packages and none on
+     * older ones, so their mount is chosen from the name, else from what they hold. A partition no rule recognises is skipped,
+     * with its top-level folders in the log so the next rule is easy to add.
+     */
+    private fun importHuaweiExtras(fsParts: List<HuaweiApp.Packet>, systemPacket: HuaweiApp.Packet?, vendorPacket: HuaweiApp.Packet?, label: String,
+                                   slice: (HuaweiApp.Packet) -> RandomSource) {
         for (p in fsParts) {
             if (p === systemPacket || p === vendorPacket) continue
             if (cancelled) throw IOException("cancelled")
@@ -1430,7 +1530,11 @@ class Importer(
         "PRODUCT" -> "product"
         "ODM" -> "odm"
         "PREAS" -> "preas"
-        else -> null
+        // Added 2026-12-19: update_sd_preload_*.zip, and the other partitions the stock fstab mounts at the root
+        "PRELOAD" -> "preload"
+        "PREAVS" -> "preavs"
+        "HW_PRODUCT" -> "hw_product"
+        else -> if (name.startsWith("PRELOAD", ignoreCase = true)) "preload" else null
     }
 
     /**
@@ -1466,7 +1570,8 @@ class Importer(
         val s = if (SparseSource.probe(src)) SparseSource(listOf(src)) else MotoImage.unwrap(src)
         if (UbiFsReader.probe(s)) UbiFsReader(s).walk { path, _ -> if (path == "build.prop" || path == "framework") found = true }
         else if (Yaffs2Reader.probe(s)) Yaffs2Reader(s).walk { path, _ -> if (path == "build.prop" || path == "framework" || path == "javalib") found = true }
-        else if (Ext4Reader.probe(s)) Ext4Reader(s).walk { path, _ -> if (path == "build.prop" || path == "framework") found = true }
+        // system-as-root (Android 9+ Huawei): init, sbin/ ... at the top, the system tree under system/
+        else if (Ext4Reader.probe(s)) Ext4Reader(s).walk { path, _ -> if (path == "build.prop" || path == "framework" || path == "system/build.prop") found = true }
         else if (ErofsReader.probe(s)) ErofsReader(s).let { fs ->
             found = fs.lookup("build.prop") != null || fs.lookup("framework") != null || fs.lookup("system/build.prop") != null
         }
@@ -1589,6 +1694,7 @@ class Importer(
         // a package with a vendor.img of its own: the vendor inside a "super" partition is not read a second time
         archiveHasVendorImage = readableEntries.any { !it.isDirectory && it.size > 0 && it.name.replace('\\', '/').substringAfterLast('/').let { b -> PartitionNames.isVendor(b) || PartitionChoice.tarGroup(b) == "vendor" } }
         val pendingZips = ArrayList<ZipArchiveEntry>()
+        val huaweiSdZips = ArrayList<ZipArchiveEntry>()
         val blockSystem = sysRoot != null && hasBlockSystem(names)
         // split sparse system (system.img_sparsechunk.N, system_sparsechunkN, system.img.N, system.N, system_N, …)
         val sparseChunks = SparseChunks.select(readableEntries.filter { !it.isDirectory && !it.name.contains("__MACOSX/") }.map { it.name })
@@ -1662,6 +1768,8 @@ class Importer(
                 base.endsWith(".ftf", true) && e.size > 0 -> importSonyFile(spillEntry(zip, e), depth)
                 // boot.img at any depth; the shallowest valid one is taken after the loop
                 isBootName(base, bare) -> pool.add(zipStaged(zip, e, inFolder(n, base), Part.BOOT))
+                // Android 11+: the vendor ramdisk is laid over boot's own (see takeVendorBoot / applyVendorRamdisk)
+                PartKinds.isVendorBoot(base) && e.size > 0 && systemRel(sysRoot, n) == null -> pool.add(zipStaged(zip, e, inFolder(n, base), Part.VENDOR_BOOT))
                 isRecoveryName(base, bare) && e.size < 64_000_000 -> pool.add(zipStaged(zip, e, inFolder(n, base), Part.RECOVERY))
                 CscPackage.isCscContainer(base) && e.size > 0 -> ZipEntryStreams.open(zip, e).use { takeCsc(it, base) }
                 isOemName(base, bare) -> pool.add(zipStaged(zip, e, inFolder(n, base), Part.OEM))
@@ -1675,6 +1783,11 @@ class Importer(
                     val sb = base.dropLast(4)
                     pool.add(FileStaged(ZipEntryStreams.open(zip, e).use { spill(ArcStreams.lz4Any(it), sb, -1) }, inFolder(n, sb)).also { it.hint = Part.SUPER })
                 }
+                // Added for AEmulator Plus (2026-12-19): Huawei HWOTA packages carry the model's customization as separate zips
+                // (update_sd_cust_JAT-L41HW_hw_eea.zip, update_sd_preload_..._R2.zip). They were opened only when the outer archive
+                // had no system yet (pendingZips) or, past 50 MB, in the middle of the loop; either way their UPDATE.APP has no
+                // system partition and the importer skipped it, so /cust/hw/<region> and /preload never reached the tree.
+                HUAWEI_SD_PKG.matches(base) && e.size > 0 -> huaweiSdZips.add(e)
                 FirmwareContainers.isSamsungFotaMetaZip(n, base) -> log("skipped $n: Samsung FOTA metadata archive")
                 base.lowercase().endsWith(".zip") && (base.startsWith("image-") || depth == 0 && e.size > 50_000_000) ||
                     base.lowercase().endsWith(".rar") || base.lowercase().endsWith(".7z") -> {
@@ -1707,7 +1820,7 @@ class Importer(
                 }
             }
             done += maxOf(0L, e.size)
-            onProgress(lt(R.string.imp_extracting, base), 0.9f * done / total)
+            entryProgress(R.string.imp_extracting, base, 0.9f * done / total)
         }
         if (skippedUnreadable > 0) log("$name: skipped $skippedUnreadable encrypted or unsupported zip entry(ies)")
         // block OTA (system.new.dat + system.transfer.list; with dynamic partitions (10+) vendor, product, system_ext and odm come
@@ -1742,7 +1855,30 @@ class Importer(
             val vendorChunks = SparseChunks.select(liveNames, "vendor").mapNotNull { byName[it] }
             if (vendorChunks.isNotEmpty()) sparseSetStaged(vendorChunks.map { zipStaged(zip, it, it.name, null) }, "vendor")?.let { pool.add(it) }
         }
+        // every other partition delivered as chunks (super.img_sparsechunk.0 ... N, product.img_sparsechunk.N, system_ext.img.N ...):
+        // one image each, unless the archive has a whole one of its own
+        for (part in SparseChunks.partitions(liveNames)) {
+            if (part == "system" || part == "vendor") continue   // handled above
+            val hint = chunkPart(part) ?: continue
+            if (pool.any { it.hint?.kind == hint.kind && it.hint?.mount == hint.mount && !it.fallback }) continue
+            val chunks = SparseChunks.select(liveNames, part).mapNotNull { byName[it] }
+            if (chunks.isNotEmpty()) sparseSetStaged(chunks.map { zipStaged(zip, it, it.name, null) }, part)?.let { pool.add(it) }
+        }
         importStaged(pool, name, depth)
+        // the customization packages go over the finished tree: cust first (the region folders), then preload
+        if (huaweiSdZips.isNotEmpty() && gotSystem) {
+            val notes = ArrayList<String>()
+            for (pe in huaweiSdZips.sortedBy { if (it.name.contains("_cust_", true)) 0 else 1 }) {
+                if (cancelled) throw IOException("cancelled")
+                val b = pe.name.substringAfterLast('/')
+                log("huawei customization package $b")
+                runCatching { handleNestedZip(spillEntry(zip, pe), b, depth) }
+                    .onSuccess { notes.add(b) }
+                    .onFailure { if (cancelled) throw it; log("huawei customization package $b: skipped (${it.message ?: it.javaClass.simpleName})") }
+            }
+            // the names say the model and the region the phone was flashed with (HuaweiProps reads them back)
+            if (notes.isNotEmpty()) runCatching { File(root, ".aemu-huawei-package").writeText(notes.joinToString("\n") + "\n") }
+        }
         // Split boot dumps (kernel + ramdisk.gz, or an unpacked initrd/ folder) carry no boot.img: take the ramdisk directly,
         // otherwise init.rc, /sbin/healthd and friends never reach the tree and system_server dies in BatteryService.
         if (ramdisk == null && !systemAsRoot) takeLooseRamdisk(zip, entries, wrap, foundSysRoot)
@@ -1977,9 +2113,12 @@ class Importer(
             return src().read(b, off, len)
         }
         override fun close() { ins?.close() }
+        fun length(): Long = file.length()
         fun moveTo(dest: File): Boolean {
             if (ins != null) return false
-            return try { java.nio.file.Files.move(file.toPath(), dest.toPath()); true } catch (e: IOException) { false }
+            return try {
+                java.nio.file.Files.move(file.toPath(), dest.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); true
+            } catch (e: IOException) { false }
         }
     }
 
@@ -1995,7 +2134,6 @@ class Importer(
             val total = z.entries().sumOf { if (it.isDirectory) 0L else it.size.coerceAtLeast(0) }
             if (total > 16L * 1024 * 1024 * 1024 || dir.usableSpace < total + 64L * 1024 * 1024)
                 throw LocalizedIOException("Not enough space to unpack firmware", R.string.imp_not_enough_space_to_unpack_firmware)
-            val buf = ByteArray(1 shl 20)
             var done = 0L
             var lastReport = 0L
             var idx = 0
@@ -2005,20 +2143,17 @@ class Importer(
                 val n = idx++
                 if (e.isDirectory) { out.add(Extracted(e.name, 0, true, null)); continue }
                 val base = e.name.replace('\\', '/').substringAfterLast('/')
-                onProgress(lt(R.string.imp_extracting, base), if (total > 0) done.toFloat() / total * 0.5f else -1f)
+                entryProgress(R.string.imp_extracting, base, if (total > 0) done.toFloat() / total * 0.5f else -1f)
                 val f = File(dir, "e$n")
                 f.outputStream().use { o ->
-                    while (true) {
-                        if (cancelled) throw IOException("cancelled")
-                        val r = z.read(buf, 0, buf.size)
-                        if (r < 0) break
-                        o.write(buf, 0, r)
+                    pipe.copy({ b -> z.read(b, 0, b.size) }, { b, r ->
+                        o.write(b, 0, r)
                         done += r
                         if (done - lastReport >= (32L shl 20)) {
                             lastReport = done
-                            onProgress(lt(R.string.imp_extracting, base), if (total > 0) done.toFloat() / total * 0.5f else -1f)
+                            entryProgress(R.string.imp_extracting, base, if (total > 0) done.toFloat() / total * 0.5f else -1f)
                         }
-                    }
+                    }, { cancelled })
                 }
                 out.add(Extracted(e.name, f.length(), false, f))
             }
@@ -2053,7 +2188,6 @@ class Importer(
                 val total = z.entries().sumOf { if (it.isDirectory) 0L else it.size.coerceAtLeast(0) }
                 if (total > 16L * 1024 * 1024 * 1024 || dir.usableSpace < total + 64L * 1024 * 1024)
                     throw LocalizedIOException("Not enough space to unpack firmware", R.string.imp_not_enough_space_to_unpack_firmware)
-                val buf = ByteArray(1 shl 20)
                 var done = 0L
                 var lastReport = 0L
                 var idx = 0
@@ -2064,20 +2198,17 @@ class Importer(
                     if (entryName.isBlank() || entryName.split('/').any { it == ".." }) continue
                     if (e.isDirectory) { out.add(Extracted(entryName, 0, true, null)); continue }
                     val base = entryName.substringAfterLast('/')
-                    onProgress(lt(R.string.imp_extracting, base), if (total > 0) done.toFloat() / total * 0.5f else -1f)
+                    entryProgress(R.string.imp_extracting, base, if (total > 0) done.toFloat() / total * 0.5f else -1f)
                     val f = File(dir, "e${idx++}")
                     f.outputStream().use { o ->
-                        while (true) {
-                            if (cancelled) throw IOException("cancelled")
-                            val r = try { z.read(buf, 0, buf.size) } catch (x: IOException) { throw NativeRarFailure(x) }
-                            if (r < 0) break
-                            o.write(buf, 0, r)
+                        pipe.copy({ b -> try { z.read(b, 0, b.size) } catch (x: IOException) { throw NativeRarFailure(x) } }, { b, r ->
+                            o.write(b, 0, r)
                             done += r
                             if (done - lastReport >= (32L shl 20)) {
                                 lastReport = done
-                                onProgress(lt(R.string.imp_extracting, base), if (total > 0) done.toFloat() / total * 0.5f else -1f)
+                                entryProgress(R.string.imp_extracting, base, if (total > 0) done.toFloat() / total * 0.5f else -1f)
                             }
-                        }
+                        }, { cancelled })
                     }
                     out.add(Extracted(entryName, f.length(), false, f))
                 }
@@ -2101,7 +2232,7 @@ class Importer(
                 if (entryName.isBlank() || entryName.split('/').any { it == ".." }) continue
                 if (h.isDirectory) { out.add(Extracted(entryName, 0, true, null)); continue }
                 val base = entryName.substringAfterLast('/')
-                onProgress(lt(R.string.imp_extracting, base), if (total > 0) done.toFloat() / total * 0.5f else -1f)
+                entryProgress(R.string.imp_extracting, base, if (total > 0) done.toFloat() / total * 0.5f else -1f)
                 val f = File(dir, "e${idx++}")
                 try {
                     f.outputStream().buffered(1 shl 20).use { o -> rar.extractFile(h, o) }
@@ -2467,11 +2598,13 @@ class Importer(
                         if (!blockSystem && !systemRel(sysRoot, n)!!.equals("system/build.prop", true)) gotSystem = true
                     }
                     base.endsWith(".yaffs2.img", true) && !base.equals("system.yaffs2.img", true) -> drain(entryStream)
-                    e.size > 4096 && listOf("system", "vendor").any { SparseChunks.indexOf(n, it) != null } -> {
-                        val part = if (SparseChunks.indexOf(n, "system") != null) "system" else "vendor"
+                    e.size > 4096 && chunkPartitionOf(n) != null -> {
+                        val part = chunkPartitionOf(n)!!
                         splitParts.getOrPut(part) { ArrayList() }.add(n to spill(entryStream, base))
                     }
                     isBootName(base, bare) -> pool.add(FileStaged(spill(entryStream, base), inFolder(n, base)).also { it.hint = Part.BOOT })
+                    PartKinds.isVendorBoot(base) && e.size > 0 ->
+                        pool.add(FileStaged(spill(entryStream, base), inFolder(n, base)).also { it.hint = Part.VENDOR_BOOT })
                     isRecoveryName(base, bare) && e.size < 64_000_000 ->
                         pool.add(FileStaged(spill(entryStream, base), inFolder(n, base)).also { it.hint = Part.RECOVERY })
                     CscPackage.isCscContainer(base) && e.size > 0 -> takeCsc(entryStream, base)
@@ -2516,7 +2649,7 @@ class Importer(
                     else -> if (e.size < (4L shl 20) || !importDiskStream(entryStream, base)) drain(entryStream)
                 }
                 entryStream.close()
-                onProgress(lt(R.string.imp_extracting, base), 0.5f)
+                entryProgress(R.string.imp_extracting, base, 0.5f)
             }
             items.forEach { it.file?.delete() }
             for ((part, files) in splitParts) {
@@ -2524,6 +2657,10 @@ class Importer(
                 val chosen = SparseChunks.select(byPath.keys, part).mapNotNull { byPath[it] }
                 (files.map { it.second } - chosen.toSet()).forEach { it.delete() }
                 if (chosen.isEmpty()) continue
+                // a whole image of the same partition in the package wins over its chunks (system / vendor: decided later, as fallbacks)
+                val hint = chunkPart(part)
+                if (part != "system" && part != "vendor" && hint != null &&
+                    pool.any { it.hint?.kind == hint.kind && it.hint?.mount == hint.mount && !it.fallback }) { chosen.forEach { it.delete() }; continue }
                 sparseSetStaged(chosen.map { FileStaged(it, it.name) }, part)?.let { pool.add(it) }
             }
             for ((key, pair) in vdat) {
@@ -3059,7 +3196,7 @@ class Importer(
             private var raw: File? = null
             override val size: Long get() = raw?.length() ?: 0L
             override fun <T> use(block: (RandomSource) -> T): T {
-                val f = raw ?: build().also { raw = it }
+                val f = raw?.takeIf { it.isFile } ?: build().also { raw = it }
                 return FileChannel.open(f.toPath(), StandardOpenOption.READ).use { block(ChannelSource(it)) }
             }
             private fun build(): File {
@@ -3183,46 +3320,33 @@ class Importer(
      */
     private fun spill(i: InputStream, name: String, total: Long = -1, progressLabel: String? = null): File {
         val safe = name.substringAfterLast('/').replace('\\', '_').ifEmpty { "entry" }
-        val dir = File(tmp, "spill-${System.nanoTime()}").apply { mkdirs() }
+        tmp.mkdirs()
+        // a directory that is guaranteed new and really exists (nanoTime alone can repeat, and a failed mkdirs went unnoticed)
+        val dir = java.nio.file.Files.createTempDirectory(tmp.toPath(), "spill-").toFile()
         val t = File(dir, safe)
         if (i is ExtractedEntry && i.moveTo(t)) return t
         try {
             val tStart = System.nanoTime()
-            var readNs = 0L
-            var writeNs = 0L
             var spilled = 0L
             t.outputStream().use { o ->
-                val buffer = ByteArray(1 shl 20)
                 var count = 0L
-                var empty = 0
-                while (true) {
-                    if (cancelled) throw IOException("cancelled")
-                    val r0 = System.nanoTime()
-                    val n = i.read(buffer)
-                    readNs += System.nanoTime() - r0
-                    if (n < 0) break
-                    // a read that returns nothing must not spin forever (a source that answers 0 bytes without ending)
-                    if (n == 0) {
-                        if (++empty > 5000) throw IOException("source stopped delivering data: $name")
-                        Thread.sleep(1); continue
-                    }
-                    empty = 0
+                // the reads (decoder + whatever feeds it) run ahead on a helper thread; the checks and the writes stay here
+                spilled = pipe.copy({ b -> readSome(i, b, name) }, { b, n ->
                     count += n
                     if (count > 16L * 1024 * 1024 * 1024 || tmp.usableSpace < n + 32L * 1024 * 1024)
                         throw LocalizedIOException("Not enough space to unpack firmware", R.string.imp_not_enough_space_to_unpack_firmware)
-                    val w0 = System.nanoTime()
-                    o.write(buffer, 0, n)
-                    writeNs += System.nanoTime() - w0
+                    o.write(b, 0, n)
                     // unpacking a big file takes minutes: say how far it is, whatever the container
                     byteProgress(R.string.imp_unpacking, progressLabel ?: safe, count, total)
-                }
-                spilled = count
+                }, { cancelled })
             }
+            val readNs = pipe.readNs
+            val writeNs = pipe.writeNs
             // a slow unpack names the slow layer in the log: reading (decoder + whatever feeds it) or writing the temp file
             if (spilled >= (64L shl 20)) {
                 val sec = maxOf((System.nanoTime() - tStart) / 1e9, 0.001)
                 log("spilled $safe: ${spilled shr 20} MB in ${"%.1f".format(sec)} s (${"%.1f".format(spilled / 1048576.0 / sec)} MB/s); " +
-                    "read ${"%.1f".format(readNs / 1e9)} s, write ${"%.1f".format(writeNs / 1e9)} s" +
+                    "read ${"%.1f".format(readNs / 1e9)} s, write ${"%.1f".format(writeNs / 1e9)} s (overlapped)" +
                     ArcStreams.stats(i).let { if (it.isEmpty()) "" else "; $it" } + "; decoder: ${NativeArc.engine()}")
             }
             return t
@@ -4172,20 +4296,67 @@ class Importer(
         else -> null
     }
 
+    /** One copy buffer for every [writeFile] (a firmware tree is tens of thousands of files: a buffer per file is a megabyte of garbage each). */
+    private val ioBuf: ByteArray by lazy(LazyThreadSafetyMode.NONE) { ByteArray(1 shl 20) }
+    /** Reads ahead of the writes of the big copies (see [PipelinedCopy]); the copies that use it never run on two threads at once. */
+    private val pipe = PipelinedCopy()
+    /** [bytes] at the last free-space check: statfs runs every few MB, not for every chunk of every file. */
+    private var spaceCheckedAt = -(1L shl 40)
+
+    /** One read of at least a byte, or -1 at the end. A source that keeps answering 0 is an error, not a spin. */
+    private fun readSome(i: InputStream, buf: ByteArray, label: String): Int {
+        var empty = 0
+        while (true) {
+            val n = i.read(buf)
+            if (n != 0) return n
+            if (++empty > 5000) throw IOException("source stopped delivering data: $label")
+            Thread.sleep(1)
+        }
+    }
+
+    /** Reads until [buf] is full or the stream ends (a short result means the end). A source that keeps answering 0 is an error, not a spin. */
+    private fun fillBuffer(i: InputStream, buf: ByteArray, label: String): Int {
+        var n = 0
+        var empty = 0
+        while (n < buf.size) {
+            val r = i.read(buf, n, buf.size - n)
+            if (r < 0) break
+            if (r == 0) {
+                if (++empty > 5000) throw IOException("source stopped delivering data: $label")
+                Thread.sleep(1); continue
+            }
+            empty = 0
+            n += r
+        }
+        return n
+    }
+
+    /**
+     * A member that rar / 7z already unpacked to a private temp file goes into the tree by rename: no second read and write of its
+     * bytes. Small members (they may be a flattened symlink, see [writeFile]) take the normal copy.
+     */
+    private fun moveExtracted(e: ExtractedEntry, dest: File, mode: Int?): Boolean {
+        val len = e.length()
+        if (len < 4096 || !e.moveTo(dest)) return false
+        bytes += len
+        files++
+        if (mode != null) applyMode(dest, mode and 0xfff)
+        return true
+    }
+
     private fun writeFile(rel: String, i: InputStream, mode: Int?) {
         if (rel.startsWith("system/") && isCareMapMetadata(rel.removePrefix("system/"))) return
         val f = FirmwareContainers.destination(root, rel)
         f.parentFile?.mkdirs()
         if (runCatching { android.system.OsConstants.S_ISLNK(Os.lstat(f.path).st_mode) }.getOrDefault(false)) f.delete()
+        if (i is ExtractedEntry && moveExtracted(i, f, mode)) return
+        val label = rel.substringAfterLast('/')
+        val buffer = ioBuf
+        var n = fillBuffer(i, buffer, label)
         // Windows/Cygwin archives flatten symlinks into small files: "!<symlink>" + (BOM FF FE + UTF-16LE | UTF-8) target + NUL.
-        val src = java.io.BufferedInputStream(i, 1 shl 16)
-        src.mark(1024)
-        val head = ByteArray(512)
-        var hn = 0
-        while (hn < head.size) { val r = src.read(head, hn, head.size - hn); if (r < 0) break; hn += r }
-        src.reset()
-        if (hn in 12 until head.size && String(head, 0, 10, Charsets.ISO_8859_1) == "!<symlink>") {
-            val body = head.copyOfRange(10, hn)
+        // A file shorter than 512 bytes was read to its end by the call above, so the whole body is in the buffer.
+        if (n in 12 until 512 && String(buffer, 0, 10, Charsets.ISO_8859_1) == "!<symlink>") {
+            val body = buffer.copyOfRange(10, n)
             val target = (if (body.size >= 2 && body[0] == 0xff.toByte() && body[1] == 0xfe.toByte())
                 String(body, 2, body.size - 2, Charsets.UTF_16LE) else String(body, Charsets.UTF_8)).trimEnd('\u0000', '\n', '\r').trim()
             if (target.isNotEmpty() && !target.contains('\u0000')) {
@@ -4194,18 +4365,32 @@ class Importer(
             }
         }
         var written = 0L
-        f.outputStream().buffered(1 shl 20).use { o ->
-            val buffer = ByteArray(1 shl 16)
-            while (true) {
-                if (cancelled) throw IOException("cancelled")
-                val n = src.read(buffer)
-                if (n < 0) break
-                bytes += n
-                written += n
-                if (bytes > 16L * 1024 * 1024 * 1024 || root.usableSpace < n + 32L * 1024 * 1024)
-                    throw LocalizedIOException("Not enough space to unpack firmware", R.string.imp_not_enough_space_to_unpack_firmware)
-                o.write(buffer, 0, n)
-                byteProgress(R.string.imp_extracting, rel.substringAfterLast('/'), written)
+        java.io.FileOutputStream(f).use { o ->
+            // runs on this thread only, whichever thread did the reading
+            fun put(b: ByteArray, len: Int) {
+                bytes += len
+                written += len
+                if (bytes > 16L * 1024 * 1024 * 1024) throw LocalizedIOException("Not enough space to unpack firmware", R.string.imp_not_enough_space_to_unpack_firmware)
+                if (bytes - spaceCheckedAt >= (8L shl 20)) {
+                    spaceCheckedAt = bytes
+                    // 8 MB may pass before the next look: the margin is that much bigger than the 32 MB kept free
+                    if (root.usableSpace < len + 40L * 1024 * 1024)
+                        throw LocalizedIOException("Not enough space to unpack firmware", R.string.imp_not_enough_space_to_unpack_firmware)
+                }
+                o.write(b, 0, len)
+                byteProgress(R.string.imp_extracting, label, written)
+            }
+            if (n > 0) put(buffer, n)
+            // a short fill is the end of the entry; a full one means more may follow, and the rest is decoded while it is written
+            if (n == buffer.size) {
+                var ended = false
+                pipe.copy({ b ->
+                    if (ended) -1 else {
+                        val r = fillBuffer(i, b, label)
+                        if (r < b.size) ended = true
+                        if (r == 0) -1 else r
+                    }
+                }, { b, len -> put(b, len) }, { cancelled })
             }
         }
         if (mode != null) applyMode(f, mode and 0xfff)
@@ -4213,8 +4398,22 @@ class Importer(
     }
 
     private fun applyMode(f: File, perm: Int) {
-        if (perm and 0x49 != 0) f.setExecutable(true, false)
-        f.setReadable(true, false)
+        // what a fresh file (owner-only under the app's umask) became with setReadable / setExecutable for everybody, in one call
+        // instead of a stat and a chmod each
+        try {
+            Os.chmod(f.path, if (perm and 0x49 != 0) 0x1ed /* 0755 */ else 0x1a4 /* 0644 */)
+        } catch (e: Exception) {
+            if (perm and 0x49 != 0) f.setExecutable(true, false)
+            f.setReadable(true, false)
+        }
+    }
+
+    /** Per-entry progress for archives of many small files: the text is formatted and posted at most every 400 ms. */
+    private fun entryProgress(res: Int, label: String, frac: Float) {
+        val now = System.currentTimeMillis()
+        if (now - lastProgressMs < 400) return
+        lastProgressMs = now
+        onProgress(lt(res, label), frac)
     }
 
     private fun parseUpdaterScript(s: String) {
@@ -4417,6 +4616,7 @@ class Importer(
     }
 
     companion object {
+        private val HUAWEI_SD_PKG = Regex("(?i)update_sd_(cust|preload|preas|preavs|version|product|odm|hw_product)_.*\\.zip")
         private val SKIP_NESTED = Regex("(?i).*(gapps|supersu|magisk|busybox|xposed|twrp|modem|csc).*")
         /** Апплеты toolbox Android 2.2–6.0 (ссылка создаётся, только если апплет есть в бинарнике). */
         private val TOOLBOX_APPLETS = listOf(

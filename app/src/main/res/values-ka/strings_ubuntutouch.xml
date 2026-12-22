@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch ამოცნობილია, მაგრამ ჯერჯერობით მხოლოდ 32-ბიტიანი (armhf) იმიჯების, მაგალითად 16.04-ის, გაშვებაა შესაძლებელი.</string>
+    <string name="vmfail_ubuntutouch_no_qt">ამ Ubuntu Touch იმიჯს არ აქვს Qt (qmlscene), რომელიც პირველ ეტაპს სჭირდება.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Ubuntu Touch სესია (qmlscene) ჩაიშალა (კოდი %1$s). იხილეთ მისი ჟურნალი VM-ის ჟურნალების საქაღალდეში.</string>
+    <string name="vmfail_ubuntutouch_no_container">ამ Ubuntu Touch იმიჯს არ აქვს Android კონტეინერი (var/lib/lxc/android/system.img), რომელიც გარსს სჭირდება.</string>
+</resources>

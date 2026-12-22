@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Animație de pornire</string>
+    <string name="bootanim_firmware">Implicit din firmware</string>
+    <string name="bootanim_custom">Zip personalizat (%1$s), folosit de la următoarea pornire</string>
+    <string name="bootanim_choose">Importă bootanimation.zip…</string>
+    <string name="bootanim_hint">Arhiva zip este instalată ca bootanimation.zip acolo unde o caută Android și se folosește programul standard de animație de pornire, indiferent ce pornește de obicei firmware-ul (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Aceasta nu este o animație de pornire: %1$s</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Radio e scheda SIM</string>
+    <string name="radio_off">Questo telefono non ha una radio emulata: è disattivata nelle impostazioni della VM (Radio) o Firefox OS non è ancora avviato.</string>
+    <string name="radio_sim">Scheda SIM</string>
+    <string name="radio_sim_ready">Inserita e pronta</string>
+    <string name="radio_sim_absent">Nessuna scheda SIM</string>
+    <string name="radio_sim_pin">Bloccata, richiede il PIN (1234)</string>
+    <string name="radio_sim_puk">Bloccata, richiede il PUK (12345678)</string>
+    <string name="radio_signal">Segnale: %1$d su 31</string>
+    <string name="m_call_hangup">Il chiamante riaggancia</string>
+    <string name="m_call_no_call">Non c’è nessuna chiamata</string>
+    <string name="m_call_not_ready">Il telefono non può ricevere chiamate ora: la radio è spenta, non c’è una SIM utilizzabile o Firefox OS non si è ancora collegato al modem</string>
+</resources>

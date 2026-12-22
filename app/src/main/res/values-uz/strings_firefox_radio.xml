@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Radio va SIM karta</string>
+    <string name="radio_off">Bu telefonda emulyatsiya qilingan radio yoʻq: u VM sozlamalarida (Radio) oʻchirilgan yoki Firefox OS hali ishga tushmagan.</string>
+    <string name="radio_sim">SIM karta</string>
+    <string name="radio_sim_ready">Qoʻyilgan va tayyor</string>
+    <string name="radio_sim_absent">SIM karta yoʻq</string>
+    <string name="radio_sim_pin">Qulflangan, PIN soʻraydi (1234)</string>
+    <string name="radio_sim_puk">Bloklangan, PUK soʻraydi (12345678)</string>
+    <string name="radio_signal">Signal: 31 dan %1$d</string>
+    <string name="m_call_hangup">Qoʻngʻiroq qiluvchi goʻshakni qoʻyadi</string>
+    <string name="m_call_no_call">Qoʻngʻiroq yoʻq</string>
+    <string name="m_call_not_ready">Telefon hozir qoʻngʻiroq qabul qila olmaydi: radio oʻchiq, yaroqli SIM karta yoʻq yoki Firefox OS hali modemga ulanmagan</string>
+</resources>

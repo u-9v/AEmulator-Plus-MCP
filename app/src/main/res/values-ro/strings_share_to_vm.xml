@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Salvează într-o mașină virtuală</string>
+    <string name="share_header_one">„%1$s” va fi salvat pe cardul SD al VM alese.</string>
+    <string name="share_header_many">%1$d fișiere vor fi salvate pe cardul SD al VM alese.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Nu există încă mașini virtuale. Importă mai întâi un firmware în AEmulator Plus.</string>
+    <string name="share_no_files">Nu există niciun fișier de salvat în această partajare.</string>
+    <string name="share_choose_folder">Card SD · %1$s</string>
+    <string name="share_save_here">Salvează aici</string>
+    <string name="share_saving">Se salvează…</string>
+    <string name="share_saved_one">„%1$s” salvat în %2$s</string>
+    <string name="share_saved_many">%1$d fișiere salvate în %2$s</string>
+    <string name="share_card_unavailable">Folderul cardului SD al acestei VM nu poate fi deschis. Verifică dacă AEmulator Plus are voie să folosească stocarea telefonului.</string>
+</resources>

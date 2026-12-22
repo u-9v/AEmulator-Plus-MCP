@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Utlös firmwarefel</string>
+    <string name="m_modem_recover">Återställ kraschat modem</string>
+    <string name="fail_title">Utlös firmwarefel</string>
+    <string name="fail_subtitle">Utlöser den öppna firmwarens egna mekanismer för krasch, återställning, RIL/Radio HAL eller Verified Boot. Alternativ som firmwaren inte stöder är inaktiverade.</string>
+    <string name="fail_supported_via">Stöds: %1$s</string>
+    <string name="fail_unsupported_prefix">Stöds inte: %1$s</string>
+    <string name="fail_unsup_not_android">Endast tillgängligt när Android har startat.</string>
+    <string name="fail_unsup_radio_off">Radioemulering är inaktiverad i VM-inställningarna.</string>
+    <string name="fail_unsup_no_telephony">Firmwaren har ingen telefoni-/RIL-stack (endast wifi eller ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">VM:en har ingen recovery.img (/sbin/recovery) installerad.</string>
+    <string name="fail_unsup_no_prompt_wipe">Installerad recovery (%1$s) stöder inte --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Installerad recovery (%1$s) stöder inte --update_package.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) kräver Android 6.0 (API 23) eller senare (firmwaren är API %1$d).</string>
+    <string name="fail_modem_title">Modemkrasch (CP-krasch)</string>
+    <string name="fail_modem_sub">Avslutar gästens Radio HAL-tjänst (API 26+) eller skickar RIL_UNSOL_MODEM_RESTART och kopplar från /dev/socket/rild så att telefonin går in i sin riktiga hantering av modemkrasch.</string>
+    <string name="fail_modem_crashed_badge">Modemet är just nu kraschat (ingen tjänst)</string>
+    <string name="fail_modem_mode">Beteende vid krasch</string>
+    <string name="fail_modem_mode_ssr">Omstart av delsystem (återhämtar sig efter 6 s)</string>
+    <string name="fail_modem_mode_permanent">Bestående krasch (offline tills återställt)</string>
+    <string name="fail_modem_trigger">Krascha modemet</string>
+    <string name="fail_modem_recover">Återställ modemet</string>
+    <string name="fail_modem_crashed_toast">Modemkrasch utlöst i gästens telefoni</string>
+    <string name="fail_modem_recovered_toast">Modemet har återställts</string>
+    <string name="fail_corrupt_title">Återställningsläget ”Det går inte att läsa in Android-systemet”</string>
+    <string name="fail_corrupt_sub">Startar om till firmwarens riktiga /sbin/recovery med --prompt_and_wipe_data och --reason så att recovery visar sin egen fråga om skadade data.</string>
+    <string name="fail_corrupt_reason">Recoveryflaggan --reason</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Starta om till recoveryfrågan</string>
+    <string name="fail_avb_green">Grön (verifierad / låst)</string>
+    <string name="fail_avb_yellow">Gul (egen nyckel / låst)</string>
+    <string name="fail_avb_orange">Orange (upplåst starthanterare)</string>
+    <string name="fail_avb_red">Röd (dm-verity eio / skadad)</string>
+    <string name="fail_update_title">Misslyckad uppdatering (riktig recovery)</string>
+    <string name="fail_update_sub">Förbereder ett felande uppdateringspaket i /cache/recovery/ och startar om till firmwarens riktiga /sbin/recovery med --update_package så att recovery själv misslyckas.</string>
+    <string name="fail_update_kind">Felande paket</string>
+    <string name="fail_update_kind_sig">Osignerad OTA-zip (fel vid signaturkontroll)</string>
+    <string name="fail_update_kind_corrupt">Skadad / avkortad zip (fel när arkivet öppnas)</string>
+    <string name="fail_update_kind_missing">Saknad paketsökväg (kan inte öppna filen)</string>
+    <string name="fail_update_kind_status7">Uppdateringsskriptet avslutas med 7 (ERROR: 7 på custom/eng-recovery)</string>
+    <string name="fail_update_trigger">Starta om och misslyckas med uppdatering i recovery</string>
+    <string name="vs_avb_state">Starthanterarens status</string>
+    <string name="vs_boot_stock">Original (oförändrad)</string>
+    <string name="vs_avb_state_sub">Vad gästen rapporterar om Verified Boot: startegenskaper, /proc/cmdline och, på Android 7+, nyckelattestering (omutfärdade certifikat). Endast offlinekontroller. Original ändrar inget. Gäller från nästa start.</string>
+    <string name="vs_avb_state_unsupported">Kräver Android 6.0 (API 23) eller senare (firmwaren är API %1$d).</string>
+</resources>

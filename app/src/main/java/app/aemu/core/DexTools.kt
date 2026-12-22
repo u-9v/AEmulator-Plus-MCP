@@ -13,6 +13,57 @@ object DexTools {
 
     internal fun u2(d: ByteArray, o: Int) = (d[o].toInt() and 0xff) or ((d[o + 1].toInt() and 0xff) shl 8)
     internal fun u4(d: ByteArray, o: Int) = u2(d, o) or (u2(d, o + 2) shl 16)
+    private fun u4l(d: ByteArray, o: Int) = u4(d, o).toLong() and 0xffff_ffffL
+
+    /** Decimal dex format version at [off] (e.g. 35, 39, 41), or -1 if [off] does not start a valid dex header. */
+    internal fun dexVersion(d: ByteArray, off: Int): Int {
+        if (off < 0 || off.toLong() + 112L > d.size.toLong()) return -1
+        if (d[off] != 'd'.code.toByte() || d[off + 1] != 'e'.code.toByte() ||
+            d[off + 2] != 'x'.code.toByte() || d[off + 3] != '\n'.code.toByte() ||
+            d[off + 7] != 0.toByte()
+        ) return -1
+        val a = d[off + 4].toInt() - '0'.code
+        val b = d[off + 5].toInt() - '0'.code
+        val c = d[off + 6].toInt() - '0'.code
+        if (a !in 0..9 || b !in 0..9 || c !in 0..9) return -1
+        return a * 100 + b * 10 + c
+    }
+
+    /**
+     * `(start, end)` byte slices of each logical dex in [d].
+     *
+     * For DEX 041+ containers (Android 16+), multiple logical dex files are concatenated inside a single
+     * `classes.dex` entry; each 120-byte `HeaderV41` stores its own `file_size` (+0x20), the shared
+     * `container_size` (+0x70), and its `header_offset` (+0x74). For older dex versions (or if the
+     * container metadata is inconsistent), this returns the single slice `[0, d.size)`.
+     */
+    internal fun containerSlices(d: ByteArray): List<Pair<Int, Int>> {
+        if (dexVersion(d, 0) >= 41 && d.size >= 120) {
+            val containerSize = u4l(d, 112)
+            val firstHdrOff = u4l(d, 116)
+            if (firstHdrOff == 0L && containerSize in 120L..d.size.toLong()) {
+                val slices = ArrayList<Pair<Int, Int>>()
+                var off = 0L
+                var valid = true
+                while (off < containerSize) {
+                    val o = off.toInt()
+                    if (dexVersion(d, o) < 41 || off + 120L > containerSize) { valid = false; break }
+                    val fileSize = u4l(d, o + 32)
+                    val hdrSize = u4l(d, o + 36)
+                    val cSize = u4l(d, o + 112)
+                    val hOff = u4l(d, o + 116)
+                    val end = off + fileSize
+                    if (hdrSize < 120L || cSize != containerSize || hOff != off || fileSize < 120L || end <= off || end > containerSize) {
+                        valid = false; break
+                    }
+                    slices += o to end.toInt()
+                    off = end
+                }
+                if (valid && slices.isNotEmpty()) return slices
+            }
+        }
+        return listOf(0 to d.size)
+    }
 
     /** (value, bytes read) of the unsigned LEB128 at [o]. */
     internal fun uleb(d: ByteArray, o: Int): Pair<Int, Int> {
@@ -27,12 +78,12 @@ object DexTools {
         return r to n
     }
 
-    internal class Dex(val d: ByteArray) {
-        val stringIds = u4(d, 56); val stringIdsOff = u4(d, 60)
-        val typeIds = u4(d, 64); val typeIdsOff = u4(d, 68)
-        val protoIdsOff = u4(d, 76)
-        val methodIds = u4(d, 88); val methodIdsOff = u4(d, 92)
-        val classDefs = u4(d, 96); val classDefsOff = u4(d, 100)
+    internal class Dex(val d: ByteArray, headerOff: Int = 0) {
+        val stringIds = u4(d, headerOff + 56); val stringIdsOff = u4(d, headerOff + 60)
+        val typeIds = u4(d, headerOff + 64); val typeIdsOff = u4(d, headerOff + 68)
+        val protoIdsOff = u4(d, headerOff + 76)
+        val methodIds = u4(d, headerOff + 88); val methodIdsOff = u4(d, headerOff + 92)
+        val classDefs = u4(d, headerOff + 96); val classDefsOff = u4(d, headerOff + 100)
 
         fun string(idx: Int): String {
             var o = u4(d, stringIdsOff + 4 * idx)
@@ -98,11 +149,19 @@ object DexTools {
         else -> 1
     }
 
-    /** SHA-1 signature (over everything after it), then the adler32 (over everything after itself). */
+    /**
+     * SHA-1 signature (over everything after it), then the adler32 (over everything after itself).
+     *
+     * For DEX 041+ containers (Android 16+), ART verifies each logical dex slice `[off + 12, off + file_size)`
+     * independently, and shared data (including code items) may sit inside another slice, so every logical
+     * dex header in the container is updated.
+     */
     internal fun fixHeader(d: ByteArray) {
-        val sha = MessageDigest.getInstance("SHA-1").apply { update(d, 32, d.size - 32) }.digest()
-        System.arraycopy(sha, 0, d, 12, 20)
-        val ck = Adler32().apply { update(d, 12, d.size - 12) }.value.toInt()
-        for (k in 0..3) d[8 + k] = (ck ushr (8 * k)).toByte()
+        for ((off, end) in containerSlices(d)) {
+            val sha = MessageDigest.getInstance("SHA-1").apply { update(d, off + 32, end - off - 32) }.digest()
+            System.arraycopy(sha, 0, d, off + 12, 20)
+            val ck = Adler32().apply { update(d, off + 12, end - off - 12) }.value.toInt()
+            for (k in 0..3) d[off + 8 + k] = (ck ushr (8 * k)).toByte()
+        }
     }
 }

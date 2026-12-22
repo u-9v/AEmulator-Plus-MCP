@@ -63,3 +63,15 @@ texparam / query), wins over 2D when both are on, and the generated fragment sha
 turns it into a 2D sampler and binds the external texture, `no_external` / `fix_units`). `GL_OES_EGL_image_external` is
 advertised. Covered by `scene_external` in `tests/desktop/gles1-e2e.c`. Rebuilt: `engines/kk/libGLES_aemu.so` (ARM32) and the
 i386 driver (zig 0.17.1 / clang 22.1.8 reproduces the previous binaries byte for byte). The arm64 / x86-64 drivers were not rebuilt.
+
+## GL_COMBINE in the GLES 1 emulation (2026-12-19)
+
+`gles1.h` took `TEXTURE_ENV_MODE = GL_COMBINE` as `GL_MODULATE`. Unity's fixed-function shaders (vertex-lit Diffuse, GUITexture, GUIText, ...)
+are `Combine texture * primary DOUBLE`, i.e. COMBINE_RGB MODULATE with `RGB_SCALE 2`, so every lit surface and every GUI texture of such a
+game came out at half brightness (the Pou-like game: the whole scene and the HUD icons dark, the white text the only full-bright part).
+Now carried: `COMBINE_RGB / COMBINE_ALPHA` REPLACE, MODULATE, ADD, ADD_SIGNED, INTERPOLATE, SUBTRACT, DOT3_RGB, DOT3_RGBA; `SRCn_RGB / SRCn_ALPHA`
+TEXTURE, CONSTANT, PRIMARY_COLOR, PREVIOUS (`GL_TEXTUREn` is taken as the unit's own texture); every `OPERANDn_*`; `RGB_SCALE` and `ALPHA_SCALE`
+(1, 2, 4); the getters. The packed set-up of a unit (31 bits) is interned in a per-context table (63 entries) and its index sits in the program
+key (bits 35..46), so a program is still built once per distinct state. `glTexEnvx` / `glTexEnvxv` pass the new enum pnames as plain integers.
+Covered by `scene_combine` in `tests/desktop/gles1-e2e.c` (compiles; not run, no Mesa headers where it was written).
+Rebuilt with zig 0.17.1: `engines/kk/libGLES_aemu.so`, `engines/n64-*/system#lib64#egl#libGLES_aemu.so`, `engines/common-x86_64/` (both).

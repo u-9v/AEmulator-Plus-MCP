@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Radio və SIM kart</string>
+    <string name="radio_off">Bu telefonda emulyasiya edilən radio yoxdur: VM parametrlərində (Radio) söndürülüb və ya Firefox OS hələ başlamayıb.</string>
+    <string name="radio_sim">SIM kart</string>
+    <string name="radio_sim_ready">Taxılıb və hazırdır</string>
+    <string name="radio_sim_absent">SIM kart yoxdur</string>
+    <string name="radio_sim_pin">Kilidli, PIN istəyir (1234)</string>
+    <string name="radio_sim_puk">Bloklanıb, PUK istəyir (12345678)</string>
+    <string name="radio_signal">Siqnal: 31-dən %1$d</string>
+    <string name="m_call_hangup">Zəng edən dəstəyi asır</string>
+    <string name="m_call_no_call">Zəng yoxdur</string>
+    <string name="m_call_not_ready">Telefon indi zəng qəbul edə bilmir: radio söndürülüb, istifadəyə yararlı SIM kart yoxdur və ya Firefox OS hələ modemə qoşulmayıb</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Анимация загрузки</string>
+    <string name="bootanim_firmware">Из прошивки</string>
+    <string name="bootanim_custom">Свой архив (%1$s), применяется со следующего запуска</string>
+    <string name="bootanim_choose">Импортировать bootanimation.zip…</string>
+    <string name="bootanim_hint">Архив устанавливается как bootanimation.zip туда, где его ищет Android, и используется стандартная программа анимации загрузки, что бы прошивка ни запускала обычно (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Это не анимация загрузки: %1$s</string>
+</resources>

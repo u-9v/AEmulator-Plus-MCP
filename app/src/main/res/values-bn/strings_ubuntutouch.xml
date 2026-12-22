@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch শনাক্ত হয়েছে, তবে এখন পর্যন্ত শুধু 32-বিট (armhf) ইমেজ, যেমন 16.04-এর ইমেজ, চালু করা যায়।</string>
+    <string name="vmfail_ubuntutouch_no_qt">এই Ubuntu Touch ইমেজে Qt (qmlscene) নেই, যা প্রথম ধাপের জন্য দরকার।</string>
+    <string name="vmfail_ubuntutouch_program_exited">Ubuntu Touch সেশন (qmlscene) ব্যর্থ হয়েছে (কোড %1$s)। VM লগ ফোল্ডারে এর লগ দেখুন।</string>
+    <string name="vmfail_ubuntutouch_no_container">এই Ubuntu Touch ইমেজে Android কন্টেইনার (var/lib/lxc/android/system.img) নেই, যা শেলের জন্য দরকার।</string>
+</resources>

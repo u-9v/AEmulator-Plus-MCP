@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Mag-trigger ng pagpalya ng firmware</string>
+    <string name="m_modem_recover">I-recover ang nag-crash na modem</string>
+    <string name="fail_title">Mag-trigger ng pagpalya ng firmware</string>
+    <string name="fail_subtitle">Tina-trigger ang sariling crash, recovery, RIL/Radio HAL, o Verified Boot na mekanismo ng kasalukuyang bukas na firmware. Naka-disable ang mga opsyong hindi suportado ng firmware na ito.</string>
+    <string name="fail_supported_via">Suportado: %1$s</string>
+    <string name="fail_unsupported_prefix">Hindi suportado: %1$s</string>
+    <string name="fail_unsup_not_android">Available lang habang naka-boot sa Android.</string>
+    <string name="fail_unsup_radio_off">Naka-disable ang radio emulation sa mga setting ng VM.</string>
+    <string name="fail_unsup_no_telephony">Walang telephony/RIL stack ang firmware na ito (Wi-Fi lang o ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Walang naka-install na recovery.img (/sbin/recovery) ang VM na ito.</string>
+    <string name="fail_unsup_no_prompt_wipe">Hindi sinusuportahan ng naka-install na recovery (%1$s) ang --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Hindi sinusuportahan ng naka-install na recovery (%1$s) ang --update_package.</string>
+    <string name="fail_unsup_avb_api">Kailangan ng Verified Boot (ro.boot.verifiedbootstate) ang Android 6.0 (API 23) o mas bago (API %1$d ang firmware na ito).</string>
+    <string name="fail_modem_title">Pag-crash ng modem (CP crash)</string>
+    <string name="fail_modem_sub">Tinatapos ang Radio HAL service ng guest (API 26+) o nagpapadala ng RIL_UNSOL_MODEM_RESTART at dinidiskonekta ang /dev/socket/rild para pumasok ang telephony sa totoong modem-crash path nito.</string>
+    <string name="fail_modem_crashed_badge">Kasalukuyang naka-crash ang modem (Walang Serbisyo)</string>
+    <string name="fail_modem_mode">Gawi ng pag-crash</string>
+    <string name="fail_modem_mode_ssr">Pag-restart ng subsystem (awtomatikong recover sa loob ng 6 s)</string>
+    <string name="fail_modem_mode_permanent">Tuloy-tuloy na crash (offline hanggang ma-recover)</string>
+    <string name="fail_modem_trigger">I-crash ang modem</string>
+    <string name="fail_modem_recover">I-recover ang modem</string>
+    <string name="fail_modem_crashed_toast">Na-trigger ang pag-crash ng modem sa telephony ng guest</string>
+    <string name="fail_modem_recovered_toast">Na-recover ang modem</string>
+    <string name="fail_corrupt_title">Recovery na “Hindi ma-load ang Android system”</string>
+    <string name="fail_corrupt_sub">Nagre-reboot sa totoong /sbin/recovery ng firmware na ito na may --prompt_and_wipe_data at --reason para ipakita ng recovery ang sarili nitong prompt ng sirang data.</string>
+    <string name="fail_corrupt_reason">Flag na --reason ng recovery</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Mag-reboot sa prompt ng recovery</string>
+    <string name="fail_avb_green">Berde (verified / naka-lock)</string>
+    <string name="fail_avb_yellow">Dilaw (custom key / naka-lock)</string>
+    <string name="fail_avb_orange">Orange (naka-unlock na bootloader)</string>
+    <string name="fail_avb_red">Pula (dm-verity eio / sira)</string>
+    <string name="fail_update_title">Pumalyang update (totoong recovery)</string>
+    <string name="fail_update_sub">Naglalagay ng pumapalyang update package sa /cache/recovery/ at nagre-reboot sa totoong /sbin/recovery ng firmware na ito na may --update_package para natural na pumalya ang recovery.</string>
+    <string name="fail_update_kind">Pumapalyang package</string>
+    <string name="fail_update_kind_sig">Walang pirmang OTA zip (error sa pag-verify ng pirma)</string>
+    <string name="fail_update_kind_corrupt">Sira / putol na zip (error sa pagbukas ng archive)</string>
+    <string name="fail_update_kind_missing">Nawawalang path ng package (Hindi mabuksan ang file)</string>
+    <string name="fail_update_kind_status7">Exit 7 ng updater script (ERROR: 7 sa custom/eng recovery)</string>
+    <string name="fail_update_trigger">Mag-reboot at papalyahin ang update sa recovery</string>
+    <string name="vs_avb_state">Estado ng bootloader</string>
+    <string name="vs_boot_stock">Stock (hindi binago)</string>
+    <string name="vs_avb_state_sub">Ang iniuulat ng guest tungkol sa verified boot: mga boot property, /proc/cmdline at, sa Android 7+, key attestation (mga muling inisyung certificate). Offline na pagsusuri lang. Walang binabago ang Stock. Ilalapat sa susunod na boot.</string>
+    <string name="vs_avb_state_unsupported">Kailangan ng Android 6.0 (API 23) o mas bago (API %1$d ang firmware na ito).</string>
+</resources>

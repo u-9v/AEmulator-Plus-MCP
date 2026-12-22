@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Уводни екран</string>
+    <string name="splash_default_title">Подразумевани уводни екран</string>
+    <string name="splash_app_default">Подразумевано у апликацији</string>
+    <string name="splash_none">Ништа</string>
+    <string name="splash_firmware">Из фирмвера</string>
+    <string name="splash_firmware_splash">Из фирмвера: splash</string>
+    <string name="splash_firmware_logo">Из фирмвера: logo</string>
+    <string name="splash_custom">Прилагођена слика</string>
+    <string name="splash_choose">Изабери слику…</string>
+    <string name="splash_bad_image">Датотеку није могуће прочитати као слику, splash или logo партицију</string>
+</resources>

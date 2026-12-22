@@ -597,6 +597,13 @@ The fixed floating pad of the generic Gamepad input method is replaced by full-s
 - `core/BoardAudioPolicy.kt` (new), called from `TreeFixer.fixup()` up to API 19, installs the parked module as `audio_policy.default.so` when none exists.
 - `BoardAudioPolicyTest.kt` (new, 5 tests) compiled and run on a stand-alone kotlinc with small stand-ins. Not built with Gradle, not run on a device.
 
+## 2026-12-20: Android 9 Huawei (tug3eb): audio policy configuration never loaded
+
+- audioserver reads audio_policy_configuration.xml only from `/odm/etc/audio`, `/vendor/etc/audio` and `odm/etc` (log: "Could not parse ... document", three times); the firmware's file is in `/vendor/etc`. The policy ran on built-in defaults: "APM::VolumeCurve: missing device_category 3/5 for stream N".
+- `core/AudioPolicyXmlDir.kt` (new), called from `TreeFixer.fixup()` for API 26+, copies the firmware's file and its `xi:include` files into `vendor/etc/audio` when none of the searched directories has one. The originals stay.
+- `AudioPolicyXmlDirTest.kt` (new, 4 tests). Not built with Gradle, not run on a device.
+- Same boot, `media.audio_policy` still never published (audioserver main thread in nanosleep, after the policy manager and its modules are up). The firmware's `vendor/etc/audio_effects.xml` (5832 bytes) had been replaced by an empty list (321 bytes): `engineAudioEffects()` looked for effect libraries in `lib64/soundfx` only and this 32-bit tree has them in `vendor/lib/soundfx`. It now also looks in the 32-bit directories of a pure 32-bit tree and puts the parked firmware list back when every library it names is there. Not run on a device; the cause of the stall is not confirmed.
+
 ## 2026-12-16: Android 1.x GL apps killed "for memory" (Fruit Ninja on 1.6)
 
 - `libEGL` of 1.x loaded the firmware's `libhgl.so` beside the bridge; its `requestGPU` made SurfaceFlinger serve the app's surfaces from PMEM, which
@@ -625,3 +632,124 @@ The fixed floating pad of the generic Gamepad input method is replaced by full-s
 `WifiStub.watch()` called `getClass()` on an `IBinder` in a log line. javac emitted `invoke-interface IBinder.getClass`: Dalvik threw
 NoSuchMethodError the first time and segfaulted the second, "wifi" died, and every `WifiManager` user crashed with a
 NullPointerException (Android 4.2.2 TouchWiz: Settings, Dropbox, AllShare). The call is removed and `aemu-wifi.jar` rebuilt.
+
+## 2026-12-18: adb shell runs as root (uid 0)
+
+`AdbServer` started every `shell:` / `exec:` command with the guest identity 2000 (shell), so `id` printed `uid=2000(shell)` and
+commands that need root were refused. They now start as uid/gid 0 (`GuestRunner.shellEnv(root = true)`). `adb unroot` switches
+back to 2000 and `adb root` to 0 again, for the running VM. The in-app terminal is unchanged. This is the guest's emulated
+credentials only: the phone's kernel still sees the app's own uid.
+
+## 2026-12-19: zygote exiting on Android 8/9 (system_server ArrayIndexOutOfBoundsException in LocalDisplayAdapter)
+
+- **2026-12-19**: `native/hwcomposer/hwcomposer.c`: the display's only config is now id 0 (`HWC_CONFIG_ID`), it was id 1. SurfaceFlinger of Android 8 and 9 passes the active
+  config's HWC id to DisplayManager, which uses it as an index into the config array, so `updatePhysicalDisplayInfoLocked` threw `ArrayIndexOutOfBoundsException: length=1; index=1`,
+  system_server died ("FATAL EXCEPTION IN SYSTEM PROCESS: android.display") and zygote exited with it, every boot. Rebuilt
+  `app/src/main/assets/engines/n64-{28,30,31,33,34}/arm32/vendor#lib#hw#hwcomposer.default.so` with `native/hwcomposer/build-zig.sh`; the unpatched source rebuilds to the shipped file byte for
+  byte, so only this change differs. `native/x86_64/tests/hwc-host-smoke.c` asks for config 0. Not run in a guest; the x86-64 and 64-bit hwc builds were not rebuilt.
+
+## 2026-12-19: no primary audio module and a video-telephony HAL that never appears (32-bit MediaTek Android 9 firmware)
+
+- **2026-12-19**: `TreeFixer.installPrimaryAudioHalOfPure32Treble()`: on a pure 32-bit Treble tree that has a board audio HAL implementation (`android.hardware.audio@4.0-impl-mediatek.so`) and no
+  `audio.primary.*.so` in `/vendor/lib/hw`, `/odm/lib/hw` or `/system/vendor/lib/hw`, the engine's 32-bit null-sink module (`engines/common/audio32/audio.primary.default.so`) is put into `/vendor/lib/hw`.
+  `sanitize()` had set the board's modules aside and the only stand-in left was in `/system/lib/hw`, which a vendor process does not search: `DevicesFactoryHAL: loadAudioInterface couldn't load audio hw module
+  audio.primary (No such file or directory)`, `Failed to open primary output`, `AudioPolicyService not published, waiting...`. The output is silent. A firmware's own module is never replaced.
+- **2026-12-19**: `TreeFixer.parkVideoTelephonyWithoutImpl()`: `vendor.mediatek.hardware.videotelephony@1.0-impl.so` is set aside at import (it is not an `android.hardware` implementation, so `isHidlImpl()` does not keep it),
+  so `vtservice_hidl` served nothing while the manifest declared `IVideoTelephony` and `vtservice` waited for it every second (`Waited one second for ...IVideoTelephony/default`). Without the implementation, both programs and their
+  `init.vtservice.rc` go to `system/.aemu-parked` and `dropHalsWithoutService()` drops the declaration (`vtDead`). Not compiled or run: no Android toolchain here.
+
+## 2026-12-19: Ubuntu Touch (Halium) images recognised and imported
+
+- `core/UbuntuTouch.kt` (new): recognises an Ubuntu Touch root file system (as the tree root or as `system/`), names it `Ubuntu Touch <release>`, reads the
+  UBports channel, the nested Android container image, Halium's initramfs and the kernel's `systempart=`. No Android classes.
+- `importer/Importer.kt`: accepts such a tree, logs a Halium initramfs. `importer/Analyzer.kt`: name, 540x1170 / 200 dpi defaults, placeholder `build.prop`, no
+  false missing-part warnings, `VERSION` 28. `core/GuestImage.kt`: `displayVersion`. `core/GuestVm.kt`: `doUbuntuTouch` stops the start with a clear message.
+- `res/values/strings_ubuntutouch.xml` (new, English only), `UbuntuTouchTest.kt` (new, 10 tests), `docs/ubuntu-touch.md`, `README.md`.
+- First-stage boot for armhf (16.04) images (`UbuntuTouch.hoistRootfs`, `relinkAbsoluteSymlinks`, `installGraphics`, `env`, `GuestVm.doUbuntuTouch`,
+  `tools/ubuntu-touch-pc-demo.sh`): a Qt session on Ubuntu Touch's toolkit through the CastOS GL bridge, **run on a PC** with the Fairphone 2 rootfs;
+  `GuestVm` was not compiled or run. No Unity8 / Mir / systemd. See `docs/ubuntu-touch.md`. Not built with Gradle.
+- Second stage (Unity8 on Mir), same day: `UbuntuTouch.kt` (`hasUnity8`, `mirPlatformLibs`, `installContainerHals`, `disableSensorsPlugin`, `prepareUnity8Dirs`, `unity8Env`,
+  `unity8Services`), `core/UbuntuTouchContainer.kt` (new: unpacks the Android container with `Ext4Reader`), `GuestVm.prepareUbuntuTouchContainer` and the second-stage
+  branch of `doUbuntuTouch`, `native/ubuntutouch/` (new: `gralloc_ut.c`, `build-zig.sh`), `assets/engines/ubuntutouch/gralloc.default.so` (built from it),
+  `tools/ubuntu-touch-unity8-pc-demo.sh`, 6 more tests. Run on a PC with the Fairphone 2 image; **`GuestVm` and the asset use were not compiled or run**.
+
+
+## 2026-12-20: Honor 9 (hi3660, EMUI 9): zygote 137 from a null DisplayPowerController
+
+- Chain: the engine's Android 9 vendor manifest left out the Huawei display HALs, so hwservicemanager answered "Cannot find entry" and DisplayEngineService had "binder is null"; `HwEyeProtectionSplineImpl.getLcdPanelName()` threw an NPE, the DisplayPowerController constructor failed ("BOOT FAILURE making Power Manager Service ready"), and WindowManager's first brightness call killed system_server; zygote then exited with 137.
+- `TreeFixer.FRAMEWORK_CLIENT_HAL_DECLARATIONS`: hwdisplay.displayengine@1.1, hwdisplay@1.0 and light@2.0 declared (only when their service program is in the tree).
+- `InitPlan.displayEngineFallback` (new): starts `/system/bin/displayengineserver` when it is in the tree and nothing planned runs it.
+- `DisplayEngineFallbackTest.kt` (new, 4 tests) compiled and run on a stand-alone kotlinc with stand-ins. Not built with Gradle, not run on a device. No firmware file is edited.
+
+## 2026-12-20: Honor 9 (hi3660, EMUI 9): zygote 137 again, now from the panel query of the display-engine HAL
+
+- Log of the run after the HAL declarations fix (displayengineserver and both display HALs now start and register): `HISIFB_DISPLAY_ENGINE_INIT` / `HISIFB_DISPLAY_ENGINE_PARAM_GET` on `/dev/graphics/fb0` returned -1 (fb0 is a plain file: ENOTTY), so `getPanelInfo failed!`, `Cannot find processor of feature(id:11)`, `getLcdPanelName() getEffect failed! ret=-1`, `HwEyeProtectionSplineImpl.getLcdPanelName()` NPE on `trim()`, `BOOT FAILURE making Power Manager Service ready`, DisplayPowerController null, and the first brightness call from WindowManager killed system_server (zygote: 137).
+- `native/guest64/<tag>/run64.c`, all 16 levels (21-27, 28, 29, 30, 31, 33-37): `hisifb_ioctl_fix()` answers an ioctl that the kernel refused with ENOTTY, only in a program of `vendor.huawei.hardware.hwdisplay*` and only on `/dev/graphics/fb0`, with success and an all-zero answer (empty panel name). No firmware file is edited. The driver's request numbers and structures are not known here, so the answer is generic. Same code in every level (EMUI 8 / 9 / 10 boards ask the same questions).
+- `app/src/main/jniLibs/arm64-v8a/libaemu64_<tag>.so` rebuilt with `sh native/guest64/build-zig.sh <tag>` (zig 0.17.1, `pip install ziglang`). Before the change, the same command rebuilt all 16 shipped files byte for byte, so the new files differ from the old ones only by this change. Helper tested in isolation with stand-ins (4 cases). Not run on a device.
+- Follow-up, same day: the second log (after the first change was built) still had `ioctl(HISIFB_DISPLAY_ENGINE_*) return -1` and the same boot failure, so the first version either was not in the build or never saw the request. `hisifb_ioctl_pre()` now runs first in the ioctl case (before ashmem / input / binder), answers any refusal by the kernel (not only ENOTTY) on fb0 for the `hardware.hwdisplay*` programs, and says so: "aemu64: display HAL fb0 ioctl hook on in <exe>" at the first ioctl of such a program, and "aemu64: fb0 ioctl 0x<cmd> refused (-<errno>), answered 0" for the first 16 answers (stderr and `dev/aemu_crash.log`). No such line in the next log = the runner in the build is the old one, or the HAL is not run by libaemu64.
+
+## 2026-12-20: Meizu M6T (MT6750, Flyme 7 / Android 7.0): zygote 137, audioserver SIGSEGV, telephony restarting
+
+- `core/MeizuProps.kt`, `GuestVm.kt`: Flyme's `DisplayPowerController.initMultiColorDeviceBrightnessConfig()` looks `ro.meizu.tptype` up in a map (`W`, `B`, `Blue`, `Gold`) and unboxes the result; the property is set by a vendor init script that does not run here, so the constructor threw a `NullPointerException`, the display power controller stayed null and the first wake lock killed system_server (zygote exit 137). A Meizu / Flyme tree without a valid value now gets `ro.meizu.tptype=W`. `ro.meizu.tpid` is not set (an empty value takes the normal brightness path). Not run on a device.
+- `TreeFixer.kt`: the MediaTek audio HAL with the vendor-slot tail (`audio.primary.aosp-mtk.so`) was installed for API 21..23 only; API 24 / 25 got the plain AOSP-layout HAL. MediaTek's AudioFlinger of Nougat reads vendor slots past `audio_hw_device` ("GetAudioData dev->GetAudioData is null", then `audioserver` SIGSEGV code 139 in a Binder thread, fault address 0 or an odd junk pointer, `createTrack error: Broken pipe`). The range is now `MTK_VENDOR_SLOT_API` (21..25). The version-word patch of `AudioHalAbi` has no site in the `aosp-mtk` build (checked), so that HAL keeps version 2.0 as for 21..23. Not run on a device.
+- `Stubs.kt`: on a MediaTek firmware the filler answer to an unknown RIL request has eight elements (it was four) and `DEVICE_IDENTITY` has eight strings (the first four as before). `com.android.phone` died on every connect with `ArrayIndexOutOfBoundsException: length=4; index=4` in `com.mediatek.phone.PhoneInterfaceManagerEx$DeviceIdQueryHandler.handleMessage` (line 3229), and after five restarts in a minute the modem fell back to "radio unavailable". Which request that handler reads is NOT known: TeleService's dex was not in the logs, so this is a guess from the exception (an answer one element too short); the unhandled MediaTek requests 2068 and 2153 are the other candidates. Not run on a device.
+
+## 2026-12-20: importer extraction: decode and write overlap
+
+- `importer/PipelinedCopy.kt` (new), `importer/Importer.kt` (`writeFile`, `spill`, `copyReporting`, `extractSevenZ`, `extractRarNative`): the big extraction copies alternated "read (decode) one 1 MB block, write one 1 MB block" on one thread, so the CPU idled during every flash write and the flash during every decode (time ~ decode + write). The reads of an entry now run on a helper thread, up to two blocks ahead of the writes (time ~ max(decode, write)). Writes, byte counters, progress, free-space checks and cancel stay on the importer's thread; an entry under 2 MB never starts a helper; errors from either side reach the caller as the same exception, and the helper has left the source before the call returns. `app/src/test/java/app/aemu/importer/PipelinedCopyTest.kt` covers integrity, error propagation, cancel and the overlap itself.
+
+## 2026-12-20: native scans for the layout recorder and boot images
+
+- `native/archive/src/arc_scan.c` (new), `src/arc_jni.c`, `include/aemuarc.h`, `sources.sh`, `tests/test_scan.c`, `tests/run.sh`, `README.md`; `archive/Scan.java` (new), `archive/NativeArc.java`; `core/SystemLayout.kt` (`Capture.finish`), `importer/BootImage.kt` (`fromZImage`, `fromAppendedRamdisk`, `findCpio`, `findBannerInCompressed`); tests `ScanTest.kt`. The all-zero test of every block that is not file data (a whole image's worth, per byte in Kotlin) is one native pass per megabyte, and the byte-by-byte scans for the start of a compressed kernel / ramdisk / cpio in a boot image run in libaemuarc. Java loops with identical results stay as the fallback. `jniLibs/arm64-v8a/libaemuarc.so` rebuilt with `build.sh android` (zig 0.17.1).
+
+## 2026-12-21: LG L20 D100 (MT6572, KDZ with a MediaTek TOT): "no system, boot or recovery found"
+
+- `importer/tools/FirmwareToolset.java` (`Lg.extractTot`; new `Lg.readSisi`, `fillNamesSisi`, `mtkName`), test `importer/tools/LgMtkTotTest.java`: the `.bin` inside the encrypted KDZ of LG's MediaTek phones (LGD100AT-00-V10d, next to `LGUP_MT6572.dll`) is a 0xAA55DD44 TOT whose chunks have no name at any of the offsets `fillNames44dd` reads, so every chunk was written as `part_N.img` and nothing was recognised as system, boot or recovery. The names are in a table of `SISI` records at 0x80000 (0x140 bytes each: file name at +0x10, MediaTek partition name at +0x100, u64 start at +0x120 where 0 means "right after the previous partition", u64 size at +0x128) and the 16-byte chunk entries at 0x2010 are eMMC addresses, so a chunk is named after the partition whose range holds its address (ANDROID is system, BOOTIMG boot, RECOVERY recovery). The image is also sized from the table: the system ext4 counts 384000 blocks of 4096 bytes and a file cut at the last chunk (about 94 % of that) would not mount. A TOT without a SISI table takes the name-table code as before.
+
+## 2026-12-19: CastOS (Chromecast firmware): import, boot to the Cast UI, a Cast menu (AEmulator Plus)
+
+Added `app/.../core/CastOs.kt`, `CastSender.kt`, `CastSession.kt`, `CastConfigServer.kt`, `LocalMediaServer.kt`, `ui/CastManagerDialog.kt`, `res/values/strings_cast.xml`, `native/castos/` (`castfb.c`, `castnet.c`, `castshm.c`, `castamp.c`, `caststubs.c`, `gen_stubs.py`, `bootanim.c`, `stb_image.h`, `build-zig.sh`), `native/glbridge/castgl.c`, `castwin.h`, `castfbdev.h`, `build-castos-zig.sh`, the assets `engines/castos/`, `tests/castos/`, `docs/castos.md`;
+modified `core/GuestVm.kt` (`doCastOs`), `GuestImage.kt`, `GuestPreload.kt`, `importer/Analyzer.kt`, `importer/Importer.kt`, `ui/VmActivity.kt`, `native/glbridge/guest.c` (`AEMU_GLIBC`), `res/values/strings_messages.xml`.
+First-generation Chromecast firmware (CastOS 1.16 EurekaROM, 1.30 stock): glibc userland from the boot ramdisk, the GL bridge built for glibc as the guest's libEGL / libGLESv2, preloaded stand-ins for the Marvell / Vivante calls (generated from the import tables by `gen_stubs.py`),
+an own player for the image's boot animation where the vendor one needs the SoC's AMP server, the receiver's app whitelist served from the image, and a CASTV2 sender with a file server for the Cast menu. Run under desktop qemu-arm with both firmware trees and in the app from the logs sent; the multi-process mode and casting on 1.30 are not verified.
+`native/castos/stb_image.h` is stb_image v2.34 by Sean Barrett (nothings.org/stb), public domain / MIT. GPL-3.0.
+
+## 2026-12-21: Meizu M6T (Flyme 7.0 / Android 7.0): netd waits for ever on a sock_diag request
+
+- `native/guest64/{24,25}/run64.c`: netd's `SockDiag` writes its requests with `writev()`, which was not trapped, so on the socket pair that stands for the netlink socket nothing answered; netd waited in `recvmsg` and system_server's main thread with it. `writev` is now trapped and answered on emulated netlink sockets (passed through on all others), and `sendmsg` answers all pieces of a message, not only the first. Same handling as in the runners of 26 and later, with the buffer on the stack. A request longer than 2048 bytes still gets no answer.
+- Rebuilt `app/src/main/jniLibs/arm64-v8a/libaemu64_{24,25}.so` with `build-zig.sh`: 24 with zig 0.13.0, 25 with zig 0.17.1 (the versions that rebuild the previous files byte for byte). Tested under qemu-aarch64 with the filter program and SIGSYS handler of each `run64.c` (the filter interpreted by the test, as qemu-user has no seccomp). Not run on a device.
+
+## libqemu_a32jit.so (2026-12-21)
+
+QEMU 8.2.7 (GPL-2.0) with the a32jit CPU core, statically linked with glib 2.80.0 (LGPL-2.1+), PCRE2 10.42 (BSD), zlib 1.3.1 and
+glibc 2.39 (LGPL-2.1+). Source changes and the build script: `native/qemu_a32jit/`.
+
+## PMEM stand-ins answer PMEM ioctls (2026-12-22)
+
+- New `native/qemu_kk_new_aemuplus/src/guest_pmem.{c,h}` and `patches/0115-guest-pmem-ioctls.patch`; rebuilt `libqemu_aemuplus_arm.so`.
+  `libqemu_aemuplus_x86.so` was not rebuilt.
+- Tested with a 32-bit ARM ioctl / mmap program under qemu-aarch64. Not run with a firmware or on a device.
+
+## 2026-12-17: the `faccessat` fallback of the native engine (Samsung Android 16, upstream issue #250)
+
+Upstream issue #250 (Samsung SM-A266B, One UI 8.5, Android 16): `libeffectsconfig` looks for `audio_effects.xml` with
+`access(path, R_OK)`, the runner translates the guest's path into the image root on the host, where the phone's kernel
+answers the probe with `EACCES` / `ENOENT` although `openat()` serves the file. `audioserver` aborts ("Failed to load XML
+effect configuration"), `system_server` is watchdog-killed and zygote restarts in a loop.
+
+- **The fix is already in this tree, in every runner.** `native/guest64/<api>/run64.c` (all sixteen releases, 21 to 37)
+  answers a read / execute probe that failed with `EACCES` or `ENOENT` under the image root by opening the file
+  (`access_by_open()`), and keeps the kernel's error for a file the image does not have, for a write probe and for an
+  execute probe of a file without an execute bit. The rule, the two helpers (`access_by_open`, `maps_root_at`, plus
+  `xok_by_mode` on 17) and the syscall numbers are byte for byte the same in every profile.
+- **The shipped binaries carry it.** All sixteen `app/src/main/jniLibs/arm64-v8a/libaemu64_<api>.so` were rebuilt from the
+  source of this tree with `sh native/guest64/build-zig.sh <api>` and came out byte for byte identical to the committed
+  ones (`sha256`), so the runner that runs on the phone is the runner that was read. No rebuild was needed.
+- **`native/guest64/tests/faccessat_test.{c,sh}` (new).** A host test (x86-64, real files) of the fallback: the helpers and
+  the decision are cut out of `run64.c` itself, so the test follows the source. It answers with `EACCES` and with `ENOENT`
+  (the case of #250), keeps the kernel's error for a file the image does not have, for a write probe and for an execute
+  probe of a file without an execute bit, and leaves a path outside the image root to the kernel. It fails on a runner
+  whose fallback does not answer the `ENOENT` probe, which was checked by reverting the decision in a copy of the tree.
+- Checked: the test passes for all sixteen releases, `sh native/guest64/tests/vmount_test.sh 37` still passes, and
+  `native/guest64/tests/kfeat_test.c` still compiles with zig. Not run on a device: the Android 16 image of #250 was not
+  booted here, so the fix itself is taken from the upstream source and not measured on the firmware.

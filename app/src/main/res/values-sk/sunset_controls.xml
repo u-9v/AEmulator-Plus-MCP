@@ -55,4 +55,5 @@
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="m_scale_1x_on">Použiť veľkosť pixelu 1×</string>
     <string name="m_scale_1x_off">Prispôsobiť obrazovku oknu</string>
+    <string name="nav_lock">Zamknúť</string>
 </resources>

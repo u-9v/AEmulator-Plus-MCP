@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Kirish ekrani</string>
+    <string name="splash_default_title">Standart kirish ekrani</string>
+    <string name="splash_app_default">Ilova standarti</string>
+    <string name="splash_none">Yoʻq</string>
+    <string name="splash_firmware">Proshivkadan</string>
+    <string name="splash_firmware_splash">Proshivkadan: splash</string>
+    <string name="splash_firmware_logo">Proshivkadan: logotip</string>
+    <string name="splash_custom">Maxsus rasm</string>
+    <string name="splash_choose">Rasm tanlash…</string>
+    <string name="splash_bad_image">Bu faylni rasm, splash yoki logotip boʻlimi sifatida oʻqib boʻlmadi</string>
+</resources>

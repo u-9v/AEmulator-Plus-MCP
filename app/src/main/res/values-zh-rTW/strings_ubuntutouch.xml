@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">已辨識 Ubuntu Touch，但目前只能啟動 32 位元（armhf）映像檔，例如 16.04 版本。</string>
+    <string name="vmfail_ubuntutouch_no_qt">此 Ubuntu Touch 映像檔沒有第一階段所需的 Qt（qmlscene）。</string>
+    <string name="vmfail_ubuntutouch_program_exited">Ubuntu Touch 工作階段（qmlscene）失敗（代碼 %1$s）。請查看虛擬機記錄資料夾中的記錄。</string>
+    <string name="vmfail_ubuntutouch_no_container">此 Ubuntu Touch 映像檔沒有殼層所需的 Android 容器（var/lib/lxc/android/system.img）。</string>
+</resources>

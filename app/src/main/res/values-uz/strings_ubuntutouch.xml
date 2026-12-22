@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch tanildi, lekin hozircha faqat 32 bitli (armhf) obrazlarni, masalan 16.04 obrazlarini ishga tushirish mumkin.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Bu Ubuntu Touch obrazida birinchi bosqichga kerak boʻlgan Qt (qmlscene) yoʻq.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Ubuntu Touch seansi (qmlscene) ishlamadi (kod %1$s). VM jurnallar jildidagi uning jurnaliga qarang.</string>
+    <string name="vmfail_ubuntutouch_no_container">Bu Ubuntu Touch obrazida qobiqqa kerak boʻlgan Android konteyneri (var/lib/lxc/android/system.img) yoʻq.</string>
+</resources>

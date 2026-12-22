@@ -57,6 +57,23 @@ class BootMediaServicesTest {
             assertEquals(base, BootMediaServices.withLegacyLogo(base, root, 19))
         } finally { root.deleteRecursively() }
     }
+    @Test fun samsungPlaylogoNeedsItsAnimationAndGetsItsSize() {
+        val root = Files.createTempDirectory("playlogo").toFile()
+        try {
+            File(root, "system/bin").mkdirs(); File(root, "system/media").mkdirs()
+            File(root, "system/bin/playlogo").writeText("elf")
+            File(root, "init.rc").writeText("service playlogo /system/bin/playlogo\n    user root\n    oneshot\n")
+            val base = listOf(GuestService("zygote", listOf("/system/bin/app_process")))
+            assertEquals(base, BootMediaServices.withLegacyLogo(base, root, 8))
+            File(root, "system/media/bootani.qmg").writeBytes(byteArrayOf(0x51, 0x4d, 0x0b, 0x07, 0x80.toByte(), 0, 0xf0.toByte(), 0, 0x90.toByte(), 1))
+            assertEquals(listOf("playlogo", "zygote"), BootMediaServices.withLegacyLogo(base, root, 8).map { it.name })
+            val env = BootMediaServices.logoEnv(root, "playlogo")
+            assertEquals("1", env["GUEST_FB_LOGO32"])
+            assertEquals("240", env["GUEST_FB_W"])
+            assertEquals("400", env["GUEST_FB_H"])
+            assertTrue(BootMediaServices.logoEnv(root, "playlogos1").isEmpty())
+        } finally { root.deleteRecursively() }
+    }
     @Test fun powersndIsResolvedAndTriggered() {
         val root = Files.createTempDirectory("powersnd").toFile()
         try {

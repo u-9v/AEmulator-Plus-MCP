@@ -33,10 +33,36 @@ object GuestPreload {
      */
     const val XATTR_VENDOR = "/vendor/lib/libaemuxattr.so"
 
+    /**
+     * The soname of the library: each linker namespace finds it in its own search path (/system/lib for a system program,
+     * /vendor/lib for a vendor one), so it works for a program whose path is not known to the runner.
+     */
+    const val XATTR_NAME = "libaemuxattr.so"
+
     /** the preload path of [XATTR] that the namespace of the program at [program] (a guest path) allows */
     fun xattrFor(program: String?): String =
         if (program != null && (program.startsWith("/vendor/") || program.startsWith("/odm/") ||
                 program.startsWith("/system/vendor/"))) XATTR_VENDOR else XATTR
+
+    /**
+     * Modified for AEmulator Plus (2026-12-19). What goes into LD_PRELOAD: the bare soname [XATTR_NAME] when the tree has the library
+     * in both /system/lib and /vendor/lib (TreeFixer installs both), else [xattrFor]'s path.
+     *
+     * A path decided from the program's name was wrong whenever the name did not say where the program lives. init starts the
+     * applets of /vendor/bin/toybox_vendor by bare name ("mkdir", "chown", "cat", "grep", "stop", "rm"), which got the /system/lib path:
+     *
+     *   F linker: CANNOT LINK EXECUTABLE "mkdir": library "/system/lib/libaemuxattr.so" needed or dlopened by "/vendor/bin/toybox_vendor"
+     *     is not accessible for the namespace "(default)"
+     *
+     * (the vendor rc scripts of chargemonitor, the tee and Huawei services run those first, so they stopped at their first command); and a
+     * system program started by a vendor one (netd -> /system/bin/netutils-wrapper-1.0) inherited the /vendor/lib path:
+     *
+     *   F linker: CANNOT LINK EXECUTABLE "/system/bin/iptables-wrapper-1.0": library "/vendor/lib/libaemuxattr.so" needed or dlopened by
+     *     "/system/bin/netutils-wrapper-1.0" is not accessible for the namespace "(default)"
+     *
+     * A soname is looked up in the namespace's own library paths, which holds for both.
+     */
+    fun xattrPreload(program: String?, treeHasBoth: Boolean): String = if (treeHasBoth) XATTR_NAME else xattrFor(program)
 
     /**
      * Contains the binder daemon's bare-object fault (see [BinderGuard]). Never preloaded unless the VM has been

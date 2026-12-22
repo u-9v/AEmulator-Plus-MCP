@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">ვირტუალურ მანქანაში შენახვა</string>
+    <string name="share_header_one">“%1$s” შეინახება თქვენ მიერ არჩეული VM-ის SD ბარათზე.</string>
+    <string name="share_header_many">%1$d ფაილი შეინახება თქვენ მიერ არჩეული VM-ის SD ბარათზე.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">ვირტუალური მანქანები ჯერ არ არის. ჯერ AEmulator Plus-ში მიკროპროგრამის იმპორტი გააკეთეთ.</string>
+    <string name="share_no_files">ამ გაზიარებაში შესანახი ფაილი არ არის.</string>
+    <string name="share_choose_folder">SD ბარათი · %1$s</string>
+    <string name="share_save_here">აქ შენახვა</string>
+    <string name="share_saving">ინახება…</string>
+    <string name="share_saved_one">“%1$s” შენახულია: %2$s</string>
+    <string name="share_saved_many">შენახულია %1$d ფაილი: %2$s</string>
+    <string name="share_card_unavailable">ამ VM-ის SD ბარათის საქაღალდე ვერ იხსნება. შეამოწმეთ, აქვს თუ არა AEmulator Plus-ს ტელეფონის მეხსიერების გამოყენების ნებართვა.</string>
+</resources>

@@ -50,6 +50,7 @@
 #include <stdio.h>
 #include <pthread.h>
 #include <dlfcn.h>
+#include <stdarg.h>
 #include "../camerahal/transport.h"
 #include "../camerahal-n64/camera_tags_aosp.h"
 
@@ -140,6 +141,7 @@ static uint32_t vendor_tag(const char *section, const char *name) { (void)sectio
 
 struct sbuf {                       /* one StreamBuffer of a request */
     int stream; int64_t id; void *ahb; int acquire;
+    int import_failed;                  /* the buffer came with a handle that AHardwareBuffer_createFromHandle refused */
 };
 struct request { uint32_t frame; int nbuf; struct sbuf bufs[MAX_BUFS]; void *settings; };
 struct cache_ent { int stream; int64_t id; void *ahb; };
@@ -269,6 +271,22 @@ static int read_handle(const AParcel *in, int *good, struct nhandle *h) {
     return 1;
 }
 
+/* diagnostics: stderr is the service log (/data/.../run/aemu-camera.log); the first 80 lines only, so a bad stream cannot fill the disk */
+extern long write(int fd, const void *buf, unsigned long n);
+static int g_dbg_n;
+static void dbg(const char *fmt, ...) {
+    if (g_dbg_n >= 80) return;
+    g_dbg_n++;
+    char b[256];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(b, sizeof(b), fmt, ap);
+    va_end(ap);
+    char line[300];
+    int n = snprintf(line, sizeof(line), "camera-aidl: %s", b);
+    if (n > 0) (void)!write(2, line, (unsigned long)(n < (int)sizeof(line) ? n : (int)sizeof(line) - 1));
+}
+
 /* ---------------------------------------------------------------------------------------------------------------- the host */
 static int md_extra_ready;
 static size_t (*md_size)(const void *m);
@@ -296,7 +314,8 @@ static void *settings_from_bytes(const uint8_t *b, size_t len) {
     void *m = malloc(len + 16);
     if (!m) return 0;
     memcpy(m, b, len);
-    if (md_validate(m, &len) != 0) { free(m); return 0; }
+    int v = md_validate(m, &len);
+    if (v != 0) { dbg("validate_camera_metadata_structure(%zu bytes) = %d\n", len, v); free(m); return 0; }
     return m;
 }
 static void *result_blob(const void *m, size_t *len) { *len = md_extras() && m ? md_size(m) : 0; return (void *)m; }
@@ -709,6 +728,10 @@ static int read_stream_buffer(const AParcel *in, int *good, struct camera3 *d, s
     if (h->nfds || h->nints) {
         struct sstream *s = find_stream(d, b->stream);
         void *ahb = s ? import_buffer(d, s, h) : 0;
+        if (!ahb && s) b->import_failed = 1;
+        if (!ahb) dbg("stream %d buffer %lld: %s (handle %d fds %d ints, %dx%d format %d)\n", b->stream, (long long)b->id,
+                      s ? "AHardwareBuffer_createFromHandle failed" : "no such stream configured", h->nfds, h->nints,
+                      s ? s->w : 0, s ? s->h : 0, s ? s->format : 0);
         nh_close(h);
         if (ahb) { cache_put(d, b->stream, b->id, ahb); }
     }
@@ -723,12 +746,12 @@ static int process_requests(const AParcel *in, struct camera3 *d, int *processed
     int good = 1;
     *processed = 0;
     int32_t n = rd32(in, &good);
-    if (!good || n < 0 || n > QUEUE) return 0;
+    if (!good || n < 0 || n > QUEUE) { dbg("processCaptureRequest: %d requests (limit %d)\n", (int)n, QUEUE); return 0; }
     pthread_mutex_lock(&d->q_lock);
     int result = 1;
     for (int i = 0; i < n && result; i++) {
         int32_t end;
-        if (rd_open(in, &good, &end) != 1) { result = 0; break; }
+        if (rd_open(in, &good, &end) != 1) { dbg("request %d: no CaptureRequest parcelable\n", i); result = 0; break; }
         struct request q;
         memset(&q, 0, sizeof(q));
         q.frame = (uint32_t)rd32(in, &good);
@@ -746,23 +769,31 @@ static int process_requests(const AParcel *in, struct camera3 *d, int *processed
         } else if (mo < 0) good = 0;
         if (good) {
             struct sbuf ib;
-            if (!read_stream_buffer(in, &good, d, &ib, 0)) good = 0;     /* inputBuffer: ignored, never asked for (no input streams) */
+            if (!read_stream_buffer(in, &good, d, &ib, 0)) { good = 0; dbg("frame %u: inputBuffer unreadable\n", q.frame); }     /* inputBuffer: ignored, never asked for (no input streams) */
             else if (ib.acquire >= 0) close(ib.acquire);
         }
         (void)rd32(in, &good); (void)rd32(in, &good);                    /* inputWidth, inputHeight */
         int32_t nout = good ? rd32(in, &good) : 0;
-        if (good && (nout < 1 || nout > MAX_BUFS)) good = 0;
+        if (good && (nout < 1 || nout > MAX_BUFS)) { dbg("frame %u: %d output buffers (limit %d)\n", q.frame, (int)nout, MAX_BUFS); good = 0; }
         for (int k = 0; good && k < nout; k++) {
-            if (!read_stream_buffer(in, &good, d, &q.bufs[k], 1)) { good = 0; break; }
+            if (!read_stream_buffer(in, &good, d, &q.bufs[k], 1)) { good = 0; dbg("frame %u: output buffer %d unreadable\n", q.frame, k); break; }
             q.nbuf = k + 1;
         }
+        /* A buffer that cannot be imported is not a reason to refuse the request: answer() hands it back with BufferStatus.ERROR
+         * (the application drops that frame) and the camera stays open. Refusing here puts cameraserver's device into the error
+         * state, and the application shows "camera error" at the first preview frame. */
         if (good) {
-            for (int k = 0; k < q.nbuf; k++) if (!q.bufs[k].ahb) { good = 0; break; }
+            for (int k = 0; k < q.nbuf; k++) if (!q.bufs[k].ahb) {
+                if (!q.bufs[k].import_failed) { good = 0; break; }     /* unknown stream / unknown buffer id without a handle: a real protocol error */
+                dbg("frame %u: output buffer %d (stream %d) has no usable handle, returned as an error buffer\n", q.frame, k, q.bufs[k].stream);
+            }
         }
+        /* Settings that do not validate (vendor tags the framework could not name, an odd size) are not a reason either: the previous
+         * request's settings, or the preview template, stand in. */
         if (good) {
             q.settings = mb ? settings_from_bytes(mb, (size_t)mlen) : 0;
-            if (mb && !q.settings && mlen > 0) good = 0;
-            if (!q.settings && !d->last && !d_template(d, 1)) good = 0;
+            if (mb && !q.settings && mlen > 0) dbg("frame %u: %d bytes of settings do not validate, using the previous settings\n", q.frame, (int)mlen);
+            if (!q.settings && !d->last && !d_template(d, 1)) { dbg("frame %u: no settings and no template\n", q.frame); good = 0; }
         }
         free(mb);
         if (!good) {
@@ -772,6 +803,7 @@ static int process_requests(const AParcel *in, struct camera3 *d, int *processed
         rd_close(in, end);
         for (int w = 0; w < 2000 && d->tail - d->head >= QUEUE - 1 && !d->closed; w++) usleep(2000);
         if (d->tail - d->head >= QUEUE - 1) {
+            dbg("frame %u: request queue full\n", q.frame);
             for (int k = 0; k < q.nbuf; k++) { ahb_drop(q.bufs[k].ahb); if (q.bufs[k].acquire >= 0) close(q.bufs[k].acquire); }
             if (q.settings) md_free(q.settings);
             result = 0; break;
@@ -837,7 +869,7 @@ binder_status_t aemu_session_transact(AIBinder *b, uint32_t code, const AParcel 
                 rd_close(in, end);
             }
         }
-        if (!good && !processed) { service_error(out, CS_ILLEGAL_ARGUMENT); return 0; }
+        if (!good && !processed) { dbg("processCaptureRequest refused (nothing processed)\n"); service_error(out, CS_ILLEGAL_ARGUMENT); return 0; }
         ok(out); AParcel_writeInt32(out, processed);
         return 0;
     }

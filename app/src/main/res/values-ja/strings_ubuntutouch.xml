@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touchを認識しましたが、現時点で起動できるのは16.04などの32ビット（armhf）イメージのみです。</string>
+    <string name="vmfail_ubuntutouch_no_qt">このUbuntu Touchイメージには、第1段階に必要なQt（qmlscene）がありません。</string>
+    <string name="vmfail_ubuntutouch_program_exited">Ubuntu Touchのセッション（qmlscene）が失敗しました（コード%1$s）。VMのログフォルダにあるログを確認してください。</string>
+    <string name="vmfail_ubuntutouch_no_container">このUbuntu Touchイメージには、シェルに必要なAndroidコンテナ（var/lib/lxc/android/system.img）がありません。</string>
+</resources>

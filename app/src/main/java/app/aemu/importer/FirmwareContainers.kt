@@ -1,3 +1,4 @@
+/* Modified for AEmulator Plus, 2026-12-19: destination() remembers the folders it has already proven to be inside the root (checked again when the folder's inode changes), instead of two canonicalPath calls per written file. */
 /* Adapted from AEmulator Sunset FirmwareContainers.kt (2026-10-07), GPL-3.0; see LICENSE and NOTICE.md.
  * Only the signature and path-safety helpers are used by AEmulator Plus. */
 package app.aemu.importer
@@ -16,6 +17,18 @@ internal object FirmwareContainers {
             relative.split('/').none { it == ".." }) { "Unsafe firmware path" }
     }
 
+    private class VerifiedDir(val dev: Long, val ino: Long, val rootReal: String)
+
+    // Directories already proven to lie inside their root, keyed by path. canonicalPath costs a stat/readlink per path component
+    // (twice per file, for the root and for the folder): thousands of files in one folder paid that every time. A hit also needs the
+    // folder to still be the same inode, so a folder that was removed and made again as a link somewhere else is looked at again.
+    private val verified = java.util.concurrent.ConcurrentHashMap<String, VerifiedDir>()
+    private val rootReals = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    private fun inodeOf(d: java.io.File): LongArray? = try {
+        android.system.Os.stat(d.path).let { longArrayOf(it.st_dev, it.st_ino) }
+    } catch (e: Throwable) { null } // missing folder, or no android.system.Os (JVM unit tests): the full check below
+
     /**
      * Only the folder that holds [file] is resolved, never [file] itself: the entry may be a symlink (one made a moment ago,
      * or one of a pair that points at each other once several images are merged), and resolving it is exactly what makes the
@@ -24,9 +37,19 @@ internal object FirmwareContainers {
      */
     private fun requireInside(root: java.io.File, file: java.io.File) {
         val parent = file.parentFile ?: return
-        val rootReal = root.canonicalPath
+        val rootReal = rootReals[root.path] ?: root.canonicalPath.also { rootReals[root.path] = it }
+        val id = inodeOf(parent)
+        if (id != null) {
+            val hit = verified[parent.path]
+            if (hit != null && hit.dev == id[0] && hit.ino == id[1] && hit.rootReal == rootReal) return
+        }
         val real = try { parent.canonicalPath } catch (e: java.io.IOException) { return }
         require(real == rootReal || real.startsWith(rootReal + java.io.File.separator)) { "Firmware path escapes guest root" }
+        if (id != null) {
+            if (verified.size > 50_000) verified.clear()
+            if (rootReals.size > 64) rootReals.clear()
+            verified[parent.path] = VerifiedDir(id[0], id[1], rootReal)
+        }
     }
 
     fun destination(root: java.io.File, relative: String): java.io.File {

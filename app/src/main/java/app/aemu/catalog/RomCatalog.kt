@@ -8,7 +8,9 @@ import java.net.URI
 
 /** Extra fields that only the JSON catalog (the submission worker's `/api/roms`) carries. */
 data class RomDetails(val name: String, val romVersion: String, val versionCategory: String, val submittedBy: String,
-    val fileSizeBytes: Long?, val emulatorVersion: String?, val notes: String?)
+    val fileSizeBytes: Long?, val emulatorVersion: String?, val notes: String?,
+    /** The `android_version` field (added 2026-12-18), e.g. "14"; blank when the entry has none. Shown as "{android version} | {firmware version}". */
+    val androidVersion: String = "")
 data class CatalogRom(val device: String, val android: String, val skin: String,
     val status: Int, val comment: String, val url: String?, val details: RomDetails? = null)
 /** A folder inside a section (the server's "version category"). Its ROMs no longer carry the category themselves. */
@@ -92,7 +94,7 @@ object RomCatalogParser {
 }
 
 /**
- * The worker's `GET /api/roms` payload: `{"roms":[{variant, version_category, name, rom_version, device,
+ * The worker's `GET /api/roms` payload: `{"roms":[{variant, version_category, name, android_version, rom_version, device,
  * submitted_by, download_url, file_size_bytes, emulator_version, notes, ...}]}`. One section per variant, in the
  * order the server sent them (it sorts by variant, then version number). Each variant's `version_category` values become
  * sub sections (folders) of that variant; a ROM without a category stays directly in the variant.
@@ -119,7 +121,7 @@ object RomJsonParser {
             if (url == null) warnings += i + 1
             val size = if (o.isNull("file_size_bytes")) null else o.optLong("file_size_bytes", -1).takeIf { it >= 0 }
             val details = RomDetails(name, o.text("rom_version"), o.text("version_category"), o.text("submitted_by"),
-                size, o.text("emulator_version").ifEmpty { null }, o.text("notes").ifEmpty { null })
+                size, o.text("emulator_version").ifEmpty { null }, o.text("notes").ifEmpty { null }, o.text("android_version"))
             bySection.getOrPut(o.text("variant")) { LinkedHashMap() }
                 .getOrPut(details.versionCategory) { mutableListOf() } += CatalogRom(device, "", "", -1, "", url, details)
         }

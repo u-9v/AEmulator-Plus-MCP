@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Translatsiya</string>
+    <string name="cast_hint">Shu VM ning Chromecast qabul qilgichida ijro etiladi. U Cast media pleyerini Google dan yuklaydi, shuning uchun VM ga internet kerak. Boshqa qurilmalar ham uni koʻrgach, odatdagidek translatsiya qila oladi.</string>
+    <string name="cast_url">Video, audio yoki rasmning veb-manzili</string>
+    <string name="cast_url_go">Translatsiya qilish</string>
+    <string name="cast_file">Fayl tanlash…</string>
+    <string name="cast_busy">Bajarilmoqda… qabul qilgich pleyerni ishga tushirishi biroz vaqt olishi mumkin</string>
+    <string name="cast_idle">Ulanmagan</string>
+    <string name="cast_waiting">Qabul qilgich tinglashni boshlashi kutilmoqda (127.0.0.1:8009)… oxirgi javob: %1$s</string>
+    <string name="cast_reconnect">Ulanish</string>
+    <string name="cast_connected">Ulangan, hech narsa ijro etilmayapti</string>
+    <string name="cast_play">Ijro etish</string>
+    <string name="cast_pause">Pauza</string>
+    <string name="cast_stop">Toʻxtatish</string>
+    <string name="cast_volume">Ovoz balandligi</string>
+    <string name="cast_end">Translatsiyani toʻxtatish</string>
+</resources>

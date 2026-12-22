@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Radio și cartela SIM</string>
+    <string name="radio_off">Acest telefon nu are radio emulat: este dezactivat în setările VM (Radio) sau Firefox OS nu a pornit încă.</string>
+    <string name="radio_sim">Cartelă SIM</string>
+    <string name="radio_sim_ready">Introdusă și pregătită</string>
+    <string name="radio_sim_absent">Fără cartelă SIM</string>
+    <string name="radio_sim_pin">Blocată, cere codul PIN (1234)</string>
+    <string name="radio_sim_puk">Suspendată, cere codul PUK (12345678)</string>
+    <string name="radio_signal">Semnal: %1$d din 31</string>
+    <string name="m_call_hangup">Apelantul închide</string>
+    <string name="m_call_no_call">Nu există niciun apel</string>
+    <string name="m_call_not_ready">Telefonul nu poate primi un apel acum: radioul este oprit, nu există o cartelă SIM utilizabilă sau Firefox OS nu s-a conectat încă la modem</string>
+</resources>

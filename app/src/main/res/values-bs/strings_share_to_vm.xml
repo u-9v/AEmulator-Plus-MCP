@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Spremi u virtualni uređaj</string>
+    <string name="share_header_one">„%1$s” spremit će se na SD karticu VM-a koji odaberete.</string>
+    <string name="share_header_many">Broj datoteka koje će se spremiti na SD karticu odabranog VM-a: %1$d.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Još nema virtualnih uređaja. Najprije uvezite firmver u AEmulator Plus.</string>
+    <string name="share_no_files">U ovom dijeljenju nema datoteke za spremanje.</string>
+    <string name="share_choose_folder">SD kartica · %1$s</string>
+    <string name="share_save_here">Spremi ovdje</string>
+    <string name="share_saving">Spremanje…</string>
+    <string name="share_saved_one">Spremljeno „%1$s” u %2$s</string>
+    <string name="share_saved_many">Spremljeno datoteka: %1$d u %2$s</string>
+    <string name="share_card_unavailable">Folder SD kartice ovog VM-a nije moguće otvoriti. Provjerite smije li AEmulator Plus koristiti pohranu telefona.</string>
+</resources>

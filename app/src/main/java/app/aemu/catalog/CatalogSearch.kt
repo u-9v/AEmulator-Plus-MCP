@@ -20,7 +20,7 @@ fun RomCatalog.search(query: String): List<CatalogHit> {
             for (rom in roms) {
                 val d = rom.details
                 val haystack = listOfNotNull(
-                    d?.name, d?.romVersion, d?.emulatorVersion, d?.submittedBy, d?.notes,
+                    d?.name, d?.androidVersion, d?.romVersion, d?.emulatorVersion, d?.submittedBy, d?.notes,
                     rom.device, rom.android, rom.skin, rom.comment, section.name, folder,
                 ).joinToString("\n").lowercase(Locale.ROOT)
                 if (words.all { it in haystack }) hits += CatalogHit(section.name, folder, rom)

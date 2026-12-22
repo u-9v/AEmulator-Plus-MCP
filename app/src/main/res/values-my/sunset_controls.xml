@@ -51,4 +51,5 @@
     <string name="vi_spen_toggle">S-Pen မုဒ်</string>
     <string name="m_scale_1x_on">1× ပစ်ဇယ်အရွယ် သုံးရန်</string>
     <string name="m_scale_1x_off">စခရင်ကို ဝင်းဒိုးနှင့် ကိုက်ညီစေရန်</string>
+    <string name="nav_lock">လော့ခ်ချရန်</string>
 </resources>

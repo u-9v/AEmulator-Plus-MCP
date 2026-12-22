@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: у MBR немає системного розділу</string>
     <string name="warn_arm64">64-бітна прошивка: підтримується лише 32-бітний ARM.</string>
     <string name="warn_no_healthd">У плані завантаження немає healthd (/sbin/healthd відсутній; ramdisk пропущено під час імпорту?): system_server зависне в BatteryService.</string>
+    <string name="imp_castos_missing_library">CastOS: відсутній %1$s. Ramdisk у boot.img має містити glibc та libc++: використовуйте boot.img від цієї системи.</string>
+    <string name="vmfail_castos_program_exited">Збій анімації завантаження CastOS (код %1$s). Див. журнал boot_animation у теці журналів ВМ.</string>
 </resources>

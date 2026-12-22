@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Radio i karta SIM</string>
+    <string name="radio_off">Ten telefon nie ma emulowanego radia: jest wyłączone w ustawieniach VM (Radio) lub Firefox OS jeszcze się nie uruchomił.</string>
+    <string name="radio_sim">Karta SIM</string>
+    <string name="radio_sim_ready">Włożona i gotowa</string>
+    <string name="radio_sim_absent">Brak karty SIM</string>
+    <string name="radio_sim_pin">Zablokowana, wymaga PIN (1234)</string>
+    <string name="radio_sim_puk">Zablokowana, wymaga PUK (12345678)</string>
+    <string name="radio_signal">Sygnał: %1$d z 31</string>
+    <string name="m_call_hangup">Dzwoniący się rozłącza</string>
+    <string name="m_call_no_call">Nie ma połączenia</string>
+    <string name="m_call_not_ready">Telefon nie może teraz odebrać połączenia: radio jest wyłączone, brak sprawnej karty SIM lub Firefox OS nie połączył się jeszcze z modemem</string>
+</resources>

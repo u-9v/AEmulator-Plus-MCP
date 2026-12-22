@@ -242,4 +242,17 @@ class RecoveryImageTest {
         assertEquals("2", env[TranslatorModes.FB_PAGES])
         assertEquals(null, env["GUEST_INPUT"])
     }
+
+    @Test fun aLollipopMinuiIsGivenA32BitFramebuffer() {
+        val minui = "xx fb0 reports (possibly inaccurate): yy".toByteArray()
+        assertTrue(RecoveryImage.drawsOnly32Bit(28, minui))
+        assertFalse(RecoveryImage.drawsOnly32Bit(19, minui))
+        assertFalse(RecoveryImage.drawsOnly32Bit(28, "another recovery".toByteArray()))
+        val wide = RecoveryImage.translatorEnv(GuestArch.ARM, 1080, 2160, fb32 = true)
+        assertTrue(wide[TranslatorModes.FB_32BPP] == "1")
+        assertFalse(wide.containsKey(TranslatorModes.FB_PAGES))
+        val usual = RecoveryImage.translatorEnv(GuestArch.ARM, 1080, 2160)
+        assertTrue(usual[TranslatorModes.FB_PAGES] == "2")
+        assertFalse(usual.containsKey(TranslatorModes.FB_32BPP))
+    }
 }

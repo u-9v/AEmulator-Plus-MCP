@@ -237,4 +237,6 @@
     <string name="ota_squash_files_modified">/system-এর %1$dটি ফাইল অ্যাপ বা আপনি বদলেছেন, তাই সেগুলি আবার বানানো যাবে না, যেমন %2$s। SquashFS সিস্টেম ইমেজ শুধু অবদলিত ফাইল থেকেই বানানো যায়। কিছুই বদলানো হয়নি।</string>
     <string name="warn_arm64">৬৪-বিট ফার্মওয়্যার: শুধু ৩২-বিট ARM সমর্থিত।</string>
     <string name="warn_no_healthd">বুট প্ল্যানে healthd নেই (/sbin/healthd অনুপস্থিত; আমদানিতে ramdisk বাদ পড়েছে?): system_server BatteryService-এ আটকে যাবে।</string>
+    <string name="imp_castos_missing_library">CastOS: %1$s অনুপস্থিত। boot.img র‍্যামডিস্কে glibc ও libc++ থাকতে হবে: এই সিস্টেমের boot.img ব্যবহার করুন।</string>
+    <string name="vmfail_castos_program_exited">CastOS বুট অ্যানিমেশন ব্যর্থ হয়েছে (কোড %1$s)। VM লগ ফোল্ডারে boot_animation লগ দেখুন।</string>
 </resources>

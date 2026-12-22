@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Экрани саршавӣ</string>
+    <string name="splash_default_title">Экрани саршавии пешфарз</string>
+    <string name="splash_app_default">Пешфарзи барнома</string>
+    <string name="splash_none">Ҳеҷ</string>
+    <string name="splash_firmware">Аз нармафзори дастгоҳ</string>
+    <string name="splash_firmware_splash">Аз нармафзори дастгоҳ: splash</string>
+    <string name="splash_firmware_logo">Аз нармафзори дастгоҳ: логотип</string>
+    <string name="splash_custom">Расми дилхоҳ</string>
+    <string name="splash_choose">Интихоби расм…</string>
+    <string name="splash_bad_image">Ин файл ҳамчун расм, splash ё қисми логотип хонда нашуд</string>
+</resources>

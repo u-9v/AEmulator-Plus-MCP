@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Animace při spouštění</string>
+    <string name="bootanim_firmware">Výchozí z firmwaru</string>
+    <string name="bootanim_custom">Vlastní zip (%1$s), použije se od příštího spuštění</string>
+    <string name="bootanim_choose">Importovat bootanimation.zip…</string>
+    <string name="bootanim_hint">Zip se nainstaluje jako bootanimation.zip tam, kde ho Android hledá, a použije se standardní program animace spouštění bez ohledu na to, co firmware běžně spouští (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Toto není animace při spouštění: %1$s</string>
+</resources>

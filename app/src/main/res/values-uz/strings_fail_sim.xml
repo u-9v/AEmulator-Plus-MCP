@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Proshivka nosozligini keltirib chiqarish</string>
+    <string name="m_modem_recover">Ishdan chiqqan modemni tiklash</string>
+    <string name="fail_title">Proshivka nosozligini keltirib chiqarish</string>
+    <string name="fail_subtitle">Hozir ochiq proshivkaning oʻz avariya, tiklash, RIL/Radio HAL yoki Verified Boot mexanizmlarini ishga tushiradi. Bu proshivka qoʻllab-quvvatlamaydigan bandlar oʻchirilgan.</string>
+    <string name="fail_supported_via">Qoʻllab-quvvatlanadi: %1$s</string>
+    <string name="fail_unsupported_prefix">Qoʻllab-quvvatlanmaydi: %1$s</string>
+    <string name="fail_unsup_not_android">Faqat Android yuklangan holatda mavjud.</string>
+    <string name="fail_unsup_radio_off">Radio emulyatsiyasi VM sozlamalarida oʻchirilgan.</string>
+    <string name="fail_unsup_no_telephony">Bu proshivkada telefoniya/RIL steki yoʻq (faqat Wi-Fi yoki ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Bu VM da recovery.img (/sbin/recovery) oʻrnatilmagan.</string>
+    <string name="fail_unsup_no_prompt_wipe">Oʻrnatilgan recovery (%1$s) --prompt_and_wipe_data parametrini qoʻllab-quvvatlamaydi.</string>
+    <string name="fail_unsup_no_update_pkg">Oʻrnatilgan recovery (%1$s) --update_package parametrini qoʻllab-quvvatlamaydi.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) uchun Android 6.0 (API 23) yoki undan yangisi kerak (bu proshivka API %1$d).</string>
+    <string name="fail_modem_title">Modem avariyasi (CP crash)</string>
+    <string name="fail_modem_sub">Mehmonning Radio HAL xizmatini (API 26+) toʻxtatadi yoki RIL_UNSOL_MODEM_RESTART yuborib, /dev/socket/rild ni uzadi, shunda telefoniya haqiqiy modem avariyasi yoʻliga kiradi.</string>
+    <string name="fail_modem_crashed_badge">Modem hozir ishdan chiqqan (xizmat yoʻq)</string>
+    <string name="fail_modem_mode">Avariya paytidagi xatti-harakat</string>
+    <string name="fail_modem_mode_ssr">Quyi tizimni qayta ishga tushirish (6 soniyada avtomatik tiklanadi)</string>
+    <string name="fail_modem_mode_permanent">Doimiy avariya (tiklanguncha oflayn qoladi)</string>
+    <string name="fail_modem_trigger">Modemni ishdan chiqarish</string>
+    <string name="fail_modem_recover">Modemni tiklash</string>
+    <string name="fail_modem_crashed_toast">Mehmon telefoniyasida modem avariyasi keltirib chiqarildi</string>
+    <string name="fail_modem_recovered_toast">Modem tiklandi</string>
+    <string name="fail_corrupt_title">«Android tizimini yuklab boʻlmadi» recovery ekrani</string>
+    <string name="fail_corrupt_sub">--prompt_and_wipe_data va --reason bilan shu proshivkaning haqiqiy /sbin/recovery rejimiga qayta yuklaydi, shunda recovery buzilgan maʼlumotlar haqidagi oʻz xabarini koʻrsatadi.</string>
+    <string name="fail_corrupt_reason">Recovery --reason bayrogʻi</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Recovery soʻroviga qayta yuklash</string>
+    <string name="fail_avb_green">Yashil (tasdiqlangan / qulflangan)</string>
+    <string name="fail_avb_yellow">Sariq (maxsus kalit / qulflangan)</string>
+    <string name="fail_avb_orange">Toʻq sariq (qulfi ochilgan yuklovchi)</string>
+    <string name="fail_avb_red">Qizil (dm-verity eio / buzilgan)</string>
+    <string name="fail_update_title">Muvaffaqiyatsiz yangilanish (haqiqiy recovery)</string>
+    <string name="fail_update_sub">/cache/recovery/ ga muvaffaqiyatsiz boʻladigan yangilanish paketini joylaydi va --update_package bilan shu proshivkaning haqiqiy /sbin/recovery rejimiga qayta yuklaydi, shunda recovery tabiiy ravishda xato beradi.</string>
+    <string name="fail_update_kind">Xato beruvchi paket</string>
+    <string name="fail_update_kind_sig">Imzolanmagan OTA zip (imzoni tekshirish xatosi)</string>
+    <string name="fail_update_kind_corrupt">Buzilgan / kesilgan zip (arxivni ochish xatosi)</string>
+    <string name="fail_update_kind_missing">Paket yoʻli yoʻq (faylni ochib boʻlmaydi)</string>
+    <string name="fail_update_kind_status7">Updater skripti 7 kodi bilan chiqadi (maxsus/eng recovery da ERROR: 7)</string>
+    <string name="fail_update_trigger">Qayta yuklash va recovery da yangilanishni muvaffaqiyatsiz qilish</string>
+    <string name="vs_avb_state">Yuklovchi holati</string>
+    <string name="vs_boot_stock">Zavod holati (oʻzgarishsiz)</string>
+    <string name="vs_avb_state_sub">Mehmon tasdiqlangan yuklanish haqida nima xabar beradi: yuklanish xususiyatlari, /proc/cmdline va Android 7+ da kalit attestatsiyasi (qayta berilgan sertifikatlar). Faqat oflayn tekshiruvlar. Zavod holati hech narsani oʻzgartirmaydi. Keyingi yuklanishda qoʻllanadi.</string>
+    <string name="vs_avb_state_unsupported">Android 6.0 (API 23) yoki undan yangisi kerak (bu proshivka API %1$d).</string>
+</resources>

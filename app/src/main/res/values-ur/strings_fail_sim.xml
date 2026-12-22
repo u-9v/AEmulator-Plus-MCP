@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">فرم ویئر کی خرابی پیدا کریں</string>
+    <string name="m_modem_recover">کریش شدہ موڈیم بحال کریں</string>
+    <string name="fail_title">فرم ویئر کی خرابی پیدا کریں</string>
+    <string name="fail_subtitle">فی الحال کھلے فرم ویئر کے اپنے کریش، ریکوری، RIL/Radio HAL یا Verified Boot طریقۂ کار کو متحرک کرتا ہے۔ اس فرم ویئر میں غیر معاون آپشنز غیر فعال ہیں۔</string>
+    <string name="fail_supported_via">معاون: %1$s</string>
+    <string name="fail_unsupported_prefix">غیر معاون: %1$s</string>
+    <string name="fail_unsup_not_android">صرف Android میں بوٹ ہونے کی حالت میں دستیاب ہے۔</string>
+    <string name="fail_unsup_radio_off">VM کی ترتیبات میں ریڈیو ایمولیشن غیر فعال ہے۔</string>
+    <string name="fail_unsup_no_telephony">اس فرم ویئر میں ٹیلی فونی/RIL اسٹیک نہیں ہے (صرف Wi-Fi یا ro.radio.noril=true)۔</string>
+    <string name="fail_unsup_no_recovery">اس VM میں کوئی recovery.img (/sbin/recovery) انسٹال نہیں ہے۔</string>
+    <string name="fail_unsup_no_prompt_wipe">انسٹال شدہ ریکوری (%1$s) --prompt_and_wipe_data کو سپورٹ نہیں کرتی۔</string>
+    <string name="fail_unsup_no_update_pkg">انسٹال شدہ ریکوری (%1$s) --update_package کو سپورٹ نہیں کرتی۔</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) کے لیے Android 6.0 (API 23) یا نیا ورژن درکار ہے (یہ فرم ویئر API %1$d ہے)۔</string>
+    <string name="fail_modem_title">موڈیم کریش (CP crash)</string>
+    <string name="fail_modem_sub">مہمان کی Radio HAL سروس (API 26+) ختم کرتا ہے یا RIL_UNSOL_MODEM_RESTART بھیج کر /dev/socket/rild منقطع کرتا ہے تاکہ ٹیلی فونی موڈیم کریش کے اصل راستے میں داخل ہو۔</string>
+    <string name="fail_modem_crashed_badge">موڈیم فی الحال کریش ہے (کوئی سروس نہیں)</string>
+    <string name="fail_modem_mode">کریش کا رویہ</string>
+    <string name="fail_modem_mode_ssr">سب سسٹم دوبارہ شروع (6 سیکنڈ میں خودکار بحالی)</string>
+    <string name="fail_modem_mode_permanent">مستقل کریش (بحال ہونے تک آف لائن رہتا ہے)</string>
+    <string name="fail_modem_trigger">موڈیم کریش کریں</string>
+    <string name="fail_modem_recover">موڈیم بحال کریں</string>
+    <string name="fail_modem_crashed_toast">مہمان ٹیلی فونی پر موڈیم کریش متحرک کیا گیا</string>
+    <string name="fail_modem_recovered_toast">موڈیم بحال ہو گیا</string>
+    <string name="fail_corrupt_title">“Android سسٹم لوڈ نہیں ہو سکتا” ریکوری</string>
+    <string name="fail_corrupt_sub">--prompt_and_wipe_data اور --reason کے ساتھ اس فرم ویئر کی اصل /sbin/recovery میں ری بوٹ کرتا ہے تاکہ ریکوری خراب ڈیٹا کا اپنا پیغام دکھائے۔</string>
+    <string name="fail_corrupt_reason">ریکوری کا --reason فلیگ</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">ریکوری پرامپٹ میں ری بوٹ کریں</string>
+    <string name="fail_avb_green">سبز (تصدیق شدہ / لاک)</string>
+    <string name="fail_avb_yellow">پیلا (حسب ضرورت کلید / لاک)</string>
+    <string name="fail_avb_orange">نارنجی (ان لاک بوٹ لوڈر)</string>
+    <string name="fail_avb_red">سرخ (dm-verity eio / خراب)</string>
+    <string name="fail_update_title">ناکام اپ ڈیٹ (اصل ریکوری)</string>
+    <string name="fail_update_sub">/cache/recovery/ میں ناکام ہونے والا اپ ڈیٹ پیکیج رکھتا ہے اور --update_package کے ساتھ اس فرم ویئر کی اصل /sbin/recovery میں ری بوٹ کرتا ہے تاکہ ریکوری قدرتی طور پر ناکام ہو۔</string>
+    <string name="fail_update_kind">ناکام ہونے والا پیکیج</string>
+    <string name="fail_update_kind_sig">بغیر دستخط OTA zip (دستخط کی تصدیق میں خرابی)</string>
+    <string name="fail_update_kind_corrupt">خراب / ادھوری zip (آرکائیو کھولنے میں خرابی)</string>
+    <string name="fail_update_kind_missing">پیکیج کا پاتھ غائب (فائل نہیں کھل سکتی)</string>
+    <string name="fail_update_kind_status7">اپڈیٹر اسکرپٹ exit 7 (حسب ضرورت/eng ریکوری پر ERROR: 7)</string>
+    <string name="fail_update_trigger">ری بوٹ کریں اور ریکوری میں اپ ڈیٹ ناکام کریں</string>
+    <string name="vs_avb_state">بوٹ لوڈر کی حالت</string>
+    <string name="vs_boot_stock">اسٹاک (بغیر تبدیلی)</string>
+    <string name="vs_avb_state_sub">مہمان تصدیق شدہ بوٹ کے بارے میں کیا بتاتا ہے: بوٹ پراپرٹیز، /proc/cmdline اور Android 7+ پر کلید کی تصدیق (دوبارہ جاری کردہ سرٹیفکیٹس)۔ صرف آف لائن جانچ۔ اسٹاک کچھ تبدیل نہیں کرتا۔ اگلے بوٹ پر لاگو ہوتا ہے۔</string>
+    <string name="vs_avb_state_unsupported">Android 6.0 (API 23) یا نیا ورژن درکار ہے (یہ فرم ویئر API %1$d ہے)۔</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Воведен екран</string>
+    <string name="splash_default_title">Стандарден воведен екран</string>
+    <string name="splash_app_default">Стандардно од апликацијата</string>
+    <string name="splash_none">Ништо</string>
+    <string name="splash_firmware">Од фирмверот</string>
+    <string name="splash_firmware_splash">Од фирмверот: splash</string>
+    <string name="splash_firmware_logo">Од фирмверот: logo</string>
+    <string name="splash_custom">Приспособена слика</string>
+    <string name="splash_choose">Изберете слика…</string>
+    <string name="splash_bad_image">Датотеката не може да се прочита како слика, splash или logo партиција</string>
+</resources>

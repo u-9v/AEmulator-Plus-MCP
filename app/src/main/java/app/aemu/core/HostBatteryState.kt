@@ -97,11 +97,25 @@ internal data class HostBatteryState(val percent: Int, val status: Int, val plug
             file.setReadable(true, false); file.setWritable(true, false)
         }
     }
+    fun forGuestApi(api: Int): HostBatteryState =
+        if (api < 17 && wireless && !ac) copy(plugged = (plugged and 4.inv()) or 1) else this
+
     companion object {
         fun from(level: Int, scale: Int, status: Int, plugged: Int): HostBatteryState? {
             if (level < 0 || scale <= 0) return null
             val percent = (level.toLong() * 100 / scale).coerceIn(0, 100).toInt()
             return HostBatteryState(percent, status.takeIf { it in 1..5 } ?: 1, plugged and 7)
+        }
+
+        fun manual(percent: Int, charging: Boolean, wireless: Boolean = false, api: Int = 19): HostBatteryState {
+            val clamped = percent.coerceIn(0, 100)
+            val status = if (charging) 2 else 3
+            val plugged = when {
+                !charging -> 0
+                wireless && api >= 17 -> 4
+                else -> 1
+            }
+            return HostBatteryState(clamped, status, plugged)
         }
     }
 }

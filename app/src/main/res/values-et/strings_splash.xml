@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Avakuva</string>
+    <string name="splash_default_title">Vaike-avakuva</string>
+    <string name="splash_app_default">Rakenduse vaikeväärtus</string>
+    <string name="splash_none">Puudub</string>
+    <string name="splash_firmware">Püsivarast</string>
+    <string name="splash_firmware_splash">Püsivarast: splash</string>
+    <string name="splash_firmware_logo">Püsivarast: logo</string>
+    <string name="splash_custom">Kohandatud pilt</string>
+    <string name="splash_choose">Valige pilt…</string>
+    <string name="splash_bad_image">Faili ei saanud lugeda pildi ega splash- või logo-partitsioonina</string>
+</resources>

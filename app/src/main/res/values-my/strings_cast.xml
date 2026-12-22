@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Cast</string>
+    <string name="cast_hint">ဤ VM ၏ Chromecast receiver တွင် ဖွင့်သည်။ ၎င်းသည် Google မှ Cast မီဒီယာဖွင့်စက်ကို ရယူသဖြင့် VM တွင် အင်တာနက် လိုအပ်သည်။ အခြားစက်များလည်း ၎င်းကို တွေ့နိုင်ပါက ပုံမှန်အတိုင်း cast လုပ်နိုင်သည်။</string>
+    <string name="cast_url">ဗီဒီယို၊ အသံ သို့မဟုတ် ပုံ၏ ဝဘ်လိပ်စာ</string>
+    <string name="cast_url_go">Cast</string>
+    <string name="cast_file">ဖိုင် ရွေးရန်…</string>
+    <string name="cast_busy">လုပ်ဆောင်နေသည်… receiver ၏ ဖွင့်စက် စတင်ရန် အချိန်အနည်းငယ် ကြာနိုင်သည်</string>
+    <string name="cast_idle">မချိတ်ဆက်ထားပါ</string>
+    <string name="cast_waiting">receiver စတင်နားထောင်ရန် စောင့်နေသည် (127.0.0.1:8009)… နောက်ဆုံးအဖြေ- %1$s</string>
+    <string name="cast_reconnect">ချိတ်ဆက်ရန်</string>
+    <string name="cast_connected">ချိတ်ဆက်ထားသည်၊ ဘာမှ ဖွင့်မထားပါ</string>
+    <string name="cast_play">ဖွင့်ရန်</string>
+    <string name="cast_pause">ခဏရပ်ရန်</string>
+    <string name="cast_stop">ရပ်ရန်</string>
+    <string name="cast_volume">အသံအတိုးအကျယ်</string>
+    <string name="cast_end">casting ရပ်ရန်</string>
+</resources>

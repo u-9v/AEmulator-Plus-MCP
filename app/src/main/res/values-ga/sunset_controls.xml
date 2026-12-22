@@ -52,4 +52,5 @@
     <string name="vi_spen_toggle">Mód S-Pen</string>
     <string name="m_scale_1x_on">Úsáid méid picteilín 1×</string>
     <string name="m_scale_1x_off">Oiriúnaigh an scáileán don fhuinneog</string>
+    <string name="nav_lock">Cuir faoi ghlas</string>
 </resources>

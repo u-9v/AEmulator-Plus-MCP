@@ -10,15 +10,13 @@
     <string name="submit_rom_version">Wersja ROM-u</string>
     <string name="submit_device">Urządzenie</string>
     <string name="submit_url">Adres URL pobierania</string>
-    <string name="submit_size_mb">Rozmiar pliku w MB (opcjonalnie)</string>
     <string name="submit_emulator">Wersja emulatora (opcjonalnie)</string>
     <string name="submit_by">Twoje imię</string>
     <string name="submit_notes">Uwagi (opcjonalnie)</string>
     <string name="submit_send">Wyślij</string>
     <string name="submit_required">Wymagane</string>
     <string name="submit_bad_url">Wpisz prawidłowy link http(s)</string>
-    <string name="submit_bad_size">Wpisz liczbę, 0 lub większą</string>
-    <string name="submit_success">Dziękujemy! Twój ROM został zgłoszony i po sprawdzeniu pojawi się w katalogu.</string>
+    <string name="submit_success">Dziękujemy! Twój ROM został zgłoszony i po sprawdzeniu pojawi się w katalogu.\n\nPrzetwarzanie zgłoszenia trwa do 48 godzin.</string>
     <string name="submit_another">Zgłoś kolejny</string>
     <string name="submit_close">Zamknij</string>
     <string name="submit_categories_failed">Nie udało się wczytać kategorii: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Zgłosił(a): %1$s</string>
     <string name="submit_not_direct_title">Wymagany bezpośredni link</string>
     <string name="submit_not_direct_text">Zgłoszenia muszą być bezpośrednimi linkami do pobrania pliku ROM. Linki do stron internetowych lub do hostingów plików otwierających najpierw stronę nie są akceptowane.\n\nZalecane miejsce do przesłania to archive.org.</string>
+    <string name="submit_android_version">Wersja Androida (opcjonalnie)</string>
 </resources>

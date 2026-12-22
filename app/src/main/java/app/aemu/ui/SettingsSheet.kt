@@ -227,6 +227,7 @@ fun SettingsSheet(img: GuestImage, onDismiss: () -> Unit, onSave: (VmSettings, S
                     s = if (sized) VmThemes.withSkinResolution(ctx, next.copy(skinResolution = true), skinFirmwareDensity) else next
                 })
                 VmSplashSetting(img.id, s.splash, img.settings.splash) { s = s.copy(splash = it) }
+                VmScreenshotSetting(s.screenshotDir, app.aemu.core.Sdcard.cardFolderName(img)) { s = s.copy(screenshotDir = it) }
                 Spacer(Modifier.height(8.dp))
                 if (s.legacyEngine && img.api < 14) {
                     Text(stringResource(R.string.vs_fixed_2x), style = MaterialTheme.typography.bodyMedium)
@@ -288,6 +289,8 @@ fun SettingsSheet(img: GuestImage, onDismiss: () -> Unit, onSave: (VmSettings, S
                     RefreshRatePicker(s) { s = it }
                 }
                 Toggle(stringResource(R.string.vs_scale_1x), stringResource(R.string.vs_scale_1x_sub), s.scale1x) { s = s.copy(scale1x = it) }
+                // bottom of the section: the custom boot animation zip (2026-12-19)
+                VmBootAnimSetting(img.id, s.bootAnim, img.settings.bootAnim) { s = s.copy(bootAnim = it) }
                 Spacer(Modifier.height(16.dp))
             }
 
@@ -308,17 +311,15 @@ fun SettingsSheet(img: GuestImage, onDismiss: () -> Unit, onSave: (VmSettings, S
                 Toggle(stringResource(R.string.vs_jit), stringResource(R.string.vs_jit_sub), s.jit) { s = s.copy(jit = it) }
                 if (img.api >= 21 || img.runtime == "dalvik") Toggle(stringResource(R.string.vs_fulldex), stringResource(R.string.vs_fulldex_sub), s.fullDexopt) { s = s.copy(fullDexopt = it) }
                 if (img.api < 14) Toggle(stringResource(R.string.vs_legacy), stringResource(R.string.vs_legacy_sub), s.legacyEngine) { s = s.copy(legacyEngine = it) }
-                val has32 = CpuInfo.hasAArch32
-                Toggle(
-                    stringResource(R.string.vs_native32),
-                    if (has32) stringResource(R.string.vs_native32_sub) else stringResource(R.string.vs_native32_unsupported),
-                    s.native32 && has32
-                ) { if (has32) s = s.copy(native32 = it) }
                 if (img.api >= 26 && img.abi.startsWith("armeabi")) Toggle(
                     "Translate on the native engine",
                     "32-bit firmware of Android 8+ (Wear OS 9, ...): run it on the arm64 engine through qemu-arm. The universal engine cannot start it (binder protocol 8). With the GPU option on, apps' OpenGL ES drawing goes to the phone's GPU (8.0+). Takes effect on the next start.",
                     s.translate32
                 ) { s = s.copy(translate32 = it) }
+                // only the native engine runs libqemu_arm.so; KaiOS has a translator of its own
+                val nativeEngine = img.abi == "arm64-v8a" || (img.abi.startsWith("armeabi") && s.translate32 && (img.api >= 26 || img.engine == app.aemu.core.Engine.N64))
+                if (img.arch == app.aemu.core.GuestArch.ARM && nativeEngine && !img.skin.startsWith(app.aemu.core.KaiOs.SKIN))
+                    Toggle(stringResource(R.string.vs_a32jit), stringResource(R.string.vs_a32jit_sub), s.a32Jit) { s = s.copy(a32Jit = it) }
                 if (img.api >= 14) Toggle(stringResource(R.string.vs_hwui), stringResource(R.string.vs_hwui_sub), s.hwui) { s = s.copy(hwui = it) }
                 Toggle(stringResource(R.string.vs_thermal), stringResource(R.string.vs_thermal_sub), s.thermalPassthrough) { s = s.copy(thermalPassthrough = it) }
                 Spacer(Modifier.height(8.dp))

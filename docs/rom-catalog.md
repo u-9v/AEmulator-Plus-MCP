@@ -96,7 +96,7 @@ The app talks to one server, with these endpoints:
 
 | Endpoint | Used for |
 | --- | --- |
-| `GET /api/roms` | the catalog: `{"roms":[{variant, version_category, name, rom_version, device, submitted_by, download_url, file_size_bytes, emulator_version, notes}]}` |
+| `GET /api/roms` | the catalog: `{"roms":[{variant, version_category, name, android_version, rom_version, device, submitted_by, download_url, file_size_bytes, emulator_version, notes}]}` |
 | `GET /api/categories` | the variants and version categories for the submit form |
 | `POST /api/submit` | a new submission (HTTP 201 when accepted, 400 / 409 / 429 on errors) |
 

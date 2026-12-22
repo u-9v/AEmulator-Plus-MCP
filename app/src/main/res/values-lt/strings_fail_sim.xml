@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Sukelti programinės įrangos gedimą</string>
+    <string name="m_modem_recover">Atkurti sutrikusį modemą</string>
+    <string name="fail_title">Sukelti programinės įrangos gedimą</string>
+    <string name="fail_subtitle">Suaktyvina pačios atidarytos programinės įrangos strigties, atkūrimo, RIL/Radio HAL arba „Verified Boot“ mechanizmus. Jos nepalaikomos parinktys išjungtos.</string>
+    <string name="fail_supported_via">Palaikoma: %1$s</string>
+    <string name="fail_unsupported_prefix">Nepalaikoma: %1$s</string>
+    <string name="fail_unsup_not_android">Galima tik paleidus „Android“.</string>
+    <string name="fail_unsup_radio_off">Radijo emuliavimas išjungtas VM nustatymuose.</string>
+    <string name="fail_unsup_no_telephony">Šioje programinėje įrangoje nėra telefonijos / RIL dėklo (tik „Wi-Fi“ arba ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Šioje VM neįdiegtas recovery.img (/sbin/recovery).</string>
+    <string name="fail_unsup_no_prompt_wipe">Įdiegtas recovery (%1$s) nepalaiko --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Įdiegtas recovery (%1$s) nepalaiko --update_package.</string>
+    <string name="fail_unsup_avb_api">„Verified Boot“ (ro.boot.verifiedbootstate) reikia „Android 6.0“ (API 23) ar naujesnės (ši įranga yra API %1$d).</string>
+    <string name="fail_modem_title">Modemo strigtis (CP crash)</string>
+    <string name="fail_modem_sub">Nutraukia svečio „Radio HAL“ paslaugą (API 26+) arba siunčia RIL_UNSOL_MODEM_RESTART ir atjungia /dev/socket/rild, kad telefonija pereitų tikrą modemo strigties kelią.</string>
+    <string name="fail_modem_crashed_badge">Modemas šiuo metu sutrikęs (nėra paslaugos)</string>
+    <string name="fail_modem_mode">Elgsena sutrikus</string>
+    <string name="fail_modem_mode_ssr">Posistemio paleidimas iš naujo (atsikuria po 6 s)</string>
+    <string name="fail_modem_mode_permanent">Nuolatinė strigtis (neprisijungęs, kol atkuriamas)</string>
+    <string name="fail_modem_trigger">Sutrikdyti modemą</string>
+    <string name="fail_modem_recover">Atkurti modemą</string>
+    <string name="fail_modem_crashed_toast">Svečio telefonijoje sukelta modemo strigtis</string>
+    <string name="fail_modem_recovered_toast">Modemas atkurtas</string>
+    <string name="fail_corrupt_title">Recovery „Nepavyksta įkelti „Android“ sistemos“</string>
+    <string name="fail_corrupt_sub">Paleidžia iš naujo į tikrą šios įrangos /sbin/recovery su --prompt_and_wipe_data ir --reason, kad recovery parodytų savo pranešimą apie sugadintus duomenis.</string>
+    <string name="fail_corrupt_reason">Recovery vėliavėlė --reason</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Paleisti iš naujo į recovery pranešimą</string>
+    <string name="fail_avb_green">Žalia (patvirtinta / užrakinta)</string>
+    <string name="fail_avb_yellow">Geltona (pasirinktinis raktas / užrakinta)</string>
+    <string name="fail_avb_orange">Oranžinė (atrakinta paleidyklė)</string>
+    <string name="fail_avb_red">Raudona (dm-verity eio / sugadinta)</string>
+    <string name="fail_update_title">Nepavykęs naujinys (tikras recovery)</string>
+    <string name="fail_update_sub">Paruošia netinkamą naujinio paketą aplanke /cache/recovery/ ir paleidžia iš naujo į tikrą /sbin/recovery su --update_package, kad recovery pats patirtų klaidą.</string>
+    <string name="fail_update_kind">Netinkamas paketas</string>
+    <string name="fail_update_kind_sig">Nepasirašytas OTA zip (parašo tikrinimo klaida)</string>
+    <string name="fail_update_kind_corrupt">Sugadintas / apkarpytas zip (archyvo atidarymo klaida)</string>
+    <string name="fail_update_kind_missing">Trūkstamas paketo kelias (nepavyksta atidaryti failo)</string>
+    <string name="fail_update_kind_status7">Naujinimo scenarijus baigiasi kodu 7 (ERROR: 7 custom/eng recovery)</string>
+    <string name="fail_update_trigger">Paleisti iš naujo ir sukelti naujinio klaidą recovery</string>
+    <string name="vs_avb_state">Paleidyklės būsena</string>
+    <string name="vs_boot_stock">Originali (nepakeista)</string>
+    <string name="vs_avb_state_sub">Ką svečias praneša apie patvirtintą paleidimą: paleidimo ypatybes, /proc/cmdline ir, „Android 7+“, raktų atestaciją (iš naujo išduoti sertifikatai). Tik patikros neprisijungus. Originali nieko nekeičia. Taikoma kitą kartą paleidus.</string>
+    <string name="vs_avb_state_unsupported">Reikia „Android 6.0“ (API 23) ar naujesnės (ši įranga yra API %1$d).</string>
+</resources>

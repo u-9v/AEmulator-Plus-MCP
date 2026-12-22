@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Animazione di avvio</string>
+    <string name="bootanim_firmware">Predefinita del firmware</string>
+    <string name="bootanim_custom">Zip personalizzato (%1$s), usato dal prossimo avvio</string>
+    <string name="bootanim_choose">Importa bootanimation.zip…</string>
+    <string name="bootanim_hint">Lo zip viene installato come bootanimation.zip dove Android lo cerca e si usa il programma standard di animazione di avvio, qualunque sia quello che il firmware avvia di solito (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Questa non è un’animazione di avvio: %1$s</string>
+</resources>

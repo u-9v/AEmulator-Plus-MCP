@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Opslaan in een virtuele machine</string>
+    <string name="share_header_one">“%1$s” wordt opgeslagen op de SD-kaart van de VM die je kiest.</string>
+    <string name="share_header_many">%1$d bestanden worden opgeslagen op de SD-kaart van de VM die je kiest.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Er zijn nog geen virtuele machines. Importeer eerst firmware in AEmulator Plus.</string>
+    <string name="share_no_files">Er is geen bestand om op te slaan in deze gedeelde inhoud.</string>
+    <string name="share_choose_folder">SD-kaart · %1$s</string>
+    <string name="share_save_here">Hier opslaan</string>
+    <string name="share_saving">Opslaan…</string>
+    <string name="share_saved_one">“%1$s” opgeslagen in %2$s</string>
+    <string name="share_saved_many">%1$d bestanden opgeslagen in %2$s</string>
+    <string name="share_card_unavailable">De SD-kaartmap van deze VM kan niet worden geopend. Controleer of AEmulator Plus de opslag van de telefoon mag gebruiken.</string>
+</resources>

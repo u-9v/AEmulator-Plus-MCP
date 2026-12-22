@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: δεν υπάρχει διαμέρισμα συστήματος στο MBR</string>
     <string name="warn_arm64">Firmware 64 bit: υποστηρίζεται μόνο ARM 32 bit.</string>
     <string name="warn_no_healthd">Δεν υπάρχει healthd στο πλάνο εκκίνησης (λείπει το /sbin/healthd· παραλείφθηκε το ramdisk κατά την εισαγωγή;): το system_server θα κολλήσει στο BatteryService.</string>
+    <string name="imp_castos_missing_library">CastOS: λείπει το %1$s. Το ramdisk του boot.img πρέπει να περιέχει glibc και libc++: χρησιμοποιήστε το boot.img αυτού του συστήματος.</string>
+    <string name="vmfail_castos_program_exited">Η κινούμενη εικόνα εκκίνησης του CastOS απέτυχε (κωδικός %1$s). Δείτε το αρχείο boot_animation στον φάκελο καταγραφών της VM.</string>
 </resources>

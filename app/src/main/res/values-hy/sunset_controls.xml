@@ -52,4 +52,5 @@
     <string name="vi_spen_toggle">S-Pen ռեժիմ</string>
     <string name="m_scale_1x_on">Օգտագործել 1× պիքսելի չափ</string>
     <string name="m_scale_1x_off">Տեղավորել էկրանը պատուհանում</string>
+    <string name="nav_lock">Կողպել</string>
 </resources>

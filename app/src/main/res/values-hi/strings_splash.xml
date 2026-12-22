@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">स्प्लैश स्क्रीन</string>
+    <string name="splash_default_title">डिफ़ॉल्ट स्प्लैश स्क्रीन</string>
+    <string name="splash_app_default">ऐप्लिकेशन का डिफ़ॉल्ट</string>
+    <string name="splash_none">कोई नहीं</string>
+    <string name="splash_firmware">फ़र्मवेयर से</string>
+    <string name="splash_firmware_splash">फ़र्मवेयर से: splash</string>
+    <string name="splash_firmware_logo">फ़र्मवेयर से: logo</string>
+    <string name="splash_custom">कस्टम इमेज</string>
+    <string name="splash_choose">इमेज चुनें…</string>
+    <string name="splash_bad_image">इस फ़ाइल को इमेज, splash या logo पार्टिशन के रूप में नहीं पढ़ा जा सका</string>
+</resources>

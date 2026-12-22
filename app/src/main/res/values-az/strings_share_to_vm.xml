@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Virtual maşında saxla</string>
+    <string name="share_header_one">“%1$s” seçdiyiniz VM-in SD kartında saxlanılacaq.</string>
+    <string name="share_header_many">%1$d fayl seçdiyiniz VM-in SD kartında saxlanılacaq.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Hələ virtual maşın yoxdur. Əvvəlcə AEmulator Plus-da proqram təminatı idxal edin.</string>
+    <string name="share_no_files">Bu paylaşımda saxlanılacaq fayl yoxdur.</string>
+    <string name="share_choose_folder">SD kart · %1$s</string>
+    <string name="share_save_here">Burada saxla</string>
+    <string name="share_saving">Saxlanılır…</string>
+    <string name="share_saved_one">“%1$s” %2$s daxilində saxlanıldı</string>
+    <string name="share_saved_many">%1$d fayl %2$s daxilində saxlanıldı</string>
+    <string name="share_card_unavailable">Bu VM-in SD kart qovluğunu açmaq mümkün deyil. AEmulator Plus-a telefon yaddaşından istifadəyə icazə verildiyini yoxlayın.</string>
+</resources>

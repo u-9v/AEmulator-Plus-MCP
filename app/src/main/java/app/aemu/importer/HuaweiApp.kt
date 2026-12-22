@@ -43,6 +43,12 @@ internal object HuaweiApp {
         override fun toString() = "id 0x%02x, %d bytes".format(id, size)
     }
 
+    /**
+     * Packet names of the recovery side of a Kirin / MediaTek package: RECOVERY_RAMDISK, RECOVERY_VENDOR, RECOVERY_VBMETA,
+     * ERECOVERY_KERNEL, ERECOVERY_RAMDIS, ERECOVERY_VENDOR ... Their images are not the firmware's boot image.
+     */
+    fun isRecoverySide(name: String): Boolean = name.contains("RECOVERY", ignoreCase = true)
+
     fun probe(h: ByteArray): Boolean = h.size >= 0x60 && (0..3).all { h[0x5C + it] == MAGIC[it] }
 
     /**

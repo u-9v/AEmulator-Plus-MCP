@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Uzplaiksnījuma ekrāns</string>
+    <string name="splash_default_title">Noklusējuma uzplaiksnījuma ekrāns</string>
+    <string name="splash_app_default">Lietotnes noklusējums</string>
+    <string name="splash_none">Nav</string>
+    <string name="splash_firmware">No programmaparatūras</string>
+    <string name="splash_firmware_splash">No programmaparatūras: splash</string>
+    <string name="splash_firmware_logo">No programmaparatūras: logo</string>
+    <string name="splash_custom">Pielāgots attēls</string>
+    <string name="splash_choose">Izvēlēties attēlu…</string>
+    <string name="splash_bad_image">Failu neizdevās nolasīt kā attēlu, splash vai logo nodalījumu</string>
+</resources>

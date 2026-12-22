@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">স্প্ল্যাশ স্ক্রিন</string>
+    <string name="splash_default_title">ডিফল্ট স্প্ল্যাশ স্ক্রিন</string>
+    <string name="splash_app_default">অ্যাপ ডিফল্ট</string>
+    <string name="splash_none">কিছু না</string>
+    <string name="splash_firmware">ফার্মওয়্যার থেকে</string>
+    <string name="splash_firmware_splash">ফার্মওয়্যার থেকে: splash</string>
+    <string name="splash_firmware_logo">ফার্মওয়্যার থেকে: লোগো</string>
+    <string name="splash_custom">কাস্টম ছবি</string>
+    <string name="splash_choose">ছবি বেছে নিন…</string>
+    <string name="splash_bad_image">এই ফাইলটি ছবি, splash বা লোগো পার্টিশন হিসেবে পড়া যায়নি</string>
+</resources>

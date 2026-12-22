@@ -10,15 +10,13 @@
     <string name="submit_rom_version">Phiên bản ROM</string>
     <string name="submit_device">Thiết bị</string>
     <string name="submit_url">URL tải xuống</string>
-    <string name="submit_size_mb">Kích thước tệp tính bằng MB (không bắt buộc)</string>
     <string name="submit_emulator">Phiên bản trình giả lập (không bắt buộc)</string>
     <string name="submit_by">Tên của bạn</string>
     <string name="submit_notes">Ghi chú (không bắt buộc)</string>
     <string name="submit_send">Gửi</string>
     <string name="submit_required">Bắt buộc</string>
     <string name="submit_bad_url">Nhập liên kết http(s) hợp lệ</string>
-    <string name="submit_bad_size">Nhập một số, từ 0 trở lên</string>
-    <string name="submit_success">Cảm ơn bạn! ROM của bạn đã được gửi và sẽ xuất hiện trong danh mục sau khi được xem xét.</string>
+    <string name="submit_success">Cảm ơn bạn! ROM của bạn đã được gửi và sẽ xuất hiện trong danh mục sau khi được xem xét.\n\nViệc xử lý nội dung gửi mất tối đa 48 giờ.</string>
     <string name="submit_another">Gửi thêm</string>
     <string name="submit_close">Đóng</string>
     <string name="submit_categories_failed">Không tải được các danh mục: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Gửi bởi %1$s</string>
     <string name="submit_not_direct_title">Bắt buộc dùng liên kết trực tiếp</string>
     <string name="submit_not_direct_text">Các nội dung gửi phải là liên kết tải xuống trực tiếp tới tệp ROM. Không chấp nhận liên kết tới trang web hoặc tới dịch vụ lưu tệp phải mở trang trước.\n\nNơi khuyên dùng để tải lên là archive.org.</string>
+    <string name="submit_android_version">Phiên bản Android (không bắt buộc)</string>
 </resources>

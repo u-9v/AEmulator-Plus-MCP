@@ -48,11 +48,30 @@ class CastConfigServer(private val root: File, private val log: (String) -> Unit
                 while (true) { val h = input.readLine() ?: break; if (h.isEmpty()) break }   // (headers are of no interest)
                 val target = request.split(' ').getOrNull(1) ?: "/"
                 log("cast: the receiver asked for ${target.take(160)}")
-                val body = appsFile()?.readBytes() ?: ByteArray(0)
+                val body = normalize(appsFile()?.readBytes() ?: ByteArray(0))
                 val head = "HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\nCache-Control: no-cache, no-store, max-age=0, must-revalidate\r\n" +
                     "Content-Length: ${body.size}\r\nConnection: close\r\n\r\n"
                 c.getOutputStream().apply { write(head.toByteArray(Charsets.ISO_8859_1)); if (!request.startsWith("HEAD")) write(body); flush() }
             } catch (_: Exception) { /* the receiver went away */ }
+        }
+    }
+
+    companion object {
+        /**
+         * The firmware strips the JSON guard ")]}'" + LINE FEED and takes the rest as JSON ("Got Json config response: {...}"); the ROM's
+         * apps.conf has a space after the guard, which leaves it in place: "Invalid config response data" and no app list at all
+         * (reproduced with the real cast_shell). Google's own answer, and the file's content, are the same JSON once that is fixed.
+         */
+        fun normalize(raw: ByteArray): ByteArray {
+            val guard = ")]}'".toByteArray()
+            var body = raw
+            if (body.size > guard.size && body.copyOfRange(0, guard.size).contentEquals(guard) && body[guard.size] != '\n'.code.toByte()) {
+                val rest = if (body[guard.size] == ' '.code.toByte() || body[guard.size] == '\t'.code.toByte() || body[guard.size] == '\r'.code.toByte())
+                    body.copyOfRange(guard.size + 1, body.size) else body.copyOfRange(guard.size, body.size)
+                body = guard + byteArrayOf('\n'.code.toByte()) + rest
+            }
+            if (body.isNotEmpty() && body.last() != '\n'.code.toByte()) body += byteArrayOf('\n'.code.toByte())
+            return body
         }
     }
 

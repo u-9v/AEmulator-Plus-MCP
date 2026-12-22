@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">ফার্মওয়্যার ব্যর্থতা ঘটান</string>
+    <string name="m_modem_recover">ক্র্যাশ হওয়া মডেম পুনরুদ্ধার করুন</string>
+    <string name="fail_title">ফার্মওয়্যার ব্যর্থতা ঘটান</string>
+    <string name="fail_subtitle">বর্তমানে খোলা ফার্মওয়্যারের নিজস্ব ক্র্যাশ, রিকভারি, RIL/Radio HAL বা Verified Boot ব্যবস্থা ট্রিগার করে। এই ফার্মওয়্যারে অসমর্থিত অপশন নিষ্ক্রিয়।</string>
+    <string name="fail_supported_via">সমর্থিত: %1$s</string>
+    <string name="fail_unsupported_prefix">অসমর্থিত: %1$s</string>
+    <string name="fail_unsup_not_android">শুধু Android-এ বুট হওয়া অবস্থায় উপলব্ধ।</string>
+    <string name="fail_unsup_radio_off">VM সেটিংসে রেডিও এমুলেশন বন্ধ আছে।</string>
+    <string name="fail_unsup_no_telephony">এই ফার্মওয়্যারে কোনো টেলিফোনি/RIL স্ট্যাক নেই (শুধু Wi-Fi বা ro.radio.noril=true)।</string>
+    <string name="fail_unsup_no_recovery">এই VM-এ কোনো recovery.img (/sbin/recovery) ইনস্টল নেই।</string>
+    <string name="fail_unsup_no_prompt_wipe">ইনস্টল করা রিকভারি (%1$s) --prompt_and_wipe_data সমর্থন করে না।</string>
+    <string name="fail_unsup_no_update_pkg">ইনস্টল করা রিকভারি (%1$s) --update_package সমর্থন করে না।</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate)-এর জন্য Android 6.0 (API 23) বা নতুন দরকার (এই ফার্মওয়্যার API %1$d)।</string>
+    <string name="fail_modem_title">মডেম ক্র্যাশ (CP ক্র্যাশ)</string>
+    <string name="fail_modem_sub">গেস্টের Radio HAL সার্ভিস (API 26+) বন্ধ করে অথবা RIL_UNSOL_MODEM_RESTART পাঠিয়ে /dev/socket/rild বিচ্ছিন্ন করে, যাতে টেলিফোনি প্রকৃত মডেম-ক্র্যাশ পথে যায়।</string>
+    <string name="fail_modem_crashed_badge">মডেম বর্তমানে ক্র্যাশ করেছে (পরিষেবা নেই)</string>
+    <string name="fail_modem_mode">ক্র্যাশের আচরণ</string>
+    <string name="fail_modem_mode_ssr">সাবসিস্টেম রিস্টার্ট (6 সেকেন্ডে স্বয়ংক্রিয় পুনরুদ্ধার)</string>
+    <string name="fail_modem_mode_permanent">স্থায়ী ক্র্যাশ (পুনরুদ্ধার না করা পর্যন্ত অফলাইন)</string>
+    <string name="fail_modem_trigger">মডেম ক্র্যাশ করান</string>
+    <string name="fail_modem_recover">মডেম পুনরুদ্ধার</string>
+    <string name="fail_modem_crashed_toast">গেস্ট টেলিফোনিতে মডেম ক্র্যাশ ঘটানো হয়েছে</string>
+    <string name="fail_modem_recovered_toast">মডেম পুনরুদ্ধার হয়েছে</string>
+    <string name="fail_corrupt_title">“Android সিস্টেম লোড করা যাচ্ছে না” রিকভারি</string>
+    <string name="fail_corrupt_sub">--prompt_and_wipe_data ও --reason সহ এই ফার্মওয়্যারের আসল /sbin/recovery-তে রিবুট করে, যাতে রিকভারি নিজের ডেটা-নষ্ট বার্তা দেখায়।</string>
+    <string name="fail_corrupt_reason">রিকভারির --reason ফ্ল্যাগ</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">রিকভারি প্রম্পটে রিবুট করুন</string>
+    <string name="fail_avb_green">সবুজ (যাচাইকৃত / লক করা)</string>
+    <string name="fail_avb_yellow">হলুদ (কাস্টম কী / লক করা)</string>
+    <string name="fail_avb_orange">কমলা (আনলক করা বুটলোডার)</string>
+    <string name="fail_avb_red">লাল (dm-verity eio / নষ্ট)</string>
+    <string name="fail_update_title">ব্যর্থ আপডেট (আসল রিকভারি)</string>
+    <string name="fail_update_sub">/cache/recovery/-তে একটি ব্যর্থ হওয়ার মতো আপডেট প্যাকেজ রেখে --update_package সহ এই ফার্মওয়্যারের আসল /sbin/recovery-তে রিবুট করে, যাতে রিকভারি স্বাভাবিকভাবেই ব্যর্থ হয়।</string>
+    <string name="fail_update_kind">ব্যর্থ প্যাকেজ</string>
+    <string name="fail_update_kind_sig">স্বাক্ষরবিহীন OTA zip (স্বাক্ষর যাচাই ত্রুটি)</string>
+    <string name="fail_update_kind_corrupt">নষ্ট / কাটা পড়া zip (আর্কাইভ খোলার ত্রুটি)</string>
+    <string name="fail_update_kind_missing">প্যাকেজ পাথ অনুপস্থিত (ফাইল খোলা যায় না)</string>
+    <string name="fail_update_kind_status7">আপডেটার স্ক্রিপ্ট exit 7 (কাস্টম/eng রিকভারিতে ERROR: 7)</string>
+    <string name="fail_update_trigger">রিবুট করে রিকভারিতে আপডেট ব্যর্থ করুন</string>
+    <string name="vs_avb_state">বুটলোডারের অবস্থা</string>
+    <string name="vs_boot_stock">স্টক (অপরিবর্তিত)</string>
+    <string name="vs_avb_state_sub">যাচাইকৃত বুট সম্পর্কে গেস্ট যা জানায়: বুট প্রপার্টি, /proc/cmdline এবং Android 7+ এ কী অ্যাটেস্টেশন (পুনরায় ইস্যু করা সার্টিফিকেট)। শুধু অফলাইন যাচাই। স্টক কিছুই বদলায় না। পরবর্তী বুটে প্রযোজ্য।</string>
+    <string name="vs_avb_state_unsupported">Android 6.0 (API 23) বা নতুন দরকার (এই ফার্মওয়্যার API %1$d)।</string>
+</resources>

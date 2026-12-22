@@ -305,7 +305,8 @@ static void on_died(void *cookie) {
 
 /* ---- state of the emulated modem ---------------------------------------------------------------------------------- */
 static i32 g_state;                 /* RadioState */
-static int g_present, g_up, g_rat;
+static int g_present, g_up, g_rat, g_nr_sa, g_nr_mmwave;
+static int g_reported_rat = -1, g_reported_nr_sa = -1, g_reported_nr_mmwave = -1;
 static i32 g_allowed = -1;          /* allowed network types bitmap, -1 until first set */
 static i32 g_call = -1;             /* Call.STATE_*, -1 = no call */
 static int g_call_mt;
@@ -313,20 +314,57 @@ static char g_num[48];
 static i32 g_smsref;
 static u8 g_dc[8];                  /* active data calls, cid = index + 1 */
 static i32 g_usage = E_network_UsageSetting_DATA_CENTRIC;
+/* Added for AEmulator Plus (2026-12-19): the AIDL version the guest's framework understands (conf key aidl_version, written by
+ * TreeFixer from the Android release: 14 = 2, 15 = 3, 16 = 4, 17 = 5). RIL.java maps getInterfaceVersion() to a HAL version only for
+ * the versions it was built with; a higher number (we used to always answer 5) becomes "unknown" (-1.-1) and every request is then
+ * refused with "not supported on service MODEM < 1.4", so the SIM never registers. Lower versions are safe: methods are only ever
+ * appended, so the codes of an older version are a prefix of ours, and parcelables are size-framed. */
+static i32 g_aidl_ver = 5;
 
+static int is_lte_family(int rat) {
+    return rat == E_RadioTechnology_LTE || rat == E_RadioTechnology_LTE_CA || rat == E_RadioTechnology_NR;
+}
+static int any_dc_active(void) {
+    for (int i = 0; i < 8; i++) if (g_dc[i]) return 1;
+    return 0;
+}
+static i32 parse_int_s(const char *s) {
+    i32 v = 0; int neg = 0;
+    if (*s == '-') { neg = 1; s++; }
+    while (*s >= '0' && *s <= '9') { v = v * 10 + (*s - '0'); s++; }
+    return neg ? -v : v;
+}
 static void load_state(void) {
     cfg_load();
+    { i32 v = cfg_int("aidl_version"); if (v >= 1 && v <= 5) g_aidl_ver = v; }
     g_present = cfg_int("sim") != 0;
     g_up = cfg_int("up") != 0;
-    g_rat = cfg_int("rat");
+    g_rat = g_reported_rat >= 0 ? g_reported_rat : cfg_int("rat");
+    g_nr_sa = g_reported_nr_sa >= 0 ? g_reported_nr_sa : cfg_int("nr_sa") != 0;
+    g_nr_mmwave = g_reported_nr_mmwave >= 0 ? g_reported_nr_mmwave : cfg_int("nr_mmwave") != 0;
     if (g_rat <= 0) g_rat = E_RadioTechnology_UMTS;
 }
 static i32 supported_raf(void) {
-    static const int rats[] = { E_RadioTechnology_GPRS, E_RadioTechnology_EDGE, E_RadioTechnology_UMTS, E_RadioTechnology_HSDPA,
-        E_RadioTechnology_HSUPA, E_RadioTechnology_HSPA, E_RadioTechnology_LTE, E_RadioTechnology_HSPAP, E_RadioTechnology_GSM };
+    static const int rats[] = {
+        E_RadioTechnology_GPRS, E_RadioTechnology_EDGE, E_RadioTechnology_UMTS, E_RadioTechnology_HSDPA,
+        E_RadioTechnology_HSUPA, E_RadioTechnology_HSPA, E_RadioTechnology_LTE, E_RadioTechnology_HSPAP,
+        E_RadioTechnology_GSM, E_RadioTechnology_TD_SCDMA, E_RadioTechnology_LTE_CA, E_RadioTechnology_NR
+    };
     i32 m = 0;
     for (unsigned i = 0; i < sizeof rats / sizeof *rats; i++) m |= 1 << rats[i];
     return m;
+}
+static i32 preferred_raf(int rat) {
+    i32 gsm = (1 << E_RadioTechnology_GPRS) | (1 << E_RadioTechnology_EDGE) | (1 << E_RadioTechnology_GSM);
+    i32 wcdma = (1 << E_RadioTechnology_UMTS) | (1 << E_RadioTechnology_HSDPA) | (1 << E_RadioTechnology_HSUPA) |
+        (1 << E_RadioTechnology_HSPA) | (1 << E_RadioTechnology_HSPAP);
+    i32 lte = (1 << E_RadioTechnology_LTE) | (1 << E_RadioTechnology_LTE_CA);
+
+    if (rat <= E_RadioTechnology_EDGE || rat == E_RadioTechnology_GSM) return gsm;
+    if (rat == E_RadioTechnology_TD_SCDMA) return gsm | wcdma | (1 << E_RadioTechnology_TD_SCDMA);
+    if (rat == E_RadioTechnology_NR) return gsm | wcdma | lte | (1 << E_RadioTechnology_NR);
+    if (is_lte_family(rat)) return gsm | wcdma | lte;
+    return gsm | wcdma;
 }
 
 /* ---- indications -------------------------------------------------------------------------------------------------- */
@@ -406,37 +444,191 @@ static void wr_card(AParcel *p) {
     w_i32(p, E_config_MultipleEnabledProfilesMode_NONE);
     pc_end(p, pos);
 }
+static void wr_operator_info(AParcel *p) {
+    i32 pos = obj_begin(p);
+    w_str(p, cfg("operator"));
+    w_str(p, cfg("short"));
+    w_str(p, cfg("numeric"));
+    w_i32(p, C_network_OperatorInfo_STATUS_CURRENT);
+    pc_end(p, pos);
+}
 static void wr_signal(AParcel *p) {
     int r = g_rat;
-    int lte = r == E_RadioTechnology_LTE || r == E_RadioTechnology_LTE_CA;
+    int nr = r == E_RadioTechnology_NR;
+    int nr_sa = nr && g_nr_sa;
+    int lte = (r == E_RadioTechnology_LTE || r == E_RadioTechnology_LTE_CA || (nr && !nr_sa));
     int gsm = r == E_RadioTechnology_GPRS || r == E_RadioTechnology_EDGE || r == E_RadioTechnology_GSM;
+    int tdscdma = r == E_RadioTechnology_TD_SCDMA;
+    int wcdma = !nr && !lte && !gsm && !tdscdma;
     i32 pos = obj_begin(p), q;
     q = obj_begin(p);                              /* gsm */
-    w_i32(p, gsm ? 20 : UNAVAIL); w_i32(p, gsm ? 99 : UNAVAIL); w_i32(p, UNAVAIL); pc_end(p, q);
+    w_i32(p, (g_up && gsm) ? 20 : UNAVAIL); w_i32(p, (g_up && gsm) ? 99 : UNAVAIL); w_i32(p, UNAVAIL); pc_end(p, q);
     q = obj_begin(p); w_i32(p, UNAVAIL); w_i32(p, UNAVAIL); pc_end(p, q);                       /* cdma */
     q = obj_begin(p); w_i32(p, UNAVAIL); w_i32(p, UNAVAIL); w_i32(p, UNAVAIL); pc_end(p, q);    /* evdo */
     q = obj_begin(p);                              /* lte */
-    w_i32(p, lte ? 20 : UNAVAIL); w_i32(p, lte ? 90 : UNAVAIL); w_i32(p, lte ? 9 : UNAVAIL); w_i32(p, lte ? 100 : UNAVAIL);
-    w_i32(p, lte ? 12 : UNAVAIL); w_i32(p, UNAVAIL); w_i32(p, UNAVAIL); pc_end(p, q);
-    q = obj_begin(p); w_i32(p, UNAVAIL); w_i32(p, UNAVAIL); w_i32(p, UNAVAIL); pc_end(p, q);    /* tdscdma */
+    w_i32(p, (g_up && lte) ? 20 : UNAVAIL); w_i32(p, (g_up && lte) ? 90 : UNAVAIL); w_i32(p, (g_up && lte) ? 9 : UNAVAIL);
+    w_i32(p, (g_up && lte) ? 100 : UNAVAIL); w_i32(p, (g_up && lte) ? 12 : UNAVAIL); w_i32(p, UNAVAIL); w_i32(p, UNAVAIL);
+    pc_end(p, q);
+    q = obj_begin(p);                              /* tdscdma */
+    w_i32(p, (g_up && tdscdma) ? 20 : UNAVAIL); w_i32(p, (g_up && tdscdma) ? 99 : UNAVAIL);
+    w_i32(p, (g_up && tdscdma) ? 55 : UNAVAIL); pc_end(p, q);
     q = obj_begin(p);                              /* wcdma */
-    w_i32(p, (!lte && !gsm) ? 20 : UNAVAIL); w_i32(p, (!lte && !gsm) ? 99 : UNAVAIL); w_i32(p, UNAVAIL); w_i32(p, UNAVAIL); pc_end(p, q);
+    w_i32(p, (g_up && wcdma) ? 20 : UNAVAIL); w_i32(p, (g_up && wcdma) ? 99 : UNAVAIL);
+    w_i32(p, UNAVAIL); w_i32(p, UNAVAIL); pc_end(p, q);
     q = obj_begin(p);                              /* nr */
-    for (int i = 0; i < 7; i++) w_i32(p, UNAVAIL);
-    w_i32(p, 0);                                   /* csiCqiReport[] */
-    w_i32(p, UNAVAIL);
+    if (g_up && nr) {
+        i32 rsrp = g_nr_mmwave ? 78 : 85;
+        i32 rsrq = g_nr_mmwave ? 8 : 10;
+        i32 sinr = g_nr_mmwave ? 25 : 20;
+        w_i32(p, rsrp); w_i32(p, rsrq); w_i32(p, sinr);
+        w_i32(p, rsrp); w_i32(p, rsrq); w_i32(p, sinr);
+        w_i32(p, 1);                               /* csiCqiTableIndex */
+        w_i32(p, 0);                               /* csiCqiReport[] */
+        w_i32(p, UNAVAIL);                         /* timingAdvance */
+    } else {
+        for (int i = 0; i < 7; i++) w_i32(p, UNAVAIL);
+        w_i32(p, 0);                               /* csiCqiReport[] */
+        w_i32(p, UNAVAIL);
+    }
     pc_end(p, q);
     pc_end(p, pos);
 }
+static void wr_cell_identity(AParcel *p, int nr_sa) {
+    if (g_up && g_rat == E_RadioTechnology_NR && nr_sa) {
+        i32 nrarfcn = g_nr_mmwave ? 2079165 : 633984;
+        i32 band = g_nr_mmwave ? E_network_NgranBands_BAND_261 : E_network_NgranBands_BAND_78;
+        w_i32(p, 1); w_i32(p, 6);                  /* non-null union, tag 6 = nr */
+        i32 pos = obj_begin(p);
+        w_str(p, cfg("mcc")); w_str(p, cfg("mnc"));
+        w_i64(p, 1);                               /* nci */
+        w_i32(p, 1);                               /* pci */
+        w_i32(p, 1);                               /* tac */
+        w_i32(p, nrarfcn);
+        wr_operator_info(p);
+        w_i32(p, 0);                               /* additionalPlmns[] */
+        w_i32(p, 1); w_i32(p, band);               /* bands[] */
+        pc_end(p, pos);
+    } else if (g_up && is_lte_family(g_rat)) {
+        w_i32(p, 1); w_i32(p, 5);                  /* non-null union, tag 5 = lte */
+        i32 pos = obj_begin(p);
+        w_str(p, cfg("mcc")); w_str(p, cfg("mnc"));
+        w_i32(p, 1);                               /* ci */
+        w_i32(p, 1);                               /* pci */
+        w_i32(p, 1);                               /* tac */
+        w_i32(p, 1850);                            /* earfcn */
+        wr_operator_info(p);
+        w_i32(p, 20000);                           /* bandwidth */
+        w_i32(p, 0);                               /* additionalPlmns[] */
+        w_i32(p, 0);                               /* csgInfo (null) */
+        w_i32(p, 1); w_i32(p, E_network_EutranBands_BAND_3); /* bands[] */
+        pc_end(p, pos);
+    } else {
+        wd_type(p, RT_network_CellIdentity);
+    }
+}
+static void wr_access_tech_info(AParcel *p, int nr_sa, int is_nr) {
+    if (g_up && is_nr && nr_sa) {
+        w_i32(p, 1); w_i32(p, 3);                  /* non-null union, tag 3 = ngranNrVopsInfo */
+        i32 pos = obj_begin(p);
+        w_i32(p, C_network_NrVopsInfo_VOPS_INDICATOR_VOPS_OVER_3GPP);
+        w_i32(p, C_network_NrVopsInfo_EMC_INDICATOR_NR_CONNECTED_TO_5GCN);
+        w_i32(p, C_network_NrVopsInfo_EMF_INDICATOR_NR_CONNECTED_TO_5GCN);
+        pc_end(p, pos);
+    } else if (g_up && is_lte_family(g_rat)) {
+        w_i32(p, 1); w_i32(p, 2);                  /* non-null union, tag 2 = eutranInfo */
+        i32 pos = obj_begin(p), q;
+        q = obj_begin(p);                          /* lteVopsInfo */
+        w_i32(p, 1); w_i32(p, 1);
+        pc_end(p, q);
+        q = obj_begin(p);                          /* nrIndicators */
+        w_i32(p, is_nr ? 1 : 0);                   /* isEndcAvailable */
+        w_i32(p, 0);                               /* isDcNrRestricted */
+        w_i32(p, is_nr ? 1 : 0);                   /* isNrAvailable */
+        pc_end(p, q);
+        w_i32(p, E_network_EutranRegistrationInfo_AttachResultType_COMBINED);
+        w_i32(p, 0);                               /* extraInfo */
+        w_i32(p, 0);                               /* satelliteTechnology */
+        pc_end(p, pos);
+    } else {
+        wd_type(p, RT_network_AccessTechnologySpecificInfo);
+    }
+}
 static void wr_reg(AParcel *p) {
+    int is_nr = g_rat == E_RadioTechnology_NR;
+    int nr_sa = is_nr && g_nr_sa;
+    i32 reported_rat = !g_up ? E_RadioTechnology_UNKNOWN : (is_nr && !nr_sa) ? E_RadioTechnology_LTE : g_rat;
     i32 pos = obj_begin(p);
     w_i32(p, g_up ? E_network_RegState_REG_HOME : E_network_RegState_NOT_REG_MT_NOT_SEARCHING_OP);
-    w_i32(p, g_up ? g_rat : E_RadioTechnology_UNKNOWN);
+    w_i32(p, reported_rat);
     w_i32(p, E_network_RegistrationFailCause_NONE);
-    wd_type(p, RT_network_CellIdentity);
+    wr_cell_identity(p, nr_sa);
     w_str(p, g_up ? cfg("numeric") : "");
-    wd_type(p, RT_network_AccessTechnologySpecificInfo);
+    wr_access_tech_info(p, nr_sa, is_nr);
     pc_end(p, pos);
+}
+static void wr_pcc(AParcel *p, i32 status, i32 rat, i32 dl_ch, i32 bw_dl, i32 bw_ul, i32 pci, i32 band_tag, i32 band_val) {
+    i32 pos = obj_begin(p);
+    w_i32(p, status);
+    w_i32(p, rat);
+    w_i32(p, dl_ch);
+    w_i32(p, dl_ch);                               /* uplinkChannelNumber */
+    w_i32(p, bw_dl);
+    w_i32(p, bw_ul);
+    w_i32(p, 1); w_i32(p, 1);                      /* contextIds[] = { 1 } */
+    w_i32(p, pci);
+    w_i32(p, 1); w_i32(p, band_tag); w_i32(p, band_val); /* PhysicalChannelConfigBand */
+    pc_end(p, pos);
+}
+static void ind_signal_strength(void) {
+    AParcel *p = tx_begin(g_ind[IF_NETWORK]);
+    if (!p) return;
+    w_i32(p, E_RadioIndicationType_UNSOLICITED);
+    wr_signal(p);
+    tx_send(g_ind[IF_NETWORK], IN_NETWORK_currentSignalStrength, p);
+}
+static void ind_physical_channels(void) {
+    AParcel *p = tx_begin(g_ind[IF_NETWORK]);
+    if (!p) return;
+    w_i32(p, E_RadioIndicationType_UNSOLICITED);
+    if (!g_up || !any_dc_active() || !is_lte_family(g_rat)) {
+        w_i32(p, 0);
+    } else if (g_rat == E_RadioTechnology_NR) {
+        i32 nr_ch = g_nr_mmwave ? 2079165 : 633984;
+        i32 nr_dl = g_nr_mmwave ? 400000 : 100000;
+        i32 nr_ul = g_nr_mmwave ? 200000 : 100000;
+        i32 nr_band = g_nr_mmwave ? E_network_NgranBands_BAND_261 : E_network_NgranBands_BAND_78;
+        if (g_nr_sa) {
+            w_i32(p, 1);
+            wr_pcc(p, E_network_CellConnectionStatus_PRIMARY_SERVING, E_RadioTechnology_NR,
+                   nr_ch, nr_dl, nr_ul, 1, 4, nr_band);
+        } else {
+            w_i32(p, 2);
+            wr_pcc(p, E_network_CellConnectionStatus_PRIMARY_SERVING, E_RadioTechnology_LTE,
+                   1850, 20000, 20000, 1, 3, E_network_EutranBands_BAND_3);
+            wr_pcc(p, E_network_CellConnectionStatus_SECONDARY_SERVING, E_RadioTechnology_NR,
+                   nr_ch, nr_dl, nr_ul, 2, 4, nr_band);
+        }
+    } else if (g_rat == E_RadioTechnology_LTE_CA) {
+        w_i32(p, 2);
+        wr_pcc(p, E_network_CellConnectionStatus_PRIMARY_SERVING, E_RadioTechnology_LTE,
+               1850, 20000, 20000, 1, 3, E_network_EutranBands_BAND_3);
+        wr_pcc(p, E_network_CellConnectionStatus_SECONDARY_SERVING, E_RadioTechnology_LTE,
+               3350, 20000, 20000, 2, 3, E_network_EutranBands_BAND_7);
+    } else {
+        w_i32(p, 1);
+        wr_pcc(p, E_network_CellConnectionStatus_PRIMARY_SERVING, E_RadioTechnology_LTE,
+               1850, 20000, 20000, 1, 3, E_network_EutranBands_BAND_3);
+    }
+    tx_send(g_ind[IF_NETWORK], IN_NETWORK_currentPhysicalChannelConfigs, p);
+}
+static void ind_display_network_type(void) {
+    AParcel *p = tx_begin(g_ind[IF_NETWORK]);
+    if (!p) return;
+    w_i32(p, E_RadioIndicationType_UNSOLICITED);
+    w_i32(p, (g_up && g_rat == E_RadioTechnology_NR && g_nr_mmwave)
+        ? E_network_DisplayNetworkType_NR_ADVANCED
+        : E_network_DisplayNetworkType_UNKNOWN);
+    tx_send(g_ind[IF_NETWORK], IN_NETWORK_displayNetworkTypeChanged, p);
 }
 static void wr_call(AParcel *p) {
     i32 pos = obj_begin(p);
@@ -675,7 +867,9 @@ static void h_network(u32 code, i32 serial, const AParcel *in) {
     case RQ_NETWORK_getOperator:
         V.s[0] = g_up ? cfg("operator") : ""; V.s[1] = g_up ? cfg("short") : ""; V.s[2] = g_up ? cfg("numeric") : "";
         respond(IF_NETWORK, code, serial, 0, a_str3); break;
-    case RQ_NETWORK_getVoiceRadioTechnology: V.i = g_up ? g_rat : 0; respond(IF_NETWORK, code, serial, 0, a_i32); break;
+    case RQ_NETWORK_getVoiceRadioTechnology:
+        V.i = g_up ? ((g_rat == E_RadioTechnology_NR && !g_nr_sa) ? E_RadioTechnology_LTE : g_rat) : 0;
+        respond(IF_NETWORK, code, serial, 0, a_i32); break;
     case RQ_NETWORK_getNetworkSelectionMode: V.i = 0; respond(IF_NETWORK, code, serial, 0, a_i32); break;
     case RQ_NETWORK_getAllowedNetworkTypesBitmap: V.i = g_allowed == -1 ? supported_raf() : g_allowed; respond(IF_NETWORK, code, serial, 0, a_i32); break;
     case RQ_NETWORK_setAllowedNetworkTypesBitmap: g_allowed = rd_i32(in) & supported_raf(); respond(IF_NETWORK, code, serial, 0, NULL); break;
@@ -697,12 +891,15 @@ static void h_data(u32 code, i32 serial, const AParcel *in) {
         if (!cid) { respond(IF_DATA, code, serial, E_RadioError_NO_RESOURCES, NULL); break; }
         g_dc[cid - 1] = 1; V.i = cid;
         respond(IF_DATA, code, serial, 0, a_dcres);
+        ind_physical_channels();
+        ind_display_network_type();
         break;
     }
     case RQ_DATA_deactivateDataCall: {
         i32 cid = rd_i32(in);
         if (cid >= 1 && cid <= 8) g_dc[cid - 1] = 0;
         respond(IF_DATA, code, serial, 0, NULL);
+        ind_physical_channels();
         break;
     }
     case RQ_DATA_getDataCallList: respond(IF_DATA, code, serial, 0, a_dclist); break;
@@ -782,7 +979,7 @@ static i32 on_transact(AIBinder *b, u32 code, const AParcel *in, AParcel *out) {
         AStatus *st = AStatus_newOk();
         AParcel_writeStatusHeader(out, st);
         AStatus_delete(st);
-        if (code == 0x00ffffffu) w_i32(out, I->version); else w_str(out, I->hash);
+        if (code == 0x00ffffffu) w_i32(out, I->version < g_aidl_ver ? I->version : g_aidl_ver); else w_str(out, I->hash);
         return 0;
     }
     if (code < 1 || code > I->nrq) return STATUS_UNKNOWN_TRANSACTION;
@@ -805,6 +1002,131 @@ static i32 on_transact(AIBinder *b, u32 code, const AParcel *in, AParcel *out) {
 static void *on_create(void *args) { return args; }
 static void on_destroy(void *data) { (void)data; }
 
+/* ---- MediaTek radio-ex stand-ins ---------------------------------------------------------------------------------- */
+/* Added for AEmulator Plus (2026-12-19): MediaTek's telephony (MtkRIL.isRildReady) does not look up any radio service, standard
+ * ones included, until the six vendor.mediatek.hardware.mtkradioex.*.IMtkRadioEx<X>/slotN AIDL services also exist. Without them
+ * MtkRILJ loops on "wait for rild ready", RADIO_NOT_AVAILABLE for every request, and the phone shows "no SIM". These stand-ins
+ * only have to exist and take setResponseFunctionsMtk: every request of these interfaces is oneway, so the vendor-specific ones
+ * (engineering mode, SIM lock extras ...) are accepted and dropped; the standard IRadio* services above answer everything the
+ * SIM / network / voice / data / SMS paths use. Transaction codes and versions are those of the firmware's own stubs. */
+#define NMTK 6
+struct mtkstub { const char *desc; i32 version; const char *hash; u32 srf; };
+static const struct mtkstub MTK[NMTK] = {
+    { "vendor.mediatek.hardware.mtkradioex.data.IMtkRadioExData", 2, "943612175caf84e3d94934844810892a1112b91e", 10 },
+    { "vendor.mediatek.hardware.mtkradioex.messaging.IMtkRadioExMessaging", 1, "93a2d5af4d82e246ed35f8afe17083da08ba1147", 12 },
+    { "vendor.mediatek.hardware.mtkradioex.modem.IMtkRadioExModem", 2, "87512b9a1978fdb596a8d9176854d3761382dc82", 26 },
+    { "vendor.mediatek.hardware.mtkradioex.network.IMtkRadioExNetwork", 1, "583aefd4764eb70d99325928242c9ced29a9c0ee", 65 },
+    { "vendor.mediatek.hardware.mtkradioex.sim.IMtkRadioExSim", 1, "a07d8b715b307b4e57aa776d209f5655cced7f96", 37 },
+    { "vendor.mediatek.hardware.mtkradioex.voice.IMtkRadioExVoice", 1, "6fb707faf11116647ab6b8daa3ee47c2662abaa2", 26 },
+};
+static AIBinder_Class *g_mtk_class[NMTK];
+static AIBinder *g_mtk[NMTK];
+static int g_mtk_dropped;
+
+static i32 on_transact_mtk(AIBinder *b, u32 code, const AParcel *in, AParcel *out) {
+    (void)in;
+    int i = (int)(uptr)AIBinder_getUserData(b) - 1;
+    if (i < 0 || i >= NMTK) return STATUS_UNKNOWN_TRANSACTION;
+    if (code == 0x00ffffffu || code == 0x00fffffeu) {              /* getInterfaceVersion / getInterfaceHash */
+        AStatus *st = AStatus_newOk();
+        AParcel_writeStatusHeader(out, st);
+        AStatus_delete(st);
+        if (code == 0x00ffffffu) w_i32(out, MTK[i].version); else w_str(out, MTK[i].hash);
+        return 0;
+    }
+    if (code == MTK[i].srf) { LOG(L_INFO, "%s connected", MTK[i].desc); return 0; }
+    if (g_mtk_dropped < 20) { g_mtk_dropped++; LOG(L_INFO, "%s: request %u dropped (not emulated)", MTK[i].desc, (unsigned)code); }
+    return 0;
+}
+static void mtk_init(void) {
+    for (int i = 0; i < NMTK; i++) {
+        g_mtk_class[i] = AIBinder_Class_define(MTK[i].desc, on_create, on_destroy, on_transact_mtk);
+        g_mtk[i] = AIBinder_new(g_mtk_class[i], (void *)(uptr)(i + 1));
+        AIBinder_markVintfStability(g_mtk[i]);
+    }
+}
+/* the firmware's manifest has to declare them (TreeFixer does that on MediaTek telephony only): not declared = not registered, no error */
+static void mtk_register(void) {
+    for (int i = 0; i < NMTK; i++) {
+        char name[160];
+        size_t n = strlen(MTK[i].desc);
+        scpy(name, sizeof name, MTK[i].desc);
+        scpy(name + n, sizeof name - n, g_slot == 0 ? "/slot1" : "/slot2");
+        int ok = 0;
+        for (int t = 0; t < 4 && !ok; t++) { ok = AServiceManager_addService(g_mtk[i], name) == 0; if (!ok) usleep(500000); }
+        if (!ok) { LOG(L_INFO, "%s not declared in the VINTF manifest: not registered", MTK[i].desc); return; }
+        LOG(L_INFO, "registered %s", MTK[i].desc);
+    }
+}
+
+/* ---- Unisoc IMS radio (AIDL) stand-ins ---------------------------------------------------------------------------- */
+/* Added for AEmulator Plus (2026-12-19): Unisoc / Transsion telephony on Android 15 (itel S688LN) runs its IMS stack
+ * (com.spreadtrum.ims, ImsAdapterService) against vendor.unisoc.hardware.radio.ims.IImsRadio/slotN, an AIDL service (version 2).
+ * ImsRadioInterface looks it up with ServiceManager.waitForDeclaredService() and only falls back to the HIDL
+ * vendor.sprd.hardware.radio.ims@1.x service (sprd_ext_service.c) through a path that dereferences a HAL version it never set
+ * (NullPointerException in getRadioServiceProxy, logged as "RadioProxy getService/setResponseFunctions"). The proxy stays empty
+ * and canMakeRequest() then formats "Unable to complete %s because service %s is not available." with one argument:
+ * MissingFormatArgumentException in ImsAdapterService.onCreate, over and over. Declared and registered, this service is taken
+ * on the first look-up: isImsRadioVersion2_0() becomes true (the HIDL service is not asked for at all), setAidl() reads
+ * getInterfaceVersion() = 2 and setImsResponseFunctions() succeeds.
+ * Every request of IImsRadio is oneway (the callbacks come through the IImsRadioResponse / IImsRadioIndication binders that
+ * setImsResponseFunctions hands over), so requests are accepted and dropped: the IMS stack sees a radio that never answers,
+ * which it handles with its timeouts, instead of one that is missing. Codes, version and hash are those of the firmware's stub
+ * (IImsRadio$Stub in ims.apk: 107 methods, codes 1..107, setImsResponseFunctions = 78, the only one that is not oneway). */
+#define UIMS_DESC "vendor.unisoc.hardware.radio.ims.IImsRadio"
+#define UIMS_VERSION 2
+#define UIMS_HASH "70beebfb650e6191eb01f274476db7462ba8633c"
+#define UIMS_SRF 78u
+#define UIMS_LAST 107u
+#define NUIMS 2                    /* slot1, slot2: both from the first instance (the stand-in has no per-slot state) */
+static AIBinder_Class *g_uims_class;
+static AIBinder *g_uims[NUIMS];
+static int g_uims_dropped;
+
+static i32 on_transact_uims(AIBinder *b, u32 code, const AParcel *in, AParcel *out) {
+    (void)in;
+    int i = (int)(uptr)AIBinder_getUserData(b) - 1;
+    if (i < 0 || i >= NUIMS) return STATUS_UNKNOWN_TRANSACTION;
+    if (code == 0x00ffffffu || code == 0x00fffffeu) {              /* getInterfaceVersion / getInterfaceHash */
+        AStatus *st = AStatus_newOk();
+        AParcel_writeStatusHeader(out, st);
+        AStatus_delete(st);
+        if (code == 0x00ffffffu) w_i32(out, UIMS_VERSION); else w_str(out, UIMS_HASH);
+        return 0;
+    }
+    if (code == UIMS_SRF) {                                        /* a normal (not oneway) call: the caller waits for the status header */
+        AStatus *st = AStatus_newOk();
+        AParcel_writeStatusHeader(out, st);
+        AStatus_delete(st);
+        LOG(L_INFO, "%s/slot%d connected", UIMS_DESC, i + 1);
+        return 0;
+    }
+    if (code < 1 || code > UIMS_LAST) return STATUS_UNKNOWN_TRANSACTION;
+    if (g_uims_dropped < 20) { g_uims_dropped++; LOG(L_INFO, "%s/slot%d: request %u dropped (not emulated)", UIMS_DESC, i + 1, (unsigned)code); }
+    return 0;
+}
+static void uims_init(void) {
+    g_uims_class = AIBinder_Class_define(UIMS_DESC, on_create, on_destroy, on_transact_uims);
+    for (int i = 0; i < NUIMS; i++) {
+        g_uims[i] = AIBinder_new(g_uims_class, (void *)(uptr)(i + 1));
+        AIBinder_markVintfStability(g_uims[i]);
+    }
+}
+/* only the first instance registers them (the second one is the second SIM's modem); not declared in the VINTF manifest = not registered, no error */
+static void uims_register(void) {
+    if (g_slot != 0) return;
+    for (int i = 0; i < NUIMS; i++) {
+        char name[96];
+        size_t n = strlen(UIMS_DESC);
+        scpy(name, sizeof name, UIMS_DESC);
+        scpy(name + n, sizeof name - n, i == 0 ? "/slot1" : "/slot2");
+        int ok = 0;
+        for (int t = 0; t < 4 && !ok; t++) { ok = AServiceManager_addService(g_uims[i], name) == 0; if (!ok) usleep(500000); }
+        if (!ok) { LOG(L_INFO, "%s not declared in the VINTF manifest: not registered", name); return; }
+        LOG(L_INFO, "registered %s", name);
+    }
+}
+
 /* ---- host commands ------------------------------------------------------------------------------------------------ */
 static int g_cs = -1;
 static char g_lb[1100];
@@ -813,7 +1135,32 @@ static u32 g_ll;
 static void cs_line(char *l) {
     u8 d[512];
     LOG(L_INFO, "command: %.12s", l);
-    if (strncmp(l, "ring ", 5) == 0) {
+    if (strncmp(l, "rat ", 4) == 0) {
+        int sa = 0, mmwave = 0;
+        const char *q = l + 4;
+        int rat = parse_int_s(q);
+        while (*q && *q != ' ') q++;
+        if (*q == ' ') {
+            while (*q == ' ') q++;
+            sa = parse_int_s(q) != 0;
+            while (*q && *q != ' ') q++;
+            if (*q == ' ') {
+                while (*q == ' ') q++;
+                mmwave = parse_int_s(q) != 0;
+            }
+        }
+        if (rat < 1 || rat > E_RadioTechnology_NR || rat == E_RadioTechnology_IWLAN) return;
+        if (rat == g_reported_rat && sa == g_reported_nr_sa && mmwave == g_reported_nr_mmwave) return;
+        g_reported_rat = rat;
+        g_reported_nr_sa = sa;
+        g_reported_nr_mmwave = mmwave;
+        g_allowed = preferred_raf(rat);
+        load_state();
+        ind_default(IF_NETWORK, IN_NETWORK_networkStateChanged);
+        ind_signal_strength();
+        ind_physical_channels();
+        ind_display_network_type();
+    } else if (strncmp(l, "ring ", 5) == 0) {
         scpy(g_num, sizeof g_num, l + 5);
         g_call = C_voice_Call_STATE_INCOMING; g_call_mt = 1;
         call_changed();
@@ -870,6 +1217,8 @@ static void svc_init(void) {
         g_rq[i] = AIBinder_new(g_rq_class[i], (void *)(uptr)(i + 1));
         AIBinder_markVintfStability(g_rq[i]);
     }
+    mtk_init();
+    uims_init();
 }
 static int svc_register(int ifc) {
     char name[160];
@@ -887,6 +1236,8 @@ int main(int argc, char **argv, char **envp) {
     }
     if (ABinderProcess_setupPolling(&bfd) != 0) { LOG(L_ERR, "binder polling is not available"); return 1; }
     cfg_load();
+    { i32 v = cfg_int("aidl_version"); if (v >= 1 && v <= 5) g_aidl_ver = v; }
+    LOG(L_INFO, "reporting AIDL interface version %d", (int)g_aidl_ver);
     svc_init();
     for (int i = 0; i < NIFACE; i++) {
         int ok = 0;
@@ -895,6 +1246,8 @@ int main(int argc, char **argv, char **envp) {
         if (!ok) { LOG(L_ERR, "%s/%s was not accepted by servicemanager (not declared in the VINTF manifest?)", RIFACE[i].desc, i == IF_CONFIG ? "default" : g_slot_name); return 1; }
         LOG(L_INFO, "registered %s", RIFACE[i].desc);
     }
+    mtk_register();
+    uims_register();
     for (;;) {
         struct pollfd f[2];
         memset(f, 0, sizeof f);

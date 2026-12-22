@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Opstartscherm</string>
+    <string name="splash_default_title">Standaard opstartscherm</string>
+    <string name="splash_app_default">App-standaard</string>
+    <string name="splash_none">Geen</string>
+    <string name="splash_firmware">Uit firmware</string>
+    <string name="splash_firmware_splash">Uit firmware: splash</string>
+    <string name="splash_firmware_logo">Uit firmware: logo</string>
+    <string name="splash_custom">Aangepaste afbeelding</string>
+    <string name="splash_choose">Afbeelding kiezen…</string>
+    <string name="splash_bad_image">Dit bestand kan niet worden gelezen als afbeelding, splash- of logopartitie</string>
+</resources>

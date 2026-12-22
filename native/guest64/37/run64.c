@@ -65,6 +65,9 @@ enum {
 static u64 slen(const char *s) { u64 n = 0; while (s[n]) n++; return n; }
 static int seq(const char *a, const char *b) { while (*a && *a == *b) a++, b++; return *a == *b; }
 static int pre(const char *s, const char *p) { while (*p) if (*s++ != *p++) return 0; return 1; }
+static int endswith(const char *s, const char *x) { u64 n = slen(s), m = slen(x); return n >= m && seq(s + n - m, x); }
+/* Added for AEmulator Plus (2026-12-18): a program file ART may load as code (apk, jar, dex, odex, vdex) */
+static int dexlike_file(const char *s) { return endswith(s, ".apk") || endswith(s, ".jar") || endswith(s, ".dex") || endswith(s, ".odex") || endswith(s, ".vdex"); }
 void *memcpy(void *d, const void *s, u64 n) { u8 *a = d; const u8 *b = s; while (n--) *a++ = *b++; return d; }
 void *memset(void *d, int c, u64 n) { u8 *a = d; while (n--) *a++ = (u8)c; return d; }
 void *memmove(void *d, const void *s, u64 n) {
@@ -950,6 +953,59 @@ static long fb_ioctl(u32 cmd, u64 arg) {
     return -25; /* ENOTTY */
 }
 
+// Added for AEmulator Plus (2026-12-20). HUAWEI EMUI 9 (Honor 9, hi3660): the display-engine HAL (vendor.huawei.hardware.hwdisplay*)
+// asks the panel questions of the HiSilicon framebuffer driver (HISIFB_DISPLAY_ENGINE_INIT, HISIFB_DISPLAY_ENGINE_PARAM_GET) on
+// /dev/graphics/fb0. Here fb0 is a plain file, so the kernel refuses ("getPanelInfo failed"), displayengineserver has no
+// FEATURE_PANEL_INFO processor ("Cannot find processor of feature(id:11)"), the framework's getLcdPanelName() gets -1 and
+// HwEyeProtectionSplineImpl.getLcdPanelName() calls trim() on null: DisplayPowerController never built, system_server dies
+// (zygote 137). Only the HAL programs of that package are touched, only on fb0, and only for a request the kernel refused: the
+// call succeeds with an all-zero answer (an empty panel name and no panel features), which the framework reads as "no known
+// panel" and goes on with its defaults. The driver's request numbers and structures are not needed for that.
+// Asked first in the ioctl case (before ashmem / input / binder), so no other branch can take the request. The first answers and
+// the first ioctl of such a program are said (stderr and the crash log) so a log shows whether the hook ran.
+static int g_hwdisp = -1;       // -1 not asked yet, 0 not such a program, 1 it is
+static int g_hwsaid;            // how many answers were said
+
+static int has_str(const char *h, const char *n) {
+    for (; *h; h++) if (pre(h, n)) return 1;
+    return 0;
+}
+
+static int is_fb0_fd(long fd) {
+    char p[40], d[24], t[600];
+    memcpy(p, "/proc/self/fd/", 14);
+    char *n = utoa((u64)fd, d + sizeof d);
+    u64 nl = (u64)(d + sizeof d - n);
+    memcpy(p + 14, n, nl); p[14 + nl] = 0;
+    long r = S4(NR_readlinkat, AT_FDCWD, p, t, sizeof t - 1);
+    if (r < 12) return 0;
+    t[r] = 0;
+    return r >= 17 && seq(t + r - 17, "/dev/graphics/fb0");
+}
+
+// An ioctl of a display HAL program on fb0 that nothing above answers: true with the answer in *out. Not the fbdev requests (fb_ioctl
+// answers those) and not binder.
+static int hisifb_ioctl_pre(long nr, long fd, u32 cmd, u64 arg, long *out) {
+    if (g_hwdisp < 0) {
+        g_hwdisp = has_str(g_exe, "hardware.hwdisplay") ? 1 : 0;
+        if (g_hwdisp) { say("aemu64: display HAL fb0 ioctl hook on in "); say(g_exe); say("\n"); }
+    }
+    if (!g_hwdisp) return 0;
+    if ((cmd & 0xffffff00u) == 0x4600 || ((cmd >> 8) & 0xff) == 'b') return 0;
+    if (!is_fb0_fd(fd)) return 0;
+    long r = S3(nr, fd, cmd, arg);
+    if (r >= 0) { *out = r; return 1; }                                   // (a real device node would have answered)
+    if (g_hwsaid < 16) {
+        char t[24];
+        g_hwsaid++;
+        say("aemu64: fb0 ioctl "); hex(cmd); say(" refused (-"); say(utoa((u64)(-r), t + sizeof t)); say("), answered 0\n");
+    }
+    u32 size = (cmd >> 16) & 0x3fff;
+    if ((cmd & 0x80000000u) && size && arg) memset((void *)arg, 0, size);   // _IOC_READ: the answer
+    *out = 0;
+    return 1;
+}
+
 // ---------------------------------------------------------------------------------------------------- input
 
 // /dev/input/event0: a stream of struct input_event from the app (AEMU64_INPUT socket); the evdev questions of the
@@ -1048,9 +1104,11 @@ static long touch_ioctl(u32 cmd, u64 arg) {
     return -EINVAL;
 }
 
-// The evdev questions of the emulated touchpad (a pointer device, multi-touch protocol A, 0..4095 on both axes) and of the
+// The evdev questions of the emulated touchpad (a pointer device, multi-touch protocol B with 10 slots, 0..4095 on both axes) and of the
 // emulated keyboard. The same answers as the guest shim gives an ARM guest (native/guestshim/vinput.h).
 #define PAD_MAX 4095
+#define PAD_RES 40      // units per mm: the pad is about 100 mm wide to the guest's gesture code
+#define PAD_SLOTS 10    // ABS_MT_SLOT 0..9
 static long vinput_ioctl(int kind, u32 cmd, u64 arg) {
     u32 nr = cmd & 0xff, len = (cmd >> 16) & 0x3fff;
     u8 *out = (u8 *)arg;
@@ -1060,6 +1118,11 @@ static long vinput_ioctl(int kind, u32 cmd, u64 arg) {
     if (!(cmd & 0x80000000u)) return -25;                                        // ENOTTY: only reads are answered
     if (nr == 0x01 && len == 4) { *(int *)arg = 0x010001; return 0; }            // EVIOCGVERSION
     if (nr == 0x02 && len == 8) { u16 *id = (u16 *)arg; id[0] = 6 /* BUS_VIRTUAL */; id[1] = 0; id[2] = pad ? 2 : 3; id[3] = 1; return 0; }
+    if (nr == 0x0a && pad && len >= 4) {                                         // EVIOCGMTSLOTS: every slot starts free (tracking id -1)
+        int *m = (int *)arg; u32 n = len / 4;
+        for (u32 i = 1; i < n; i++) m[i] = m[0] == 57 ? -1 : 0;
+        return 0;
+    }
     if (nr >= 0x06 && nr <= 0x08) {                                              // name, physical path, unique ID
         const char *s = pad ? (nr == 6 ? "AEmulator Touchpad" : nr == 7 ? "aemu/touchpad" : "aemu-touchpad")
                             : (nr == 6 ? "AEmulator Keyboard" : nr == 7 ? "aemu/keyboard" : "aemu-keyboard");
@@ -1075,19 +1138,22 @@ static long vinput_ioctl(int kind, u32 cmd, u64 arg) {
         if (nr == 0x09 && pad) setbit(out, len, 0);                              // INPUT_PROP_POINTER
         if (nr == 0x20) { setbit(out, len, 0); setbit(out, len, 1); if (pad) setbit(out, len, 3); }   // SYN, KEY, (ABS)
         if (nr == 0x21) {
-            if (pad) { setbit(out, len, 272); setbit(out, len, 273); setbit(out, len, 330); }       // BTN_LEFT, BTN_RIGHT, BTN_TOUCH
+            if (pad) { setbit(out, len, 272); setbit(out, len, 273); setbit(out, len, 325); setbit(out, len, 330); setbit(out, len, 333); setbit(out, len, 334); }   // BTN_LEFT, BTN_RIGHT, BTN_TOOL_FINGER, BTN_TOUCH, BTN_TOOL_DOUBLETAP, BTN_TOOL_TRIPLETAP
             else for (u32 k = 1; k < 249; k++) setbit(out, len, k);
         }
-        if (nr == 0x23 && pad) { setbit(out, len, 48); setbit(out, len, 53); setbit(out, len, 54); setbit(out, len, 57); setbit(out, len, 58); }
+        // Android 14+ reads a touchpad with its gesture code (TouchpadInputMapper), which needs multi-touch protocol B: ABS_MT_SLOT
+        // (47) declared with a real range. Without it the pointer never moves in the guest's PointerController and no cursor is drawn.
+        if (nr == 0x23 && pad) { setbit(out, len, 47); setbit(out, len, 48); setbit(out, len, 53); setbit(out, len, 54); setbit(out, len, 57); setbit(out, len, 58); }
         return (long)len;
     }
     if (nr >= 0x40 && nr < 0x80 && pad) {                                        // EVIOCGABS(axis)
         int *a = (int *)arg; u32 ax = nr - 0x40, words = len / 4;
         for (u32 i = 0; i < words && i < 6; i++) a[i] = 0;
         if (words < 3) return -EINVAL;
-        if (ax == 53 || ax == 54) a[2] = PAD_MAX;
+        if (ax == 53 || ax == 54) { a[2] = PAD_MAX; if (words > 5) a[5] = PAD_RES; }   // resolution: units per mm, the gesture code scales by it
+        else if (ax == 47) a[2] = PAD_SLOTS - 1;                                        // ABS_MT_SLOT
         else if (ax == 48 || ax == 58) a[2] = 255;
-        else if (ax == 57) a[2] = 31;
+        else if (ax == 57) a[2] = 65535;
         else return -EINVAL;
         return 0;
     }
@@ -1559,6 +1625,24 @@ static u64 storage_bytes(void) {
 // the guest's data disk and its sdcard views (not /system, /proc, /sys, /dev)
 static int storage_path(const char *s) {
     return s && (pre(s, "/data") || pre(s, "/storage") || pre(s, "/sdcard") || pre(s, "/mnt/"));
+}
+// Added for AEmulator Plus (2026-12-18): the firmware's partitions are read-only on a real phone, here they are plain directories
+// of the phone's own writable disk, so statfs/statvfs never said so (the host's flags: nosuid, nodev, noatime, never ST_RDONLY).
+// Telephony notices: TelephonyComponentFactory.getValidatedPaths drops the OEM factory jar (/system_ext/framework/
+// mediatek-telephony-common.jar) unless statvfs reports ST_RDONLY for it ("StructStatVfs: 1030 ,1" in the log), so com.android.phone
+// ran with the AOSP GsmCdmaPhone / CatService / RIL instead of the Mtk ones and crashed (ClassCastException in
+// MtkCatService.getSaveNewSetUpMenuFlag, "mPhone.mCi is not instanceof MTKRIL", no MtkRadioProxy). Whole path components only.
+static int ro_partition_path(const char *s) {
+    static const char *const ro[] = {
+        "/system", "/system_ext", "/product", "/vendor", "/odm", "/vendor_dlkm", "/odm_dlkm", "/system_dlkm", "/apex",
+        "/tr_product", "/tr_region", "/tr_carrier", "/tr_company", "/tr_preload", "/tr_misc", "/tr_manifest", "/tr_overlayfs", 0
+    };
+    if (!s || s[0] != '/') return 0;
+    for (int i = 0; ro[i]; i++) {
+        u64 n = slen(ro[i]);
+        if (pre(s, ro[i]) && (s[n] == 0 || s[n] == '/')) return 1;
+    }
+    return 0;
 }
 // Added for AEmulator Plus (2026-12-07): the SD card has a size of its own, apart from the data disk's.
 // <root>/dev/.aemu-sdcard: line 1 = the card's size in bytes, then one guest path per line (the paths that are the card).
@@ -2192,6 +2276,17 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
             // ("failed to create relro file") and no app gets a WebView. On a phone the package belongs to system (1000) with
             // mode 644, so no other id can write it; here every file is the host app's own, so access(W_OK) said yes.
             if ((a[2] & 2) && g_uid != 0 && g_uid != 1000 && g_uid < 10000 && pre(P(1), "/data/app/")) return -13;
+            // Added for AEmulator Plus (2026-12-18): itel A681L (Transsion "Tssi", Android 16 Go) keeps GMS, SetupWizard, the keyboard,
+            // Safety Hub, the package installer and Search in /tr_product (and has /tr_region, /tr_carrier, ... beside it). The list below
+            // did not know those roots, so access(W_OK) said "yes, writable" for every APK there and ART refused each one:
+            // "Writable dex file '/tr_product/priv-app/SetupWizard/SetupWizard.apk' is not allowed" (65+ crashes in one boot: setup,
+            // google, keyboard, installer, ...). Every partition that is not /data is read-only for every id on a phone, whatever its name:
+            // the other OEM roots are named here, and any code file (apk/jar/dex/odex/vdex) outside the writable areas reads as read-only too.
+            if ((a[2] & 2) && g_uid != 0 && (pre(P(1), "/tr_") || pre(P(1), "/cust/") || pre(P(1), "/preload/") || pre(P(1), "/carrier/")
+                || pre(P(1), "/prism/") || pre(P(1), "/optics/") || pre(P(1), "/hw_") || pre(P(1), "/special_preload/")
+                || pre(P(1), "/system_dlkm/") || pre(P(1), "/vendor_dlkm/") || pre(P(1), "/odm_dlkm/")
+                || (dexlike_file(P(1)) && !pre(P(1), "/data/") && !pre(P(1), "/mnt/") && !pre(P(1), "/storage/") && !pre(P(1), "/sdcard/")
+                    && !pre(P(1), "/cache/") && !pre(P(1), "/tmp/") && !pre(P(1), "/metadata/") && !pre(P(1), "/proc/")))) return -13;
             if ((a[2] & 2) && g_uid != 0 && (g_uid >= 10000 || !pre(P(1), "/data/")) && (pre(P(1), "/system/") || pre(P(1), "/system_ext/") || pre(P(1), "/product/")
                 || pre(P(1), "/vendor/") || pre(P(1), "/odm/") || pre(P(1), "/apex/") || pre(P(1), "/mi_ext/") || pre(P(1), "/my_") /*ColorOS*/ || pre(P(1), "/vgc/") /*vivo*/ || pre(P(1), "/data/app/"))) return -13;
             if (seq(P(1), "/sys/fs/selinux/enforce")) return 0;
@@ -2452,6 +2547,7 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
                 s[2] = want / s[1]; s[3] = s[4] = fr / s[1];
             } else
             if (s[4] && s[2] > 2 * s[4]) { s[2] = 2 * s[4]; if (s[3] > s[2]) s[3] = s[2]; }
+            if (ro_partition_path(P(0))) s[10] |= 1;     /* f_flags (word 10 of the arm64 struct statfs): ST_RDONLY, see ro_partition_path */
         }
         return r;
     }
@@ -2577,6 +2673,7 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
         return -ENOSYS;                                                                        // relative to another directory: not supported
     }
     case NR_ioctl:
+        { long hr; if (hisifb_ioctl_pre(nr, a[0], (u32)a[1], (u64)a[2], &hr)) return hr; }   // Added 2026-12-20: see hisifb_ioctl_pre
         { long tr; if (g_tunsock[0] && tun_ioctl((int)a[0], (u32)a[1], (u64)a[2], &tr)) return tr; }   // Added for AEmulator Plus (2026-11-28): see tunemu.h
         if (a[1] == 0x8933 && a[2] && seq(g_exe, "/system/bin/netd") && seq((const char *)a[2], "eth0")) {
             long result = S3(nr, a[0], a[1], a[2]);

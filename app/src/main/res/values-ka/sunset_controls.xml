@@ -52,4 +52,5 @@
     <string name="vi_spen_toggle">S-Pen რეჟიმი</string>
     <string name="m_scale_1x_on">1× პიქსელის ზომის გამოყენება</string>
     <string name="m_scale_1x_off">ეკრანის ფანჯარაში ჩატევა</string>
+    <string name="nav_lock">ჩაკეტვა</string>
 </resources>

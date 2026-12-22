@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">تم التعرّف على Ubuntu Touch، لكن لا يمكن حتى الآن تشغيل سوى صور 32 بت (armhf)، مثل 16.04.</string>
+    <string name="vmfail_ubuntutouch_no_qt">لا تحتوي صورة Ubuntu Touch هذه على Qt (‏qmlscene) التي تحتاجها المرحلة الأولى.</string>
+    <string name="vmfail_ubuntutouch_program_exited">فشلت جلسة Ubuntu Touch (‏qmlscene) (الرمز %1$s). راجع سجلها في مجلد سجلات الجهاز الافتراضي.</string>
+    <string name="vmfail_ubuntutouch_no_container">لا تحتوي صورة Ubuntu Touch هذه على حاوية Android (‏var/lib/lxc/android/system.img) التي تحتاجها الواجهة.</string>
+</resources>

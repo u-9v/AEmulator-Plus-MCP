@@ -236,4 +236,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: MBR-ში system პარტიცია არ არის</string>
     <string name="imp_unreadable_mbr">%1$s: MBR პარტიციების ცხრილი წაკითხვადი არ არის</string>
     <string name="ota_squash_files_modified">/system-ის %1$d ფაილი შეცვალა აპმა ან თქვენ და ვერ აღდგება, მაგ. %2$s. SquashFS სისტემური ასლი მხოლოდ შეუცვლელი ფაილებიდან აღდგება. არაფერი შეცვლილა.</string>
+    <string name="imp_castos_missing_library">CastOS: %1$s აკლია. boot.img-ის ramdisk უნდა შეიცავდეს glibc-სა და libc++-ს: გამოიყენეთ ამ სისტემის boot.img.</string>
+    <string name="vmfail_castos_program_exited">CastOS-ის ჩატვირთვის ანიმაცია ჩაიშალა (კოდი %1$s). იხილეთ boot_animation ჟურნალი VM-ის ჟურნალების საქაღალდეში.</string>
 </resources>

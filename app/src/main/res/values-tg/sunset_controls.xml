@@ -51,4 +51,5 @@
     <string name="vi_spen_toggle">Реҷаи S-Pen</string>
     <string name="m_scale_1x_on">Истифодаи андозаи пиксели 1×</string>
     <string name="m_scale_1x_off">Мутобиқ кардани экран ба равзана</string>
+    <string name="nav_lock">Қулф кардан</string>
 </resources>

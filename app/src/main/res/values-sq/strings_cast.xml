@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Transmeto</string>
+    <string name="cast_hint">Luhet te marrësi Chromecast i kësaj VM-je. Ai ngarkon luajtësin Cast nga Google, ndaj VM-së i duhet interneti. Edhe pajisje të tjera mund të transmetojnë tek ajo në mënyrën e zakonshme kur e shohin.</string>
+    <string name="cast_url">Adresa web e një videoje, audioje ose fotoje</string>
+    <string name="cast_url_go">Transmeto</string>
+    <string name="cast_file">Zgjidh një skedar…</string>
+    <string name="cast_busy">Po punohet… marrësit mund t\'i duhet pak kohë të nisë luajtësin</string>
+    <string name="cast_idle">Pa lidhje</string>
+    <string name="cast_waiting">Po pritet që marrësi të fillojë të dëgjojë (127.0.0.1:8009)… përgjigjja e fundit: %1$s</string>
+    <string name="cast_reconnect">Lidhu</string>
+    <string name="cast_connected">I lidhur, nuk po luhet asgjë</string>
+    <string name="cast_play">Luaj</string>
+    <string name="cast_pause">Pauzë</string>
+    <string name="cast_stop">Ndalo</string>
+    <string name="cast_volume">Volumi</string>
+    <string name="cast_end">Ndalo transmetimin</string>
+</resources>

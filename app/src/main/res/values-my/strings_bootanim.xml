@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">boot အန်နီမေးရှင်း</string>
+    <string name="bootanim_firmware">firmware မူလ</string>
+    <string name="bootanim_custom">စိတ်ကြိုက် zip (%1$s)၊ နောက်တစ်ကြိမ် စတင်ချိန်မှ သုံးမည်</string>
+    <string name="bootanim_choose">bootanimation.zip တင်သွင်းရန်…</string>
+    <string name="bootanim_hint">zip ကို Android ရှာသည့်နေရာတွင် bootanimation.zip အဖြစ် ထည့်သွင်းပြီး firmware က ပုံမှန် ဘာကိုစတင်သည်ဖြစ်စေ (samsungani, playlogos1) စံ boot အန်နီမေးရှင်း ပရိုဂရမ်ကို သုံးသည်။</string>
+    <string name="bootanim_bad_zip">ဤသည် boot အန်နီမေးရှင်း မဟုတ်ပါ- %1$s</string>
+</resources>

@@ -159,7 +159,7 @@ static inline const struct rgb_note *rgb_note_of(const void *handle) {
 /* (pad[0]: the count of writes: +1 when the buffer is locked for writing and +1 again when that lock is released; NOTE_LOCKED (bit 63)
  * is set while a write lock is open. Readers only compare it with the value they saw before.) */
 #define NOTE_LOCKED (1ull << 63)
-struct meta_note { uint32_t magic; int32_t w, h, format, stride, layers, dataspace, blend; uint64_t usage, id; char name[64]; uint64_t pad[2]; };
+struct meta_note { uint32_t magic; int32_t w, h, format, stride, layers, dataspace, blend; uint64_t usage, id; char name[64]; uint64_t pad[2] __attribute__((aligned(8))); };
 #define META_NOTE 0x4d454541u
 #define META_ROOM (32 + sizeof(struct meta_note))
 static inline struct meta_note *meta_note_at(const void *handle) {

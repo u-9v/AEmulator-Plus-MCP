@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Opnunarskjár</string>
+    <string name="splash_default_title">Sjálfgefinn opnunarskjár</string>
+    <string name="splash_app_default">Sjálfgefið í forriti</string>
+    <string name="splash_none">Enginn</string>
+    <string name="splash_firmware">Úr fastbúnaði</string>
+    <string name="splash_firmware_splash">Úr fastbúnaði: splash</string>
+    <string name="splash_firmware_logo">Úr fastbúnaði: merki</string>
+    <string name="splash_custom">Sérsniðin mynd</string>
+    <string name="splash_choose">Velja mynd…</string>
+    <string name="splash_bad_image">Ekki tókst að lesa þessa skrá sem mynd, splash eða merkissneið</string>
+</resources>

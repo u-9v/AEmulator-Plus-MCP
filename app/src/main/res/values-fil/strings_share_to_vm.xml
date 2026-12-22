@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">I-save sa virtual machine</string>
+    <string name="share_header_one">Ise-save ang “%1$s” sa SD card ng VM na pipiliin mo.</string>
+    <string name="share_header_many">%1$d file ang ise-save sa SD card ng VM na pipiliin mo.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Wala pang virtual machine. Mag-import muna ng firmware sa AEmulator Plus.</string>
+    <string name="share_no_files">Walang file na ise-save sa share na ito.</string>
+    <string name="share_choose_folder">SD card · %1$s</string>
+    <string name="share_save_here">I-save dito</string>
+    <string name="share_saving">Sine-save…</string>
+    <string name="share_saved_one">Na-save ang “%1$s” sa %2$s</string>
+    <string name="share_saved_many">Na-save ang %1$d file sa %2$s</string>
+    <string name="share_card_unavailable">Hindi mabuksan ang folder ng SD card ng VM na ito. Tiyaking pinapayagan ang AEmulator Plus na gamitin ang storage ng phone.</string>
+</resources>

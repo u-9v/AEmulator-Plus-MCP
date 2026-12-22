@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Picu kegagalan firmware</string>
+    <string name="m_modem_recover">Pulihkan modem yang mogok</string>
+    <string name="fail_title">Picu kegagalan firmware</string>
+    <string name="fail_subtitle">Memicu mekanisme crash, recovery, RIL/Radio HAL, atau Verified Boot milik firmware yang sedang terbuka. Opsi yang tidak didukung firmware ini dinonaktifkan.</string>
+    <string name="fail_supported_via">Didukung: %1$s</string>
+    <string name="fail_unsupported_prefix">Tidak didukung: %1$s</string>
+    <string name="fail_unsup_not_android">Hanya tersedia saat sudah booting ke Android.</string>
+    <string name="fail_unsup_radio_off">Emulasi radio dinonaktifkan di setelan VM.</string>
+    <string name="fail_unsup_no_telephony">Firmware ini tidak punya stack telepon/RIL (khusus Wi-Fi atau ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">VM ini tidak memiliki recovery.img (/sbin/recovery) terpasang.</string>
+    <string name="fail_unsup_no_prompt_wipe">Recovery terpasang (%1$s) tidak mendukung --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Recovery terpasang (%1$s) tidak mendukung --update_package.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) memerlukan Android 6.0 (API 23) atau lebih baru (firmware ini API %1$d).</string>
+    <string name="fail_modem_title">Crash modem (CP crash)</string>
+    <string name="fail_modem_sub">Menghentikan layanan Radio HAL tamu (API 26+) atau mengirim RIL_UNSOL_MODEM_RESTART dan memutus /dev/socket/rild agar telepon masuk ke jalur crash modem yang sebenarnya.</string>
+    <string name="fail_modem_crashed_badge">Modem sedang mogok (tidak ada layanan)</string>
+    <string name="fail_modem_mode">Perilaku crash</string>
+    <string name="fail_modem_mode_ssr">Restart subsistem (pulih otomatis dalam 6 dtk)</string>
+    <string name="fail_modem_mode_permanent">Crash menetap (tetap offline sampai dipulihkan)</string>
+    <string name="fail_modem_trigger">Crash-kan modem</string>
+    <string name="fail_modem_recover">Pulihkan modem</string>
+    <string name="fail_modem_crashed_toast">Crash modem dipicu pada telepon tamu</string>
+    <string name="fail_modem_recovered_toast">Modem dipulihkan</string>
+    <string name="fail_corrupt_title">Recovery “Can’t load Android system”</string>
+    <string name="fail_corrupt_sub">Boot ulang ke /sbin/recovery asli firmware ini dengan --prompt_and_wipe_data dan --reason agar recovery menampilkan perintah data rusaknya sendiri.</string>
+    <string name="fail_corrupt_reason">Flag --reason recovery</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Boot ulang ke perintah recovery</string>
+    <string name="fail_avb_green">Hijau (terverifikasi / terkunci)</string>
+    <string name="fail_avb_yellow">Kuning (kunci khusus / terkunci)</string>
+    <string name="fail_avb_orange">Oranye (bootloader tidak terkunci)</string>
+    <string name="fail_avb_red">Merah (dm-verity eio / rusak)</string>
+    <string name="fail_update_title">Update gagal (recovery asli)</string>
+    <string name="fail_update_sub">Menaruh paket update bermasalah di /cache/recovery/ dan boot ulang ke /sbin/recovery asli firmware ini dengan --update_package agar recovery gagal secara alami.</string>
+    <string name="fail_update_kind">Paket bermasalah</string>
+    <string name="fail_update_kind_sig">Zip OTA tanpa tanda tangan (error verifikasi tanda tangan)</string>
+    <string name="fail_update_kind_corrupt">Zip rusak / terpotong (error membuka arsip)</string>
+    <string name="fail_update_kind_missing">Jalur paket tidak ada (tidak dapat membuka file)</string>
+    <string name="fail_update_kind_status7">Skrip updater keluar dengan 7 (ERROR: 7 pada recovery custom/eng)</string>
+    <string name="fail_update_trigger">Boot ulang &amp; gagalkan update di recovery</string>
+    <string name="vs_avb_state">Status bootloader</string>
+    <string name="vs_boot_stock">Bawaan (tidak diubah)</string>
+    <string name="vs_avb_state_sub">Yang dilaporkan tamu tentang verified boot: properti boot, /proc/cmdline, dan di Android 7+, pengesahan kunci (sertifikat yang diterbitkan ulang). Hanya pemeriksaan offline. Bawaan tidak mengubah apa pun. Berlaku pada boot berikutnya.</string>
+    <string name="vs_avb_state_unsupported">Memerlukan Android 6.0 (API 23) atau lebih baru (firmware ini API %1$d).</string>
+</resources>

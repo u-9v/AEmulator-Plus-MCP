@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Paleidimo animacija</string>
+    <string name="bootanim_firmware">Numatytoji iš programinės aparatinės įrangos</string>
+    <string name="bootanim_custom">Pasirinktinis zip (%1$s), naudojamas nuo kito paleidimo</string>
+    <string name="bootanim_choose">Importuoti bootanimation.zip…</string>
+    <string name="bootanim_hint">Zip įdiegiamas kaip bootanimation.zip ten, kur jo ieško „Android“, ir naudojama standartinė paleidimo animacijos programa, nesvarbu, ką įprastai paleidžia programinė įranga (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Tai nėra paleidimo animacija: %1$s</string>
+</resources>

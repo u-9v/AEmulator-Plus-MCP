@@ -53,11 +53,13 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBarDefaults
+import kotlin.math.roundToInt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -300,6 +302,12 @@ private fun AppSettings(onBack: () -> Unit, onRestyle: () -> Unit) {
             }
 
             item {
+                Section(stringResource(R.string.as_import)) {
+                    ImportThreadsSetting()
+                }
+            }
+
+            item {
                 Section(stringResource(R.string.as_defaults), stringResource(R.string.as_defaults_sub)) {
                     fun set(s: app.aemu.core.VmSettings) { defaults = s; AppPrefs.setDefaults(ctx, s) }
                     Toggle(stringResource(R.string.vs_gpu), stringResource(R.string.vs_gpu_sub), defaults.gpu) { set(defaults.copy(gpu = it)) }
@@ -311,6 +319,13 @@ private fun AppSettings(onBack: () -> Unit, onRestyle: () -> Unit) {
                     Toggle(stringResource(R.string.vs_awake), stringResource(R.string.vs_awake_sub), defaults.keepScreenOn) { set(defaults.copy(keepScreenOn = it)) }
                     Toggle(stringResource(R.string.as_led), stringResource(R.string.as_led_sub), defaults.showLed) { set(defaults.copy(showLed = it)) }
                     DefaultSplashSetting()
+                }
+            }
+
+            item {
+                Section(stringResource(R.string.cap_section), stringResource(R.string.cap_section_sub)) {
+                    CaptureLocationSetting(app.aemu.core.CaptureLocation.Kind.SCREENSHOT)
+                    CaptureLocationSetting(app.aemu.core.CaptureLocation.Kind.VIDEO)
                 }
             }
 
@@ -413,6 +428,52 @@ private fun Section(title: String, subtitle: String? = null, content: @Composabl
             Column(Modifier.padding(vertical = 8.dp)) { content() }
         }
     }
+}
+
+@Composable
+private fun ImportThreadsSetting() {
+    val ctx = LocalContext.current
+    val maxThreads = remember { AppPrefs.maxImportThreads() }
+    val defaultThreads = remember(maxThreads) { AppPrefs.defaultImportThreads(maxThreads) }
+    var threads by remember { mutableStateOf(AppPrefs.importThreads(ctx)) }
+    val valueText = if (threads == defaultThreads) {
+        stringResource(R.string.as_import_threads_value_default, threads)
+    } else {
+        stringResource(R.string.as_import_threads_value, threads)
+    }
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.as_import_threads)) },
+        supportingContent = {
+            Column {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(valueText, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    if (threads != defaultThreads) {
+                        TextButton(onClick = {
+                            threads = defaultThreads
+                            AppPrefs.setImportThreads(ctx, 0)
+                        }) { Text(stringResource(R.string.as_import_threads_reset)) }
+                    }
+                }
+                if (maxThreads > 1) {
+                    Slider(
+                        value = threads.toFloat(),
+                        onValueChange = {
+                            val chosen = it.roundToInt().coerceIn(1, maxThreads)
+                            if (chosen != threads) {
+                                threads = chosen
+                                AppPrefs.setImportThreads(ctx, chosen)
+                            }
+                        },
+                        valueRange = 1f..maxThreads.toFloat(),
+                        steps = (maxThreads - 2).coerceAtLeast(0),
+                    )
+                }
+                Text(stringResource(R.string.as_import_threads_sub, maxThreads, defaultThreads),
+                    style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
 }
 
 @Composable

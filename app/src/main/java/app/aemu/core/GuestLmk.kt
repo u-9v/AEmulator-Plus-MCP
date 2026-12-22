@@ -116,18 +116,37 @@ class GuestLmk(
         val buf = ByteArray(256)
         try {
             val input = c.inputStream
+            val output = c.outputStream
             while (running) {
                 val n = input.read(buf)
                 if (n <= 0) break
-                val bb = java.nio.ByteBuffer.wrap(buf, 0, n)
-                if (n < 8) continue
-                when (bb.int) {
-                    1 -> if (n >= 16) { val pid = bb.int; bb.int; adj[pid] = lmkdAdj(bb.int) }
-                    2 -> adj.remove(bb.int)
-                }
+                // One reply per packet, written as a single SEQPACKET message.
+                handlePacket(buf, n)?.let { output.write(it) }
             }
         } catch (_: Exception) {
         } finally { runCatching { c.close() } }
+    }
+
+    /**
+     * Handles one lmkd request packet (ints are big-endian, like the real lmkd's htonl).
+     * Returns the reply to send back, or null for the commands that have none.
+     *
+     * LMK_GETKILLCNT must be answered: ActivityManagerService.dumpLmkLocked (run for every ANR / watchdog dump and
+     * for `dumpsys activity`) calls ProcessList.getLmkdKillCount() while holding the AMS lock, and
+     * LmkdConnection.exchange() then does an untimed Object.wait() for the reply. With no reply the lock is never
+     * released and the whole of system_server (main, ActivityManager, android.io, binder, alarm and job threads)
+     * freezes behind it.
+     */
+    internal fun handlePacket(buf: ByteArray, n: Int): ByteArray? {
+        if (n < 4) return null
+        val bb = java.nio.ByteBuffer.wrap(buf, 0, n)
+        when (bb.int) {
+            CMD_PROCPRIO -> if (n >= 16) { val pid = bb.int; bb.int; adj[pid] = lmkdAdj(bb.int) }
+            CMD_PROCREMOVE -> if (n >= 8) adj.remove(bb.int)
+            // request: cmd, min_oomadj, max_oomadj; reply: cmd, kill count
+            CMD_GETKILLCNT -> return java.nio.ByteBuffer.allocate(8).putInt(CMD_GETKILLCNT).putInt(kills).array()
+        }
+        return null
     }
 
     // ---------------------------------------------------------------- убийца
@@ -170,5 +189,10 @@ class GuestLmk(
     companion object {
         /** HIDDEN_APP_MIN_ADJ (≤4.3) = CACHED_APP_MIN_ADJ (4.4+) = 9 */
         const val CACHED = 9
+
+        // lmkd protocol commands (system/memory/lmkd/include/lmkd.h, enum lmk_cmd)
+        const val CMD_PROCPRIO = 1
+        const val CMD_PROCREMOVE = 2
+        const val CMD_GETKILLCNT = 4
     }
 }

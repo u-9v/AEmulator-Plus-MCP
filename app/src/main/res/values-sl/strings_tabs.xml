@@ -16,4 +16,6 @@
     <string name="tab_split_action">Razdeli</string>
     <string name="tab_bar_hide">Skrij vrstico zavihkov</string>
     <string name="tab_bar_show">Pokaži vrstico zavihkov</string>
+    <string name="tab_status_booting">Zagon poteka</string>
+    <string name="tab_status_failed">Zagon ni uspel</string>
 </resources>

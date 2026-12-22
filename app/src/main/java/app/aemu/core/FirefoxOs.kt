@@ -87,10 +87,16 @@ object FirefoxOs {
         return true
     }
 
-    /** Gecko's launcher and its libraries are in the tree: /system/b2g/b2g next to libxul.so (or at least its application.ini). */
+    /**
+     * Gecko's launcher and its libraries are in the tree: /system/b2g/b2g next to libxul.so (or at least its application.ini).
+     * Modified 2026-12-21: not a KaiOS 3 tree. It has the same two files, but under them is a Treble Android 10 userland that the
+     * framework-less path here cannot start (no hwbinder, no HALs); it boots through GuestVm.doKaiOs, see [KaiOs]. KaiOS 2.x
+     * (Gecko 48, no Treble) is still Firefox OS underneath and stays on this path.
+     */
     fun isFirefoxOs(root: File): Boolean =
         File(root, "$B2G_DIR/b2g").isFile &&
-            (File(root, "$B2G_DIR/libxul.so").isFile || File(root, "$B2G_DIR/application.ini").isFile)
+            (File(root, "$B2G_DIR/libxul.so").isFile || File(root, "$B2G_DIR/application.ini").isFile) &&
+            !KaiOs.isTreble(root)
 
     /**
      * Gecko milestone of the build ("18.1"): platform.ini [Build] Milestone, else application.ini [App] Version.

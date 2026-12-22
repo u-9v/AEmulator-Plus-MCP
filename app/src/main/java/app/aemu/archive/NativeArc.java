@@ -46,6 +46,10 @@ public final class NativeArc {
     static native void decStep(long h, byte[] in, int inOff, int inLen, byte[] out, int outOff, int outCap, boolean eof, int[] res);
     /** Whole-buffer decode; sizeHint 0 = unknown. */
     public static native byte[] decodeAll(int codec, byte[] in, int off, int len, long sizeHint) throws java.io.IOException;
+    /** Byte scans (arc_scan.c), used through {@link Scan}. */
+    static native int scanFirstNonZero(byte[] a, int off, int len);
+    static native int scanNonZeroBlocks(byte[] a, int off, int blk, int count, byte[] flags);
+    static native int scanFindSig(byte[] a, int from, int to, int mask);
     /** Raw LZ4 block of known decoded size. */
     public static native byte[] lz4Block(byte[] in, int off, int len, int outSize) throws java.io.IOException;
     /** Raw LZ4 block decoded only as far as [outLen] bytes into out[outOff..]; returns the bytes written (fewer when the block is shorter). */

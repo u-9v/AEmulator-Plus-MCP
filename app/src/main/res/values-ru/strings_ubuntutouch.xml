@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch распознана, но пока запускаются только 32-битные (armhf) образы, например 16.04.</string>
+    <string name="vmfail_ubuntutouch_no_qt">В этом образе Ubuntu Touch нет Qt (qmlscene), необходимого для первого этапа.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Сбой сеанса Ubuntu Touch (qmlscene) (код %1$s). См. его журнал в папке журналов ВМ.</string>
+    <string name="vmfail_ubuntutouch_no_container">В этом образе Ubuntu Touch нет контейнера Android (var/lib/lxc/android/system.img), необходимого оболочке.</string>
+</resources>

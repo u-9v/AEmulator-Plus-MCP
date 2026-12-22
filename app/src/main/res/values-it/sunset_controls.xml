@@ -55,4 +55,5 @@
     <string name="vi_xperia_play_sub">Registra l\'interruttore della slitta dell\'Xperia Play nel sistema e aggiunge alla barra di navigazione un pulsante che fa uscire e rientrare il tastierino. Quando è fuori, un gamepad mobile (croce direzionale, Croce, Cerchio, Quadrato, Triangolo, L, R, Start, Select, Menu, Play) invia i suoi tasti al sistema, e il firmware vede la slitta aperta (il blocco tasti viene aggirato). I touchpad analogici non sono emulati. Solo per una macchina R800 (R800i, R800a, R800at, R800x); richiede un riavvio completo della VM.</string>
     <string name="vi_xperia_play_toggle">Fai uscire il gamepad Xperia Play</string>
     <string name="vi_xperia_play_title">Xperia Play</string>
+    <string name="nav_lock">Blocca</string>
 </resources>

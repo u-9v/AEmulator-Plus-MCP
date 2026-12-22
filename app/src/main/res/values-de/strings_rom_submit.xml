@@ -6,7 +6,6 @@
     <string name="catalog_tested_on">Emulator %1$s</string>
     <string name="submit_action">ROM einsenden</string>
     <string name="submit_another">Weiteres einsenden</string>
-    <string name="submit_bad_size">Zahl eingeben, 0 oder mehr</string>
     <string name="submit_bad_url">Gültigen http(s)-Link eingeben</string>
     <string name="submit_by">Dein Name</string>
     <string name="submit_categories_failed">Kategorien konnten nicht geladen werden: %1$s</string>
@@ -27,10 +26,10 @@
     <string name="submit_required">Erforderlich</string>
     <string name="submit_rom_version">ROM-Version</string>
     <string name="submit_send">Einsenden</string>
-    <string name="submit_size_mb">Dateigröße in MB (optional)</string>
-    <string name="submit_success">Danke! Dein ROM wurde eingesendet und erscheint nach der Prüfung im Katalog.</string>
+    <string name="submit_success">Danke! Dein ROM wurde eingesendet und erscheint nach der Prüfung im Katalog.\n\nDie Bearbeitung einer Einsendung dauert bis zu 48 Stunden.</string>
     <string name="submit_title">ROM einsenden</string>
     <string name="submit_url">Download-URL</string>
     <string name="submit_variant">Variante</string>
     <string name="submit_version">Versions-Kategorie</string>
+    <string name="submit_android_version">Android-Version (optional)</string>
 </resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">کاسٹ کریں</string>
+    <string name="cast_hint">اس VM کے Chromecast ریسیور پر چلتا ہے۔ یہ Google سے Cast میڈیا پلیئر لوڈ کرتا ہے، اس لیے VM کو انٹرنیٹ درکار ہے۔ دوسرے آلات بھی اسے دیکھ لینے کے بعد معمول کے طریقے سے کاسٹ کر سکتے ہیں۔</string>
+    <string name="cast_url">ویڈیو، آڈیو یا تصویر کا ویب پتہ</string>
+    <string name="cast_url_go">کاسٹ کریں</string>
+    <string name="cast_file">فائل منتخب کریں…</string>
+    <string name="cast_busy">کام جاری ہے… ریسیور کو پلیئر شروع کرنے میں کچھ وقت لگ سکتا ہے</string>
+    <string name="cast_idle">منسلک نہیں</string>
+    <string name="cast_waiting">ریسیور کے سننا شروع کرنے کا انتظار (127.0.0.1:8009)… آخری جواب: %1$s</string>
+    <string name="cast_reconnect">منسلک کریں</string>
+    <string name="cast_connected">منسلک ہے، کچھ نہیں چل رہا</string>
+    <string name="cast_play">چلائیں</string>
+    <string name="cast_pause">موقوف کریں</string>
+    <string name="cast_stop">روکیں</string>
+    <string name="cast_volume">والیوم</string>
+    <string name="cast_end">کاسٹنگ بند کریں</string>
+</resources>

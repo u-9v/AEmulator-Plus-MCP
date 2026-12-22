@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">ذخیره در ماشین مجازی</string>
+    <string name="share_header_one">«%1$s» در کارت SD ماشین مجازی انتخابی ذخیره می‌شود.</string>
+    <string name="share_header_many">%1$d پرونده در کارت SD ماشین مجازی انتخابی ذخیره می‌شود.</string>
+    <string name="share_vm_id">شناسه: %1$s</string>
+    <string name="share_no_vms">هنوز ماشین مجازی وجود ندارد. ابتدا در AEmulator Plus ثابت‌افزار وارد کنید.</string>
+    <string name="share_no_files">پرونده‌ای برای ذخیره در این هم‌رسانی نیست.</string>
+    <string name="share_choose_folder">کارت SD · %1$s</string>
+    <string name="share_save_here">ذخیره در اینجا</string>
+    <string name="share_saving">در حال ذخیره…</string>
+    <string name="share_saved_one">«%1$s» در %2$s ذخیره شد</string>
+    <string name="share_saved_many">%1$d پرونده در %2$s ذخیره شد</string>
+    <string name="share_card_unavailable">پوشهٔ کارت SD این ماشین مجازی باز نمی‌شود. بررسی کنید AEmulator Plus اجازهٔ استفاده از حافظهٔ گوشی را داشته باشد.</string>
+</resources>

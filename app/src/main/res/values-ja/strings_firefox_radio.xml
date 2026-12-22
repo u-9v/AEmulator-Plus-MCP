@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">無線とSIMカード</string>
+    <string name="radio_off">この電話にはエミュレートされた無線がありません。VM設定（無線）でオフになっているか、Firefox OSがまだ起動していません。</string>
+    <string name="radio_sim">SIMカード</string>
+    <string name="radio_sim_ready">挿入済み、使用可能</string>
+    <string name="radio_sim_absent">SIMカードなし</string>
+    <string name="radio_sim_pin">ロック中、PINが必要（1234）</string>
+    <string name="radio_sim_puk">ブロック中、PUKが必要（12345678）</string>
+    <string name="radio_signal">電波: %1$d/31</string>
+    <string name="m_call_hangup">発信者が電話を切る</string>
+    <string name="m_call_no_call">通話がありません</string>
+    <string name="m_call_not_ready">現在は着信できません。無線がオフ、使用可能なSIMカードがない、またはFirefox OSがまだモデムに接続していません</string>
+</resources>

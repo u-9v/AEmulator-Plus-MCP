@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Пахш</string>
+    <string name="cast_hint">Дар қабулкунаки Chromecast-и ҳамин VM пахш мешавад. Он плеери Cast-ро аз Google бор мекунад, бинобар ин ба VM интернет лозим аст. Дастгоҳҳои дигар низ, вақте онро мебинанд, метавонанд ба таври муқаррарӣ ба он пахш кунанд.</string>
+    <string name="cast_url">Суроғаи веби видео, аудио ё акс</string>
+    <string name="cast_url_go">Пахш кардан</string>
+    <string name="cast_file">Интихоби файл…</string>
+    <string name="cast_busy">Дар ҳоли кор… оғози плеер аз ҷониби қабулкунак метавонад каме вақт гирад</string>
+    <string name="cast_idle">Пайваст нест</string>
+    <string name="cast_waiting">Интизори он ки қабулкунак гӯш карданро оғоз кунад (127.0.0.1:8009)… ҷавоби охирин: %1$s</string>
+    <string name="cast_reconnect">Пайваст шудан</string>
+    <string name="cast_connected">Пайваст аст, ҳеҷ чиз пахш намешавад</string>
+    <string name="cast_play">Пахш</string>
+    <string name="cast_pause">Таваққуф</string>
+    <string name="cast_stop">Қатъ</string>
+    <string name="cast_volume">Баландии садо</string>
+    <string name="cast_end">Қатъ кардани пахш</string>
+</resources>

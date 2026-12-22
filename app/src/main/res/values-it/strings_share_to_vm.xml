@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Salva in una macchina virtuale</string>
+    <string name="share_header_one">“%1$s” verrà salvato sulla scheda SD della VM scelta.</string>
+    <string name="share_header_many">%1$d file verranno salvati sulla scheda SD della VM scelta.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Non ci sono ancora macchine virtuali. Importa prima un firmware in AEmulator Plus.</string>
+    <string name="share_no_files">Non c’è alcun file da salvare in questa condivisione.</string>
+    <string name="share_choose_folder">Scheda SD · %1$s</string>
+    <string name="share_save_here">Salva qui</string>
+    <string name="share_saving">Salvataggio…</string>
+    <string name="share_saved_one">“%1$s” salvato in %2$s</string>
+    <string name="share_saved_many">%1$d file salvati in %2$s</string>
+    <string name="share_card_unavailable">Impossibile aprire la cartella della scheda SD di questa VM. Verifica che AEmulator Plus possa usare la memoria del telefono.</string>
+</resources>

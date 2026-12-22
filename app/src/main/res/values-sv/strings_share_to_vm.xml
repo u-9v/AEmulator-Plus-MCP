@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Spara till en virtuell maskin</string>
+    <string name="share_header_one">”%1$s” sparas på SD-kortet i den VM du väljer.</string>
+    <string name="share_header_many">%1$d filer sparas på SD-kortet i den VM du väljer.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Det finns inga virtuella maskiner ännu. Importera först en firmware i AEmulator Plus.</string>
+    <string name="share_no_files">Det finns ingen fil att spara i den här delningen.</string>
+    <string name="share_choose_folder">SD-kort · %1$s</string>
+    <string name="share_save_here">Spara här</string>
+    <string name="share_saving">Sparar…</string>
+    <string name="share_saved_one">Sparade ”%1$s” i %2$s</string>
+    <string name="share_saved_many">Sparade %1$d filer i %2$s</string>
+    <string name="share_card_unavailable">Det går inte att öppna SD-kortsmappen för den här VM:en. Kontrollera att AEmulator Plus får använda telefonens lagring.</string>
+</resources>

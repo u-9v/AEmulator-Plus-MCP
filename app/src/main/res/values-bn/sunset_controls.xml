@@ -51,4 +51,5 @@
     <string name="vi_spen_toggle">S-Pen মোড</string>
     <string name="m_scale_1x_on">1× পিক্সেল আকার ব্যবহার করুন</string>
     <string name="m_scale_1x_off">স্ক্রিন উইন্ডোতে ফিট করুন</string>
+    <string name="nav_lock">লক</string>
 </resources>

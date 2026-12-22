@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">إحداث عطل في البرنامج الثابت</string>
+    <string name="m_modem_recover">استرداد المودم المتعطل</string>
+    <string name="fail_title">إحداث عطل في البرنامج الثابت</string>
+    <string name="fail_subtitle">يشغّل آليات البرنامج الثابت المفتوح نفسه: الانهيار أو الاسترداد أو RIL/Radio HAL أو Verified Boot. الخيارات التي لا يدعمها هذا البرنامج معطلة.</string>
+    <string name="fail_supported_via">مدعوم: %1$s</string>
+    <string name="fail_unsupported_prefix">غير مدعوم: %1$s</string>
+    <string name="fail_unsup_not_android">متاح فقط بعد الإقلاع إلى Android.</string>
+    <string name="fail_unsup_radio_off">محاكاة الراديو معطلة في إعدادات الجهاز الافتراضي.</string>
+    <string name="fail_unsup_no_telephony">لا يحتوي هذا البرنامج الثابت على حزمة اتصالات/RIL (‏Wi-Fi فقط أو ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">لا يوجد recovery.img (‏/sbin/recovery) مثبت في هذا الجهاز الافتراضي.</string>
+    <string name="fail_unsup_no_prompt_wipe">وضع الاسترداد المثبت (%1$s) لا يدعم --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">وضع الاسترداد المثبت (%1$s) لا يدعم --update_package.</string>
+    <string name="fail_unsup_avb_api">يتطلب Verified Boot (‏ro.boot.verifiedbootstate) ‏Android 6.0 (‏API 23) أو أحدث (هذا البرنامج API %1$d).</string>
+    <string name="fail_modem_title">انهيار المودم (CP crash)</string>
+    <string name="fail_modem_sub">ينهي خدمة Radio HAL في النظام الضيف (API 26+) أو يرسل RIL_UNSOL_MODEM_RESTART ويفصل /dev/socket/rild ليسلك نظام الاتصالات مسار انهيار المودم الحقيقي.</string>
+    <string name="fail_modem_crashed_badge">المودم متعطل حاليًا (لا توجد خدمة)</string>
+    <string name="fail_modem_mode">سلوك الانهيار</string>
+    <string name="fail_modem_mode_ssr">إعادة تشغيل النظام الفرعي (استرداد تلقائي خلال 6 ث)</string>
+    <string name="fail_modem_mode_permanent">انهيار دائم (يبقى غير متصل حتى استرداده)</string>
+    <string name="fail_modem_trigger">تعطيل المودم</string>
+    <string name="fail_modem_recover">استرداد المودم</string>
+    <string name="fail_modem_crashed_toast">تم إحداث انهيار المودم في اتصالات النظام الضيف</string>
+    <string name="fail_modem_recovered_toast">تم استرداد المودم</string>
+    <string name="fail_corrupt_title">استرداد «Can’t load Android system»</string>
+    <string name="fail_corrupt_sub">يعيد الإقلاع إلى /sbin/recovery الحقيقي لهذا البرنامج مع --prompt_and_wipe_data و--reason ليعرض وضع الاسترداد رسالة تلف البيانات الخاصة به.</string>
+    <string name="fail_corrupt_reason">خيار --reason للاسترداد</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">إعادة الإقلاع إلى رسالة الاسترداد</string>
+    <string name="fail_avb_green">أخضر (موثَّق / مقفل)</string>
+    <string name="fail_avb_yellow">أصفر (مفتاح مخصص / مقفل)</string>
+    <string name="fail_avb_orange">برتقالي (محمّل الإقلاع غير مقفل)</string>
+    <string name="fail_avb_red">أحمر (dm-verity eio / تالف)</string>
+    <string name="fail_update_title">تحديث فاشل (استرداد حقيقي)</string>
+    <string name="fail_update_sub">يضع حزمة تحديث معيبة في /cache/recovery/ ويعيد الإقلاع إلى /sbin/recovery الحقيقي مع --update_package ليفشل الاسترداد من تلقاء نفسه.</string>
+    <string name="fail_update_kind">الحزمة المعيبة</string>
+    <string name="fail_update_kind_sig">ملف OTA zip غير موقَّع (خطأ في التحقق من التوقيع)</string>
+    <string name="fail_update_kind_corrupt">ملف zip تالف أو مبتور (خطأ في فتح الأرشيف)</string>
+    <string name="fail_update_kind_missing">مسار حزمة مفقود (يتعذّر فتح الملف)</string>
+    <string name="fail_update_kind_status7">ينتهي برنامج التحديث بالرمز 7 (ERROR: 7 في استرداد custom/eng)</string>
+    <string name="fail_update_trigger">إعادة الإقلاع وإفشال التحديث في الاسترداد</string>
+    <string name="vs_avb_state">حالة محمّل الإقلاع</string>
+    <string name="vs_boot_stock">أصلي (دون تغيير)</string>
+    <string name="vs_avb_state_sub">ما يبلغ عنه النظام الضيف حول الإقلاع المتحقق منه: خصائص الإقلاع و/proc/cmdline، وعلى Android 7+ تصديق المفاتيح (شهادات معاد إصدارها). للفحوص دون اتصال فقط. «أصلي» لا يغيّر شيئًا. يسري عند الإقلاع التالي.</string>
+    <string name="vs_avb_state_unsupported">يتطلب Android 6.0 (‏API 23) أو أحدث (هذا البرنامج API %1$d).</string>
+</resources>

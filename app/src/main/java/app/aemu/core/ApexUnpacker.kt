@@ -61,8 +61,12 @@ object ApexUnpacker {
                     orig.delete()
                 }
             }
-            val manifest = zip.getEntry("apex_manifest.pb")?.let { zip.getInputStream(it).use { s -> s.readBytes() } }
-            val name = manifest?.let(::moduleName) ?: pkg.name.removeSuffix(".apex").removeSuffix(".debug").removeSuffix(".release")
+            val manifestPb = zip.getEntry("apex_manifest.pb")?.let { zip.getInputStream(it).use { s -> s.readBytes() } }
+            // Android 10 (API 29) APEX packages use apex_manifest.json instead of apex_manifest.pb
+            val manifestJson = zip.getEntry("apex_manifest.json")?.let { zip.getInputStream(it).use { s -> s.readBytes() } }
+            val manifestName = manifestPb?.let(::moduleNameFromPb)
+                ?: manifestJson?.let { moduleNameFromJson(String(it, Charsets.UTF_8)) }
+            val name = manifestName ?: pkg.name.removeSuffix(".apex").removeSuffix(".capex").removeSuffix(".debug").removeSuffix(".release")
             val home = File(apexDir, name)
             if (File(home, "apex_manifest.pb").isFile || File(home, "apex_manifest.json").isFile) return null
             val payload = zip.getEntry("apex_payload.img") ?: error("no apex_payload.img")
@@ -115,16 +119,46 @@ object ApexUnpacker {
             } finally {
                 img.delete()
             }
-            if (manifest != null && !File(home, "apex_manifest.pb").isFile) File(home, "apex_manifest.pb").writeBytes(manifest)
+            if (manifestPb != null && !File(home, "apex_manifest.pb").isFile) File(home, "apex_manifest.pb").writeBytes(manifestPb)
+            if (manifestJson != null && !File(home, "apex_manifest.json").isFile) File(home, "apex_manifest.json").writeBytes(manifestJson)
+            if (manifestName == null) {
+                val innerName = manifestModuleName(home)
+                if (innerName != null && innerName != name) {
+                    val target = File(apexDir, innerName)
+                    if (File(target, "apex_manifest.pb").isFile || File(target, "apex_manifest.json").isFile) {
+                        ImageStore.wipe(home)
+                        return null
+                    }
+                    if (target.isDirectory && target.list().isNullOrEmpty()) target.delete()
+                    if (!target.exists() && home.renameTo(target)) return innerName
+                }
+            }
             return name
         }
     }
 
+    internal fun manifestModuleName(dir: File): String? {
+        runCatching { File(dir, "apex_manifest.pb").takeIf { it.isFile }?.readBytes()?.let(::moduleNameFromPb) }
+            .getOrNull()?.let { return it }
+        runCatching { File(dir, "apex_manifest.json").takeIf { it.isFile }?.readText()?.let(::moduleNameFromJson) }
+            .getOrNull()?.let { return it }
+        return null
+    }
+
     /** apex_manifest.pb: field 1 (a string) is the module name */
-    private fun moduleName(pb: ByteArray): String? {
+    internal fun moduleNameFromPb(pb: ByteArray): String? {
         if (pb.size < 3 || pb[0].toInt() != 0x0A) return null
         val len = pb[1].toInt() and 0xff
         if (len == 0 || len > 127 || 2 + len > pb.size) return null
-        return String(pb, 2, len, Charsets.UTF_8).takeIf { n -> n.all { it.isLetterOrDigit() || it == '.' || it == '_' } }
+        return String(pb, 2, len, Charsets.UTF_8).takeIf(::isValidModuleName)
     }
+
+    /** apex_manifest.json (Android 10): "name" field is the module name */
+    internal fun moduleNameFromJson(json: String): String? =
+        MODULE_JSON_NAME.find(json)?.groupValues?.get(1)?.takeIf(::isValidModuleName)
+
+    internal fun isValidModuleName(name: String): Boolean =
+        name.isNotEmpty() && name.all { it.isLetterOrDigit() || it == '.' || it == '_' }
+
+    private val MODULE_JSON_NAME = Regex("\"name\"\\s*:\\s*\"([^\"]+)\"")
 }

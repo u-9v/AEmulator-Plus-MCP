@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_soft_left">왼쪽 소프트 키</string>
+    <string name="nav_soft_right">오른쪽 소프트 키</string>
+</resources>

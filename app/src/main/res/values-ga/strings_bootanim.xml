@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Beochan tosaithe</string>
+    <string name="bootanim_firmware">Réamhshocrú na dochtearraí</string>
+    <string name="bootanim_custom">Zip saincheaptha (%1$s), in úsáid ón gcéad tosú eile</string>
+    <string name="bootanim_choose">Iompórtáil bootanimation.zip…</string>
+    <string name="bootanim_hint">Suiteáiltear an zip mar bootanimation.zip san áit a lorgaíonn Android é agus úsáidtear an gnáthchlár beochana tosaithe, is cuma cad a thosaíonn an dochtearraí de ghnáth (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Ní beochan tosaithe é seo: %1$s</string>
+</resources>

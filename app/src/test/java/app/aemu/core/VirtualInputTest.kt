@@ -53,6 +53,33 @@ class VirtualInputTest {
         assertEquals(0, TouchpadProtocol.pad(5, 1))
     }
 
+    @Test fun slotProtocolDeclaresSlotThenTrackingIdAndLiftsWithMinusOne() {
+        val p = TouchpadProtocol(slots = true)
+        val down = events(p.frame(listOf(TouchpadProtocol.Contact(3, 100, 200)), 1L))
+        assertEquals(Ev(3, 47, 0), down.first())                 // ABS_MT_SLOT 0
+        assertTrue(down.any { it.type == 3 && it.code == 57 && it.value > 0 })
+        assertTrue(Ev(1, 330, 1) in down && Ev(1, 325, 1) in down)   // BTN_TOUCH, BTN_TOOL_FINGER
+        assertFalse(down.any { it.type == 0 && it.code == 2 })       // no SYN_MT_REPORT in protocol B
+        val up = events(p.frame(emptyList(), 2L))
+        assertTrue(Ev(3, 57, -1) in up && Ev(1, 330, 0) in up && Ev(1, 325, 0) in up)
+        assertEquals(Ev(0, 0, 0), up.last())
+    }
+
+    @Test fun slotProtocolKeepsASlotPerContact() {
+        val p = TouchpadProtocol(slots = true)
+        p.frame(listOf(TouchpadProtocol.Contact(7, 1, 1), TouchpadProtocol.Contact(9, 2, 2)), 1L)
+        val ev = events(p.frame(listOf(TouchpadProtocol.Contact(9, 3, 3)), 2L))
+        assertTrue(Ev(3, 47, 0) in ev && Ev(3, 57, -1) in ev)     // contact 7 (slot 0) lifted
+        assertTrue(Ev(3, 47, 1) in ev && Ev(3, 53, 3) in ev)      // contact 9 stays in slot 1
+        assertTrue(Ev(1, 325, 1) in ev)                           // one finger left
+    }
+
+    @Test fun slotsAreOnlyUsedFromAndroid14() {
+        assertFalse(InputService.touchpadUsesSlots(33))
+        assertTrue(InputService.touchpadUsesSlots(34))
+        assertTrue(InputService.touchpadUsesSlots(37))
+    }
+
     @Test fun padButtonsAreKeyEvents() {
         val ev = events(TouchpadProtocol().button(TouchpadProtocol.BTN_LEFT, true, 1L))
         assertEquals(listOf(Ev(1, 272, 1), Ev(0, 0, 0)), ev)

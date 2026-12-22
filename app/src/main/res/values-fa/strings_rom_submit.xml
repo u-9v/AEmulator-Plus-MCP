@@ -10,15 +10,13 @@
     <string name="submit_rom_version">نسخهٔ ROM</string>
     <string name="submit_device">دستگاه</string>
     <string name="submit_url">نشانی دانلود</string>
-    <string name="submit_size_mb">اندازهٔ فایل به مگابایت (اختیاری)</string>
     <string name="submit_emulator">نسخهٔ شبیهساز (اختیاری)</string>
     <string name="submit_by">نام شما</string>
     <string name="submit_notes">یادداشتها (اختیاری)</string>
     <string name="submit_send">ارسال</string>
     <string name="submit_required">الزامی</string>
     <string name="submit_bad_url">یک پیوند http(s) معتبر وارد کنید</string>
-    <string name="submit_bad_size">یک عدد وارد کنید، ۰ یا بیشتر</string>
-    <string name="submit_success">متشکریم! ROM شما ارسال شد و پس از بررسی در فهرست نمایش داده میشود.</string>
+    <string name="submit_success">متشکریم! ROM شما ارسال شد و پس از بررسی در فهرست نمایش داده میشود.\n\nپردازش موارد ارسالی تا ۴۸ ساعت طول می‌کشد.</string>
     <string name="submit_another">ارسال مورد دیگر</string>
     <string name="submit_close">بستن</string>
     <string name="submit_categories_failed">بارگیری دستهها ممکن نشد: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">ارسالشده توسط %1$s</string>
     <string name="submit_not_direct_title">پیوند مستقیم لازم است</string>
     <string name="submit_not_direct_text">ارسالی‌ها باید پیوند دانلود مستقیم به فایل ROM باشند. پیوندهای به صفحه‌های وب یا به میزبان‌هایی که ابتدا صفحه‌ای باز می‌کنند پذیرفته نمی‌شوند.\n\nمحل پیشنهادی برای بارگذاری archive.org است.</string>
+    <string name="submit_android_version">نسخهٔ Android (اختیاری)</string>
 </resources>

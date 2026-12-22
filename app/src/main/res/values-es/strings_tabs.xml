@@ -16,4 +16,6 @@
     <string name="tab_split_failed">Esa máquina ya no se puede añadir a esta pestaña.</string>
     <string name="tab_split_text">Cada máquina vuelve a su propia pestaña. Ambas siguen en marcha.</string>
     <string name="tab_split_title">¿Dividir 2 pestañas?</string>
+    <string name="tab_status_booting">Arrancando</string>
+    <string name="tab_status_failed">Error al arrancar</string>
 </resources>

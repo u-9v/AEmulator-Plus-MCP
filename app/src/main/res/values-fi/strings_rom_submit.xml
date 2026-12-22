@@ -10,15 +10,13 @@
     <string name="submit_rom_version">ROMin versio</string>
     <string name="submit_device">Laite</string>
     <string name="submit_url">Lataus-URL</string>
-    <string name="submit_size_mb">Tiedostokoko Mt:na (valinnainen)</string>
     <string name="submit_emulator">Emulaattorin versio (valinnainen)</string>
     <string name="submit_by">Nimesi</string>
     <string name="submit_notes">Huomautukset (valinnainen)</string>
     <string name="submit_send">Lähetä</string>
     <string name="submit_required">Pakollinen</string>
     <string name="submit_bad_url">Anna kelvollinen http(s)-linkki</string>
-    <string name="submit_bad_size">Anna luku, 0 tai suurempi</string>
-    <string name="submit_success">Kiitos! ROMisi on lähetetty ja tulee luetteloon tarkistuksen jälkeen.</string>
+    <string name="submit_success">Kiitos! ROMisi on lähetetty ja tulee luetteloon tarkistuksen jälkeen.\n\nLähetyksen käsittely kestää enintään 48 tuntia.</string>
     <string name="submit_another">Lähetä toinen</string>
     <string name="submit_close">Sulje</string>
     <string name="submit_categories_failed">Luokkien lataus epäonnistui: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Lähettäjä: %1$s</string>
     <string name="submit_not_direct_title">Suora linkki vaaditaan</string>
     <string name="submit_not_direct_text">Lähetysten on oltava suoria latauslinkkejä ROM-tiedostoon. Verkkosivuille tai ensin sivun avaavaan tiedostopalveluun johtavia linkkejä ei hyväksytä.\n\nSuositeltu latauspaikka on archive.org.</string>
+    <string name="submit_android_version">Android-versio (valinnainen)</string>
 </resources>

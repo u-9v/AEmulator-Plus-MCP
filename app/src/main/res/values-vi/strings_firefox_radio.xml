@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Sóng vô tuyến và thẻ SIM</string>
+    <string name="radio_off">Điện thoại này không có sóng giả lập: đã tắt trong cài đặt máy ảo (Sóng vô tuyến) hoặc Firefox OS chưa khởi động.</string>
+    <string name="radio_sim">Thẻ SIM</string>
+    <string name="radio_sim_ready">Đã lắp và sẵn sàng</string>
+    <string name="radio_sim_absent">Không có thẻ SIM</string>
+    <string name="radio_sim_pin">Đã khóa, yêu cầu PIN (1234)</string>
+    <string name="radio_sim_puk">Bị chặn, yêu cầu PUK (12345678)</string>
+    <string name="radio_signal">Tín hiệu: %1$d trên 31</string>
+    <string name="m_call_hangup">Người gọi gác máy</string>
+    <string name="m_call_no_call">Không có cuộc gọi nào</string>
+    <string name="m_call_not_ready">Điện thoại hiện không thể nhận cuộc gọi: sóng đang tắt, không có thẻ SIM dùng được hoặc Firefox OS chưa kết nối với modem</string>
+</resources>

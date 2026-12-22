@@ -85,7 +85,10 @@ import androidx.compose.material.icons.rounded.Gamepad
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -208,6 +211,7 @@ import app.aemu.core.BluetoothPermissions
 import app.aemu.core.Engine
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.BugReport
+import app.aemu.core.GuestLockScreen
 import app.aemu.core.GuestLog
 import app.aemu.core.GuestVm
 import app.aemu.core.NetworkType
@@ -983,11 +987,14 @@ open class VmActivity : ComponentActivity() {
         KeyEvent.KEYCODE_VOLUME_DOWN -> InputService.KEY_VOLUMEDOWN
         KeyEvent.KEYCODE_MENU -> InputService.KEY_MENU
         KeyEvent.KEYCODE_SEARCH -> InputService.KEY_SEARCH
+        // a KaiOS phone is driven by its D-pad: a keyboard or D-pad on the host is that D-pad
+        KeyEvent.KEYCODE_DPAD_LEFT -> if (::vm.isInitialized && vm.kaiOs) NavButton.LEFT.scanCode else null
+        KeyEvent.KEYCODE_DPAD_RIGHT -> if (::vm.isInitialized && vm.kaiOs) NavButton.RIGHT.scanCode else null
         // a keyboard or D-pad on the host drives the recovery's menu (CWM and stock take arrows/Enter as well as volume/power)
-        KeyEvent.KEYCODE_DPAD_UP -> if (::vm.isInitialized && vm.recoveryMode) InputService.KEY_UP else null
-        KeyEvent.KEYCODE_DPAD_DOWN -> if (::vm.isInitialized && vm.recoveryMode) InputService.KEY_DOWN else null
+        KeyEvent.KEYCODE_DPAD_UP -> if (::vm.isInitialized && (vm.recoveryMode || vm.kaiOs)) InputService.KEY_UP else null
+        KeyEvent.KEYCODE_DPAD_DOWN -> if (::vm.isInitialized && (vm.recoveryMode || vm.kaiOs)) InputService.KEY_DOWN else null
         KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_DPAD_CENTER ->
-            if (::vm.isInitialized && vm.recoveryMode) InputService.KEY_ENTER else null
+            if (!::vm.isInitialized) null else if (vm.recoveryMode) InputService.KEY_ENTER else if (vm.kaiOs) NavButton.CENTER.scanCode else null
         else -> null
     }
 
@@ -1544,10 +1551,13 @@ open class VmActivity : ComponentActivity() {
         thread { runCatching { app.aemu.core.Screenshot.thumbnailFromFb(dir, fb, g.w, g.h, fmt, pages, page, crop) } }
     }
 
-    /** raw fb0 → PNG in /sdcard/Pictures/AEmulator (see core/Screenshot.kt) */
+    /** raw fb0 → PNG in the folder chosen in the app settings (default /sdcard/Pictures/AEmulator, see core/Screenshot.kt and CaptureLocation) */
     private fun screenshot() {
+        // "do not save" for this machine: also covers the screenshot request that arrives by intent
+        if (app.aemu.core.ScreenshotDest.isOff(vm.img.settings.screenshotDir)) return
         val g = guest
         val vmId = vm.img.id
+        val target = app.aemu.core.CaptureLocation.resolveScreenshot(this, vm.img, vm.paths)
         val fmt = if (vm.recoveryMode) vm.recoveryFormat else g.format
         val dw = g.displayW
         val dh = g.displayH
@@ -1559,9 +1569,9 @@ open class VmActivity : ComponentActivity() {
                 copyGpuFrame(bmp, h) { ok ->
                     thread {
                         val saved = if (ok)
-                            runCatching { app.aemu.core.Screenshot.takeBitmap(this, vmId, bmp, dw, dh) }.getOrNull() else null
+                            runCatching { app.aemu.core.Screenshot.takeBitmap(this, vmId, bmp, dw, dh, target) }.getOrNull() else null
                         bmp.recycle()
-                        toast(if (saved != null) getString(R.string.m_screenshot_saved, saved) else getString(R.string.m_failed))
+                        screenshotSaved(saved, target)
                     }
                 }
             }.onFailure { bmp.recycle(); toast(getString(R.string.m_failed)) }
@@ -1569,9 +1579,17 @@ open class VmActivity : ComponentActivity() {
         }
         val crop = g.cropRectPx
         thread {
-            val saved = runCatching { app.aemu.core.Screenshot.take(this, vmId, g.fb, g.w, g.h, fmt, g.pages, g.shownPage, crop, dw, dh) }.getOrNull()
-            toast(if (saved != null) getString(R.string.m_screenshot_saved, saved) else getString(R.string.m_failed))
+            val saved = runCatching { app.aemu.core.Screenshot.take(this, vmId, g.fb, g.w, g.h, fmt, g.pages, g.shownPage, crop, dw, dh, target) }.getOrNull()
+            screenshotSaved(saved, target)
         }
+    }
+
+    /** The "Saved" message; a file in the machine's own card folder is also announced to the guest's media scanner when Android is up. */
+    private fun screenshotSaved(saved: String?, target: app.aemu.core.CaptureLocation.Target) {
+        toast(if (saved != null) getString(R.string.m_screenshot_saved, saved) else getString(R.string.m_failed))
+        val guestPath = target.guestPath
+        if (saved != null && guestPath != null && state == GuestVm.State.RUNNING && !vm.recoveryMode)
+            guestAsync("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://" + q(guestPath + "/" + saved.substringAfterLast('/')))
     }
 
     /**
@@ -1634,27 +1652,63 @@ open class VmActivity : ComponentActivity() {
         runOnUiThread { Toast.makeText(this, where, Toast.LENGTH_LONG).show() }
     }
 
-    /** Screen recording on/off: an MP4 in the Movies folder of the guest's card (the phone's shared folder). */
+    /** The folder of the running recording (see [toggleRecording]); a recording that could not be written there waits in [recTemp] and is moved on stop. */
+    private var recTarget: app.aemu.core.CaptureLocation.Target? = null
+    private var recTemp: java.io.File? = null
+
+    /**
+     * Screen recording on/off: an MP4 in the folder chosen in the app settings (default /sdcard/Videos/AEmulator; the machine's
+     * card folder or a path of the person's own are the other choices). Without access to all files the phone's folder cannot be
+     * written directly: the video is recorded in the app's cache and handed to MediaStore (Movies/AEmulator) when it ends.
+     */
     private fun toggleRecording() {
         recorder?.let { r ->
-            recorder = null; recOn = false
+            val target = recTarget; val temp = recTemp
+            recorder = null; recOn = false; recTarget = null; recTemp = null
             thread {
                 r.stop()
-                toast(getString(R.string.m_screenshot_saved, vm.img.sdcardPath.trimEnd('/') + "/Movies/" + r.file.name))
-                // the guest's media scanner needs a booted Android; a file recorded earlier is picked up by its boot scan
-                if (state == GuestVm.State.RUNNING && !vm.recoveryMode)
-                    guestAsync("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://${vm.img.sdcardPath.trimEnd('/')}/Movies/${r.file.name}")
+                var shown: String? = r.file.absolutePath
+                if (target != null) shown = target.shown.trimEnd('/') + "/" + r.file.name
+                if (temp != null) shown = publishRecording(temp, target)
+                toast(if (shown != null) getString(R.string.m_screenshot_saved, shown) else getString(R.string.m_failed))
+                if (shown != null && temp == null) {
+                    val guestPath = target?.guestPath
+                    // the guest's media scanner needs a booted Android; a file recorded earlier is picked up by its boot scan
+                    if (guestPath != null) {
+                        if (state == GuestVm.State.RUNNING && !vm.recoveryMode)
+                            guestAsync("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://" + q(guestPath + "/" + r.file.name))
+                    } else android.media.MediaScannerConnection.scanFile(this, arrayOf(r.file.absolutePath), arrayOf("video/mp4"), null)
+                }
             }
             return
         }
-        val dir = app.aemu.core.Sdcard.hostDir(vm.paths)?.let { java.io.File(it, "Movies") }
+        val target = app.aemu.core.CaptureLocation.resolve(this, app.aemu.core.CaptureLocation.Kind.VIDEO, vm.img, vm.paths)
         val w = guest.displayW
         val h = guest.displayH
-        if (dir == null || w <= 0 || h <= 0) { toast(getString(R.string.m_failed)); return }
+        if (w <= 0 || h <= 0) { toast(getString(R.string.m_failed)); return }
         val name = "aemu-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date()) + ".mp4"
-        val r = app.aemu.core.ScreenRecorder(java.io.File(dir, name), w, h, { px -> grabFrame(px) }, vm::log, vm.audio)
-        if (!r.start()) { toast(getString(R.string.m_failed)); return }
-        recorder = r; recOn = true
+        val direct = runCatching { (target.dir.isDirectory || target.dir.mkdirs() || target.dir.isDirectory) && target.dir.canWrite() }.getOrDefault(false)
+        val out = if (direct) java.io.File(target.dir, name) else java.io.File(cacheDir, name)
+        val r = app.aemu.core.ScreenRecorder(out, w, h, { px -> grabFrame(px) }, vm::log, vm.audio)
+        if (!r.start()) { out.delete(); toast(getString(R.string.m_failed)); return }
+        recorder = r; recOn = true; recTarget = target; recTemp = if (direct) null else out
+    }
+
+    /** Moves a recording made in the app's cache to MediaStore (Movies/AEmulator). Returns the path to show, or null if it failed. */
+    private fun publishRecording(temp: java.io.File, target: app.aemu.core.CaptureLocation.Target?): String? {
+        val rel = target?.mediaRel
+        if (android.os.Build.VERSION.SDK_INT < 29 || rel == null) return null
+        return runCatching {
+            val cv = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, temp.name)
+                put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
+                put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, rel)
+            }
+            val uri = contentResolver.insert(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, cv)!!
+            try { contentResolver.openOutputStream(uri)!!.use { o -> temp.inputStream().use { it.copyTo(o) } } }
+            catch (t: Throwable) { runCatching { contentResolver.delete(uri, null, null) }; throw t }
+            "/sdcard/$rel/${temp.name}"
+        }.getOrNull().also { temp.delete() }
     }
 
     // integrated adb shell: one persistent guest sh, history survives closing the dialog
@@ -2113,15 +2167,18 @@ open class VmActivity : ComponentActivity() {
             confirmButton = { Button(onClick = onDone) { Text(stringResource(R.string.close)) } })
     }
 
+    @OptIn(ExperimentalLayoutApi::class)
     @Composable
     private fun BatteryDialog(onDone: () -> Unit) {
         var following by remember { mutableStateOf(vm.hostBatteryFollowing) }
         var level by remember { mutableStateOf(vm.hostBatteryLevel.toFloat()) }
         var charging by remember { mutableStateOf(vm.hostBatteryCharging) }
+        var wireless by remember { mutableStateOf(vm.hostBatteryWireless && vm.img.api >= 17) }
         LaunchedEffect(following) {
             if (following) while (true) {
                 level = vm.hostBatteryLevel.toFloat()
                 charging = vm.hostBatteryCharging
+                wireless = vm.hostBatteryWireless && vm.img.api >= 17
                 delay(500)
             }
         }
@@ -2143,6 +2200,35 @@ open class VmActivity : ComponentActivity() {
                             color = if (following) dim else Color.Unspecified)
                         Switch(charging, { charging = it }, enabled = !following)
                     }
+                    Text(
+                        stringResource(R.string.m_charging_type),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (following || !charging) dim else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        FilterChip(
+                            selected = !wireless,
+                            onClick = { wireless = false },
+                            enabled = !following && charging,
+                            label = { Text(stringResource(R.string.m_charging_wired)) },
+                        )
+                        FilterChip(
+                            selected = wireless,
+                            onClick = { wireless = true },
+                            enabled = !following && charging && vm.img.api >= 17,
+                            label = { Text(stringResource(R.string.m_charging_wireless)) },
+                        )
+                    }
+                    if (vm.img.api < 17) Text(
+                        stringResource(R.string.m_battery_wireless_old_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.m_host_battery), Modifier.weight(1f))
                         Switch(following, { on ->
@@ -2156,7 +2242,7 @@ open class VmActivity : ComponentActivity() {
                 }
             },
             confirmButton = { Button(onClick = {
-                if (!following) vm.setManualBattery(level.toInt(), charging)
+                if (!following) vm.setManualBattery(level.toInt(), charging, wireless)
                 onDone()
             }) { Text(stringResource(R.string.m_apply)) } },
             dismissButton = { OutlinedButton(onClick = { vm.resetBattery(); onDone() }) { Text(stringResource(R.string.m_reset)) } })
@@ -2166,6 +2252,7 @@ open class VmActivity : ComponentActivity() {
     private fun FingerprintDialog(onDone: () -> Unit) {
         var fingerId by remember { mutableStateOf("1") }
         var statusMsg by remember { mutableStateOf<String?>(null) }
+        var lockPin by remember { mutableStateOf("") }
         AlertDialog(onDismissRequest = onDone,
             title = {
                 VmDialogWindowConfig()
@@ -2235,6 +2322,50 @@ open class VmActivity : ComponentActivity() {
                                 }
                             }
                         ) { Text(stringResource(R.string.m_fingerprint_remove)) }
+                    }
+                    // Added for AEmulator Plus X, 2026-12-17: the lock screen the guest asks for
+                    // before it uses a fingerprint sensor (issue #212 of the upstream project).
+                    if (GuestLockScreen.fingerprintSupported(vm.img.api)) {
+                        HorizontalDivider()
+                        Text(
+                            stringResource(R.string.m_fingerprint_lock_hint),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        OutlinedTextField(
+                            value = lockPin,
+                            onValueChange = { lockPin = it.filter { c -> c.isDigit() }.take(GuestLockScreen.MAX_PIN) },
+                            label = { Text(stringResource(R.string.m_fingerprint_lock_pin)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TextButton(
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    vm.fingerprint.setPin(lockPin) { ok ->
+                                        runOnUiThread {
+                                            statusMsg = if (ok) getString(R.string.m_fingerprint_lock_set_ok)
+                                            else getString(R.string.m_fingerprint_lock_failed)
+                                        }
+                                    }
+                                }
+                            ) { Text(stringResource(R.string.m_fingerprint_lock_set)) }
+
+                            TextButton(
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    vm.fingerprint.clearPin(lockPin) { ok ->
+                                        runOnUiThread {
+                                            statusMsg = if (ok) getString(R.string.m_fingerprint_lock_cleared)
+                                            else getString(R.string.m_fingerprint_lock_failed)
+                                        }
+                                    }
+                                }
+                            ) { Text(stringResource(R.string.m_fingerprint_lock_clear)) }
+                        }
                     }
                     statusMsg?.let { msg ->
                         Text(msg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
@@ -2380,24 +2511,28 @@ open class VmActivity : ComponentActivity() {
             var onFb = false
             var savedFormat = guest.format
             var savedPages = guest.pages
+            var savedPassthrough = guest.passthrough
             while (true) {
                 val want = vm.legacyLogoRunning()
-                if (want != onFb && (guest.passthrough || onFb)) {
+                val logoSize = if (want) vm.logoSize else null
+                if (want != onFb && (guest.passthrough || onFb || logoSize != null)) {
                     onFb = want
                     if (want) {
                         // the logo paints into the 16-bit single-page fb0 the guest was told about (see GuestVm.logoFormat); remember what
                         // the screen used before so the composer's frames are read the way they were once the logo is gone
-                        savedFormat = guest.format; savedPages = guest.pages
+                        savedFormat = guest.format; savedPages = guest.pages; savedPassthrough = guest.passthrough
                         val fmt = vm.logoFormat
-                        if (!guest.autoPages) guest.pages = if (fmt == 0) 1 else 2
+                        if (!guest.autoPages) guest.pages = if (fmt == 0 || logoSize != null) 1 else 2
+                        guest.sourceSize = logoSize
                         guest.format = fmt
                         guest.logoAuto = vm.logoFormatAuto
                     } else {
                         guest.logoAuto = false
+                        guest.sourceSize = null
                         if (!guest.autoPages) guest.pages = savedPages
                         guest.format = savedFormat
                     }
-                    guest.passthrough = !want; guest.poke()
+                    guest.passthrough = if (want) false else savedPassthrough; guest.poke()
                 }
                 // Added for AEmulator Plus (2026-11-19): the screen starts out transparent for the in-app GPU bridge, but with a spoofed
                 // GPU (and on Mali) glUp runs the standalone glserverd, which writes fb0 and never draws into the SurfaceView: the
@@ -2421,6 +2556,7 @@ open class VmActivity : ComponentActivity() {
         // Recovery is driven by hardware keys too (and the strip must exist even when the user hid the navbar)
         val navSetting = when {
             vm.recoveryMode && vm.settings.navButtons == NavControls.DEFAULT_BUTTONS -> NavControls.RECOVERY_BUTTONS
+            vm.kaiOs && vm.settings.navButtons == NavControls.DEFAULT_BUTTONS -> NavControls.KAIOS_BUTTONS
             vm.firefoxOs && vm.settings.navButtons == NavControls.DEFAULT_BUTTONS -> NavControls.FIREFOX_BUTTONS
             vm.nativeBoot && vm.settings.navButtons == NavControls.DEFAULT_BUTTONS -> NavControls.MMI_BUTTONS
             else -> vm.settings.navButtons
@@ -2694,7 +2830,8 @@ open class VmActivity : ComponentActivity() {
                             onClick = { guest.fbMode = (guest.fbMode + 1) % 4; fbModeShown = guest.fbMode; menu = false })
                     }
                     DropdownMenuItem(text = { Text(stringResource(R.string.m_screenshot)) }, leadingIcon = { Icon(Icons.Rounded.Screenshot, null) },
-                        enabled = canCapture, onClick = { menu = false; screenshot() })
+                        enabled = canCapture && !app.aemu.core.ScreenshotDest.isOff(vm.img.settings.screenshotDir),
+                        onClick = { menu = false; screenshot() })
                     DropdownMenuItem(text = { Text(stringResource(if (vncOn) R.string.m_vnc_stop else R.string.m_vnc)) },
                         leadingIcon = { Icon(Icons.Rounded.Cast, null) },
                         enabled = running || vncOn, onClick = { menu = false; toggleVnc() })

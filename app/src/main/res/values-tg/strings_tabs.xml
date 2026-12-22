@@ -16,4 +16,6 @@
     <string name="tab_split_action">Ҷудо кардан</string>
     <string name="tab_bar_hide">Пинҳон кардани навори варақаҳо</string>
     <string name="tab_bar_show">Нишон додани навори варақаҳо</string>
+    <string name="tab_status_booting">Бор мешавад</string>
+    <string name="tab_status_failed">Бор нашуд</string>
 </resources>

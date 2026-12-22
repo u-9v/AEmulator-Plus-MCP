@@ -16,4 +16,6 @@
     <string name="tab_split_action">الگ کریں</string>
     <string name="tab_bar_hide">ٹیب بار چھپائیں</string>
     <string name="tab_bar_show">ٹیب بار دکھائیں</string>
+    <string name="tab_status_booting">بوٹ ہو رہا ہے</string>
+    <string name="tab_status_failed">بوٹ ناکام</string>
 </resources>

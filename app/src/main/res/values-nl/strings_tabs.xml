@@ -16,4 +16,6 @@
     <string name="tab_split_action">Splitsen</string>
     <string name="tab_bar_hide">Tabbalk verbergen</string>
     <string name="tab_bar_show">Tabbalk tonen</string>
+    <string name="tab_status_booting">Opstarten</string>
+    <string name="tab_status_failed">Opstarten mislukt</string>
 </resources>

@@ -51,4 +51,5 @@
     <string name="vi_spen_toggle">Mode ng S-Pen</string>
     <string name="m_scale_1x_on">Gamitin ang 1× na laki ng pixel</string>
     <string name="m_scale_1x_off">Isukat ang screen sa window</string>
+    <string name="nav_lock">I-lock</string>
 </resources>

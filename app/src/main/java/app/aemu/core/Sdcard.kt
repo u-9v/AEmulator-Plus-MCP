@@ -63,8 +63,19 @@ object Sdcard {
     fun hostDir(paths: VmPaths): File? =
         runCatching { File(File(paths.bin, "sdcard.path").readText().trim()) }.getOrNull()?.takeIf { it.isDirectory }
 
+    /**
+     * Added for AEmulator Plus X (2026-12-17): the name of the card folder of [img] ("<name> (<id>)").
+     * The screenshots of a machine go into its "Pictures" folder (issue #217), so the name is needed
+     * before the machine has booted as well.
+     */
+    fun cardFolderName(img: GuestImage): String = ScreenshotDest.romFolderName(img.name, img.id)
+
+    /** the card folder of [img] in the phone's storage ("AEmulator/<name> (<id>)"), whether it exists or not */
+    fun cardFolder(img: GuestImage): File? = runCatching {
+        File(File(Environment.getExternalStorageDirectory(), "AEmulator"), cardFolderName(img))
+    }.getOrNull()
+
     private fun choose(ctx: Context, img: GuestImage, log: (String) -> Unit): File? {
-        val safe = img.name.replace(Regex("[^\\p{L}\\p{N} ._-]"), "_").take(40).ifBlank { img.id }
         val tries = ArrayList<File>()
         // Added for AEmulator Plus (2026-12-07): a folder card (VM settings > SD card) is the folder the person chose, by default
         // <phone storage>/AEmuPlus-SD. If it cannot be written the older per-image folders below are tried, as for any other card.
@@ -74,7 +85,7 @@ object Sdcard {
         }
         runCatching {
             if (Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED) {
-                tries.add(File(File(Environment.getExternalStorageDirectory(), "AEmulator"), "$safe (${img.id})"))
+                tries.add(File(File(Environment.getExternalStorageDirectory(), "AEmulator"), cardFolderName(img)))
             }
         }
         ctx.getExternalFilesDir(null)?.let { tries.add(File(it, "sdcard-${img.id}")) }

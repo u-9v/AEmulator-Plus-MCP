@@ -10,15 +10,13 @@
     <string name="submit_rom_version">ROM-version</string>
     <string name="submit_device">Enhet</string>
     <string name="submit_url">Nedladdnings-URL</string>
-    <string name="submit_size_mb">Filstorlek i MB (valfritt)</string>
     <string name="submit_emulator">Emulatorversion (valfritt)</string>
     <string name="submit_by">Ditt namn</string>
     <string name="submit_notes">Anteckningar (valfritt)</string>
     <string name="submit_send">Skicka</string>
     <string name="submit_required">Obligatoriskt</string>
     <string name="submit_bad_url">Ange en giltig http(s)-länk</string>
-    <string name="submit_bad_size">Ange ett tal, 0 eller mer</string>
-    <string name="submit_success">Tack! Din ROM har skickats in och visas i katalogen efter granskning.</string>
+    <string name="submit_success">Tack! Din ROM har skickats in och visas i katalogen efter granskning.\n\nBehandlingen av ett bidrag tar upp till 48 timmar.</string>
     <string name="submit_another">Skicka in en till</string>
     <string name="submit_close">Stäng</string>
     <string name="submit_categories_failed">Det gick inte att läsa in kategorierna: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Inskickad av %1$s</string>
     <string name="submit_not_direct_title">Direkt länk krävs</string>
     <string name="submit_not_direct_text">Inlämningar måste vara direktlänkar till ROM-filen. Länkar till webbsidor eller till filvärdar som först öppnar en sida accepteras inte.\n\nRekommenderad uppladdningsplats är archive.org.</string>
+    <string name="submit_android_version">Android-version (valfritt)</string>
 </resources>

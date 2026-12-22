@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Radyo at SIM card</string>
+    <string name="radio_off">Walang na-emulate na radyo ang phone na ito: naka-off ito sa mga setting ng VM (Radyo), o hindi pa nagsisimula ang Firefox OS.</string>
+    <string name="radio_sim">SIM card</string>
+    <string name="radio_sim_ready">Nakapasok at handa</string>
+    <string name="radio_sim_absent">Walang SIM card</string>
+    <string name="radio_sim_pin">Naka-lock, humihingi ng PIN (1234)</string>
+    <string name="radio_sim_puk">Naka-block, humihingi ng PUK (12345678)</string>
+    <string name="radio_signal">Signal: %1$d sa 31</string>
+    <string name="m_call_hangup">Ibinaba ng tumatawag</string>
+    <string name="m_call_no_call">Walang tawag</string>
+    <string name="m_call_not_ready">Hindi makatanggap ng tawag ang phone ngayon: naka-off ang radyo, walang magagamit na SIM card, o hindi pa nakakonekta ang Firefox OS sa modem</string>
+</resources>

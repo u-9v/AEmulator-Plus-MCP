@@ -10,15 +10,13 @@
     <string name="submit_rom_version">ROM versiyası</string>
     <string name="submit_device">Cihaz</string>
     <string name="submit_url">Endirmə URL-i</string>
-    <string name="submit_size_mb">Faylın ölçüsü MB ilə (könüllü)</string>
     <string name="submit_emulator">Emulyator versiyası (könüllü)</string>
     <string name="submit_by">Adınız</string>
     <string name="submit_notes">Qeydlər (könüllü)</string>
     <string name="submit_send">Göndər</string>
     <string name="submit_required">Tələb olunur</string>
     <string name="submit_bad_url">Etibarlı http(s) keçidi daxil edin</string>
-    <string name="submit_bad_size">Bir ədəd daxil edin, 0 və ya daha çox</string>
-    <string name="submit_success">Təşəkkürlər! ROM-unuz göndərildi və nəzərdən keçirildikdən sonra kataloqda görünəcək.</string>
+    <string name="submit_success">Təşəkkürlər! ROM-unuz göndərildi və nəzərdən keçirildikdən sonra kataloqda görünəcək.\n\nGöndərişin emalı 48 saata qədər çəkir.</string>
     <string name="submit_another">Daha birini göndər</string>
     <string name="submit_close">Bağla</string>
     <string name="submit_categories_failed">Kateqoriyalar yüklənə bilmədi: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Göndərən: %1$s</string>
     <string name="submit_not_direct_title">Birbaşa keçid lazımdır</string>
     <string name="submit_not_direct_text">Təqdim olunanlar ROM faylına birbaşa yükləmə keçidi olmalıdır. Veb səhifə keçidləri və ya əvvəlcə səhifə açılan fayl sahibləri qəbul edilmir.\n\nYükləmə üçün archive.org tövsiyə olunur.</string>
+    <string name="submit_android_version">Android versiyası (istəyə bağlı)</string>
 </resources>

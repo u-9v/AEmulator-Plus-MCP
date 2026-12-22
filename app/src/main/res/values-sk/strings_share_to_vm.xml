@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Uložiť do virtuálneho stroja</string>
+    <string name="share_header_one">„%1$s“ sa uloží na SD kartu vybraného VM.</string>
+    <string name="share_header_many">Počet súborov na uloženie na SD kartu vybraného VM: %1$d.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Zatiaľ tu nie sú žiadne virtuálne stroje. Najprv importujte firmvér v AEmulator Plus.</string>
+    <string name="share_no_files">V tomto zdieľaní nie je žiadny súbor na uloženie.</string>
+    <string name="share_choose_folder">SD karta · %1$s</string>
+    <string name="share_save_here">Uložiť sem</string>
+    <string name="share_saving">Ukladá sa…</string>
+    <string name="share_saved_one">„%1$s“ uložené do %2$s</string>
+    <string name="share_saved_many">Uložené súbory: %1$d, do %2$s</string>
+    <string name="share_card_unavailable">Priečinok SD karty tohto VM sa nedá otvoriť. Skontrolujte, či má AEmulator Plus povolený prístup k úložisku telefónu.</string>
+</resources>

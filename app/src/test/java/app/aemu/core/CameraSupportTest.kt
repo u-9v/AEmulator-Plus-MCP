@@ -49,6 +49,12 @@ class CameraSupportTest {
     private fun assets(api: Int, has32: Boolean, has34Impl: Boolean = false) =
         CameraSupport.nativePlacements(api, has32, has34Impl).map { it.asset.substringAfterLast('/') }
 
+    @Test fun universalEngineHal() {
+        assertEquals("engines/common/camera.aemu_host_24.so", CameraSupport.universalAsset(23))
+        assertEquals("engines/common/camera.aemu_host.so", CameraSupport.universalAsset(19))
+        assertEquals("engines/common/camera.aemu_host.so", CameraSupport.universalAsset(24))
+    }
+
     @Test fun nativeHalPerRelease() {
         // HAL1 for 5.x - 7.x
         assertEquals(listOf("camera.aemu_host64.so"), assets(22, false))

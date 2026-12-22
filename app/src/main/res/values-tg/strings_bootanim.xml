@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Аниматсияи боршавӣ</string>
+    <string name="bootanim_firmware">Пешфарзи нармафзори дастгоҳ</string>
+    <string name="bootanim_custom">Zip-и дилхоҳ (%1$s), аз оғози навбатӣ истифода мешавад</string>
+    <string name="bootanim_choose">Воридоти bootanimation.zip…</string>
+    <string name="bootanim_hint">Zip ҳамчун bootanimation.zip дар ҷое, ки Android меҷӯяд, насб мешавад ва барномаи стандартии аниматсияи боршавӣ истифода мешавад, новобаста аз он ки нармафзори дастгоҳ одатан чиро оғоз мекунад (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Ин аниматсияи боршавӣ нест: %1$s</string>
+</resources>

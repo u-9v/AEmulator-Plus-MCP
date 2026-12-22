@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Splash မျက်နှာပြင်</string>
+    <string name="splash_default_title">မူလ splash မျက်နှာပြင်</string>
+    <string name="splash_app_default">အက်ပ် မူလ</string>
+    <string name="splash_none">မရှိ</string>
+    <string name="splash_firmware">firmware မှ</string>
+    <string name="splash_firmware_splash">firmware မှ- splash</string>
+    <string name="splash_firmware_logo">firmware မှ- လိုဂို</string>
+    <string name="splash_custom">စိတ်ကြိုက်ပုံ</string>
+    <string name="splash_choose">ပုံ ရွေးရန်…</string>
+    <string name="splash_bad_image">ဤဖိုင်ကို ပုံ၊ splash သို့မဟုတ် လိုဂို partition အဖြစ် ဖတ်မရပါ</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">वर्चुअल मशीन में सेव करें</string>
+    <string name="share_header_one">“%1$s” आपके चुने हुए VM के SD कार्ड में सेव होगा.</string>
+    <string name="share_header_many">%1$d फ़ाइलें आपके चुने हुए VM के SD कार्ड में सेव होंगी.</string>
+    <string name="share_vm_id">आईडी: %1$s</string>
+    <string name="share_no_vms">अभी कोई वर्चुअल मशीन नहीं है. पहले AEmulator Plus में फ़र्मवेयर इंपोर्ट करें.</string>
+    <string name="share_no_files">इस शेयर में सेव करने के लिए कोई फ़ाइल नहीं है.</string>
+    <string name="share_choose_folder">SD कार्ड · %1$s</string>
+    <string name="share_save_here">यहां सेव करें</string>
+    <string name="share_saving">सेव हो रहा है…</string>
+    <string name="share_saved_one">“%1$s” को %2$s में सेव किया गया</string>
+    <string name="share_saved_many">%1$d फ़ाइलें %2$s में सेव की गईं</string>
+    <string name="share_card_unavailable">इस VM का SD कार्ड फ़ोल्डर नहीं खुल सकता. देखें कि AEmulator Plus को फ़ोन का स्टोरेज इस्तेमाल करने की अनुमति है.</string>
+</resources>

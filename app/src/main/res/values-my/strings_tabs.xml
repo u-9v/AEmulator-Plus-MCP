@@ -16,4 +16,6 @@
     <string name="tab_split_failed">ထိုစက်ကို ဤ tab သို့ ထပ်တော့ မထည့်နိုင်တော့ပါ။</string>
     <string name="tab_split_text">စက်တိုင်း ကိုယ်ပိုင် tab သို့ ပြန်သွားမည်။ နှစ်ခုလုံး လည်ပတ်နေမည်။</string>
     <string name="tab_split_title">tab 2 ခုကို ခွဲမလား။</string>
+    <string name="tab_status_booting">boot တက်နေသည်</string>
+    <string name="tab_status_failed">boot မတက်ပါ</string>
 </resources>

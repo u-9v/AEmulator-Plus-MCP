@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">বুট অ্যানিমেশন</string>
+    <string name="bootanim_firmware">ফার্মওয়্যারের ডিফল্ট</string>
+    <string name="bootanim_custom">কাস্টম zip (%1$s), পরবর্তী স্টার্ট থেকে ব্যবহৃত হবে</string>
+    <string name="bootanim_choose">bootanimation.zip ইমপোর্ট…</string>
+    <string name="bootanim_hint">zip-টি bootanimation.zip নামে Android যেখানে খোঁজে সেখানে ইনস্টল করা হয় এবং ফার্মওয়্যার সাধারণত যা-ই চালু করুক (samsungani, playlogos1), মানক বুট অ্যানিমেশন প্রোগ্রাম ব্যবহার করা হয়।</string>
+    <string name="bootanim_bad_zip">এটি বুট অ্যানিমেশন নয়: %1$s</string>
+</resources>

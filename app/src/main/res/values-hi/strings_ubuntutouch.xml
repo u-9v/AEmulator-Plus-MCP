@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch पहचान लिया गया है, लेकिन अभी सिर्फ़ 32-बिट (armhf) इमेज, जैसे 16.04, शुरू की जा सकती हैं.</string>
+    <string name="vmfail_ubuntutouch_no_qt">इस Ubuntu Touch इमेज में Qt (qmlscene) नहीं है, जो पहले चरण के लिए ज़रूरी है.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Ubuntu Touch सेशन (qmlscene) फ़ेल हुआ (कोड %1$s). VM लॉग फ़ोल्डर में इसका लॉग देखें.</string>
+    <string name="vmfail_ubuntutouch_no_container">इस Ubuntu Touch इमेज में Android कंटेनर (var/lib/lxc/android/system.img) नहीं है, जो शेल के लिए ज़रूरी है.</string>
+</resources>

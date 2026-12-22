@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">ورچوئل مشین میں محفوظ کریں</string>
+    <string name="share_header_one">“%1$s” آپ کی منتخب کردہ VM کے SD کارڈ میں محفوظ ہوگی۔</string>
+    <string name="share_header_many">%1$d فائلیں آپ کی منتخب کردہ VM کے SD کارڈ میں محفوظ ہوں گی۔</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">ابھی کوئی ورچوئل مشین نہیں ہے۔ پہلے AEmulator Plus میں فرم ویئر درآمد کریں۔</string>
+    <string name="share_no_files">اس شیئر میں محفوظ کرنے کے لیے کوئی فائل نہیں۔</string>
+    <string name="share_choose_folder">SD کارڈ · %1$s</string>
+    <string name="share_save_here">یہاں محفوظ کریں</string>
+    <string name="share_saving">محفوظ ہو رہا ہے…</string>
+    <string name="share_saved_one">“%1$s” کو %2$s میں محفوظ کیا گیا</string>
+    <string name="share_saved_many">%1$d فائلیں %2$s میں محفوظ کی گئیں</string>
+    <string name="share_card_unavailable">اس VM کا SD کارڈ فولڈر نہیں کھل سکتا۔ چیک کریں کہ AEmulator Plus کو فون کی اسٹوریج استعمال کرنے کی اجازت ہے۔</string>
+</resources>

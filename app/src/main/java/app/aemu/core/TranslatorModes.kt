@@ -31,6 +31,8 @@ object TranslatorModes {
     const val FB_PAGES = "GUEST_FB_PAGES"
     /** qemu guest_fb.c: host file that receives the 32-bit/16-bit format a client negotiated via FBIOPUT_VSCREENINFO */
     const val FB_INFO = "GUEST_FB_INFO"
+    /** "1": every process is told a 32 bpp framebuffer (guest_fb.c; named after the boot logo it was written for) */
+    const val FB_32BPP = "GUEST_FB_LOGO32"
     /** qemu guest_input.c: advertise ABS_MT_SLOT on the recovery's input FIFO (multitouch protocol B) */
     const val INPUT_PROTO = "GUEST_INPUT_PROTO"
     /** qemu guest_input.c: host file written when a recovery client proves it speaks protocol B */

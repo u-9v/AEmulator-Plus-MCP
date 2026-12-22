@@ -16,4 +16,6 @@
     <string name="tab_split_action">Razdvoji</string>
     <string name="tab_bar_hide">Sakrij traku kartica</string>
     <string name="tab_bar_show">Prikaži traku kartica</string>
+    <string name="tab_status_booting">Pokretanje</string>
+    <string name="tab_status_failed">Pokretanje nije uspjelo</string>
 </resources>

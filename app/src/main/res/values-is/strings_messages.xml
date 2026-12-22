@@ -236,4 +236,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: engin kerfisskipting í MBR</string>
     <string name="warn_arm64">64-bita fastbúnaður: aðeins 32-bita ARM er studdur.</string>
     <string name="warn_no_healthd">Enginn healthd í ræsingaráætlun (/sbin/healthd vantar; ramdisk sleppt við innflutning?): system_server stoppar í BatteryService.</string>
+    <string name="imp_castos_missing_library">CastOS: %1$s vantar. ramdisk í boot.img verður að innihalda glibc og libc++: notaðu boot.img sem tilheyrir þessu kerfi.</string>
+    <string name="vmfail_castos_program_exited">Ræsihreyfimynd CastOS mistókst (kóði %1$s). Sjá boot_animation-annálinn í annálamöppu sýndarvélarinnar.</string>
 </resources>

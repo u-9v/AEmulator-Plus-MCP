@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Ýaýlym</string>
+    <string name="cast_hint">Şu VM-iň Chromecast kabul edijisinde oýnalýar. Ol Cast media pleýerini Google-dan ýükleýär, şonuň üçin VM-e internet gerek. Beýleki enjamlar hem ony görenlerinden soň adaty usulda oňa ýaýlym edip biler.</string>
+    <string name="cast_url">Wideonyň, audionyň ýa-da suratyň web salgysy</string>
+    <string name="cast_url_go">Ýaýlym et</string>
+    <string name="cast_file">Faýl saýla…</string>
+    <string name="cast_busy">Işlenýär… kabul edijiniň pleýeri işe girizmegi biraz wagt alyp biler</string>
+    <string name="cast_idle">Birikdirilmedik</string>
+    <string name="cast_waiting">Kabul edijiniň diňläp başlamagyna garaşylýar (127.0.0.1:8009)… soňky jogap: %1$s</string>
+    <string name="cast_reconnect">Birikdir</string>
+    <string name="cast_connected">Birikdirildi, hiç zat oýnalmaýar</string>
+    <string name="cast_play">Oýnat</string>
+    <string name="cast_pause">Arakesme</string>
+    <string name="cast_stop">Duruz</string>
+    <string name="cast_volume">Ses derejesi</string>
+    <string name="cast_end">Ýaýlymy duruz</string>
+</resources>

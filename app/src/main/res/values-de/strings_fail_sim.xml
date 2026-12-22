@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Firmware-Fehler auslösen</string>
+    <string name="m_modem_recover">Abgestürztes Modem wiederherstellen</string>
+    <string name="fail_title">Firmware-Fehler auslösen</string>
+    <string name="fail_subtitle">Löst die eigenen Mechanismen der aktuellen Firmware für Absturz, Recovery, RIL/Radio HAL oder Verified Boot aus. Von dieser Firmware nicht unterstützte Optionen sind deaktiviert.</string>
+    <string name="fail_supported_via">Unterstützt: %1$s</string>
+    <string name="fail_unsupported_prefix">Nicht unterstützt: %1$s</string>
+    <string name="fail_unsup_not_android">Nur verfügbar, wenn Android gestartet ist.</string>
+    <string name="fail_unsup_radio_off">Die Funkemulation ist in den VM-Einstellungen deaktiviert.</string>
+    <string name="fail_unsup_no_telephony">Diese Firmware hat keinen Telefonie-/RIL-Stack (nur WLAN oder ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">In dieser VM ist kein recovery.img (/sbin/recovery) installiert.</string>
+    <string name="fail_unsup_no_prompt_wipe">Die installierte Recovery (%1$s) unterstützt --prompt_and_wipe_data nicht.</string>
+    <string name="fail_unsup_no_update_pkg">Die installierte Recovery (%1$s) unterstützt --update_package nicht.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) erfordert Android 6.0 (API 23) oder neuer (diese Firmware hat API %1$d).</string>
+    <string name="fail_modem_title">Modemabsturz (CP-Crash)</string>
+    <string name="fail_modem_sub">Beendet den Radio-HAL-Dienst des Gasts (API 26+) oder sendet RIL_UNSOL_MODEM_RESTART und trennt /dev/socket/rild, sodass die Telefonie den echten Pfad für Modemabstürze durchläuft.</string>
+    <string name="fail_modem_crashed_badge">Modem ist derzeit abgestürzt (kein Netz)</string>
+    <string name="fail_modem_mode">Absturzverhalten</string>
+    <string name="fail_modem_mode_ssr">Neustart des Subsystems (automatische Wiederherstellung in 6 s)</string>
+    <string name="fail_modem_mode_permanent">Dauerhafter Absturz (offline bis zur Wiederherstellung)</string>
+    <string name="fail_modem_trigger">Modem abstürzen lassen</string>
+    <string name="fail_modem_recover">Modem wiederherstellen</string>
+    <string name="fail_modem_crashed_toast">Modemabsturz in der Gasttelefonie ausgelöst</string>
+    <string name="fail_modem_recovered_toast">Modem wiederhergestellt</string>
+    <string name="fail_corrupt_title">Recovery „Can’t load Android system“</string>
+    <string name="fail_corrupt_sub">Startet in das echte /sbin/recovery dieser Firmware mit --prompt_and_wipe_data und --reason neu, sodass die Recovery ihre eigene Meldung zu beschädigten Daten anzeigt.</string>
+    <string name="fail_corrupt_reason">Recovery-Flag --reason</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">In die Recovery-Abfrage neu starten</string>
+    <string name="fail_avb_green">Grün (verifiziert / gesperrt)</string>
+    <string name="fail_avb_yellow">Gelb (eigener Schlüssel / gesperrt)</string>
+    <string name="fail_avb_orange">Orange (Bootloader entsperrt)</string>
+    <string name="fail_avb_red">Rot (dm-verity eio / beschädigt)</string>
+    <string name="fail_update_title">Fehlgeschlagenes Update (echte Recovery)</string>
+    <string name="fail_update_sub">Legt ein fehlerhaftes Update-Paket in /cache/recovery/ ab und startet in das echte /sbin/recovery dieser Firmware mit --update_package neu, sodass die Recovery selbst scheitert.</string>
+    <string name="fail_update_kind">Fehlerhaftes Paket</string>
+    <string name="fail_update_kind_sig">Unsignierte OTA-ZIP (Fehler bei Signaturprüfung)</string>
+    <string name="fail_update_kind_corrupt">Beschädigte/abgeschnittene ZIP (Fehler beim Öffnen des Archivs)</string>
+    <string name="fail_update_kind_missing">Fehlender Paketpfad (Datei kann nicht geöffnet werden)</string>
+    <string name="fail_update_kind_status7">Updater-Skript endet mit 7 (ERROR: 7 bei Custom-/Eng-Recovery)</string>
+    <string name="fail_update_trigger">Neu starten und Update in Recovery scheitern lassen</string>
+    <string name="vs_avb_state">Bootloader-Status</string>
+    <string name="vs_boot_stock">Original (unverändert)</string>
+    <string name="vs_avb_state_sub">Was der Gast über Verified Boot meldet: Boot-Eigenschaften, /proc/cmdline und, ab Android 7, Key Attestation (neu ausgestellte Zertifikate). Nur Offline-Prüfungen. „Original“ ändert nichts. Gilt ab dem nächsten Start.</string>
+    <string name="vs_avb_state_unsupported">Erfordert Android 6.0 (API 23) oder neuer (diese Firmware hat API %1$d).</string>
+</resources>

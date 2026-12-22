@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Predvajaj na napravi</string>
+    <string name="cast_hint">Predvaja se na sprejemniku Chromecast tega VM. Ta naloži predvajalnik Cast iz Googla, zato VM potrebuje internet. Nanj lahko na običajen način predvajajo tudi druge naprave, ko ga vidijo.</string>
+    <string name="cast_url">Spletni naslov videoposnetka, zvoka ali slike</string>
+    <string name="cast_url_go">Predvajaj</string>
+    <string name="cast_file">Izberi datoteko…</string>
+    <string name="cast_busy">Delam… sprejemnik lahko potrebuje nekaj časa za zagon predvajalnika</string>
+    <string name="cast_idle">Ni povezano</string>
+    <string name="cast_waiting">Čakanje, da sprejemnik začne poslušati (127.0.0.1:8009)… zadnji odgovor: %1$s</string>
+    <string name="cast_reconnect">Poveži</string>
+    <string name="cast_connected">Povezano, nič se ne predvaja</string>
+    <string name="cast_play">Predvajaj</string>
+    <string name="cast_pause">Premor</string>
+    <string name="cast_stop">Ustavi</string>
+    <string name="cast_volume">Glasnost</string>
+    <string name="cast_end">Končaj predvajanje</string>
+</resources>

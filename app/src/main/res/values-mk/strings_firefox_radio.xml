@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Радио и SIM картичка</string>
+    <string name="radio_off">Овој телефон нема емулирано радио: исклучено е во поставките на VM (Радио) или Firefox OS сè уште не е стартуван.</string>
+    <string name="radio_sim">SIM картичка</string>
+    <string name="radio_sim_ready">Ставена и подготвена</string>
+    <string name="radio_sim_absent">Нема SIM картичка</string>
+    <string name="radio_sim_pin">Заклучена, бара PIN (1234)</string>
+    <string name="radio_sim_puk">Блокирана, бара PUK (12345678)</string>
+    <string name="radio_signal">Сигнал: %1$d од 31</string>
+    <string name="m_call_hangup">Повикувачот спушта</string>
+    <string name="m_call_no_call">Нема повик</string>
+    <string name="m_call_not_ready">Телефонот сега не може да прими повик: радиото е исклучено, нема употреблива SIM картичка или Firefox OS сè уште не се поврзал со модемот</string>
+</resources>

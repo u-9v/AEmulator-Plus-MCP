@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Shkakto defekt firmueri</string>
+    <string name="m_modem_recover">Rikupero modemin e rrëzuar</string>
+    <string name="fail_title">Shkakto defekt firmueri</string>
+    <string name="fail_subtitle">Aktivizon mekanizmat e vetë firmuerit të hapur për rrëzim, recovery, RIL/Radio HAL ose Verified Boot. Mundësitë që ai nuk i mbështet janë çaktivizuar.</string>
+    <string name="fail_supported_via">Mbështetet: %1$s</string>
+    <string name="fail_unsupported_prefix">Nuk mbështetet: %1$s</string>
+    <string name="fail_unsup_not_android">Ofrohet vetëm kur Android është nisur.</string>
+    <string name="fail_unsup_radio_off">Emulimi i radios është çaktivizuar te cilësimet e VM-së.</string>
+    <string name="fail_unsup_no_telephony">Ky firmuer nuk ka shtresë telefonie/RIL (vetëm Wi-Fi ose ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Në këtë VM nuk është instaluar recovery.img (/sbin/recovery).</string>
+    <string name="fail_unsup_no_prompt_wipe">Recovery i instaluar (%1$s) nuk mbështet --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Recovery i instaluar (%1$s) nuk mbështet --update_package.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) kërkon Android 6.0 (API 23) ose më të ri (ky firmuer është API %1$d).</string>
+    <string name="fail_modem_title">Rrëzim i modemit (CP crash)</string>
+    <string name="fail_modem_sub">Mbyll shërbimin Radio HAL të mysafirit (API 26+) ose dërgon RIL_UNSOL_MODEM_RESTART dhe shkëput /dev/socket/rild, që telefonia të ndjekë rrugën e vërtetë të rrëzimit të modemit.</string>
+    <string name="fail_modem_crashed_badge">Modemi është i rrëzuar (pa shërbim)</string>
+    <string name="fail_modem_mode">Sjellja në rrëzim</string>
+    <string name="fail_modem_mode_ssr">Rinisje e nënsistemit (rikuperohet pas 6 s)</string>
+    <string name="fail_modem_mode_permanent">Rrëzim i përhershëm (jashtë linje deri në rikuperim)</string>
+    <string name="fail_modem_trigger">Rrëzo modemin</string>
+    <string name="fail_modem_recover">Rikupero modemin</string>
+    <string name="fail_modem_crashed_toast">U shkaktua rrëzim i modemit në telefoninë e mysafirit</string>
+    <string name="fail_modem_recovered_toast">Modemi u rikuperua</string>
+    <string name="fail_corrupt_title">Recovery \"Sistemi Android nuk mund të ngarkohet\"</string>
+    <string name="fail_corrupt_sub">Rinis te /sbin/recovery i vërtetë i këtij firmueri me --prompt_and_wipe_data dhe --reason, që recovery të shfaqë njoftimin e vet për të dhëna të dëmtuara.</string>
+    <string name="fail_corrupt_reason">Flamuri --reason i recovery</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Rinis te njoftimi i recovery</string>
+    <string name="fail_avb_green">E gjelbër (i verifikuar / i kyçur)</string>
+    <string name="fail_avb_yellow">E verdhë (çelës i personalizuar / i kyçur)</string>
+    <string name="fail_avb_orange">Portokalli (bootloader i shkyçur)</string>
+    <string name="fail_avb_red">E kuqe (dm-verity eio / i dëmtuar)</string>
+    <string name="fail_update_title">Përditësim i dështuar (recovery i vërtetë)</string>
+    <string name="fail_update_sub">Përgatit një paketë përditësimi me defekt te /cache/recovery/ dhe rinis te /sbin/recovery i vërtetë me --update_package, që vetë recovery të dështojë.</string>
+    <string name="fail_update_kind">Paketa me defekt</string>
+    <string name="fail_update_kind_sig">Zip OTA i panënshkruar (gabim verifikimi nënshkrimi)</string>
+    <string name="fail_update_kind_corrupt">Zip i dëmtuar / i prerë (gabim hapjeje arkivi)</string>
+    <string name="fail_update_kind_missing">Mungon shtegu i paketës (skedari nuk hapet)</string>
+    <string name="fail_update_kind_status7">Skripti i përditësimit del me 7 (ERROR: 7 në recovery custom/eng)</string>
+    <string name="fail_update_trigger">Rinis dhe dështo përditësimin në recovery</string>
+    <string name="vs_avb_state">Gjendja e bootloader-it</string>
+    <string name="vs_boot_stock">Origjinale (e pandryshuar)</string>
+    <string name="vs_avb_state_sub">Çfarë raporton mysafiri për nisjen e verifikuar: vetitë e nisjes, /proc/cmdline dhe, në Android 7+, atestimin e çelësave (certifikata të rilëshuara). Vetëm kontrolle jashtë linje. Origjinalja nuk ndryshon asgjë. Zbatohet në nisjen e radhës.</string>
+    <string name="vs_avb_state_unsupported">Kërkon Android 6.0 (API 23) ose më të ri (ky firmuer është API %1$d).</string>
+</resources>

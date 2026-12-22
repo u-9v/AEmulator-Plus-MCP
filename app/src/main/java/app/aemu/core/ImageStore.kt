@@ -192,6 +192,9 @@ object ImageStore {
             d.listFiles()?.forEach { wipe(it) }
         }
         File(root, "cache").listFiles()?.forEach { wipe(it) }
+        // markers of "switched off in the user's package restrictions" sit in data/ itself, outside RESET_DIRS: what they
+        // stand for was just wiped, so they go too (a leftover one kept the shared-connectivity fix from running again)
+        File(root, "data").listFiles { f -> f.name.startsWith(".aemu-") && f.name.contains("disabled") }?.forEach { it.delete() }
         get(ctx, id)?.let { save(ctx, it.copy(sizeBytes = du(VmPaths(ctx, id).dir))) }
     }
 

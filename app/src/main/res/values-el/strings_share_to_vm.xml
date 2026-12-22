@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Αποθήκευση σε εικονική μηχανή</string>
+    <string name="share_header_one">Το «%1$s» θα αποθηκευτεί στην κάρτα SD της VM που θα επιλέξετε.</string>
+    <string name="share_header_many">%1$d αρχεία θα αποθηκευτούν στην κάρτα SD της VM που θα επιλέξετε.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Δεν υπάρχουν ακόμη εικονικές μηχανές. Εισαγάγετε πρώτα υλικολογισμικό στο AEmulator Plus.</string>
+    <string name="share_no_files">Δεν υπάρχει αρχείο για αποθήκευση σε αυτή την κοινοποίηση.</string>
+    <string name="share_choose_folder">Κάρτα SD · %1$s</string>
+    <string name="share_save_here">Αποθήκευση εδώ</string>
+    <string name="share_saving">Αποθήκευση…</string>
+    <string name="share_saved_one">Το «%1$s» αποθηκεύτηκε στο %2$s</string>
+    <string name="share_saved_many">Αποθηκεύτηκαν %1$d αρχεία στο %2$s</string>
+    <string name="share_card_unavailable">Δεν είναι δυνατό το άνοιγμα του φακέλου της κάρτας SD αυτής της VM. Ελέγξτε ότι το AEmulator Plus επιτρέπεται να χρησιμοποιεί τον χώρο αποθήκευσης του τηλεφώνου.</string>
+</resources>

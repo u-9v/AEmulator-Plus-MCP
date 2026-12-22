@@ -17,7 +17,7 @@ below), so everything in this document applies to it. Android-x86 5.1 (API 22) i
 | Guest architecture (`GuestArch`: `ARM`, `X86`), stored in the image as `arch` | `core/GuestArch.kt`, `core/GuestImage.kt` |
 | Detection from the ELF machine type (`EM_386` = x86-32) of the firmware's own files; `ro.product.cpu.abi` is only the fallback | `GuestArch.detect`, `importer/Analyzer.kt` (profile version 17: older images are re-analysed once) |
 | "Not ARM" import warning dropped for x86-32 (still shown for x86-64, MIPS, ...) | `GuestArch.isUnsupported` |
-| Translator choice, no `native32`, no `DHD_NO_SMC` / `GUEST_NO_SMC`, no preload of libraries of another architecture | `core/GuestRunner.kt` |
+| Translator choice, no `DHD_NO_SMC` / `GUEST_NO_SMC`, no preload of libraries of another architecture | `core/GuestRunner.kt` |
 | Translator checks with a clear message when `libqemu_aemuplus_x86.so` is not in the APK | `core/GuestVm.kt` |
 | Engine helper files per architecture, missing files skipped | `core/EngineAssets.kt` (`forArch`), `core/TreeFixer.kt` |
 | GPU/hwui off for an x86 guest until the x86 GL library exists | `core/GuestVm.kt` (`settings`) |

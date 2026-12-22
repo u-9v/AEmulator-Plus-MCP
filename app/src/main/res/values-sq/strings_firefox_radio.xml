@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Radioja dhe karta SIM</string>
+    <string name="radio_off">Ky telefon nuk ka radio të emuluar: është fikur te cilësimet e VM-së (Radio) ose Firefox OS nuk është nisur ende.</string>
+    <string name="radio_sim">Karta SIM</string>
+    <string name="radio_sim_ready">E futur dhe gati</string>
+    <string name="radio_sim_absent">Pa kartë SIM</string>
+    <string name="radio_sim_pin">E kyçur, kërkon PIN-in (1234)</string>
+    <string name="radio_sim_puk">E bllokuar, kërkon PUK-un (12345678)</string>
+    <string name="radio_signal">Sinjali: %1$d nga 31</string>
+    <string name="m_call_hangup">Telefonuesi e mbyll</string>
+    <string name="m_call_no_call">Nuk ka telefonatë</string>
+    <string name="m_call_not_ready">Telefoni nuk mund të marrë telefonatë tani: radioja është fikur, nuk ka kartë SIM të përdorshme ose Firefox OS nuk është lidhur ende me modemin</string>
+</resources>

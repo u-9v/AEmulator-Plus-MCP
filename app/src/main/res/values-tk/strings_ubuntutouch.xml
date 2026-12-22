@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch tanaldy, ýöne häzirlikçe diňe 32 bitlik (armhf) obrazlary, meselem 16.04 obrazlaryny işe girizip bolýar.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Bu Ubuntu Touch obrazynda birinji tapgyra gerek Qt (qmlscene) ýok.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Ubuntu Touch sessiýasy (qmlscene) şowsuz boldy (kod %1$s). VM žurnal bukjasyndaky onuň žurnalyna serediň.</string>
+    <string name="vmfail_ubuntutouch_no_container">Bu Ubuntu Touch obrazynda gabyga gerek Android konteýneri (var/lib/lxc/android/system.img) ýok.</string>
+</resources>

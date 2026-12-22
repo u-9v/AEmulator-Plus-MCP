@@ -155,7 +155,7 @@ class InputService(private val paths: VmPaths, private val log: (String) -> Unit
     private val keyboardClients = CopyOnWriteArrayList<Client>()
     val touchpadConnected: Int get() = padClients.size
     val keyboardConnected: Int get() = keyboardClients.size
-    private val pad = TouchpadProtocol()
+    private var pad = TouchpadProtocol()
 
     private fun deviceServer(file: String, name: String, list: CopyOnWriteArrayList<Client>, onConnect: (Client) -> Unit = {}) =
         UnixServer(java.io.File(paths.root, file), name) { c ->
@@ -252,6 +252,8 @@ class InputService(private val paths: VmPaths, private val log: (String) -> Unit
         keyboardServer.start(log)
         if (mouseEnabled) {
             pads.createNewFile()
+            // the frame writer follows what the guest's evdev answers declare (see [touchpadUsesSlots])
+            pad = TouchpadProtocol(slots = touchpadUsesSlots(api))
             // external device: the pointer stays outside the screen rotation
             writeIdc("AEmulator_Touchpad", "device.internal = 0\ntouch.deviceType = ${touchpadDeviceType(api)}\ntouch.orientationAware = 0\n")
             // the touch device is removed: nothing may find /dev/input/event0
@@ -1074,7 +1076,15 @@ class InputService(private val paths: VmPaths, private val log: (String) -> Unit
          * "mode 2"): nothing on the screen could be clicked. "pointer" is the mouse-cursor mode (source MOUSE, arrow drawn
          * by the guest). Before 4.2 "touchPad" itself was the cursor mode and "pointer" is not a known value.
          */
-        fun touchpadDeviceType(api: Int): String = if (api >= 17) "pointer" else "touchPad"
+/**
+         * From Android 14 (API 34) the guest reads a touchpad with its gesture library, which only understands multi-touch
+         * protocol B (ABS_MT_SLOT). With protocol A the log says \"doesn't have a valid ABS_MT_SLOT axis\", the pointer never
+         * moves and no cursor is drawn although the pointer-location overlay still sees the raw contacts. Must match the
+         * evdev answers in native/guest64/34..37/run64.c.
+         */
+        fun touchpadUsesSlots(api: Int): Boolean = api >= 34
+
+                fun touchpadDeviceType(api: Int): String = if (api >= 17) "pointer" else "touchPad"
 
         /** True when the guest's struct input_event is the 24-byte 64-bit one. */
         fun wideFor(engine: Engine, pure32Tree: Boolean): Boolean = engine == Engine.N64 && !pure32Tree

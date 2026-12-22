@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">רדיו וכרטיס SIM</string>
+    <string name="radio_off">לטלפון הזה אין רדיו מדומה: הוא כבוי בהגדרות ה-VM ‏(רדיו), או ש-Firefox OS עוד לא עלה.</string>
+    <string name="radio_sim">כרטיס SIM</string>
+    <string name="radio_sim_ready">מוכנס ומוכן</string>
+    <string name="radio_sim_absent">אין כרטיס SIM</string>
+    <string name="radio_sim_pin">נעול, מבקש PIN ‏(1234)</string>
+    <string name="radio_sim_puk">חסום, מבקש PUK ‏(12345678)</string>
+    <string name="radio_signal">קליטה: %1$d מתוך 31</string>
+    <string name="m_call_hangup">המתקשר מנתק</string>
+    <string name="m_call_no_call">אין שיחה</string>
+    <string name="m_call_not_ready">הטלפון לא יכול לקבל שיחה כרגע: הרדיו כבוי, אין כרטיס SIM שמיש, או ש-Firefox OS עוד לא התחבר למודם</string>
+</resources>

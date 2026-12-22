@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Casta</string>
+    <string name="cast_hint">Spelas upp på den här VM:ens Chromecast-mottagare. Den läser in Casts mediaspelare från Google, så VM:en behöver internet. Andra enheter kan också casta till den på vanligt sätt när de ser den.</string>
+    <string name="cast_url">Webbadress till video, ljud eller bild</string>
+    <string name="cast_url_go">Casta</string>
+    <string name="cast_file">Välj en fil…</string>
+    <string name="cast_busy">Arbetar… det kan ta en stund innan mottagaren startar sin spelare</string>
+    <string name="cast_idle">Inte ansluten</string>
+    <string name="cast_waiting">Väntar på att mottagaren ska börja lyssna (127.0.0.1:8009)… senaste svar: %1$s</string>
+    <string name="cast_reconnect">Anslut</string>
+    <string name="cast_connected">Ansluten, inget spelas upp</string>
+    <string name="cast_play">Spela upp</string>
+    <string name="cast_pause">Pausa</string>
+    <string name="cast_stop">Stoppa</string>
+    <string name="cast_volume">Volym</string>
+    <string name="cast_end">Sluta casta</string>
+</resources>

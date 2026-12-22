@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Ýüklenme animasiýasy</string>
+    <string name="bootanim_firmware">Enjam programmasynyň deslapkysy</string>
+    <string name="bootanim_custom">Ýörite zip (%1$s), indiki işe girizmeden ulanylýar</string>
+    <string name="bootanim_choose">bootanimation.zip import et…</string>
+    <string name="bootanim_hint">Zip Android-iň gözleýän ýerine bootanimation.zip hökmünde gurnalýar we enjam programmasynyň adatça nämäni işe girizýändigine garamazdan (samsungani, playlogos1), adaty ýüklenme animasiýasy programmasy ulanylýar.</string>
+    <string name="bootanim_bad_zip">Bu ýüklenme animasiýasy däl: %1$s</string>
+</resources>

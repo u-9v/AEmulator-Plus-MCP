@@ -80,6 +80,10 @@ enum { OMX_EventCmdComplete = 0, OMX_EventError, OMX_EventMark, OMX_EventPortSet
 #define OMX_IndexParamVideoVp8 0x6F600004u
 #define OMX_IndexParamVideoHevc 0x6F600008u
 #define OMX_IndexParamVideoVp9 0x6F60000Eu
+#define OMX_IndexParamVideoAndroidImageGrid 0x6F600010u
+#define OMX_IndexParamVideoAndroidRequiresSwRenderer 0x6F600011u
+#define OMX_VIDEO_HEVCProfileMain 0x1u
+#define OMX_VIDEO_HEVCMainTierLevel62 0x1000000u
 #define OMX_IndexParamVideoAndroidVp8Encoder 0x6F600007u
 #define OMX_IndexConfigAndroidIntraRefresh 0x6F60000Au
 #define OMX_IndexParamConsumerUsageBits 0x6F800004u

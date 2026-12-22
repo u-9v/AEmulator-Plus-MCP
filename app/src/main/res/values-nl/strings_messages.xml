@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: geen systeempartitie in MBR</string>
     <string name="warn_arm64">64-bit-firmware: alleen 32-bit-ARM wordt ondersteund.</string>
     <string name="warn_no_healthd">Geen healthd in het opstartplan (/sbin/healthd ontbreekt; ramdisk overgeslagen bij import?): system_server blijft hangen in BatteryService.</string>
+    <string name="imp_castos_missing_library">CastOS: %1$s ontbreekt. De ramdisk van boot.img moet glibc en libc++ bevatten: gebruik de boot.img die bij dit systeem hoort.</string>
+    <string name="vmfail_castos_program_exited">De opstartanimatie van CastOS is mislukt (code %1$s). Zie het logboek boot_animation in de logmap van de VM.</string>
 </resources>

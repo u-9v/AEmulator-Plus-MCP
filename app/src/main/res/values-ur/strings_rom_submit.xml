@@ -10,15 +10,13 @@
     <string name="submit_rom_version">ROM ورژن</string>
     <string name="submit_device">ڈیوائس</string>
     <string name="submit_url">ڈاؤن لوڈ URL</string>
-    <string name="submit_size_mb">فائل کا سائز MB میں (اختیاری)</string>
     <string name="submit_emulator">ایمولیٹر ورژن (اختیاری)</string>
     <string name="submit_by">آپ کا نام</string>
     <string name="submit_notes">نوٹس (اختیاری)</string>
     <string name="submit_send">جمع کرائیں</string>
     <string name="submit_required">ضروری</string>
     <string name="submit_bad_url">درست http(s) لنک درج کریں</string>
-    <string name="submit_bad_size">ایک نمبر درج کریں، 0 یا زیادہ</string>
-    <string name="submit_success">شکریہ! آپ کا ROM جمع ہو گیا ہے اور جائزے کے بعد کیٹلاگ میں ظاہر ہوگا۔</string>
+    <string name="submit_success">شکریہ! آپ کا ROM جمع ہو گیا ہے اور جائزے کے بعد کیٹلاگ میں ظاہر ہوگا۔\n\nجمع کرائی گئی چیز پر کارروائی میں 48 گھنٹے تک لگتے ہیں۔</string>
     <string name="submit_another">ایک اور جمع کرائیں</string>
     <string name="submit_close">بند کریں</string>
     <string name="submit_categories_failed">زمرے لوڈ نہیں ہو سکے: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">%1$s کی طرف سے جمع کرایا گیا</string>
     <string name="submit_not_direct_title">براہ راست لنک درکار ہے</string>
     <string name="submit_not_direct_text">جمع کرانے والے مواد کا ROM فائل کے براہ راست ڈاؤن لوڈ لنک ہونا ضروری ہے۔ ویب صفحات کے لنکس یا ایسے فائل ہوسٹ جو پہلے صفحہ کھولتے ہیں، قبول نہیں ہوتے۔\n\nاپلوڈ کے لیے تجویز کردہ جگہ archive.org ہے۔</string>
+    <string name="submit_android_version">Android ورژن (اختیاری)</string>
 </resources>

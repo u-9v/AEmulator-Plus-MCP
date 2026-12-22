@@ -55,4 +55,5 @@
     <string name="vi_xperia_play_sub">Registra no sistema a chave deslizante do Xperia Play e adiciona à barra de navegação um botão que desliza o teclado para fora e para dentro. Enquanto ele está aberto, um gamepad flutuante (direcional, Xis, Círculo, Quadrado, Triângulo, L, R, Start, Select, Menu, Play) envia suas teclas ao sistema, e o firmware vê o deslizante aberto (o bloqueio de teclas é ignorado). Os touchpads analógicos não são emulados. Somente para uma máquina R800 (R800i, R800a, R800at, R800x); exige reinício completo da VM.</string>
     <string name="vi_xperia_play_toggle">Abrir o gamepad do Xperia Play</string>
     <string name="vi_xperia_play_title">Xperia Play</string>
+    <string name="nav_lock">Bloquear</string>
 </resources>

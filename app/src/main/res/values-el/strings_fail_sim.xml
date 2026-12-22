@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Πρόκληση βλάβης υλικολογισμικού</string>
+    <string name="m_modem_recover">Επαναφορά του μόντεμ που κατέρρευσε</string>
+    <string name="fail_title">Πρόκληση βλάβης υλικολογισμικού</string>
+    <string name="fail_subtitle">Ενεργοποιεί τους μηχανισμούς κατάρρευσης, recovery, RIL/Radio HAL ή Verified Boot του ίδιου του ανοιχτού υλικολογισμικού. Οι επιλογές που δεν υποστηρίζει είναι απενεργοποιημένες.</string>
+    <string name="fail_supported_via">Υποστηρίζεται: %1$s</string>
+    <string name="fail_unsupported_prefix">Δεν υποστηρίζεται: %1$s</string>
+    <string name="fail_unsup_not_android">Διαθέσιμο μόνο όταν έχει εκκινήσει το Android.</string>
+    <string name="fail_unsup_radio_off">Η προσομοίωση ραδιοπομπού είναι απενεργοποιημένη στις ρυθμίσεις της VM.</string>
+    <string name="fail_unsup_no_telephony">Αυτό το υλικολογισμικό δεν έχει στοίβα τηλεφωνίας/RIL (μόνο Wi-Fi ή ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Σε αυτή τη VM δεν είναι εγκατεστημένο recovery.img (/sbin/recovery).</string>
+    <string name="fail_unsup_no_prompt_wipe">Το εγκατεστημένο recovery (%1$s) δεν υποστηρίζει το --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Το εγκατεστημένο recovery (%1$s) δεν υποστηρίζει το --update_package.</string>
+    <string name="fail_unsup_avb_api">Το Verified Boot (ro.boot.verifiedbootstate) απαιτεί Android 6.0 (API 23) ή νεότερο (αυτό το υλικολογισμικό είναι API %1$d).</string>
+    <string name="fail_modem_title">Κατάρρευση μόντεμ (CP crash)</string>
+    <string name="fail_modem_sub">Τερματίζει την υπηρεσία Radio HAL του επισκέπτη (API 26+) ή στέλνει RIL_UNSOL_MODEM_RESTART και αποσυνδέει το /dev/socket/rild, ώστε η τηλεφωνία να ακολουθήσει την πραγματική διαδρομή κατάρρευσης μόντεμ.</string>
+    <string name="fail_modem_crashed_badge">Το μόντεμ έχει καταρρεύσει (χωρίς υπηρεσία)</string>
+    <string name="fail_modem_mode">Συμπεριφορά κατάρρευσης</string>
+    <string name="fail_modem_mode_ssr">Επανεκκίνηση υποσυστήματος (επανέρχεται σε 6 δ.)</string>
+    <string name="fail_modem_mode_permanent">Μόνιμη κατάρρευση (εκτός σύνδεσης έως την επαναφορά)</string>
+    <string name="fail_modem_trigger">Κατάρρευση μόντεμ</string>
+    <string name="fail_modem_recover">Επαναφορά μόντεμ</string>
+    <string name="fail_modem_crashed_toast">Προκλήθηκε κατάρρευση μόντεμ στην τηλεφωνία του επισκέπτη</string>
+    <string name="fail_modem_recovered_toast">Το μόντεμ επανήλθε</string>
+    <string name="fail_corrupt_title">Recovery «Δεν είναι δυνατή η φόρτωση του συστήματος Android»</string>
+    <string name="fail_corrupt_sub">Κάνει επανεκκίνηση στο πραγματικό /sbin/recovery με --prompt_and_wipe_data και --reason, ώστε το recovery να εμφανίσει το δικό του μήνυμα για κατεστραμμένα δεδομένα.</string>
+    <string name="fail_corrupt_reason">Σημαία --reason του recovery</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Επανεκκίνηση στο μήνυμα του recovery</string>
+    <string name="fail_avb_green">Πράσινο (επαληθευμένο / κλειδωμένο)</string>
+    <string name="fail_avb_yellow">Κίτρινο (προσαρμοσμένο κλειδί / κλειδωμένο)</string>
+    <string name="fail_avb_orange">Πορτοκαλί (ξεκλείδωτος bootloader)</string>
+    <string name="fail_avb_red">Κόκκινο (dm-verity eio / κατεστραμμένο)</string>
+    <string name="fail_update_title">Αποτυχημένη ενημέρωση (πραγματικό recovery)</string>
+    <string name="fail_update_sub">Προετοιμάζει ελαττωματικό πακέτο ενημέρωσης στο /cache/recovery/ και κάνει επανεκκίνηση στο πραγματικό /sbin/recovery με --update_package, ώστε να αποτύχει το ίδιο το recovery.</string>
+    <string name="fail_update_kind">Ελαττωματικό πακέτο</string>
+    <string name="fail_update_kind_sig">Ανυπόγραφο OTA zip (σφάλμα επαλήθευσης υπογραφής)</string>
+    <string name="fail_update_kind_corrupt">Κατεστραμμένο / περικομμένο zip (σφάλμα ανοίγματος αρχείου)</string>
+    <string name="fail_update_kind_missing">Λείπει η διαδρομή πακέτου (δεν ανοίγει το αρχείο)</string>
+    <string name="fail_update_kind_status7">Το σενάριο ενημέρωσης τερματίζει με 7 (ERROR: 7 σε custom/eng recovery)</string>
+    <string name="fail_update_trigger">Επανεκκίνηση και αποτυχία ενημέρωσης στο recovery</string>
+    <string name="vs_avb_state">Κατάσταση bootloader</string>
+    <string name="vs_boot_stock">Εργοστασιακό (αμετάβλητο)</string>
+    <string name="vs_avb_state_sub">Τι αναφέρει ο επισκέπτης για την επαληθευμένη εκκίνηση: ιδιότητες εκκίνησης, /proc/cmdline και, σε Android 7+, βεβαίωση κλειδιών (επανεκδοθέντα πιστοποιητικά). Μόνο έλεγχοι εκτός σύνδεσης. Το εργοστασιακό δεν αλλάζει τίποτα. Ισχύει από την επόμενη εκκίνηση.</string>
+    <string name="vs_avb_state_unsupported">Απαιτεί Android 6.0 (API 23) ή νεότερο (αυτό το υλικολογισμικό είναι API %1$d).</string>
+</resources>

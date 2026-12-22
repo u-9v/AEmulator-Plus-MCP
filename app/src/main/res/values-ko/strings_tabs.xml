@@ -16,4 +16,6 @@
     <string name="tab_split_action">분리</string>
     <string name="tab_bar_hide">탭 바 숨기기</string>
     <string name="tab_bar_show">탭 바 표시</string>
+    <string name="tab_status_booting">부팅 중</string>
+    <string name="tab_status_failed">부팅 실패</string>
 </resources>

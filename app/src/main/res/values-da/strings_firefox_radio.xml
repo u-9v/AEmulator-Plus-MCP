@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Radio og SIM-kort</string>
+    <string name="radio_off">Telefonen har ingen emuleret radio: den er slået fra i VM-indstillingerne (Radio), eller Firefox OS er ikke startet endnu.</string>
+    <string name="radio_sim">SIM-kort</string>
+    <string name="radio_sim_ready">Isat og klar</string>
+    <string name="radio_sim_absent">Intet SIM-kort</string>
+    <string name="radio_sim_pin">Låst, beder om pinkoden (1234)</string>
+    <string name="radio_sim_puk">Spærret, beder om PUK-koden (12345678)</string>
+    <string name="radio_signal">Signal: %1$d af 31</string>
+    <string name="m_call_hangup">Den, der ringer, lægger på</string>
+    <string name="m_call_no_call">Der er intet opkald</string>
+    <string name="m_call_not_ready">Telefonen kan ikke modtage opkald nu: radioen er slukket, der er intet brugbart SIM-kort, eller Firefox OS har ikke forbundet til modemet endnu</string>
+</resources>

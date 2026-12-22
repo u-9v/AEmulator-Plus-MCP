@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">キャスト</string>
+    <string name="cast_hint">このVMのChromecastレシーバーで再生します。GoogleからCastメディアプレーヤーを読み込むため、VMにはインターネット接続が必要です。他のデバイスも、このレシーバーが見えれば通常どおりキャストできます。</string>
+    <string name="cast_url">動画、音声、画像のWebアドレス</string>
+    <string name="cast_url_go">キャスト</string>
+    <string name="cast_file">ファイルを選択…</string>
+    <string name="cast_busy">処理中…レシーバーのプレーヤー起動には時間がかかることがあります</string>
+    <string name="cast_idle">未接続</string>
+    <string name="cast_waiting">レシーバーの待ち受け開始を待っています（127.0.0.1:8009）…最後の応答: %1$s</string>
+    <string name="cast_reconnect">接続</string>
+    <string name="cast_connected">接続済み、再生なし</string>
+    <string name="cast_play">再生</string>
+    <string name="cast_pause">一時停止</string>
+    <string name="cast_stop">停止</string>
+    <string name="cast_volume">音量</string>
+    <string name="cast_end">キャストを終了</string>
+</resources>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">firmware ချို့ယွင်းမှု ဖြစ်စေရန်</string>
+    <string name="m_modem_recover">ပျက်ကျသွားသော မိုဒမ်ကို ပြန်လည်ရယူရန်</string>
+    <string name="fail_title">firmware ချို့ယွင်းမှု ဖြစ်စေရန်</string>
+    <string name="fail_subtitle">လက်ရှိဖွင့်ထားသော firmware ၏ ကိုယ်ပိုင် crash၊ recovery၊ RIL/Radio HAL သို့မဟုတ် Verified Boot စနစ်များကို အစပျိုးသည်။ ဤ firmware က မပံ့ပိုးသော ရွေးစရာများကို ပိတ်ထားသည်။</string>
+    <string name="fail_supported_via">ပံ့ပိုးသည်- %1$s</string>
+    <string name="fail_unsupported_prefix">မပံ့ပိုးပါ- %1$s</string>
+    <string name="fail_unsup_not_android">Android သို့ boot တက်ထားစဉ်သာ ရနိုင်သည်။</string>
+    <string name="fail_unsup_radio_off">VM ဆက်တင်များတွင် ရေဒီယိုတုပမှုကို ပိတ်ထားသည်။</string>
+    <string name="fail_unsup_no_telephony">ဤ firmware တွင် telephony/RIL stack မရှိပါ (Wi-Fi သာ သို့မဟုတ် ro.radio.noril=true)။</string>
+    <string name="fail_unsup_no_recovery">ဤ VM တွင် recovery.img (/sbin/recovery) ထည့်သွင်းမထားပါ။</string>
+    <string name="fail_unsup_no_prompt_wipe">ထည့်သွင်းထားသော recovery (%1$s) သည် --prompt_and_wipe_data ကို မပံ့ပိုးပါ။</string>
+    <string name="fail_unsup_no_update_pkg">ထည့်သွင်းထားသော recovery (%1$s) သည် --update_package ကို မပံ့ပိုးပါ။</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) အတွက် Android 6.0 (API 23) သို့မဟုတ် ပိုသစ်သည့်ဗားရှင်း လိုအပ်သည် (ဤ firmware သည် API %1$d ဖြစ်သည်)။</string>
+    <string name="fail_modem_title">မိုဒမ် ပျက်ကျမှု (CP crash)</string>
+    <string name="fail_modem_sub">ဧည့်သည်၏ Radio HAL ဝန်ဆောင်မှု (API 26+) ကို ရပ်ဆိုင်းသည် သို့မဟုတ် RIL_UNSOL_MODEM_RESTART ပို့ပြီး /dev/socket/rild ကို ဖြုတ်သဖြင့် telephony သည် တကယ့် မိုဒမ်ပျက်ကျမှု လမ်းကြောင်းသို့ ဝင်သည်။</string>
+    <string name="fail_modem_crashed_badge">မိုဒမ် ယခု ပျက်ကျနေသည် (ဝန်ဆောင်မှု မရှိ)</string>
+    <string name="fail_modem_mode">ပျက်ကျချိန် အပြုအမူ</string>
+    <string name="fail_modem_mode_ssr">subsystem ပြန်စခြင်း (6 စက္ကန့်အတွင်း အလိုအလျောက် ပြန်ကောင်းမည်)</string>
+    <string name="fail_modem_mode_permanent">ဆက်တိုက် ပျက်ကျမှု (ပြန်လည်ရယူသည်အထိ offline ဖြစ်နေမည်)</string>
+    <string name="fail_modem_trigger">မိုဒမ်ကို ပျက်ကျစေရန်</string>
+    <string name="fail_modem_recover">မိုဒမ် ပြန်လည်ရယူရန်</string>
+    <string name="fail_modem_crashed_toast">ဧည့်သည် telephony တွင် မိုဒမ်ပျက်ကျမှု အစပျိုးပြီးပြီ</string>
+    <string name="fail_modem_recovered_toast">မိုဒမ် ပြန်ကောင်းပြီ</string>
+    <string name="fail_corrupt_title">“Android စနစ်ကို မတင်နိုင်ပါ” recovery</string>
+    <string name="fail_corrupt_sub">--prompt_and_wipe_data နှင့် --reason တို့ဖြင့် ဤ firmware ၏ တကယ့် /sbin/recovery သို့ reboot လုပ်ပြီး recovery က ၎င်း၏ ဒေတာပျက်စီးမှု သတိပေးချက်ကို ပြသည်။</string>
+    <string name="fail_corrupt_reason">Recovery --reason flag</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">recovery prompt သို့ reboot လုပ်ရန်</string>
+    <string name="fail_avb_green">အစိမ်း (အတည်ပြုပြီး / လော့ခ်ချထား)</string>
+    <string name="fail_avb_yellow">အဝါ (စိတ်ကြိုက်ကီး / လော့ခ်ချထား)</string>
+    <string name="fail_avb_orange">လိမ္မော် (bootloader လော့ခ်ဖွင့်ထား)</string>
+    <string name="fail_avb_red">အနီ (dm-verity eio / ပျက်စီး)</string>
+    <string name="fail_update_title">မအောင်မြင်သော အပ်ဒိတ် (တကယ့် recovery)</string>
+    <string name="fail_update_sub">/cache/recovery/ တွင် မအောင်မြင်မည့် အပ်ဒိတ် package ကို ထားပြီး --update_package ဖြင့် ဤ firmware ၏ တကယ့် /sbin/recovery သို့ reboot လုပ်ကာ recovery က သဘာဝအတိုင်း မအောင်မြင်စေသည်။</string>
+    <string name="fail_update_kind">ချို့ယွင်းသော package</string>
+    <string name="fail_update_kind_sig">လက်မှတ်မထိုးထားသော OTA zip (လက်မှတ်စစ်ဆေးမှု အမှား)</string>
+    <string name="fail_update_kind_corrupt">ပျက်စီး / ပြတ်နေသော zip (archive ဖွင့်မှု အမှား)</string>
+    <string name="fail_update_kind_missing">package လမ်းကြောင်း ပျောက်နေသည် (ဖိုင်ဖွင့်မရ)</string>
+    <string name="fail_update_kind_status7">Updater script exit 7 (စိတ်ကြိုက်/eng recovery တွင် ERROR: 7)</string>
+    <string name="fail_update_trigger">reboot လုပ်ပြီး recovery တွင် အပ်ဒိတ် မအောင်မြင်စေရန်</string>
+    <string name="vs_avb_state">Bootloader အခြေအနေ</string>
+    <string name="vs_boot_stock">မူလ (မပြောင်းလဲ)</string>
+    <string name="vs_avb_state_sub">verified boot အကြောင်း ဧည့်သည်က အစီရင်ခံသည့်အရာ- boot ဂုဏ်သတ္တိများ၊ /proc/cmdline နှင့် Android 7+ တွင် key attestation (ပြန်ထုတ်ပေးထားသော လက်မှတ်များ)။ offline စစ်ဆေးမှုသာ။ မူလ သည် ဘာမှမပြောင်းပါ။ နောက်တစ်ကြိမ် boot တွင် အကျုံးဝင်သည်။</string>
+    <string name="vs_avb_state_unsupported">Android 6.0 (API 23) သို့မဟုတ် ပိုသစ်သည့်ဗားရှင်း လိုအပ်သည် (ဤ firmware သည် API %1$d ဖြစ်သည်)။</string>
+</resources>

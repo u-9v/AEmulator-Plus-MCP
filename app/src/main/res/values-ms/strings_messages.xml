@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: tiada partition sistem dalam MBR</string>
     <string name="warn_arm64">Firmware 64-bit: hanya ARM 32-bit disokong.</string>
     <string name="warn_no_healthd">Tiada healthd dalam pelan but (/sbin/healthd tiada; ramdisk dilangkau semasa import?): system_server akan tersekat dalam BatteryService.</string>
+    <string name="imp_castos_missing_library">CastOS: %1$s tiada. Ramdisk boot.img mesti mengandungi glibc dan libc++: gunakan boot.img milik sistem ini.</string>
+    <string name="vmfail_castos_program_exited">Animasi but CastOS gagal (kod %1$s). Lihat log boot_animation dalam folder log VM.</string>
 </resources>

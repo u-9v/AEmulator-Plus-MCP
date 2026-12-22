@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">부팅 애니메이션</string>
+    <string name="bootanim_firmware">펌웨어 기본값</string>
+    <string name="bootanim_custom">사용자 지정 zip(%1$s), 다음 시작부터 사용</string>
+    <string name="bootanim_choose">bootanimation.zip 가져오기…</string>
+    <string name="bootanim_hint">zip은 Android가 찾는 위치에 bootanimation.zip으로 설치되며, 펌웨어가 평소 무엇을 실행하든(samsungani, playlogos1) 표준 부팅 애니메이션 프로그램이 사용됩니다.</string>
+    <string name="bootanim_bad_zip">부팅 애니메이션이 아닙니다: %1$s</string>
+</resources>

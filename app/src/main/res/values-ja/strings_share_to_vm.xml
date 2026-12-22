@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">仮想マシンに保存</string>
+    <string name="share_header_one">「%1$s」は選択したVMのSDカードに保存されます。</string>
+    <string name="share_header_many">%1$d個のファイルは選択したVMのSDカードに保存されます。</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">仮想マシンがまだありません。先にAEmulator Plusでファームウェアをインポートしてください。</string>
+    <string name="share_no_files">この共有には保存するファイルがありません。</string>
+    <string name="share_choose_folder">SDカード · %1$s</string>
+    <string name="share_save_here">ここに保存</string>
+    <string name="share_saving">保存中…</string>
+    <string name="share_saved_one">「%1$s」を %2$s に保存しました</string>
+    <string name="share_saved_many">%1$d個のファイルを %2$s に保存しました</string>
+    <string name="share_card_unavailable">このVMのSDカードフォルダを開けません。AEmulator Plusに端末ストレージの使用が許可されているか確認してください。</string>
+</resources>

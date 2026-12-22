@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: nicio partiție de sistem în MBR</string>
     <string name="warn_arm64">Firmware pe 64 de biți: este acceptat doar ARM pe 32 de biți.</string>
     <string name="warn_no_healthd">Nu există healthd în planul de boot (/sbin/healthd lipsește; ramdisk omis la import?): system_server se va bloca în BatteryService.</string>
+    <string name="imp_castos_missing_library">CastOS: lipsește %1$s. Ramdisk-ul din boot.img trebuie să conțină glibc și libc++: folosește boot.img care aparține acestui sistem.</string>
+    <string name="vmfail_castos_program_exited">Animația de pornire CastOS a eșuat (codul %1$s). Vezi jurnalul boot_animation din folderul de jurnale al VM.</string>
 </resources>

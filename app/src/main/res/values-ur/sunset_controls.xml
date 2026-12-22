@@ -51,4 +51,5 @@
     <string name="vi_spen_toggle">S-Pen موڈ</string>
     <string name="m_scale_1x_on">1× پکسل سائز استعمال کریں</string>
     <string name="m_scale_1x_off">اسکرین کو ونڈو میں فٹ کریں</string>
+    <string name="nav_lock">لاک کریں</string>
 </resources>

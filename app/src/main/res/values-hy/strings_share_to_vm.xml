@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Պահել վիրտուալ մեքենայում</string>
+    <string name="share_header_one">“%1$s”-ը կպահվի ձեր ընտրած VM-ի SD քարտում։</string>
+    <string name="share_header_many">%1$d ֆայլ կպահվի ձեր ընտրած VM-ի SD քարտում։</string>
+    <string name="share_vm_id">ID՝ %1$s</string>
+    <string name="share_no_vms">Դեռ վիրտուալ մեքենաներ չկան։ Նախ ներմուծեք որոնված AEmulator Plus-ում։</string>
+    <string name="share_no_files">Այս համօգտագործման մեջ պահելու ֆայլ չկա։</string>
+    <string name="share_choose_folder">SD քարտ · %1$s</string>
+    <string name="share_save_here">Պահել այստեղ</string>
+    <string name="share_saving">Պահվում է…</string>
+    <string name="share_saved_one">“%1$s”-ը պահվեց՝ %2$s</string>
+    <string name="share_saved_many">%1$d ֆայլ պահվեց՝ %2$s</string>
+    <string name="share_card_unavailable">Այս VM-ի SD քարտի պանակը հնարավոր չէ բացել։ Ստուգեք, որ AEmulator Plus-ին թույլատրված է օգտագործել հեռախոսի հիշողությունը։</string>
+</resources>

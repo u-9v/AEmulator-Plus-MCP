@@ -16,4 +16,6 @@
     <string name="tab_split_action">Jaga</string>
     <string name="tab_bar_hide">Peida vahekaardiriba</string>
     <string name="tab_bar_show">Näita vahekaardiriba</string>
+    <string name="tab_status_booting">Käivitub</string>
+    <string name="tab_status_failed">Käivitamine nurjus</string>
 </resources>

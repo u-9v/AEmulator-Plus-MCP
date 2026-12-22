@@ -29,9 +29,11 @@ internal class HostBatteryBridge(private val ctx: Context, private val root: Fil
     private var worker: HandlerThread? = null
     private var handler: Handler? = null
     private var registered = false
-    private var lastWritten: HostBatteryState? = null
+    @Volatile private var lastWritten: HostBatteryState? = null
     private var lastApplied: Pair<HostBatteryState, Int>? = null
     private val saved = File(root, "data/.aemu-battery")
+    val current: HostBatteryState?
+        get() = (if (following) latest else lastWritten ?: savedState() ?: latest)?.forGuestApi(api)
     /** Android 2.3 - 4.3 re-read the power_supply nodes only on a kernel uevent (4.4+ use healthd, 4.2+ also `dumpsys battery set`). */
     private val uevents = if (api < 19) GuestUevents(root, log) else null
     private fun notifyGuest(value: HostBatteryState) { uevents?.send(value.uevents(spoof?.tech?.label ?: "Li-ion")) }
@@ -65,7 +67,7 @@ internal class HostBatteryBridge(private val ctx: Context, private val root: Fil
         read(sticky)
         registered = true
         uevents?.start()   // before the guest starts: the shim connects while system_server brings BatteryService up
-        val initial = if (following) latest else savedState() ?: HostBatteryState.from(100, 100, 5, 1)
+        val initial = (if (following) latest else savedState() ?: HostBatteryState.from(100, 100, 5, 1))?.forGuestApi(api)
         initial?.let { runCatching { it.writeSysfs(root, spoof); lastWritten = it }.onFailure { log("battery: ${it.message}") } }
         active = true
         worker = HandlerThread("host-battery").also { it.start() }
@@ -75,15 +77,16 @@ internal class HostBatteryBridge(private val ctx: Context, private val root: Fil
     }
     private fun apply(value: HostBatteryState, attempt: Int = 0) {
         if (!active) return
-        val changed = lastWritten != value
+        val effective = value.forGuestApi(api)
+        val changed = lastWritten != effective
         val done = runCatching {
-            if (changed) { value.writeSysfs(root, spoof); lastWritten = value; notifyGuest(value) }
+            if (changed) { effective.writeSysfs(root, spoof); lastWritten = effective; notifyGuest(effective) }
             // Gingerbread/ICS lack the dumpsys override; retain their sysfs path.
             // Reapply after changes/restarts, not five binder calls on every poll.
             val current = generation()
-            val key = value to current
+            val key = effective to current
             if (api >= 17 && ready() && lastApplied != key) {
-                val command = value.command(api, lastApplied?.takeIf { it.second == current }?.first)
+                val command = effective.command(api, lastApplied?.takeIf { it.second == current }?.first)
                 if (command.isNotEmpty()) { run(command); lastApplied = key }
             }
         }.onFailure { log("battery: ${it.message}") }.isSuccess
@@ -105,12 +108,12 @@ internal class HostBatteryBridge(private val ctx: Context, private val root: Fil
             lastWritten = null
             lastApplied = null
             val value = latest ?: return@post
-            if (enabled) apply(value) else runCatching { saveState(value) }
+            if (enabled) apply(value) else runCatching { saveState(value.forGuestApi(api)) }
         }
     }
-    fun applyManual(percent: Int, charging: Boolean) {
+    fun applyManual(percent: Int, charging: Boolean, wireless: Boolean = false) {
         following = false
-        val value = HostBatteryState.from(percent, 100, if (charging) 2 else 3, if (charging) 1 else 0)!!
+        val value = HostBatteryState.manual(percent, charging, wireless, api)
         handler?.post {
             if (active) {
                 runCatching {
@@ -125,12 +128,18 @@ internal class HostBatteryBridge(private val ctx: Context, private val root: Fil
         following = defaultEnabled
         handler?.post {
             if (active && !following) {
-                runCatching { HostBatteryState.from(100, 100, 5, 1)!!.let { it.writeSysfs(root, spoof); notifyGuest(it) } }
+                val def = HostBatteryState.from(100, 100, 5, 1)!!
+                runCatching { def.writeSysfs(root, spoof); lastWritten = def; notifyGuest(def) }
                 runCatching { saved.delete() }
                 restartHealth()
             }
             if (active && ready() && api >= 17) runCatching { run("dumpsys battery reset") }
-            if (active) { lastWritten = null; lastApplied = null; handler?.removeCallbacks(tick); handler?.post(tick) }
+            if (active) {
+                if (following) lastWritten = null
+                lastApplied = null
+                handler?.removeCallbacks(tick)
+                handler?.post(tick)
+            }
         }
     }
     private fun restartHealth() {

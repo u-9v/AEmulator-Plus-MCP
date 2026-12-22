@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Enregistrer dans une machine virtuelle</string>
+    <string name="share_header_one">« %1$s » sera enregistré sur la carte SD de la VM choisie.</string>
+    <string name="share_header_many">%1$d fichiers seront enregistrés sur la carte SD de la VM choisie.</string>
+    <string name="share_vm_id">ID : %1$s</string>
+    <string name="share_no_vms">Aucune machine virtuelle pour l’instant. Importez d’abord un firmware dans AEmulator Plus.</string>
+    <string name="share_no_files">Ce partage ne contient aucun fichier à enregistrer.</string>
+    <string name="share_choose_folder">Carte SD · %1$s</string>
+    <string name="share_save_here">Enregistrer ici</string>
+    <string name="share_saving">Enregistrement…</string>
+    <string name="share_saved_one">« %1$s » enregistré dans %2$s</string>
+    <string name="share_saved_many">%1$d fichiers enregistrés dans %2$s</string>
+    <string name="share_card_unavailable">Impossible d’ouvrir le dossier de la carte SD de cette VM. Vérifiez qu’AEmulator Plus est autorisé à utiliser le stockage du téléphone.</string>
+</resources>

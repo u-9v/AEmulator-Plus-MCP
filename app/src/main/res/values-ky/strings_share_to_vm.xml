@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Виртуалдык машинага сактоо</string>
+    <string name="share_header_one">“%1$s” сиз тандаган VMдин SD картасына сакталат.</string>
+    <string name="share_header_many">%1$d файл сиз тандаган VMдин SD картасына сакталат.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Азырынча виртуалдык машиналар жок. Адегенде AEmulator Plus ичинде микропрограмма импорттоңуз.</string>
+    <string name="share_no_files">Бул бөлүшүүдө сактай турган файл жок.</string>
+    <string name="share_choose_folder">SD карта · %1$s</string>
+    <string name="share_save_here">Бул жерге сактоо</string>
+    <string name="share_saving">Сакталууда…</string>
+    <string name="share_saved_one">“%1$s” %2$s ичине сакталды</string>
+    <string name="share_saved_many">%1$d файл %2$s ичине сакталды</string>
+    <string name="share_card_unavailable">Бул VMдин SD карта папкасын ачуу мүмкүн эмес. AEmulator Plus колдонмосуна телефондун сактагычын колдонууга уруксат берилгенин текшериңиз.</string>
+</resources>

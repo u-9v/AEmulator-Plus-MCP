@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Трансляцыя</string>
+    <string name="cast_hint">Прайграецца на прыёмніку Chromecast гэтай VM. Ён загружае плэер Cast ад Google, таму VM патрэбен інтэрнэт. Іншыя прылады таксама могуць трансляваць на яе звычайным спосабам, калі бачаць яе.</string>
+    <string name="cast_url">Вэб-адрас відэа, аўдыя або выявы</string>
+    <string name="cast_url_go">Трансляваць</string>
+    <string name="cast_file">Выбраць файл…</string>
+    <string name="cast_busy">Ідзе праца… прыёмніку можа спатрэбіцца час, каб запусціць плэер</string>
+    <string name="cast_idle">Не падключана</string>
+    <string name="cast_waiting">Чаканне, пакуль прыёмнік пачне слухаць (127.0.0.1:8009)… апошні адказ: %1$s</string>
+    <string name="cast_reconnect">Падключыцца</string>
+    <string name="cast_connected">Падключана, нічога не прайграецца</string>
+    <string name="cast_play">Прайграць</string>
+    <string name="cast_pause">Паўза</string>
+    <string name="cast_stop">Спыніць</string>
+    <string name="cast_volume">Гучнасць</string>
+    <string name="cast_end">Спыніць трансляцыю</string>
+</resources>

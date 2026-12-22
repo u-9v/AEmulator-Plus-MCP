@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Preniesť</string>
+    <string name="cast_hint">Prehráva sa na prijímači Chromecast tohto VM. Ten načítava prehrávač Cast od Googlu, takže VM potrebuje internet. Iné zariadenia naň môžu prenášať aj bežným spôsobom, keď ho uvidia.</string>
+    <string name="cast_url">Webová adresa videa, zvuku alebo obrázka</string>
+    <string name="cast_url_go">Preniesť</string>
+    <string name="cast_file">Vybrať súbor…</string>
+    <string name="cast_busy">Pracuje sa… prijímaču môže spustenie prehrávača chvíľu trvať</string>
+    <string name="cast_idle">Nepripojené</string>
+    <string name="cast_waiting">Čaká sa, kým prijímač začne počúvať (127.0.0.1:8009)… posledná odpoveď: %1$s</string>
+    <string name="cast_reconnect">Pripojiť</string>
+    <string name="cast_connected">Pripojené, nič sa neprehráva</string>
+    <string name="cast_play">Prehrať</string>
+    <string name="cast_pause">Pozastaviť</string>
+    <string name="cast_stop">Zastaviť</string>
+    <string name="cast_volume">Hlasitosť</string>
+    <string name="cast_end">Ukončiť prenos</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">I-cast</string>
+    <string name="cast_hint">Nagpe-play sa Chromecast receiver ng VM na ito. Nilo-load nito ang Cast media player mula sa Google, kaya kailangan ng VM ng internet. Makaka-cast din dito ang ibang device sa karaniwang paraan kapag nakita na nila ito.</string>
+    <string name="cast_url">Web address ng video, audio o larawan</string>
+    <string name="cast_url_go">I-cast</string>
+    <string name="cast_file">Pumili ng file…</string>
+    <string name="cast_busy">Gumagana… maaaring matagalan bago mapaandar ng receiver ang player nito</string>
+    <string name="cast_idle">Hindi nakakonekta</string>
+    <string name="cast_waiting">Hinihintay na magsimulang makinig ang receiver (127.0.0.1:8009)… huling sagot: %1$s</string>
+    <string name="cast_reconnect">Kumonekta</string>
+    <string name="cast_connected">Nakakonekta, walang pine-play</string>
+    <string name="cast_play">I-play</string>
+    <string name="cast_pause">I-pause</string>
+    <string name="cast_stop">Ihinto</string>
+    <string name="cast_volume">Volume</string>
+    <string name="cast_end">Itigil ang pag-cast</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Анимација при стартување</string>
+    <string name="bootanim_firmware">Стандардно од фирмверот</string>
+    <string name="bootanim_custom">Приспособен zip (%1$s), се користи од следното стартување</string>
+    <string name="bootanim_choose">Увези bootanimation.zip…</string>
+    <string name="bootanim_hint">Zip датотеката се инсталира како bootanimation.zip таму каде што ја бара Android и се користи стандардната програма за анимација при стартување, без оглед на тоа што инаку стартува фирмверот (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Ова не е анимација при стартување: %1$s</string>
+</resources>

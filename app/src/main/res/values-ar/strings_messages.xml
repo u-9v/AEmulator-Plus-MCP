@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: لا يوجد قسم نظام في MBR</string>
     <string name="warn_arm64">نظام ثابت 64 بت: المدعوم هو ARM 32 بت فقط.</string>
     <string name="warn_no_healthd">لا يوجد healthd في خطة الإقلاع (/sbin/healthd مفقود؛ هل تم تخطي ramdisk عند الاستيراد؟): سيتوقف system_server في BatteryService.</string>
+    <string name="imp_castos_missing_library">‏CastOS: الملف %1$s مفقود. يجب أن يتضمن ramdisk في boot.img مكتبتي glibc وlibc++: استخدم boot.img الخاص بهذا النظام.</string>
+    <string name="vmfail_castos_program_exited">فشلت رسوم إقلاع CastOS (الرمز %1$s). راجع سجل boot_animation في مجلد سجلات الجهاز الافتراضي.</string>
 </resources>

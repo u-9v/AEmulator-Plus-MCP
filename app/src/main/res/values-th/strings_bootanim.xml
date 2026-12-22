@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">ภาพเคลื่อนไหวตอนบูต</string>
+    <string name="bootanim_firmware">ค่าเริ่มต้นของเฟิร์มแวร์</string>
+    <string name="bootanim_custom">zip กำหนดเอง (%1$s) ใช้ตั้งแต่การเริ่มครั้งถัดไป</string>
+    <string name="bootanim_choose">นำเข้า bootanimation.zip…</string>
+    <string name="bootanim_hint">ไฟล์ zip จะถูกติดตั้งเป็น bootanimation.zip ในตำแหน่งที่ Android ค้นหา และใช้โปรแกรมภาพเคลื่อนไหวตอนบูตมาตรฐาน ไม่ว่าปกติเฟิร์มแวร์จะเรียกใช้อะไร (samsungani, playlogos1)</string>
+    <string name="bootanim_bad_zip">นี่ไม่ใช่ภาพเคลื่อนไหวตอนบูต: %1$s</string>
+</resources>

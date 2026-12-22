@@ -72,6 +72,7 @@ static void swap_frame(EGLDisplay d, EGLSurface s) { memset(g_mem, 0x55, sizeof 
 #define GL_TEXTURE_ENV_MODE 0x2200
 #define GL_REPLACE 0x1E01
 #define GL_MODULATE 0x2100
+#define GL_TEXTURE_ENV_COLOR 0x2201
 #define GL_TEXTURE_MIN_FILTER 0x2801
 #define GL_TEXTURE_MAG_FILTER 0x2800
 #define GL_NEAREST 0x2600
@@ -602,6 +603,89 @@ static void scene_external(EGLDisplay d, EGLSurface s) {
     CHECK(glGetError() == 0);
 }
 
+/* GL_COMBINE: what Unity's fixed-function shaders use (Diffuse / GUI: "Combine texture * primary DOUBLE").  Taken as MODULATE
+ * every lit and GUI texture came out at half brightness. */
+static void scene_combine(EGLDisplay d, EGLSurface s) {
+    printf("GL_COMBINE texture environment (RGB_SCALE, ADD_SIGNED, INTERPOLATE)\n");
+    GLuint tex[2];
+    glGenTextures(2, tex);
+    static const uint8_t mid[4] = { 100, 100, 100, 255 }, red[4] = { 255, 0, 0, 255 };
+    glBindTexture(GL_TEXTURE_2D, tex[0]);
+    glTexParameterx(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameterx(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, mid);
+    glBindTexture(GL_TEXTURE_2D, tex[1]);
+    glTexParameterx(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameterx(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, red);
+    glViewport(0, 0, W, H);
+    glMatrixMode(GL_PROJECTION); glLoadIdentity(); glOrthof(0.f, (float)W, 0.f, (float)H, -1.f, 1.f);
+    glMatrixMode(GL_MODELVIEW); glLoadIdentity();
+    glMatrixMode(0x1702 /* GL_TEXTURE */); glLoadIdentity();
+    glClearColor(0.f, 0.f, 0.f, 1.f); glClear(GL_COLOR_BUFFER_BIT);
+    static const float v[] = { 20, 20, 120, 20, 20, 120, 120, 120 };
+    static const float tc[] = { 0, 0, 1, 0, 0, 1, 1, 1 };
+    glEnableClientState(GL_VERTEX_ARRAY);
+    glEnableClientState(GL_TEXTURE_COORD_ARRAY); glTexCoordPointer(2, GL_FLOAT, 0, tc);
+    glVertexPointer(2, GL_FLOAT, 0, v);
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, tex[0]);
+    /* texture * primary, DOUBLE: 100 * 0.5 * 2 = 100 (as MODULATE it was 50) */
+    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, 0x8570);
+    glTexEnvi(GL_TEXTURE_ENV, 0x8571, GL_MODULATE);
+    glTexEnvi(GL_TEXTURE_ENV, 0x8580, 0x1702); glTexEnvi(GL_TEXTURE_ENV, 0x8590, 0x0300);
+    glTexEnvi(GL_TEXTURE_ENV, 0x8581, 0x8577); glTexEnvi(GL_TEXTURE_ENV, 0x8591, 0x0300);
+    glTexEnvf(GL_TEXTURE_ENV, 0x8573, 2.f);
+    glColor4f(0.5f, 0.5f, 0.5f, 1.f);
+    CHECK(glGetError() == 0);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    swap_frame(d, s); eglSwapBuffers(d, s);
+    CHECK(is(70, H - 70, 100, 100, 100, 2));
+    GLfloat sc = 0.f; glGetTexEnvfv(GL_TEXTURE_ENV, 0x8573, &sc);
+    CHECK(sc == 2.f);
+    /* the same through the fixed-point entry (GLES 1.0 style: enums as plain integers) */
+    glClear(GL_COLOR_BUFFER_BIT);
+    glTexEnvx(GL_TEXTURE_ENV, 0x8573, 1 << 17);             /* 2.0 in 16.16 */
+    glTexEnvx(GL_TEXTURE_ENV, 0x8571, 0x2100);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    swap_frame(d, s); eglSwapBuffers(d, s);
+    CHECK(is(70, H - 70, 100, 100, 100, 2));
+    /* scale 1: plain modulate */
+    glClear(GL_COLOR_BUFFER_BIT);
+    glTexEnvf(GL_TEXTURE_ENV, 0x8573, 1.f);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    swap_frame(d, s); eglSwapBuffers(d, s);
+    CHECK(is(70, H - 70, 50, 50, 50, 2));
+    /* ADD_SIGNED with the constant colour: red texel + (0.75) - 0.5 -> 255, 64, 64 */
+    glClear(GL_COLOR_BUFFER_BIT);
+    glBindTexture(GL_TEXTURE_2D, tex[1]);
+    static const float k[4] = { 0.75f, 0.75f, 0.75f, 1.f };
+    glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, k);
+    glTexEnvi(GL_TEXTURE_ENV, 0x8571, 0x8574);
+    glTexEnvi(GL_TEXTURE_ENV, 0x8581, 0x8576);
+    glTexEnvf(GL_TEXTURE_ENV, 0x8573, 1.f);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    swap_frame(d, s); eglSwapBuffers(d, s);
+    CHECK(is(70, H - 70, 255, 64, 64, 2));
+    /* INTERPOLATE: arg0 * arg2 + arg1 * (1 - arg2): texture (red) towards the constant by the constant's alpha (0.25) */
+    glClear(GL_COLOR_BUFFER_BIT);
+    static const float k2[4] = { 0.f, 0.f, 1.f, 0.25f };
+    glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, k2);
+    glTexEnvi(GL_TEXTURE_ENV, 0x8571, 0x8575);
+    glTexEnvi(GL_TEXTURE_ENV, 0x8580, 0x1702);
+    glTexEnvi(GL_TEXTURE_ENV, 0x8581, 0x8576);
+    glTexEnvi(GL_TEXTURE_ENV, 0x8582, 0x8576); glTexEnvi(GL_TEXTURE_ENV, 0x8592, 0x0302);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    swap_frame(d, s); eglSwapBuffers(d, s);
+    CHECK(is(70, H - 70, 64, 0, 191, 2));                   /* red * 0.25 + blue * 0.75 */
+    CHECK(glGetError() == 0);
+    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+    glDisable(GL_TEXTURE_2D);
+    glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+    glDisableClientState(GL_VERTEX_ARRAY);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glDeleteTextures(2, tex);
+    CHECK(glGetError() == 0);
+}
+
 int main(void) {
     int tries = 0;
     setvbuf(stdout, 0, _IOLBF, 0);
@@ -639,6 +723,7 @@ int main(void) {
     scene_lighting_fog_alpha(d, s);
     scene_two_units(d, s);
     scene_external(d, s);
+    scene_combine(d, s);
     scene_all_programs();
     CHECK(g_missing == 0);
     scene_formats(d, s, "converted by the host");

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Yayınla</string>
+    <string name="cast_hint">Bu VM’nin Chromecast alıcısında oynatılır. Cast medya oynatıcısını Google’dan yüklediği için VM’nin internete ihtiyacı vardır. Diğer cihazlar da onu gördüklerinde her zamanki gibi yayın yapabilir.</string>
+    <string name="cast_url">Video, ses veya resmin web adresi</string>
+    <string name="cast_url_go">Yayınla</string>
+    <string name="cast_file">Dosya seç…</string>
+    <string name="cast_busy">Çalışıyor… alıcının oynatıcısını başlatması biraz sürebilir</string>
+    <string name="cast_idle">Bağlı değil</string>
+    <string name="cast_waiting">Alıcının dinlemeye başlaması bekleniyor (127.0.0.1:8009)… son yanıt: %1$s</string>
+    <string name="cast_reconnect">Bağlan</string>
+    <string name="cast_connected">Bağlı, hiçbir şey oynatılmıyor</string>
+    <string name="cast_play">Oynat</string>
+    <string name="cast_pause">Duraklat</string>
+    <string name="cast_stop">Durdur</string>
+    <string name="cast_volume">Ses düzeyi</string>
+    <string name="cast_end">Yayını durdur</string>
+</resources>

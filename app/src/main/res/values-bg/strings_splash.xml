@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Начален екран</string>
+    <string name="splash_default_title">Начален екран по подразбиране</string>
+    <string name="splash_app_default">По подразбиране за приложението</string>
+    <string name="splash_none">Няма</string>
+    <string name="splash_firmware">От фърмуера</string>
+    <string name="splash_firmware_splash">От фърмуера: splash</string>
+    <string name="splash_firmware_logo">От фърмуера: logo</string>
+    <string name="splash_custom">Персонализирано изображение</string>
+    <string name="splash_choose">Избор на изображение…</string>
+    <string name="splash_bad_image">Файлът не може да се прочете като изображение, splash или logo дял</string>
+</resources>

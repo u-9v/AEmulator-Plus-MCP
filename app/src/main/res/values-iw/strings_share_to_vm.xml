@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">שמירה במכונה וירטואלית</string>
+    <string name="share_header_one">„%1$s” יישמר בכרטיס ה-SD של ה-VM שתבחרו.</string>
+    <string name="share_header_many">%1$d קבצים יישמרו בכרטיס ה-SD של ה-VM שתבחרו.</string>
+    <string name="share_vm_id">מזהה: %1$s</string>
+    <string name="share_no_vms">אין עדיין מכונות וירטואליות. קודם ייבאו קושחה ב-AEmulator Plus.</string>
+    <string name="share_no_files">אין בשיתוף הזה קובץ לשמירה.</string>
+    <string name="share_choose_folder">כרטיס SD · %1$s</string>
+    <string name="share_save_here">שמירה כאן</string>
+    <string name="share_saving">שומר…</string>
+    <string name="share_saved_one">„%1$s” נשמר ב-%2$s</string>
+    <string name="share_saved_many">%1$d קבצים נשמרו ב-%2$s</string>
+    <string name="share_card_unavailable">לא ניתן לפתוח את תיקיית כרטיס ה-SD של ה-VM הזה. ודאו של-AEmulator Plus יש הרשאה להשתמש באחסון הטלפון.</string>
+</resources>

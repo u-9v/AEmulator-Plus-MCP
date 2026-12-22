@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Застаўка</string>
+    <string name="splash_default_title">Прадвызначаная застаўка</string>
+    <string name="splash_app_default">Прадвызначаная праграмай</string>
+    <string name="splash_none">Няма</string>
+    <string name="splash_firmware">З прашыўкі</string>
+    <string name="splash_firmware_splash">З прашыўкі: splash</string>
+    <string name="splash_firmware_logo">З прашыўкі: logo</string>
+    <string name="splash_custom">Свая выява</string>
+    <string name="splash_choose">Выбраць выяву…</string>
+    <string name="splash_bad_image">Файл не ўдалося прачытаць як выяву, раздзел splash або logo</string>
+</resources>

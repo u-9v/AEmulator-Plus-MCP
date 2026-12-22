@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Gây lỗi firmware</string>
+    <string name="m_modem_recover">Khôi phục modem bị sập</string>
+    <string name="fail_title">Gây lỗi firmware</string>
+    <string name="fail_subtitle">Kích hoạt chính các cơ chế sập, khôi phục, RIL/Radio HAL hoặc Verified Boot của firmware đang mở. Các tùy chọn firmware này không hỗ trợ bị tắt.</string>
+    <string name="fail_supported_via">Hỗ trợ: %1$s</string>
+    <string name="fail_unsupported_prefix">Không hỗ trợ: %1$s</string>
+    <string name="fail_unsup_not_android">Chỉ dùng được khi đã khởi động vào Android.</string>
+    <string name="fail_unsup_radio_off">Giả lập sóng vô tuyến bị tắt trong cài đặt máy ảo.</string>
+    <string name="fail_unsup_no_telephony">Firmware này không có ngăn xếp thoại/RIL (chỉ Wi-Fi hoặc ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Máy ảo này chưa cài recovery.img (/sbin/recovery).</string>
+    <string name="fail_unsup_no_prompt_wipe">Recovery đã cài (%1$s) không hỗ trợ --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Recovery đã cài (%1$s) không hỗ trợ --update_package.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) cần Android 6.0 (API 23) trở lên (firmware này là API %1$d).</string>
+    <string name="fail_modem_title">Sập modem (CP crash)</string>
+    <string name="fail_modem_sub">Kết thúc dịch vụ Radio HAL của máy khách (API 26+) hoặc gửi RIL_UNSOL_MODEM_RESTART và ngắt /dev/socket/rild để phần thoại đi vào đúng quy trình sập modem thật.</string>
+    <string name="fail_modem_crashed_badge">Modem hiện đang sập (không có dịch vụ)</string>
+    <string name="fail_modem_mode">Kiểu sập</string>
+    <string name="fail_modem_mode_ssr">Khởi động lại phân hệ (tự khôi phục sau 6 giây)</string>
+    <string name="fail_modem_mode_permanent">Sập kéo dài (ngoại tuyến cho đến khi khôi phục)</string>
+    <string name="fail_modem_trigger">Làm sập modem</string>
+    <string name="fail_modem_recover">Khôi phục modem</string>
+    <string name="fail_modem_crashed_toast">Đã gây sập modem trên phần thoại của máy khách</string>
+    <string name="fail_modem_recovered_toast">Đã khôi phục modem</string>
+    <string name="fail_corrupt_title">Recovery “Can’t load Android system”</string>
+    <string name="fail_corrupt_sub">Khởi động lại vào /sbin/recovery thật của firmware này với --prompt_and_wipe_data và --reason để recovery hiện thông báo dữ liệu hỏng của chính nó.</string>
+    <string name="fail_corrupt_reason">Cờ --reason của recovery</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Khởi động lại vào thông báo recovery</string>
+    <string name="fail_avb_green">Xanh lục (đã xác minh / khóa)</string>
+    <string name="fail_avb_yellow">Vàng (khóa tùy chỉnh / khóa)</string>
+    <string name="fail_avb_orange">Cam (bootloader đã mở khóa)</string>
+    <string name="fail_avb_red">Đỏ (dm-verity eio / hỏng)</string>
+    <string name="fail_update_title">Cập nhật thất bại (recovery thật)</string>
+    <string name="fail_update_sub">Đặt một gói cập nhật lỗi vào /cache/recovery/ rồi khởi động lại vào /sbin/recovery thật với --update_package để recovery tự báo lỗi.</string>
+    <string name="fail_update_kind">Gói lỗi</string>
+    <string name="fail_update_kind_sig">OTA zip chưa ký (lỗi xác minh chữ ký)</string>
+    <string name="fail_update_kind_corrupt">Zip hỏng / bị cắt cụt (lỗi mở tệp nén)</string>
+    <string name="fail_update_kind_missing">Thiếu đường dẫn gói (không mở được tệp)</string>
+    <string name="fail_update_kind_status7">Tập lệnh cập nhật thoát với mã 7 (ERROR: 7 trên recovery custom/eng)</string>
+    <string name="fail_update_trigger">Khởi động lại và làm cập nhật thất bại trong recovery</string>
+    <string name="vs_avb_state">Trạng thái bootloader</string>
+    <string name="vs_boot_stock">Gốc (không đổi)</string>
+    <string name="vs_avb_state_sub">Những gì máy khách báo cáo về khởi động đã xác minh: thuộc tính khởi động, /proc/cmdline và, trên Android 7+, chứng thực khóa (chứng chỉ cấp lại). Chỉ cho kiểm tra ngoại tuyến. \"Gốc\" không thay đổi gì. Áp dụng ở lần khởi động tiếp theo.</string>
+    <string name="vs_avb_state_unsupported">Cần Android 6.0 (API 23) trở lên (firmware này là API %1$d).</string>
+</resources>

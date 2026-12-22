@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Provocar fallo del firmware</string>
+    <string name="m_modem_recover">Recuperar módem bloqueado</string>
+    <string name="fail_title">Provocar fallo del firmware</string>
+    <string name="fail_subtitle">Activa los mecanismos propios del firmware abierto: cierre inesperado, recovery, RIL/Radio HAL o Verified Boot. Las opciones que este firmware no admite están desactivadas.</string>
+    <string name="fail_supported_via">Compatible: %1$s</string>
+    <string name="fail_unsupported_prefix">No compatible: %1$s</string>
+    <string name="fail_unsup_not_android">Solo disponible con Android arrancado.</string>
+    <string name="fail_unsup_radio_off">La emulación de radio está desactivada en los ajustes de la VM.</string>
+    <string name="fail_unsup_no_telephony">Este firmware no tiene pila de telefonía/RIL (solo wifi o ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Esta VM no tiene instalado recovery.img (/sbin/recovery).</string>
+    <string name="fail_unsup_no_prompt_wipe">El recovery instalado (%1$s) no admite --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">El recovery instalado (%1$s) no admite --update_package.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) requiere Android 6.0 (API 23) o posterior (este firmware es API %1$d).</string>
+    <string name="fail_modem_title">Fallo del módem (CP crash)</string>
+    <string name="fail_modem_sub">Termina el servicio Radio HAL del invitado (API 26+) o envía RIL_UNSOL_MODEM_RESTART y desconecta /dev/socket/rild para que la telefonía siga su ruta real de fallo del módem.</string>
+    <string name="fail_modem_crashed_badge">El módem está bloqueado (sin servicio)</string>
+    <string name="fail_modem_mode">Comportamiento del fallo</string>
+    <string name="fail_modem_mode_ssr">Reinicio del subsistema (recuperación automática en 6 s)</string>
+    <string name="fail_modem_mode_permanent">Fallo persistente (sin conexión hasta recuperarlo)</string>
+    <string name="fail_modem_trigger">Bloquear módem</string>
+    <string name="fail_modem_recover">Recuperar módem</string>
+    <string name="fail_modem_crashed_toast">Fallo del módem provocado en la telefonía invitada</string>
+    <string name="fail_modem_recovered_toast">Módem recuperado</string>
+    <string name="fail_corrupt_title">Recovery «Can’t load Android system»</string>
+    <string name="fail_corrupt_sub">Reinicia en el /sbin/recovery real de este firmware con --prompt_and_wipe_data y --reason para que recovery muestre su propio aviso de datos dañados.</string>
+    <string name="fail_corrupt_reason">Opción --reason de recovery</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Reiniciar en el aviso de recovery</string>
+    <string name="fail_avb_green">Verde (verificado / bloqueado)</string>
+    <string name="fail_avb_yellow">Amarillo (clave propia / bloqueado)</string>
+    <string name="fail_avb_orange">Naranja (bootloader desbloqueado)</string>
+    <string name="fail_avb_red">Rojo (dm-verity eio / dañado)</string>
+    <string name="fail_update_title">Actualización fallida (recovery real)</string>
+    <string name="fail_update_sub">Coloca un paquete de actualización defectuoso en /cache/recovery/ y reinicia en el /sbin/recovery real de este firmware con --update_package para que recovery falle por sí mismo.</string>
+    <string name="fail_update_kind">Paquete defectuoso</string>
+    <string name="fail_update_kind_sig">Zip OTA sin firmar (error de verificación de firma)</string>
+    <string name="fail_update_kind_corrupt">Zip dañado o truncado (error al abrir el archivo)</string>
+    <string name="fail_update_kind_missing">Ruta de paquete inexistente (no se puede abrir el archivo)</string>
+    <string name="fail_update_kind_status7">El script de actualización sale con 7 (ERROR: 7 en recovery custom/eng)</string>
+    <string name="fail_update_trigger">Reiniciar y hacer fallar la actualización en recovery</string>
+    <string name="vs_avb_state">Estado del bootloader</string>
+    <string name="vs_boot_stock">De fábrica (sin cambios)</string>
+    <string name="vs_avb_state_sub">Lo que el invitado informa sobre el arranque verificado: propiedades de arranque, /proc/cmdline y, en Android 7+, atestación de claves (certificados reemitidos). Solo comprobaciones sin conexión. «De fábrica» no cambia nada. Se aplica en el próximo arranque.</string>
+    <string name="vs_avb_state_unsupported">Requiere Android 6.0 (API 23) o posterior (este firmware es API %1$d).</string>
+</resources>

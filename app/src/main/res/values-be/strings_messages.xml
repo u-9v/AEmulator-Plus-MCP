@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: у MBR няма сістэмнага раздзела</string>
     <string name="warn_arm64">64-бітная прашыўка: падтрымліваецца толькі 32-бітны ARM.</string>
     <string name="warn_no_healthd">У плане загрузкі няма healthd (/sbin/healthd адсутнічае; ramdisk прапушчаны пры імпарце?): system_server затрымаецца ў BatteryService.</string>
+    <string name="imp_castos_missing_library">CastOS: не хапае %1$s. Ramdisk у boot.img павінен утрымліваць glibc і libc++: выкарыстоўвайце boot.img ад гэтай сістэмы.</string>
+    <string name="vmfail_castos_program_exited">Збой анімацыі загрузкі CastOS (код %1$s). Глядзіце журнал boot_animation у папцы журналаў VM.</string>
 </resources>

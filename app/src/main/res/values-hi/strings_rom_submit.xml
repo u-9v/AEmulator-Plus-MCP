@@ -10,15 +10,13 @@
     <string name="submit_rom_version">ROM वर्ज़न</string>
     <string name="submit_device">डिवाइस</string>
     <string name="submit_url">डाउनलोड URL</string>
-    <string name="submit_size_mb">फ़ाइल का आकार MB में (वैकल्पिक)</string>
     <string name="submit_emulator">एमुलेटर वर्ज़न (वैकल्पिक)</string>
     <string name="submit_by">आपका नाम</string>
     <string name="submit_notes">टिप्पणियाँ (वैकल्पिक)</string>
     <string name="submit_send">सबमिट करें</string>
     <string name="submit_required">ज़रूरी</string>
     <string name="submit_bad_url">मान्य http(s) लिंक डालें</string>
-    <string name="submit_bad_size">एक संख्या डालें, 0 या अधिक</string>
-    <string name="submit_success">धन्यवाद! आपका ROM सबमिट हो गया है और समीक्षा के बाद कैटलॉग में दिखेगा।</string>
+    <string name="submit_success">धन्यवाद! आपका ROM सबमिट हो गया है और समीक्षा के बाद कैटलॉग में दिखेगा।\n\nसबमिशन को प्रोसेस करने में 48 घंटे तक लगते हैं।</string>
     <string name="submit_another">एक और सबमिट करें</string>
     <string name="submit_close">बंद करें</string>
     <string name="submit_categories_failed">श्रेणियाँ लोड नहीं हो सकीं: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">%1$s द्वारा सबमिट किया गया</string>
     <string name="submit_not_direct_title">डायरेक्ट लिंक ज़रूरी है</string>
     <string name="submit_not_direct_text">सबमिशन ROM फ़ाइल के डायरेक्ट डाउनलोड लिंक होने चाहिए। वेब पेजों के लिंक या पहले पेज खोलने वाले फ़ाइल होस्ट स्वीकार नहीं किए जाते।\n\nअपलोड के लिए archive.org की सिफ़ारिश की जाती है।</string>
+    <string name="submit_android_version">Android वर्शन (ज़रूरी नहीं)</string>
 </resources>

@@ -16,4 +16,6 @@
     <string name="tab_split_action">فصل</string>
     <string name="tab_bar_hide">إخفاء شريط التبويبات</string>
     <string name="tab_bar_show">إظهار شريط التبويبات</string>
+    <string name="tab_status_booting">جارٍ الإقلاع</string>
+    <string name="tab_status_failed">فشل الإقلاع</string>
 </resources>

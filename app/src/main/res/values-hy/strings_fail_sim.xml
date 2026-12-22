@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Առաջացնել որոնվածի խափանում</string>
+    <string name="m_modem_recover">Վերականգնել խափանված մոդեմը</string>
+    <string name="fail_title">Առաջացնել որոնվածի խափանում</string>
+    <string name="fail_subtitle">Գործարկում է ներկայումս բաց որոնվածի սեփական խափանման, վերականգնման, RIL/Radio HAL կամ Verified Boot մեխանիզմները։ Այս որոնվածի չաջակցվող տարբերակներն անջատված են։</string>
+    <string name="fail_supported_via">Աջակցվում է՝ %1$s</string>
+    <string name="fail_unsupported_prefix">Չի աջակցվում՝ %1$s</string>
+    <string name="fail_unsup_not_android">Հասանելի է միայն Android-ում բեռնված վիճակում։</string>
+    <string name="fail_unsup_radio_off">Ռադիոյի էմուլյացիան անջատված է VM-ի կարգավորումներում։</string>
+    <string name="fail_unsup_no_telephony">Այս որոնվածը չունի հեռախոսակապի/RIL ստեկ (միայն Wi-Fi կամ ro.radio.noril=true)։</string>
+    <string name="fail_unsup_no_recovery">Այս VM-ում recovery.img (/sbin/recovery) տեղադրված չէ։</string>
+    <string name="fail_unsup_no_prompt_wipe">Տեղադրված recovery-ն (%1$s) չի աջակցում --prompt_and_wipe_data։</string>
+    <string name="fail_unsup_no_update_pkg">Տեղադրված recovery-ն (%1$s) չի աջակցում --update_package։</string>
+    <string name="fail_unsup_avb_api">Verified Boot-ը (ro.boot.verifiedbootstate) պահանջում է Android 6.0 (API 23) կամ ավելի նոր (այս որոնվածը API %1$d է)։</string>
+    <string name="fail_modem_title">Մոդեմի խափանում (CP crash)</string>
+    <string name="fail_modem_sub">Դադարեցնում է հյուրի Radio HAL ծառայությունը (API 26+) կամ ուղարկում է RIL_UNSOL_MODEM_RESTART և անջատում /dev/socket/rild-ը, որպեսզի հեռախոսակապն անցնի մոդեմի իրական խափանման ուղով։</string>
+    <string name="fail_modem_crashed_badge">Մոդեմը ներկայումս խափանված է (ծառայություն չկա)</string>
+    <string name="fail_modem_mode">Խափանման վարքագիծ</string>
+    <string name="fail_modem_mode_ssr">Ենթահամակարգի վերագործարկում (ավտոմատ վերականգնում 6 վրկ-ում)</string>
+    <string name="fail_modem_mode_permanent">Մշտական խափանում (մնում է անցանց մինչև վերականգնումը)</string>
+    <string name="fail_modem_trigger">Խափանել մոդեմը</string>
+    <string name="fail_modem_recover">Վերականգնել մոդեմը</string>
+    <string name="fail_modem_crashed_toast">Հյուրի հեռախոսակապում մոդեմի խափանում է առաջացվել</string>
+    <string name="fail_modem_recovered_toast">Մոդեմը վերականգնվեց</string>
+    <string name="fail_corrupt_title">«Հնարավոր չէ բեռնել Android համակարգը» վերականգնում</string>
+    <string name="fail_corrupt_sub">Վերագործարկվում է այս որոնվածի իրական /sbin/recovery՝ --prompt_and_wipe_data և --reason պարամետրերով, որպեսզի recovery-ն ցուցադրի վնասված տվյալների իր հաղորդագրությունը։</string>
+    <string name="fail_corrupt_reason">Recovery-ի --reason դրոշակ</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Վերագործարկել recovery-ի հարցմանը</string>
+    <string name="fail_avb_green">Կանաչ (ստուգված / կողպված)</string>
+    <string name="fail_avb_yellow">Դեղին (սեփական բանալի / կողպված)</string>
+    <string name="fail_avb_orange">Նարնջագույն (ապակողպված բեռնիչ)</string>
+    <string name="fail_avb_red">Կարմիր (dm-verity eio / վնասված)</string>
+    <string name="fail_update_title">Ձախողված թարմացում (իրական recovery)</string>
+    <string name="fail_update_sub">/cache/recovery/-ում տեղադրում է ձախողվելիք թարմացման փաթեթ և վերագործարկվում այս որոնվածի իրական /sbin/recovery՝ --update_package-ով, որպեսզի recovery-ն ձախողվի բնական կերպով։</string>
+    <string name="fail_update_kind">Ձախողվող փաթեթ</string>
+    <string name="fail_update_kind_sig">Չստորագրված OTA zip (ստորագրության ստուգման սխալ)</string>
+    <string name="fail_update_kind_corrupt">Վնասված / կտրված zip (արխիվի բացման սխալ)</string>
+    <string name="fail_update_kind_missing">Բացակայող փաթեթի ուղի (հնարավոր չէ բացել ֆայլը)</string>
+    <string name="fail_update_kind_status7">Թարմացման սկրիպտի ելք 7 (ERROR: 7 հատուկ/eng recovery-ում)</string>
+    <string name="fail_update_trigger">Վերագործարկել և ձախողել թարմացումը recovery-ում</string>
+    <string name="vs_avb_state">Բեռնիչի վիճակ</string>
+    <string name="vs_boot_stock">Գործարանային (անփոփոխ)</string>
+    <string name="vs_avb_state_sub">Ինչ է հաղորդում հյուրը ստուգված բեռնման մասին՝ բեռնման հատկություններ, /proc/cmdline և Android 7+-ում՝ բանալու ատեստավորում (վերաթողարկված վկայագրեր)։ Միայն անցանց ստուգումներ։ Գործարանայինը ոչինչ չի փոխում։ Կիրառվում է հաջորդ բեռնման ժամանակ։</string>
+    <string name="vs_avb_state_unsupported">Պահանջվում է Android 6.0 (API 23) կամ ավելի նոր (այս որոնվածը API %1$d է)։</string>
+</resources>

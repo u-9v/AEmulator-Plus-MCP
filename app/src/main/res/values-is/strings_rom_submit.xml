@@ -10,15 +10,13 @@
     <string name="submit_rom_version">Útgáfa ROM</string>
     <string name="submit_device">Tæki</string>
     <string name="submit_url">Niðurhals-URL</string>
-    <string name="submit_size_mb">Skráarstærð í MB (valfrjálst)</string>
     <string name="submit_emulator">Útgáfa hermis (valfrjálst)</string>
     <string name="submit_by">Nafnið þitt</string>
     <string name="submit_notes">Athugasemdir (valfrjálst)</string>
     <string name="submit_send">Senda</string>
     <string name="submit_required">Nauðsynlegt</string>
     <string name="submit_bad_url">Sláðu inn gildan http(s)-tengil</string>
-    <string name="submit_bad_size">Sláðu inn tölu, 0 eða hærri</string>
-    <string name="submit_success">Takk! ROM-ið þitt var sent inn og birtist í skránni eftir yfirferð.</string>
+    <string name="submit_success">Takk! ROM-ið þitt var sent inn og birtist í skránni eftir yfirferð.\n\nVinnsla innsendingar tekur allt að 48 klukkustundir.</string>
     <string name="submit_another">Senda annað</string>
     <string name="submit_close">Loka</string>
     <string name="submit_categories_failed">Ekki tókst að hlaða flokkum: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Sent inn af %1$s</string>
     <string name="submit_not_direct_title">Beinn tengill nauðsynlegur</string>
     <string name="submit_not_direct_text">Sendningar verða að vera beinir niðurhaltenglar á ROM-skrána. Tenglar á vefsíður eða skráahirslur sem opna fyrst síðu eru ekki samþykkt.\n\nMælt er með að hlaða upp á archive.org.</string>
+    <string name="submit_android_version">Android-útgáfa (valfrjálst)</string>
 </resources>

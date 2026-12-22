@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Kutsu esile püsivara tõrge</string>
+    <string name="m_modem_recover">Taasta kokkujooksnud modem</string>
+    <string name="fail_title">Kutsu esile püsivara tõrge</string>
+    <string name="fail_subtitle">Käivitab avatud püsivara enda kokkujooksmise, taaste, RIL/Radio HAL-i või Verified Booti mehhanismid. Valikud, mida püsivara ei toeta, on keelatud.</string>
+    <string name="fail_supported_via">Toetatud: %1$s</string>
+    <string name="fail_unsupported_prefix">Toetamata: %1$s</string>
+    <string name="fail_unsup_not_android">Saadaval ainult siis, kui Android on käivitunud.</string>
+    <string name="fail_unsup_radio_off">Raadio emuleerimine on VM-i seadetes keelatud.</string>
+    <string name="fail_unsup_no_telephony">Sellel püsivaral puudub telefoni/RIL-pinu (ainult Wi-Fi või ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Sellesse VM-i pole paigaldatud faili recovery.img (/sbin/recovery).</string>
+    <string name="fail_unsup_no_prompt_wipe">Paigaldatud recovery (%1$s) ei toeta võtit --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Paigaldatud recovery (%1$s) ei toeta võtit --update_package.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) nõuab Android 6.0 (API 23) või uuemat (selle püsivara API on %1$d).</string>
+    <string name="fail_modem_title">Modemi kokkujooksmine (CP crash)</string>
+    <string name="fail_modem_sub">Lõpetab külalise Radio HAL-i teenuse (API 26+) või saadab RIL_UNSOL_MODEM_RESTART ja katkestab ühenduse /dev/socket/rild, nii et telefonifunktsioonid läbivad tegeliku modemitõrke raja.</string>
+    <string name="fail_modem_crashed_badge">Modem on praegu kokku jooksnud (teenus puudub)</string>
+    <string name="fail_modem_mode">Käitumine tõrke korral</string>
+    <string name="fail_modem_mode_ssr">Alamsüsteemi taaskäivitus (taastub 6 s pärast)</string>
+    <string name="fail_modem_mode_permanent">Püsiv tõrge (võrguta kuni taastamiseni)</string>
+    <string name="fail_modem_trigger">Jooksuta modem kokku</string>
+    <string name="fail_modem_recover">Taasta modem</string>
+    <string name="fail_modem_crashed_toast">Külalise telefonis kutsuti esile modemi kokkujooksmine</string>
+    <string name="fail_modem_recovered_toast">Modem taastatud</string>
+    <string name="fail_corrupt_title">Recovery „Android-süsteemi ei saa laadida“</string>
+    <string name="fail_corrupt_sub">Taaskäivitab püsivara päris /sbin/recovery\'sse võtmetega --prompt_and_wipe_data ja --reason, nii et recovery kuvab oma teate rikutud andmete kohta.</string>
+    <string name="fail_corrupt_reason">Recovery lipp --reason</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Taaskäivita recovery teatesse</string>
+    <string name="fail_avb_green">Roheline (kontrollitud / lukus)</string>
+    <string name="fail_avb_yellow">Kollane (oma võti / lukus)</string>
+    <string name="fail_avb_orange">Oranž (lukustamata alglaadur)</string>
+    <string name="fail_avb_red">Punane (dm-verity eio / rikutud)</string>
+    <string name="fail_update_title">Nurjunud värskendus (päris recovery)</string>
+    <string name="fail_update_sub">Paneb vigase värskenduspaketi kausta /cache/recovery/ ja taaskäivitab päris /sbin/recovery\'sse võtmega --update_package, nii et recovery nurjub ise.</string>
+    <string name="fail_update_kind">Vigane pakett</string>
+    <string name="fail_update_kind_sig">Allkirjastamata OTA-zip (allkirja kontrolli viga)</string>
+    <string name="fail_update_kind_corrupt">Rikutud / kärbitud zip (arhiivi avamise viga)</string>
+    <string name="fail_update_kind_missing">Puuduv paketi tee (faili ei saa avada)</string>
+    <string name="fail_update_kind_status7">Värskendusskript lõpetab koodiga 7 (ERROR: 7 custom/eng recovery\'s)</string>
+    <string name="fail_update_trigger">Taaskäivita ja lase värskendusel recovery\'s nurjuda</string>
+    <string name="vs_avb_state">Alglaaduri olek</string>
+    <string name="vs_boot_stock">Algne (muutmata)</string>
+    <string name="vs_avb_state_sub">Mida külaline kontrollitud alglaadimise kohta teatab: alglaadimise atribuudid, /proc/cmdline ja Android 7+ puhul võtmete atesteerimine (uuesti väljastatud sertifikaadid). Ainult võrguühenduseta kontrollid. Algne ei muuda midagi. Rakendub järgmisel käivitamisel.</string>
+    <string name="vs_avb_state_unsupported">Nõuab Android 6.0 (API 23) või uuemat (selle püsivara API on %1$d).</string>
+</resources>

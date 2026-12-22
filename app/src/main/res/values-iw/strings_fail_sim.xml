@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">הפעלת תקלת קושחה</string>
+    <string name="m_modem_recover">שחזור מודם שקרס</string>
+    <string name="fail_title">הפעלת תקלת קושחה</string>
+    <string name="fail_subtitle">מפעיל את מנגנוני הקריסה, השחזור, RIL/Radio HAL או Verified Boot של הקושחה הפתוחה כעת. אפשרויות שהקושחה הזו לא תומכת בהן מושבתות.</string>
+    <string name="fail_supported_via">נתמך: %1$s</string>
+    <string name="fail_unsupported_prefix">לא נתמך: %1$s</string>
+    <string name="fail_unsup_not_android">זמין רק כשהמערכת מאותחלת ל-Android.</string>
+    <string name="fail_unsup_radio_off">אמולציית הרדיו מושבתת בהגדרות ה-VM.</string>
+    <string name="fail_unsup_no_telephony">לקושחה הזו אין מחסנית טלפוניה/RIL ‏(Wi-Fi בלבד או ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">ב-VM הזה לא מותקן recovery.img ‏(/sbin/recovery).</string>
+    <string name="fail_unsup_no_prompt_wipe">ה-recovery המותקן (%1$s) לא תומך ב---prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">ה-recovery המותקן (%1$s) לא תומך ב---update_package.</string>
+    <string name="fail_unsup_avb_api">Verified Boot ‏(ro.boot.verifiedbootstate) דורש Android 6.0 ‏(API 23) ומעלה (הקושחה הזו היא API %1$d).</string>
+    <string name="fail_modem_title">קריסת מודם (CP crash)</string>
+    <string name="fail_modem_sub">מסיים את שירות Radio HAL של האורח (API 26+) או שולח RIL_UNSOL_MODEM_RESTART ומנתק את /dev/socket/rild כדי שהטלפוניה תיכנס למסלול האמיתי של קריסת מודם.</string>
+    <string name="fail_modem_crashed_badge">המודם קרס כעת (אין שירות)</string>
+    <string name="fail_modem_mode">התנהגות בקריסה</string>
+    <string name="fail_modem_mode_ssr">הפעלה מחדש של תת-המערכת (שחזור אוטומטי תוך 6 שנ\')</string>
+    <string name="fail_modem_mode_permanent">קריסה מתמשכת (נשאר לא מקוון עד לשחזור)</string>
+    <string name="fail_modem_trigger">הקרסת המודם</string>
+    <string name="fail_modem_recover">שחזור המודם</string>
+    <string name="fail_modem_crashed_toast">הופעלה קריסת מודם בטלפוניה של האורח</string>
+    <string name="fail_modem_recovered_toast">המודם שוחזר</string>
+    <string name="fail_corrupt_title">שחזור „לא ניתן לטעון את מערכת Android”</string>
+    <string name="fail_corrupt_sub">מאתחל אל ה-/sbin/recovery האמיתי של הקושחה הזו עם --prompt_and_wipe_data ו---reason, כך שה-recovery מציג את הודעת הנתונים הפגומים שלו.</string>
+    <string name="fail_corrupt_reason">דגל --reason של recovery</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">אתחול להודעת ה-recovery</string>
+    <string name="fail_avb_green">ירוק (מאומת / נעול)</string>
+    <string name="fail_avb_yellow">צהוב (מפתח מותאם / נעול)</string>
+    <string name="fail_avb_orange">כתום (מנהל אתחול לא נעול)</string>
+    <string name="fail_avb_red">אדום (dm-verity eio / פגום)</string>
+    <string name="fail_update_title">עדכון שנכשל (recovery אמיתי)</string>
+    <string name="fail_update_sub">מכין חבילת עדכון שתיכשל ב-/cache/recovery/ ומאתחל אל ה-/sbin/recovery האמיתי של הקושחה הזו עם --update_package כדי שה-recovery ייכשל באופן טבעי.</string>
+    <string name="fail_update_kind">חבילה נכשלת</string>
+    <string name="fail_update_kind_sig">OTA zip לא חתום (שגיאת אימות חתימה)</string>
+    <string name="fail_update_kind_corrupt">zip פגום / קטוע (שגיאה בפתיחת הארכיון)</string>
+    <string name="fail_update_kind_missing">נתיב חבילה חסר (לא ניתן לפתוח את הקובץ)</string>
+    <string name="fail_update_kind_status7">סקריפט העדכון יוצא עם 7 ‏(ERROR: 7 ב-recovery מותאם/eng)</string>
+    <string name="fail_update_trigger">אתחול והכשלת העדכון ב-recovery</string>
+    <string name="vs_avb_state">מצב מנהל האתחול</string>
+    <string name="vs_boot_stock">מקורי (ללא שינוי)</string>
+    <string name="vs_avb_state_sub">מה שהאורח מדווח על אתחול מאומת: מאפייני אתחול, ‎/proc/cmdline, וב-Android 7 ומעלה גם אימות מפתחות (אישורים שהונפקו מחדש). בדיקות לא מקוונות בלבד. מקורי לא משנה דבר. יחול באתחול הבא.</string>
+    <string name="vs_avb_state_unsupported">נדרש Android 6.0 ‏(API 23) ומעלה (הקושחה הזו היא API %1$d).</string>
+</resources>

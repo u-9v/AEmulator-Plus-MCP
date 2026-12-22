@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch шинохта шуд, аммо ҳоло танҳо образҳои 32-бита (armhf), масалан образҳои 16.04-ро оғоз кардан мумкин аст.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Дар ин образи Ubuntu Touch Qt (qmlscene) нест, ки марҳилаи аввал ба он ниёз дорад.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Сеанси Ubuntu Touch (qmlscene) ноком шуд (рамзи %1$s). Сабти онро дар ҷузвдони сабтҳои VM бинед.</string>
+    <string name="vmfail_ubuntutouch_no_container">Дар ин образи Ubuntu Touch контейнери Android (var/lib/lxc/android/system.img) нест, ки қабиқ ба он ниёз дорад.</string>
+</resources>

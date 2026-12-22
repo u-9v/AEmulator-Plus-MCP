@@ -6,7 +6,6 @@
     <string name="catalog_tested_on">Էմուլյատոր %1$s</string>
     <string name="submit_action">Ուղարկել ROM</string>
     <string name="submit_another">Ուղարկել ևս մեկը</string>
-    <string name="submit_bad_size">Մուտքագրեք թիվ, 0 կամ ավելի</string>
     <string name="submit_bad_url">Մուտքագրեք վավեր http(s) հղում</string>
     <string name="submit_by">Ձեր անունը</string>
     <string name="submit_categories_failed">Չհաջողվեց բեռնել կատեգորիաները՝ %1$s</string>
@@ -27,10 +26,10 @@
     <string name="submit_required">Պարտադիր</string>
     <string name="submit_rom_version">ROM-ի տարբերակ</string>
     <string name="submit_send">Ուղարկել</string>
-    <string name="submit_size_mb">Ֆայլի չափը MB-ով (ընտրողական)</string>
-    <string name="submit_success">Շնորհակալությո՜ւն։ Ձեր ROM-ը ուղարկվեց և ստուգումից հետո կհայտնվի կատալոգում։</string>
+    <string name="submit_success">Շնորհակալությո՜ւն։ Ձեր ROM-ը ուղարկվեց և ստուգումից հետո կհայտնվի կատալոգում։\n\nՈւղարկված նյութի մշակումը տևում է մինչև 48 ժամ։</string>
     <string name="submit_title">Ուղարկել ROM</string>
     <string name="submit_url">Ներբեռնման URL</string>
     <string name="submit_variant">Տարբերակ</string>
     <string name="submit_version">Տարբերակի կատեգորիա</string>
+    <string name="submit_android_version">Android-ի տարբերակ (ոչ պարտադիր)</string>
 </resources>

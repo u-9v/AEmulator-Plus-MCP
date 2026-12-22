@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Заставка</string>
+    <string name="splash_default_title">Заставка за замовчуванням</string>
+    <string name="splash_app_default">Як у застосунку</string>
+    <string name="splash_none">Немає</string>
+    <string name="splash_firmware">З прошивки</string>
+    <string name="splash_firmware_splash">З прошивки: splash</string>
+    <string name="splash_firmware_logo">З прошивки: logo</string>
+    <string name="splash_custom">Власне зображення</string>
+    <string name="splash_choose">Вибрати зображення…</string>
+    <string name="splash_bad_image">Не вдалося прочитати файл як зображення, заставку або розділ logo</string>
+</resources>

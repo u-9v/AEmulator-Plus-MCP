@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shot_title">Screenshots</string>
+    <string name="shot_sub">Saved in the phone’s “Pictures/%1$s”</string>
+    <string name="shot_app">As in the app settings</string>
+    <string name="shot_app_sub">Saved where the app settings say</string>
+    <string name="shot_card">The machine’s own folder</string>
+    <string name="shot_card_sub">Saved in “AEmulator/%1$s/Pictures”, where the guest sees them</string>
+    <string name="shot_public">Phone’s Pictures</string>
+    <string name="shot_public_sub">Saved in the phone’s “Pictures/AEmulator”</string>
+    <string name="shot_machine">Inside the app</string>
+    <string name="shot_machine_sub">Saved in the machine’s own folder inside the app</string>
+    <string name="shot_choose">Choose a folder…</string>
+    <string name="shot_off">Do not save</string>
+    <string name="shot_off_sub">Screenshots are not saved</string>
+    <string name="shot_folder_label">Folder under Pictures</string>
+    <string name="shot_folder_hint">For example AEmulator/Galaxy S3</string>
+</resources>

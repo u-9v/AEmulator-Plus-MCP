@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">ভার্চুয়াল মেশিনে সংরক্ষণ</string>
+    <string name="share_header_one">“%1$s” আপনার বেছে নেওয়া VM-এর SD কার্ডে সংরক্ষিত হবে।</string>
+    <string name="share_header_many">%1$dটি ফাইল আপনার বেছে নেওয়া VM-এর SD কার্ডে সংরক্ষিত হবে।</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">এখনও কোনো ভার্চুয়াল মেশিন নেই। আগে AEmulator Plus-এ ফার্মওয়্যার ইমপোর্ট করুন।</string>
+    <string name="share_no_files">এই শেয়ারে সংরক্ষণের মতো কোনো ফাইল নেই।</string>
+    <string name="share_choose_folder">SD কার্ড · %1$s</string>
+    <string name="share_save_here">এখানে সংরক্ষণ</string>
+    <string name="share_saving">সংরক্ষণ হচ্ছে…</string>
+    <string name="share_saved_one">“%1$s” %2$s-এ সংরক্ষিত হয়েছে</string>
+    <string name="share_saved_many">%1$dটি ফাইল %2$s-এ সংরক্ষিত হয়েছে</string>
+    <string name="share_card_unavailable">এই VM-এর SD কার্ড ফোল্ডার খোলা যাচ্ছে না। AEmulator Plus-এর ফোনের স্টোরেজ ব্যবহারের অনুমতি আছে কিনা দেখুন।</string>
+</resources>

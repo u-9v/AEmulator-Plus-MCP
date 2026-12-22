@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Radio dan kad SIM</string>
+    <string name="radio_off">Telefon ini tiada radio contohan: ia dimatikan dalam tetapan VM (Radio), atau Firefox OS belum dimulakan.</string>
+    <string name="radio_sim">Kad SIM</string>
+    <string name="radio_sim_ready">Dimasukkan dan sedia</string>
+    <string name="radio_sim_absent">Tiada kad SIM</string>
+    <string name="radio_sim_pin">Dikunci, meminta PIN (1234)</string>
+    <string name="radio_sim_puk">Disekat, meminta PUK (12345678)</string>
+    <string name="radio_signal">Isyarat: %1$d daripada 31</string>
+    <string name="m_call_hangup">Pemanggil meletakkan telefon</string>
+    <string name="m_call_no_call">Tiada panggilan</string>
+    <string name="m_call_not_ready">Telefon tidak boleh menerima panggilan sekarang: radio dimatikan, tiada kad SIM boleh guna, atau Firefox OS belum bersambung ke modem</string>
+</resources>

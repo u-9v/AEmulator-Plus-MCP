@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">หน้าจอเริ่มต้น</string>
+    <string name="splash_default_title">หน้าจอเริ่มต้นตามค่าเริ่มต้น</string>
+    <string name="splash_app_default">ค่าเริ่มต้นของแอป</string>
+    <string name="splash_none">ไม่มี</string>
+    <string name="splash_firmware">จากเฟิร์มแวร์</string>
+    <string name="splash_firmware_splash">จากเฟิร์มแวร์: splash</string>
+    <string name="splash_firmware_logo">จากเฟิร์มแวร์: logo</string>
+    <string name="splash_custom">รูปภาพกำหนดเอง</string>
+    <string name="splash_choose">เลือกรูปภาพ…</string>
+    <string name="splash_bad_image">อ่านไฟล์นี้เป็นรูปภาพ, splash หรือพาร์ติชัน logo ไม่ได้</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Tallenna virtuaalikoneeseen</string>
+    <string name="share_header_one">”%1$s” tallennetaan valitsemasi VM:n SD-kortille.</string>
+    <string name="share_header_many">%1$d tiedostoa tallennetaan valitsemasi VM:n SD-kortille.</string>
+    <string name="share_vm_id">Tunnus: %1$s</string>
+    <string name="share_no_vms">Virtuaalikoneita ei vielä ole. Tuo ensin laiteohjelmisto AEmulator Plussassa.</string>
+    <string name="share_no_files">Tässä jaossa ei ole tallennettavaa tiedostoa.</string>
+    <string name="share_choose_folder">SD-kortti · %1$s</string>
+    <string name="share_save_here">Tallenna tähän</string>
+    <string name="share_saving">Tallennetaan…</string>
+    <string name="share_saved_one">”%1$s” tallennettu kansioon %2$s</string>
+    <string name="share_saved_many">%1$d tiedostoa tallennettu kansioon %2$s</string>
+    <string name="share_card_unavailable">Tämän VM:n SD-korttikansiota ei voi avata. Tarkista, että AEmulator Plus saa käyttää puhelimen tallennustilaa.</string>
+</resources>

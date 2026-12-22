@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Oppstartsanimasjon</string>
+    <string name="bootanim_firmware">Fastvarens standard</string>
+    <string name="bootanim_custom">Egendefinert zip (%1$s), brukes fra neste start</string>
+    <string name="bootanim_choose">Importer bootanimation.zip…</string>
+    <string name="bootanim_hint">Zip-filen installeres som bootanimation.zip der Android leter etter den, og standardprogrammet for oppstartsanimasjon brukes, uansett hva fastvaren vanligvis starter (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Dette er ikke en oppstartsanimasjon: %1$s</string>
+</resources>

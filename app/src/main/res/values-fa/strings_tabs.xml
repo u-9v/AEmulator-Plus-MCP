@@ -16,4 +16,6 @@
     <string name="tab_split_action">جدا کردن</string>
     <string name="tab_bar_hide">پنهان کردن نوار زبانهها</string>
     <string name="tab_bar_show">نمایش نوار زبانهها</string>
+    <string name="tab_status_booting">در حال راه‌اندازی</string>
+    <string name="tab_status_failed">راه‌اندازی ناموفق</string>
 </resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Garşylaýyş ekrany</string>
+    <string name="splash_default_title">Deslapky garşylaýyş ekrany</string>
+    <string name="splash_app_default">Programmanyň deslapkysy</string>
+    <string name="splash_none">Ýok</string>
+    <string name="splash_firmware">Enjam programmasyndan</string>
+    <string name="splash_firmware_splash">Enjam programmasyndan: splash</string>
+    <string name="splash_firmware_logo">Enjam programmasyndan: logotip</string>
+    <string name="splash_custom">Ýörite surat</string>
+    <string name="splash_choose">Surat saýla…</string>
+    <string name="splash_bad_image">Bu faýly surat, splash ýa-da logotip bölümi hökmünde okap bolmady</string>
+</resources>

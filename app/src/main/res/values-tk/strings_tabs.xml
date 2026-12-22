@@ -16,4 +16,6 @@
     <string name="tab_split_action">Aýyr</string>
     <string name="tab_bar_hide">Goýma panelini gizle</string>
     <string name="tab_bar_show">Goýma panelini görkez</string>
+    <string name="tab_status_booting">Ýüklenýär</string>
+    <string name="tab_status_failed">Ýüklenmedi</string>
 </resources>

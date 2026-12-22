@@ -12,7 +12,7 @@ final class NativeInputStream extends InputStream {
     private final InputStream src;
     private final int codec;
     private long h;
-    private final byte[] in = new byte[IN_CAP];
+    private final byte[] in;
     private int inPos, inLen;
     private boolean srcEof, done;
     private final int[] res = new int[3];
@@ -23,8 +23,17 @@ final class NativeInputStream extends InputStream {
     private long decNs, srcNs, srcBytes, decSteps, srcReads;
 
     NativeInputStream(int codec, InputStream src) throws IOException {
+        this(codec, src, IN_CAP);
+    }
+
+    /**
+     * [inCap] is the size of the input buffer: a zip entry of a few hundred bytes does not need 256 KB (a firmware tree is tens of
+     * thousands of such entries, each one zeroed and thrown away). Clamped to 4 KB .. 256 KB.
+     */
+    NativeInputStream(int codec, InputStream src, int inCap) throws IOException {
         this.codec = codec;
         this.src = src;
+        this.in = new byte[Math.max(4096, Math.min(inCap, IN_CAP))];
         this.h = NativeArc.decOpen(codec);
     }
 

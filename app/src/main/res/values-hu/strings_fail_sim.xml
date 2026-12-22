@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Firmware-hiba kiváltása</string>
+    <string name="m_modem_recover">Összeomlott modem helyreállítása</string>
+    <string name="fail_title">Firmware-hiba kiváltása</string>
+    <string name="fail_subtitle">A megnyitott firmware saját összeomlási, recovery, RIL/Radio HAL vagy Verified Boot mechanizmusait indítja el. A nem támogatott lehetőségek le vannak tiltva.</string>
+    <string name="fail_supported_via">Támogatott: %1$s</string>
+    <string name="fail_unsupported_prefix">Nem támogatott: %1$s</string>
+    <string name="fail_unsup_not_android">Csak elindult Android alatt érhető el.</string>
+    <string name="fail_unsup_radio_off">A rádióemuláció ki van kapcsolva a VM beállításaiban.</string>
+    <string name="fail_unsup_no_telephony">Ebben a firmware-ben nincs telefónia/RIL réteg (csak Wi-Fi vagy ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Ezen a VM-en nincs telepítve recovery.img (/sbin/recovery).</string>
+    <string name="fail_unsup_no_prompt_wipe">A telepített recovery (%1$s) nem támogatja a --prompt_and_wipe_data kapcsolót.</string>
+    <string name="fail_unsup_no_update_pkg">A telepített recovery (%1$s) nem támogatja a --update_package kapcsolót.</string>
+    <string name="fail_unsup_avb_api">A Verified Boot (ro.boot.verifiedbootstate) Android 6.0 (API 23) vagy újabb rendszert igényel (ez a firmware API %1$d).</string>
+    <string name="fail_modem_title">Modemösszeomlás (CP crash)</string>
+    <string name="fail_modem_sub">Leállítja a vendég Radio HAL szolgáltatását (API 26+), vagy RIL_UNSOL_MODEM_RESTART üzenetet küld és bontja a /dev/socket/rild kapcsolatot, így a telefónia a valódi modemösszeomlási úton halad.</string>
+    <string name="fail_modem_crashed_badge">A modem jelenleg összeomlott (nincs szolgáltatás)</string>
+    <string name="fail_modem_mode">Viselkedés összeomláskor</string>
+    <string name="fail_modem_mode_ssr">Alrendszer-újraindítás (6 mp múlva helyreáll)</string>
+    <string name="fail_modem_mode_permanent">Tartós összeomlás (helyreállításig offline)</string>
+    <string name="fail_modem_trigger">Modem összeomlasztása</string>
+    <string name="fail_modem_recover">Modem helyreállítása</string>
+    <string name="fail_modem_crashed_toast">Modemösszeomlás kiváltva a vendég telefóniájában</string>
+    <string name="fail_modem_recovered_toast">Modem helyreállítva</string>
+    <string name="fail_corrupt_title">„Az Android rendszer nem tölthető be” recovery</string>
+    <string name="fail_corrupt_sub">Újraindít a firmware valódi /sbin/recovery programjába --prompt_and_wipe_data és --reason kapcsolóval, így a recovery a saját sérültadat-üzenetét jeleníti meg.</string>
+    <string name="fail_corrupt_reason">Recovery --reason jelző</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Újraindítás a recovery üzenetébe</string>
+    <string name="fail_avb_green">Zöld (ellenőrzött / zárolt)</string>
+    <string name="fail_avb_yellow">Sárga (egyéni kulcs / zárolt)</string>
+    <string name="fail_avb_orange">Narancs (feloldott rendszerbetöltő)</string>
+    <string name="fail_avb_red">Piros (dm-verity eio / sérült)</string>
+    <string name="fail_update_title">Sikertelen frissítés (valódi recovery)</string>
+    <string name="fail_update_sub">Hibás frissítőcsomagot készít a /cache/recovery/ mappába, és --update_package kapcsolóval a valódi /sbin/recovery programba indít újra, így a recovery maga hibázik.</string>
+    <string name="fail_update_kind">Hibás csomag</string>
+    <string name="fail_update_kind_sig">Aláíratlan OTA zip (aláírás-ellenőrzési hiba)</string>
+    <string name="fail_update_kind_corrupt">Sérült / csonka zip (archívummegnyitási hiba)</string>
+    <string name="fail_update_kind_missing">Hiányzó csomagútvonal (a fájl nem nyitható meg)</string>
+    <string name="fail_update_kind_status7">A frissítőszkript 7-es kóddal lép ki (ERROR: 7 custom/eng recovery alatt)</string>
+    <string name="fail_update_trigger">Újraindítás és sikertelen frissítés recovery alatt</string>
+    <string name="vs_avb_state">Rendszerbetöltő állapota</string>
+    <string name="vs_boot_stock">Gyári (változatlan)</string>
+    <string name="vs_avb_state_sub">Amit a vendég az ellenőrzött indításról jelent: indítási tulajdonságok, /proc/cmdline, Android 7+ alatt kulcstanúsítás (újra kiadott tanúsítványok). Csak offline ellenőrzések. A gyári semmit sem módosít. A következő indításkor lép életbe.</string>
+    <string name="vs_avb_state_unsupported">Android 6.0 (API 23) vagy újabb szükséges (ez a firmware API %1$d).</string>
+</resources>

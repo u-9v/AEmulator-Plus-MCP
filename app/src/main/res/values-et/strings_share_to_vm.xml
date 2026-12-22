@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Salvesta virtuaalmasinasse</string>
+    <string name="share_header_one">„%1$s“ salvestatakse valitud VM-i SD-kaardile.</string>
+    <string name="share_header_many">Valitud VM-i SD-kaardile salvestatakse %1$d faili.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Virtuaalmasinaid veel pole. Importige esmalt AEmulator Plusis püsivara.</string>
+    <string name="share_no_files">Selles jagamises pole salvestatavat faili.</string>
+    <string name="share_choose_folder">SD-kaart · %1$s</string>
+    <string name="share_save_here">Salvesta siia</string>
+    <string name="share_saving">Salvestamine…</string>
+    <string name="share_saved_one">„%1$s“ salvestatud: %2$s</string>
+    <string name="share_saved_many">Salvestatud %1$d faili: %2$s</string>
+    <string name="share_card_unavailable">Selle VM-i SD-kaardi kausta ei saa avada. Kontrollige, et AEmulator Plusil oleks lubatud telefoni mäluruumi kasutada.</string>
+</resources>

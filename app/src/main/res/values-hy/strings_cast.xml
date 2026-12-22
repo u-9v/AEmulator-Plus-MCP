@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Հեռարձակել</string>
+    <string name="cast_hint">Նվագարկվում է այս VM-ի Chromecast ընդունիչում։ Այն Cast մեդիա նվագարկիչը բեռնում է Google-ից, ուստի VM-ին ինտերնետ է պետք։ Այլ սարքերը նույնպես կարող են սովորական եղանակով հեռարձակել դրան, երբ տեսնեն այն։</string>
+    <string name="cast_url">Տեսանյութի, աուդիոյի կամ նկարի վեբ հասցե</string>
+    <string name="cast_url_go">Հեռարձակել</string>
+    <string name="cast_file">Ընտրել ֆայլ…</string>
+    <string name="cast_busy">Աշխատում է… ընդունիչի նվագարկիչի գործարկումը կարող է որոշ ժամանակ տևել</string>
+    <string name="cast_idle">Միացված չէ</string>
+    <string name="cast_waiting">Սպասում է, որ ընդունիչը սկսի լսել (127.0.0.1:8009)… վերջին պատասխանը՝ %1$s</string>
+    <string name="cast_reconnect">Միանալ</string>
+    <string name="cast_connected">Միացված է, ոչինչ չի նվագարկվում</string>
+    <string name="cast_play">Նվագարկել</string>
+    <string name="cast_pause">Դադար</string>
+    <string name="cast_stop">Կանգնեցնել</string>
+    <string name="cast_volume">Ձայնի ուժգնություն</string>
+    <string name="cast_end">Դադարեցնել հեռարձակումը</string>
+</resources>

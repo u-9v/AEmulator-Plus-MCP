@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Радио жана SIM карта</string>
+    <string name="radio_off">Бул телефондо эмуляцияланган радио жок: ал VM жөндөөлөрүндө (Радио) өчүрүлгөн же Firefox OS али ишке кире элек.</string>
+    <string name="radio_sim">SIM карта</string>
+    <string name="radio_sim_ready">Салынган жана даяр</string>
+    <string name="radio_sim_absent">SIM карта жок</string>
+    <string name="radio_sim_pin">Кулпуланган, PIN сурайт (1234)</string>
+    <string name="radio_sim_puk">Бөгөттөлгөн, PUK сурайт (12345678)</string>
+    <string name="radio_signal">Сигнал: 31ден %1$d</string>
+    <string name="m_call_hangup">Чалып жаткан адам трубканы коёт</string>
+    <string name="m_call_no_call">Чалуу жок</string>
+    <string name="m_call_not_ready">Телефон азыр чалуу кабыл ала албайт: радио өчүк, жарактуу SIM карта жок же Firefox OS модемге али туташа элек</string>
+</resources>

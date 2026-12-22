@@ -10,15 +10,13 @@
     <string name="submit_rom_version">ROMバージョン</string>
     <string name="submit_device">デバイス</string>
     <string name="submit_url">ダウンロードURL</string>
-    <string name="submit_size_mb">ファイルサイズ（MB、任意）</string>
     <string name="submit_emulator">エミュレーターのバージョン（任意）</string>
     <string name="submit_by">お名前</string>
     <string name="submit_notes">メモ（任意）</string>
     <string name="submit_send">投稿</string>
     <string name="submit_required">必須</string>
     <string name="submit_bad_url">有効なhttp(s)リンクを入力してください</string>
-    <string name="submit_bad_size">0以上の数値を入力してください</string>
-    <string name="submit_success">ありがとうございます！ROMを投稿しました。審査後にカタログに表示されます。</string>
+    <string name="submit_success">ありがとうございます！ROMを投稿しました。審査後にカタログに表示されます。\n\n投稿の処理には最大48時間かかります。</string>
     <string name="submit_another">続けて投稿</string>
     <string name="submit_close">閉じる</string>
     <string name="submit_categories_failed">カテゴリを読み込めませんでした: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">投稿者: %1$s</string>
     <string name="submit_not_direct_title">直接リンクが必要です</string>
     <string name="submit_not_direct_text">投稿には ROM ファイルへの直接ダウンロードリンクが必要です。Web ページへのリンクや、先にページを開く必要があるファイルホストは受け付けません。\n\nアップロードには archive.org がおすすめです。</string>
+    <string name="submit_android_version">Androidのバージョン（任意）</string>
 </resources>

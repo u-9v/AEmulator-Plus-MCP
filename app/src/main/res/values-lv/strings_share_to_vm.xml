@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Saglabāt virtuālajā mašīnā</string>
+    <string name="share_header_one">“%1$s” tiks saglabāts izvēlētās VM SD kartē.</string>
+    <string name="share_header_many">Failu skaits, kas tiks saglabāti izvēlētās VM SD kartē: %1$d.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Virtuālo mašīnu vēl nav. Vispirms importējiet programmaparatūru lietotnē AEmulator Plus.</string>
+    <string name="share_no_files">Šajā kopīgojumā nav saglabājama faila.</string>
+    <string name="share_choose_folder">SD karte · %1$s</string>
+    <string name="share_save_here">Saglabāt šeit</string>
+    <string name="share_saving">Saglabā…</string>
+    <string name="share_saved_one">“%1$s” saglabāts: %2$s</string>
+    <string name="share_saved_many">Saglabātie faili: %1$d, %2$s</string>
+    <string name="share_card_unavailable">Nevar atvērt šīs VM SD kartes mapi. Pārbaudiet, vai AEmulator Plus ir atļauts izmantot tālruņa krātuvi.</string>
+</resources>

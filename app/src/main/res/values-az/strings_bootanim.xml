@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Yüklənmə animasiyası</string>
+    <string name="bootanim_firmware">Proqram təminatının standartı</string>
+    <string name="bootanim_custom">Xüsusi zip (%1$s), növbəti başlatmadan istifadə olunur</string>
+    <string name="bootanim_choose">bootanimation.zip idxal et…</string>
+    <string name="bootanim_hint">Zip Android-in axtardığı yerə bootanimation.zip kimi quraşdırılır və proqram təminatının adətən nə başlatmasından (samsungani, playlogos1) asılı olmayaraq standart yüklənmə animasiyası proqramı istifadə edilir.</string>
+    <string name="bootanim_bad_zip">Bu yüklənmə animasiyası deyil: %1$s</string>
+</resources>

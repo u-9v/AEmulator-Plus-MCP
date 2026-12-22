@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Радио и SIM карта</string>
+    <string name="radio_off">Този телефон няма емулирано радио: то е изключено в настройките на VM (Радио) или Firefox OS още не е стартирала.</string>
+    <string name="radio_sim">SIM карта</string>
+    <string name="radio_sim_ready">Поставена и готова</string>
+    <string name="radio_sim_absent">Няма SIM карта</string>
+    <string name="radio_sim_pin">Заключена, иска PIN (1234)</string>
+    <string name="radio_sim_puk">Блокирана, иска PUK (12345678)</string>
+    <string name="radio_signal">Сигнал: %1$d от 31</string>
+    <string name="m_call_hangup">Обаждащият се затваря</string>
+    <string name="m_call_no_call">Няма обаждане</string>
+    <string name="m_call_not_ready">Телефонът не може да приеме обаждане сега: радиото е изключено, няма използваема SIM карта или Firefox OS още не се е свързала с модема</string>
+</resources>

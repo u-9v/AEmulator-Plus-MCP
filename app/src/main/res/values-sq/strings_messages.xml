@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: nuk ka ndarje sistemi në MBR</string>
     <string name="warn_arm64">Firmware 64-bit: mbështetet vetëm ARM 32-bit.</string>
     <string name="warn_no_healthd">Nuk ka healthd në planin e nisjes (/sbin/healthd mungon; ramdisk u kapërcye gjatë importimit?): system_server do të ngecë në BatteryService.</string>
+    <string name="imp_castos_missing_library">CastOS: mungon %1$s. Ramdisk-u i boot.img duhet të ketë glibc dhe libc++: përdorni boot.img që i takon këtij sistemi.</string>
+    <string name="vmfail_castos_program_exited">Animacioni i nisjes së CastOS dështoi (kodi %1$s). Shihni regjistrin boot_animation te dosja e regjistrave të VM-së.</string>
 </resources>

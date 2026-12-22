@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Μετάδοση</string>
+    <string name="cast_hint">Αναπαράγεται στον δέκτη Chromecast αυτής της VM. Φορτώνει την εφαρμογή αναπαραγωγής Cast από την Google, οπότε η VM χρειάζεται internet. Και άλλες συσκευές μπορούν να μεταδίδουν σε αυτήν με τον συνήθη τρόπο, όταν τη βλέπουν.</string>
+    <string name="cast_url">Διεύθυνση web βίντεο, ήχου ή εικόνας</string>
+    <string name="cast_url_go">Μετάδοση</string>
+    <string name="cast_file">Επιλογή αρχείου…</string>
+    <string name="cast_busy">Γίνεται επεξεργασία… ο δέκτης ίσως αργήσει να ξεκινήσει την αναπαραγωγή</string>
+    <string name="cast_idle">Δεν υπάρχει σύνδεση</string>
+    <string name="cast_waiting">Αναμονή να αρχίσει ο δέκτης να ακούει (127.0.0.1:8009)… τελευταία απάντηση: %1$s</string>
+    <string name="cast_reconnect">Σύνδεση</string>
+    <string name="cast_connected">Συνδέθηκε, δεν αναπαράγεται τίποτα</string>
+    <string name="cast_play">Αναπαραγωγή</string>
+    <string name="cast_pause">Παύση</string>
+    <string name="cast_stop">Διακοπή</string>
+    <string name="cast_volume">Ένταση</string>
+    <string name="cast_end">Διακοπή μετάδοσης</string>
+</resources>

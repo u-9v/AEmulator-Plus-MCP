@@ -8,7 +8,7 @@ import java.io.RandomAccessFile
 
 /**
  * Recovery mode: the ramdisk of a recovery.img (stock, TWRP, OrangeFox, CWM…) unpacked into <image>/recovery.
- * The VM runs its /sbin/recovery under translator (or natively on arm64/aarch32) sharing the framebuffer and touch.
+ * The VM runs its /sbin/recovery under translator sharing the framebuffer and touch.
  */
 object RecoveryImage {
     fun dir(paths: VmPaths) = File(paths.dir, "recovery")
@@ -174,11 +174,15 @@ object RecoveryImage {
      *    so it ran past the end of it and died with SIGSEGV in gr_init (exit code 139).
      * No GUEST_INPUT: recovery reads its keys and touch from the FIFO ([InputService.openRecoveryFifo]).
      */
-    fun translatorEnv(arch: GuestArch, width: Int, height: Int, fbInfo: File? = null, inputInfo: File? = null, protocolB: Boolean = false): Map<String, String> {
+    fun translatorEnv(arch: GuestArch, width: Int, height: Int, fbInfo: File? = null, inputInfo: File? = null, protocolB: Boolean = false,
+                      fb32: Boolean = false): Map<String, String> {
         val m = LinkedHashMap<String, String>()
         m["GUEST_FB_W"] = width.toString()
         m["GUEST_FB_H"] = height.toString()
-        m[TranslatorModes.FB_PAGES] = "2"
+        // A minui that draws 32-bit pixels whatever the driver says (see [drawsOnly32Bit]) is told 32 bpp from the first
+        // FBIOGET. No second page for it: with GUEST_FB_PAGES=2 the translator would then report four 32-bit screens
+        // (smem_len), twice what the fb0 file holds. With one page minui draws into memory and copies each frame.
+        if (fb32) m[TranslatorModes.FB_32BPP] = "1" else m[TranslatorModes.FB_PAGES] = "2"
         if (TRANSLATOR_HANDLES_RECOVERY_HW) {
             fbInfo?.let { m[TranslatorModes.FB_INFO] = it.absolutePath }
             inputInfo?.let { m[TranslatorModes.INPUT_INFO] = it.absolutePath }
@@ -223,10 +227,12 @@ object RecoveryImage {
         /** human-readable notes for the VM log */
         val notes: List<String> = emptyList(),
         val preloadedTouchProtocolB: Boolean = false,
+        /** the translator has to report a 32 bpp framebuffer; [format] is then final (see [drawsOnly32Bit]) */
+        val fb32: Boolean = false,
     )
 
     /** Runtime pieces the ramdisk lacks: device nodes qemu emulates, mount points, the shared framebuffer. */
-    fun prepare(paths: VmPaths, sdcard: File?, log: (String) -> Unit = {}, api: Int = 0, settings: VmSettings? = null, translated: Boolean = true): Prepared {
+    fun prepare(paths: VmPaths, sdcard: File?, log: (String) -> Unit = {}, api: Int = 0, settings: VmSettings? = null): Prepared {
         val r = dir(paths)
         // Added 2026-12-16: the ramdisk's absolute links (etc -> /system/etc ...) must point inside this tree, see [relinkAbsoluteSymlinks]
         relinkAbsoluteSymlinks(r, log)
@@ -234,7 +240,7 @@ object RecoveryImage {
         runCatching { RandomAccessFile(framebufferPage(paths), "rw").use { it.writeInt(-1) } }
         // no tty0 for Cupcake and later: minui gives up on graphics when it opens one but KDSETMODE fails; without it, it skips
         // the step. Android 1.0 / 1.1 are the other way round: their minui needs the node and the translator answers its ioctls
-        if (translated && TRANSLATOR_ANSWERS_TTY && needsTty0(api)) {
+        if (TRANSLATOR_ANSWERS_TTY && needsTty0(api)) {
             runCatching {
                 val tty = File(r, "dev/tty0")
                 if (!tty.isFile) { tty.delete(); tty.createNewFile() }
@@ -308,7 +314,7 @@ sysfs /sys sysfs rw,relatime 0 0
         }
         runCatching { fbInfo(paths).delete(); inputInfo(paths).delete() }
         ensureRecoveryFstab(r, log)
-        return prepareStatic(r, log, api, translated && TRANSLATOR_HANDLES_RECOVERY_HW)
+        return prepareStatic(r, log, api, TRANSLATOR_HANDLES_RECOVERY_HW)
     }
 
     // ---- statically linked recoveries (stock AOSP / vendor ones) --------------------------------------------
@@ -401,10 +407,13 @@ sysfs /sys sysfs rw,relatime 0 0
         if (translatorDoesHw) {
             // evdev probes and the framebuffer pitch are answered by the translator (guest_input.c, guest_fb.c); the pixel format
             // and the touch protocol come back through the info files while the recovery runs (GuestVm)
-            val api2 = chooseFormat(api, null) { false }
+            val fb32 = drawsOnly32Bit(api, data) && !looksLikeTwrp(r, data)
+            // RGBX_8888 is what AOSP's minui draws unless the board was built for another order
+            val api2 = if (fb32) 1 else chooseFormat(api, null) { false }
+            if (fb32) notes += "framebuffer reported as 32 bpp (this recovery draws 32-bit pixels whatever the driver says)"
             notes += "input probes and framebuffer pitch answered by the translator"
             notes.forEach { log("recovery: $it") }
-            return Prepared(format = api2, notes = notes)
+            return Prepared(format = api2, notes = notes, fb32 = fb32)
         }
         // the input FIFO cannot answer EVIOCG* ioctls; vendor recoveries that probe the device (LG: EVIOCGNAME,
         // EVIOCGBIT(EV_ABS) and EVIOCGBIT(0)) would close it and run without any input at all
@@ -420,6 +429,14 @@ sysfs /sys sysfs rw,relatime 0 0
         notes.forEach { log("recovery: $it") }
         return Prepared(touchProtocolB = mask and 1 != 0, format = format, notes = notes)
     }
+
+    /**
+     * Android 5.0+ minui prints what FBIOGET_VSCREENINFO answered as "(possibly inaccurate)" and then draws 32-bit pixels,
+     * while it takes the row pitch and the pixel size from the driver. Told RGB565 it draws a scrambled screen (Huawei
+     * JAT-L41, EMUI 9.1: "surface_blit, pixel_bytes error", rows written at half the pitch).
+     */
+    internal fun drawsOnly32Bit(api: Int, bin: ByteArray): Boolean =
+        api >= 21 && String(bin, Charsets.ISO_8859_1).contains("fb0 reports (possibly inaccurate)")
 
     /**
      * The pixel format the screen view should read the recovery's framebuffer in (0 RGB565, 1 RGBX_8888, 2 BGRA_8888), or null
@@ -527,12 +544,11 @@ sysfs /sys sysfs rw,relatime 0 0
      * (LG L34C, KitKat, exit code 139 in 0.075 s). That was fixed for static i386 recoveries only; a static ARM one under the
      * translator has exactly the same libc and was left out. Not needed (or possible) for:
      *  - a 64-bit recovery: the native engine serves the area itself (AEMU64_PROPS);
-     *  - a recovery run natively on an AArch32 host: it has no -L root for /dev/__properties__ to live in;
      *  - a dynamic ARM recovery (TWRP, OrangeFox): its libc is the firmware's and librecshim covers it, and LD_PRELOAD (which the
      *    runner's wrapper has to drop) is what keeps those shims working.
      */
-    internal fun needsPropertyArea(bin: File, arch: GuestArch, is64: Boolean, native32: Boolean): Boolean {
-        if (is64 || native32) return false
+    internal fun needsPropertyArea(bin: File, arch: GuestArch, is64: Boolean): Boolean {
+        if (is64) return false
         return when (arch) {
             GuestArch.X86 -> true
             GuestArch.ARM -> runCatching { isStaticArmElf(bin.readBytes()) }.getOrDefault(false)
@@ -1066,6 +1082,31 @@ sysfs /sys sysfs rw,relatime 0 0
         if (ok) log("recovery: /etc/recovery.fstab was missing, copied from ${src.relativeTo(r).path}")
         return ok
     }
+
+    /**
+     * Added 2026-12-18 (Motorola ThinkPhone, A/B, stock recovery, exit 134 after 0.035 s: "Error updating for slotselect",
+     * "failed to load fstab from '/etc/recovery.fstab'", then "Check failed: !fstab.empty()"). libfs_mgr turns every
+     * "slotselect" line of an fstab into "<partition>_a" / "_b" from ro.boot.slot_suffix (or androidboot.slot_suffix of the
+     * kernel command line) and refuses the WHOLE file when it finds neither. The recovery has no bootloader, so nothing sets it.
+     * True when one of the recovery's fstab files carries a slotselect flag, i.e. when the property is needed.
+     */
+    internal fun fstabNeedsSlotSuffix(r: File): Boolean {
+        for (name in listOf("etc/recovery.fstab", "system/etc/recovery.fstab", "res/recovery.fstab", "etc/twrp.fstab", "system/etc/twrp.fstab", "vendor/etc/recovery.fstab")) {
+            val f = guestFile(r, name)?.takeIf { it.isFile } ?: continue
+            val hit = runCatching {
+                f.readLines().any { line ->
+                    val t = line.trim()
+                    !t.startsWith("#") && Regex("(^|[\\s,:;])slotselect(_other)?($|[\\s,:;])").containsMatchIn(t)
+                }
+            }.getOrDefault(false)
+            if (hit) return true
+        }
+        return false
+    }
+
+    /** Properties the recovery's own area needs on top of the ramdisk's default.prop (empty for a recovery with a plain fstab). */
+    internal fun recoveryBootProps(r: File): Map<String, String> =
+        if (fstabNeedsSlotSuffix(r)) linkedMapOf("ro.boot.slot_suffix" to "_a", "ro.boot.slot" to "a") else emptyMap()
 
     /** [path] inside the recovery root [r], following the ramdisk's symlinks as the guest sees them (absolute = under [r]). */
     private fun guestFile(r: File, path: String): File? {

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Enjam programmasynyň näsazlygyny döret</string>
+    <string name="m_modem_recover">Ýykylan modemi dikelt</string>
+    <string name="fail_title">Enjam programmasynyň näsazlygyny döret</string>
+    <string name="fail_subtitle">Häzir açyk enjam programmasynyň öz ýykylma, dikeldiş, RIL/Radio HAL ýa-da Verified Boot mehanizmlerini işe girizýär. Bu enjam programmasynyň goldamaýan opsiýalary öçürilen.</string>
+    <string name="fail_supported_via">Goldanylýar: %1$s</string>
+    <string name="fail_unsupported_prefix">Goldanylmaýar: %1$s</string>
+    <string name="fail_unsup_not_android">Diňe Android ýüklenen wagty elýeterli.</string>
+    <string name="fail_unsup_radio_off">Radio emulýasiýasy VM sazlamalarynda öçürilen.</string>
+    <string name="fail_unsup_no_telephony">Bu enjam programmasynda telefoniýa/RIL steki ýok (diňe Wi-Fi ýa-da ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Bu VM-de recovery.img (/sbin/recovery) gurnalmadyk.</string>
+    <string name="fail_unsup_no_prompt_wipe">Gurnalan recovery (%1$s) --prompt_and_wipe_data goldamaýar.</string>
+    <string name="fail_unsup_no_update_pkg">Gurnalan recovery (%1$s) --update_package goldamaýar.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) Android 6.0 (API 23) ýa-da has täze wersiýany talap edýär (bu enjam programmasy API %1$d).</string>
+    <string name="fail_modem_title">Modem ýykylmagy (CP crash)</string>
+    <string name="fail_modem_sub">Myhmanyň Radio HAL hyzmatyny (API 26+) togtadýar ýa-da RIL_UNSOL_MODEM_RESTART iberip, /dev/socket/rild-i aýyrýar, şeýlelikde telefoniýa hakyky modem ýykylma ýoluna girýär.</string>
+    <string name="fail_modem_crashed_badge">Modem häzir ýykylan (hyzmat ýok)</string>
+    <string name="fail_modem_mode">Ýykylma wagtyndaky häsiýet</string>
+    <string name="fail_modem_mode_ssr">Kiçi ulgamy täzeden işe girizmek (6 sekuntda awtomatik dikelýär)</string>
+    <string name="fail_modem_mode_permanent">Dowamly ýykylma (dikeldilýänçä oflaýn galýar)</string>
+    <string name="fail_modem_trigger">Modemi ýyk</string>
+    <string name="fail_modem_recover">Modemi dikelt</string>
+    <string name="fail_modem_crashed_toast">Myhman telefoniýasynda modem ýykylmagy döredildi</string>
+    <string name="fail_modem_recovered_toast">Modem dikeldildi</string>
+    <string name="fail_corrupt_title">“Android ulgamyny ýükläp bolmaýar” dikeldişi</string>
+    <string name="fail_corrupt_sub">--prompt_and_wipe_data we --reason bilen bu enjam programmasynyň hakyky /sbin/recovery režimine täzeden ýükleýär, şeýlelikde recovery zaýalanan maglumat baradaky öz habaryny görkezýär.</string>
+    <string name="fail_corrupt_reason">Recovery --reason baýdagy</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Recovery habaryna täzeden ýükle</string>
+    <string name="fail_avb_green">Ýaşyl (barlanan / gulply)</string>
+    <string name="fail_avb_yellow">Sary (ýörite açar / gulply)</string>
+    <string name="fail_avb_orange">Mämişi (gulpy açylan ýükleýji)</string>
+    <string name="fail_avb_red">Gyzyl (dm-verity eio / zaýalanan)</string>
+    <string name="fail_update_title">Şowsuz täzelenme (hakyky recovery)</string>
+    <string name="fail_update_sub">/cache/recovery/ içine şowsuz boljak täzelenme paketini goýýar we --update_package bilen bu enjam programmasynyň hakyky /sbin/recovery režimine täzeden ýükleýär, şeýlelikde recovery tebigy ýagdaýda şowsuz bolýar.</string>
+    <string name="fail_update_kind">Näsaz paket</string>
+    <string name="fail_update_kind_sig">Gol çekilmedik OTA zip (gol barlagy ýalňyşlygy)</string>
+    <string name="fail_update_kind_corrupt">Zaýalanan / kesilen zip (arhiwi açmak ýalňyşlygy)</string>
+    <string name="fail_update_kind_missing">Paket ýoly ýok (faýly açyp bolmaýar)</string>
+    <string name="fail_update_kind_status7">Updater skripti 7 kody bilen çykýar (ýörite/eng recovery-de ERROR: 7)</string>
+    <string name="fail_update_trigger">Täzeden ýükle we recovery-de täzelenmäni şowsuz et</string>
+    <string name="vs_avb_state">Ýükleýjiniň ýagdaýy</string>
+    <string name="vs_boot_stock">Zawod (üýtgedilmedik)</string>
+    <string name="vs_avb_state_sub">Myhmanyň barlanan ýüklenme barada habar berýäni: ýüklenme häsiýetleri, /proc/cmdline we Android 7+ wersiýasynda açar attestasiýasy (täzeden berlen sertifikatlar). Diňe oflaýn barlaglar. Zawod hiç zady üýtgetmeýär. Indiki ýüklenmede ulanylýar.</string>
+    <string name="vs_avb_state_unsupported">Android 6.0 (API 23) ýa-da has täze wersiýa gerek (bu enjam programmasy API %1$d).</string>
+</resources>

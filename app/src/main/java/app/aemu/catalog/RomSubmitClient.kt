@@ -23,15 +23,20 @@ data class RomVariantOption(val id: Int, val name: String, val versions: List<Ro
 data class RomSubmission(
     val variantId: Int, val versionId: Int, val name: String, val romVersion: String, val device: String,
     val submittedBy: String, val downloadUrl: String, val fileSizeBytes: Long?, val emulatorVersion: String?, val notes: String?,
+    /** Sent as `android_version` (added 2026-12-18); blank = not sent. */
+    val androidVersion: String = "",
 ) {
     companion object {
         const val MAX_NAME = 120
         const val MAX_ROM_VERSION = 60
+        const val MAX_ANDROID_VERSION = 40
         const val MAX_DEVICE = 120
         const val MAX_SUBMITTED_BY = 60
         const val MAX_URL = 2048
         const val MAX_EMULATOR = 40
         const val MAX_NOTES = 1000
+        /** A HEAD size under 4 MB is not sent (see [RomSubmitClient.headFileSize]). */
+        const val MIN_REPORTED_SIZE = 4L * 1024 * 1024
     }
 }
 
@@ -66,6 +71,7 @@ object RomSubmitClient {
             put("variant_id", rom.variantId)
             put("version_id", rom.versionId)
             put("name", rom.name)
+            rom.androidVersion.takeIf { it.isNotBlank() }?.let { put("android_version", it) }
             put("rom_version", rom.romVersion)
             put("device", rom.device)
             put("submitted_by", rom.submittedBy)
@@ -153,6 +159,46 @@ object RomSubmitClient {
             } finally { conn.disconnect() }
         }
         false
+    }
+
+    /**
+     * Added 2026-12-18: the size the submission reports is no longer typed in; the app asks the download host itself (from this
+     * phone, a HEAD request, redirects followed like [isDirectFileLink]) and reads Content-Length. Null - so `file_size_bytes` is
+     * not sent - when the host does not answer, gives no length, or the length is under [RomSubmission.MIN_REPORTED_SIZE] (an error page or a
+     * redirect stub rather than the ROM). Never throws except for cancellation: a size is a nicety, it must not block a submission.
+     */
+    suspend fun headFileSize(url: String): Long? = withContext(Dispatchers.IO) {
+        try {
+            var current = CatalogUrls.valid(url) ?: return@withContext null
+            var hop = 0
+            while (true) {
+                coroutineContext.ensureActive()
+                if (isIpLocked(current)) return@withContext null
+                val conn = URL(current).openConnection() as HttpURLConnection
+                try {
+                    conn.requestMethod = "HEAD"
+                    conn.connectTimeout = 15_000
+                    conn.readTimeout = 15_000
+                    conn.instanceFollowRedirects = false
+                    conn.setRequestProperty("User-Agent", CHECK_UA)
+                    conn.setRequestProperty("Accept", "*/*")
+                    conn.setRequestProperty("Accept-Encoding", "identity")
+                    val code = conn.responseCode
+                    if (code in listOf(301, 302, 303, 307, 308)) {
+                        val location = conn.getHeaderField("Location") ?: return@withContext null
+                        if (++hop > 6) return@withContext null
+                        val next = CatalogUrls.valid(URL(URL(current), location).toExternalForm()) ?: return@withContext null
+                        if (current.startsWith("https:", true) && !next.startsWith("https:", true)) return@withContext null
+                        current = next
+                        continue
+                    }
+                    if (code != HttpURLConnection.HTTP_OK) return@withContext null
+                    return@withContext conn.getHeaderFieldLong("Content-Length", -1L).takeIf { it >= RomSubmission.MIN_REPORTED_SIZE }
+                } finally { conn.disconnect() }
+            }
+            null
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) { null }
     }
 
     /** GET when [json] is null, otherwise POST of that JSON body. Redirects are not followed (a POST would lose its body). */

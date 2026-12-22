@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: nincs rendszerpartíció az MBR-ben</string>
     <string name="warn_arm64">64 bites firmware: csak 32 bites ARM támogatott.</string>
     <string name="warn_no_healthd">Nincs healthd a boot tervben (/sbin/healthd hiányzik; a ramdisk kimaradt az importnál?): a system_server elakad a BatteryService-ben.</string>
+    <string name="imp_castos_missing_library">CastOS: hiányzik: %1$s. A boot.img ramdiskjének tartalmaznia kell a glibc és libc++ könyvtárakat: a rendszerhez tartozó boot.img fájlt használja.</string>
+    <string name="vmfail_castos_program_exited">A CastOS indítási animációja meghiúsult (kód: %1$s). Lásd a boot_animation naplót a VM naplómappájában.</string>
 </resources>

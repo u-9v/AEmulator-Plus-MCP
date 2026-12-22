@@ -12,6 +12,14 @@ class ThermalSysfsTest {
     private fun tmp(): File = Files.createTempDirectory("aemu-thermal").toFile()
     private fun temp(root: File) = File(root, "${ThermalSysfs.ZONE}/temp")
 
+    @Test fun powercapIsAnEmptyDirectoryInTheTree() {
+        val root = tmp()
+        ThermalSysfs.apply(root, VmSettings())
+        val d = File(root, "sys/class/powercap")
+        assertTrue(d.isDirectory)
+        assertEquals(0, d.list()!!.size)
+    }
+
     @Test fun passthroughOffServesCoolConstant() {
         val root = tmp()
         assertEquals(30000, ThermalSysfs.apply(root, VmSettings()))

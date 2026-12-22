@@ -55,4 +55,5 @@
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="m_scale_1x_on">Використовувати розмір пікселя 1×</string>
     <string name="m_scale_1x_off">Підігнати екран до вікна</string>
+    <string name="nav_lock">Блокування</string>
 </resources>

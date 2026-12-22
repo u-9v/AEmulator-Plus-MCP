@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Οθόνη υποδοχής</string>
+    <string name="splash_default_title">Προεπιλεγμένη οθόνη υποδοχής</string>
+    <string name="splash_app_default">Προεπιλογή εφαρμογής</string>
+    <string name="splash_none">Καμία</string>
+    <string name="splash_firmware">Από το υλικολογισμικό</string>
+    <string name="splash_firmware_splash">Από το υλικολογισμικό: splash</string>
+    <string name="splash_firmware_logo">Από το υλικολογισμικό: logo</string>
+    <string name="splash_custom">Προσαρμοσμένη εικόνα</string>
+    <string name="splash_choose">Επιλογή εικόνας…</string>
+    <string name="splash_bad_image">Δεν ήταν δυνατή η ανάγνωση του αρχείου ως εικόνα, διαμέρισμα splash ή logo</string>
+</resources>

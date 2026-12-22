@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Кіріспе экран</string>
+    <string name="splash_default_title">Әдепкі кіріспе экран</string>
+    <string name="splash_app_default">Қолданбаның әдепкісі</string>
+    <string name="splash_none">Жоқ</string>
+    <string name="splash_firmware">Микробағдарламадан</string>
+    <string name="splash_firmware_splash">Микробағдарламадан: splash</string>
+    <string name="splash_firmware_logo">Микробағдарламадан: логотип</string>
+    <string name="splash_custom">Арнаулы сурет</string>
+    <string name="splash_choose">Сурет таңдау…</string>
+    <string name="splash_bad_image">Бұл файлды сурет, splash немесе логотип бөлімі ретінде оқу мүмкін болмады</string>
+</resources>

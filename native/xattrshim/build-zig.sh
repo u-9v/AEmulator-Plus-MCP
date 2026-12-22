@@ -11,8 +11,9 @@ STUB=$(mktemp -d)
 trap 'rm -rf "$STUB"' EXIT
 cat > "$STUB/libc.c" <<'C'
 int *__errno(void) { static int e; return &e; }
+char **environ;
 C
-echo 'LIBC { global: __errno; };' > "$STUB/libc.map"
+echo 'LIBC { global: __errno; environ; };' > "$STUB/libc.map"
 T="--target=thumb-linux-musleabi -mcpu=cortex_a8 -mfloat-abi=softfp"
 $ZIG cc $T -fPIC -shared -nostdlib -ffreestanding -fno-builtin -Os \
     -Wl,--version-script,"$STUB/libc.map" -Wl,-soname,libc.so -o "$STUB/libc_stub.so" "$STUB/libc.c"

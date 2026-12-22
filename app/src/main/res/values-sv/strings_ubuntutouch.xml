@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch känns igen, men hittills kan bara 32-bitarsavbildningar (armhf), till exempel 16.04, startas.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Ubuntu Touch-avbildningen saknar Qt (qmlscene), som behövs i första steget.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Ubuntu Touch-sessionen (qmlscene) misslyckades (kod %1$s). Se loggen i VM:ens loggmapp.</string>
+    <string name="vmfail_ubuntutouch_no_container">Ubuntu Touch-avbildningen saknar Android-container (var/lib/lxc/android/system.img), som skalet behöver.</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Raadio ja SIM-kaart</string>
+    <string name="radio_off">Sellel telefonil pole emuleeritud raadiot: see on VM-i seadetes (Radio) välja lülitatud või Firefox OS pole veel käivitunud.</string>
+    <string name="radio_sim">SIM-kaart</string>
+    <string name="radio_sim_ready">Sisestatud ja valmis</string>
+    <string name="radio_sim_absent">SIM-kaart puudub</string>
+    <string name="radio_sim_pin">Lukus, küsib PIN-koodi (1234)</string>
+    <string name="radio_sim_puk">Blokeeritud, küsib PUK-koodi (12345678)</string>
+    <string name="radio_signal">Signaal: %1$d / 31</string>
+    <string name="m_call_hangup">Helistaja lõpetab</string>
+    <string name="m_call_no_call">Kõnet pole</string>
+    <string name="m_call_not_ready">Telefon ei saa praegu kõnet vastu võtta: raadio on väljas, kasutatavat SIM-kaarti pole või Firefox OS pole veel modemiga ühendust loonud</string>
+</resources>

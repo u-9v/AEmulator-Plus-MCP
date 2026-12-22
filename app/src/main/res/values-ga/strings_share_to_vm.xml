@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Sábháil chuig meaisín fíorúil</string>
+    <string name="share_header_one">Sábhálfar “%1$s” ar chárta SD an VM a roghnaíonn tú.</string>
+    <string name="share_header_many">Sábhálfar %1$d comhad ar chárta SD an VM a roghnaíonn tú.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Níl aon mheaisín fíorúil ann fós. Iompórtáil dochtearraí in AEmulator Plus ar dtús.</string>
+    <string name="share_no_files">Níl aon chomhad le sábháil sa chomhroinnt seo.</string>
+    <string name="share_choose_folder">Cárta SD · %1$s</string>
+    <string name="share_save_here">Sábháil anseo</string>
+    <string name="share_saving">Á shábháil…</string>
+    <string name="share_saved_one">Sábháladh “%1$s” in %2$s</string>
+    <string name="share_saved_many">Sábháladh %1$d comhad in %2$s</string>
+    <string name="share_card_unavailable">Ní féidir fillteán chárta SD an VM seo a oscailt. Seiceáil go bhfuil cead ag AEmulator Plus stóras an fhóin a úsáid.</string>
+</resources>

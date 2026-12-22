@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Aithnítear Ubuntu Touch, ach ní féidir ach íomhánna 32 giotán (armhf), amhail na cinn 16.04, a thosú go dtí seo.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Níl Qt (qmlscene) ag an íomhá Ubuntu Touch seo, agus teastaíonn sé ón gcéad chéim.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Theip ar sheisiún Ubuntu Touch (qmlscene) (cód %1$s). Féach a loga i bhfillteán logaí an VM.</string>
+    <string name="vmfail_ubuntutouch_no_container">Níl coimeádán Android (var/lib/lxc/android/system.img) ag an íomhá Ubuntu Touch seo, agus teastaíonn sé ón mblaosc.</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Radio en simkaart</string>
+    <string name="radio_off">Deze telefoon heeft geen geëmuleerde radio: die is uitgeschakeld in de VM-instellingen (Radio), of Firefox OS is nog niet gestart.</string>
+    <string name="radio_sim">Simkaart</string>
+    <string name="radio_sim_ready">Geplaatst en gereed</string>
+    <string name="radio_sim_absent">Geen simkaart</string>
+    <string name="radio_sim_pin">Vergrendeld, vraagt om de pincode (1234)</string>
+    <string name="radio_sim_puk">Geblokkeerd, vraagt om de PUK (12345678)</string>
+    <string name="radio_signal">Signaal: %1$d van 31</string>
+    <string name="m_call_hangup">Beller hangt op</string>
+    <string name="m_call_no_call">Er is geen oproep</string>
+    <string name="m_call_not_ready">De telefoon kan nu geen oproep aannemen: de radio staat uit, er is geen bruikbare simkaart of Firefox OS is nog niet met de modem verbonden</string>
+</resources>

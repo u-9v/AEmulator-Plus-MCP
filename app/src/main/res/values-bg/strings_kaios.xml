@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_soft_left">Ляв функционален клавиш</string>
+    <string name="nav_soft_right">Десен функционален клавиш</string>
+</resources>

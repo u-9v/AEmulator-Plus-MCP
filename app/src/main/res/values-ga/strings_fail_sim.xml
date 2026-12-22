@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Spreag teip dochtearraí</string>
+    <string name="m_modem_recover">Aisghabh móideim a thuairt</string>
+    <string name="fail_title">Spreag teip dochtearraí</string>
+    <string name="fail_subtitle">Spreagann sé meicníochtaí tuairte, aisghabhála, RIL/Radio HAL nó Verified Boot na dochtearraí atá oscailte faoi láthair. Tá roghanna nach dtacaíonn an dochtearraí seo leo díchumasaithe.</string>
+    <string name="fail_supported_via">Tacaithe: %1$s</string>
+    <string name="fail_unsupported_prefix">Gan tacaíocht: %1$s</string>
+    <string name="fail_unsup_not_android">Níl sé ar fáil ach nuair atá Android tosaithe.</string>
+    <string name="fail_unsup_radio_off">Tá aithris raidió díchumasaithe i socruithe an VM.</string>
+    <string name="fail_unsup_no_telephony">Níl cruach teileafónaíochta/RIL ag an dochtearraí seo (Wi-Fi amháin nó ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Níl recovery.img (/sbin/recovery) suiteáilte ar an VM seo.</string>
+    <string name="fail_unsup_no_prompt_wipe">Ní thacaíonn an aisghabháil shuiteáilte (%1$s) le --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Ní thacaíonn an aisghabháil shuiteáilte (%1$s) le --update_package.</string>
+    <string name="fail_unsup_avb_api">Teastaíonn Android 6.0 (API 23) nó níos nuaí le haghaidh Verified Boot (ro.boot.verifiedbootstate) (is API %1$d an dochtearraí seo).</string>
+    <string name="fail_modem_title">Tuairt móideim (CP crash)</string>
+    <string name="fail_modem_sub">Cuireann sé deireadh le seirbhís Radio HAL an aoi (API 26+) nó seolann sé RIL_UNSOL_MODEM_RESTART agus dícheanglaíonn sé /dev/socket/rild ionas go dtéann an teileafónaíocht isteach ina fíorchonair thuairte móideim.</string>
+    <string name="fail_modem_crashed_badge">Tá an móideim tuairte faoi láthair (Gan Seirbhís)</string>
+    <string name="fail_modem_mode">Iompar tuairte</string>
+    <string name="fail_modem_mode_ssr">Atosú fochórais (aisghabháil uathoibríoch i gceann 6 s)</string>
+    <string name="fail_modem_mode_permanent">Tuairt bhuan (fanann as líne go dtí go n-aisghabhtar é)</string>
+    <string name="fail_modem_trigger">Tuairt an móideim</string>
+    <string name="fail_modem_recover">Aisghabh an móideim</string>
+    <string name="fail_modem_crashed_toast">Spreagadh tuairt móideim ar theileafónaíocht an aoi</string>
+    <string name="fail_modem_recovered_toast">Aisghabhadh an móideim</string>
+    <string name="fail_corrupt_title">Aisghabháil “Ní féidir an córas Android a lódáil”</string>
+    <string name="fail_corrupt_sub">Atosaíonn sé isteach i /sbin/recovery fíor na dochtearraí seo le --prompt_and_wipe_data agus --reason ionas go dtaispeánann an aisghabháil a leid féin faoi shonraí truaillithe.</string>
+    <string name="fail_corrupt_reason">Bratach --reason na haisghabhála</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Atosaigh go leid na haisghabhála</string>
+    <string name="fail_avb_green">Glas (fíoraithe / faoi ghlas)</string>
+    <string name="fail_avb_yellow">Buí (eochair shaincheaptha / faoi ghlas)</string>
+    <string name="fail_avb_orange">Oráiste (lódálaí tosaithe díghlasáilte)</string>
+    <string name="fail_avb_red">Dearg (dm-verity eio / truaillithe)</string>
+    <string name="fail_update_title">Nuashonrú teipthe (fíoraisghabháil)</string>
+    <string name="fail_update_sub">Cuireann sé pacáiste nuashonraithe a theipfidh i /cache/recovery/ agus atosaíonn sé isteach i /sbin/recovery fíor na dochtearraí seo le --update_package ionas go dteipeann ar an aisghabháil go nádúrtha.</string>
+    <string name="fail_update_kind">Pacáiste atá ag teip</string>
+    <string name="fail_update_kind_sig">Zip OTA gan síniú (earráid fíoraithe sínithe)</string>
+    <string name="fail_update_kind_corrupt">Zip truaillithe / teasctha (earráid oscailte cartlainne)</string>
+    <string name="fail_update_kind_missing">Conair phacáiste ar iarraidh (Ní féidir an comhad a oscailt)</string>
+    <string name="fail_update_kind_status7">Scoireann script an nuashonraithe le 7 (ERROR: 7 ar aisghabháil shaincheaptha/eng)</string>
+    <string name="fail_update_trigger">Atosaigh agus teip ar an nuashonrú san aisghabháil</string>
+    <string name="vs_avb_state">Staid an lódálaí tosaithe</string>
+    <string name="vs_boot_stock">Bunleagan (gan athrú)</string>
+    <string name="vs_avb_state_sub">A dtuairiscíonn an t-aoi faoi thosú fíoraithe: airíonna tosaithe, /proc/cmdline agus, ar Android 7+, fianú eochrach (teastais a atheisítear). Seiceálacha as líne amháin. Ní athraíonn an bunleagan tada. Cuirtear i bhfeidhm ag an gcéad tosú eile.</string>
+    <string name="vs_avb_state_unsupported">Teastaíonn Android 6.0 (API 23) nó níos nuaí (is API %1$d an dochtearraí seo).</string>
+</resources>

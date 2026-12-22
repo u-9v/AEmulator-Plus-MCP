@@ -36,10 +36,10 @@ fun SubmitRomDialog(apiBase: String, onDismiss: () -> Unit) {
     var variantId by rememberSaveable { mutableIntStateOf(-1) }
     var versionId by rememberSaveable { mutableIntStateOf(-1) }
     var name by rememberSaveable { mutableStateOf("") }
+    var androidVersion by rememberSaveable { mutableStateOf("") }
     var romVersion by rememberSaveable { mutableStateOf("") }
     var device by rememberSaveable { mutableStateOf("") }
     var url by rememberSaveable { mutableStateOf("") }
-    var sizeMb by rememberSaveable { mutableStateOf("") }
     var emulator by rememberSaveable { mutableStateOf("") }
     var by by rememberSaveable { mutableStateOf("") }
     var notes by rememberSaveable { mutableStateOf("") }
@@ -60,13 +60,8 @@ fun SubmitRomDialog(apiBase: String, onDismiss: () -> Unit) {
     val variant = variants?.firstOrNull { it.id == variantId }
     val version = variant?.versions?.firstOrNull { it.id == versionId }
     val normalizedUrl = CatalogUrls.valid(url)?.takeIf { it.length <= RomSubmission.MAX_URL }
-    val sizeBytes: Long? = sizeMb.trim().let { raw ->
-        if (raw.isEmpty()) null else raw.replace(',', '.').toDoubleOrNull()
-            ?.takeIf { it.isFinite() && it >= 0 && it <= 1_000_000.0 }?.let { (it * 1048576).toLong() }
-    }
-    val sizeInvalid = sizeMb.isNotBlank() && sizeBytes == null
     val valid = variant != null && version != null && name.isNotBlank() && romVersion.isNotBlank() &&
-        device.isNotBlank() && by.isNotBlank() && normalizedUrl != null && !sizeInvalid
+        device.isNotBlank() && by.isNotBlank() && normalizedUrl != null
 
     fun send() {
         showErrors = true
@@ -78,7 +73,8 @@ fun SubmitRomDialog(apiBase: String, onDismiss: () -> Unit) {
                 // only direct links (archive.org, or a server that answers with a file) are accepted
                 if (!RomSubmitClient.isDirectFileLink(normalizedUrl)) { notDirect = true; return@launch }
                 RomSubmitClient.submit(apiBase, RomSubmission(variant.id, version.id, name.trim(), romVersion.trim(),
-                    device.trim(), by.trim(), normalizedUrl, sizeBytes, emulator.trim().ifEmpty { null }, notes.trim().ifEmpty { null }))
+                    device.trim(), by.trim(), normalizedUrl, RomSubmitClient.headFileSize(normalizedUrl), emulator.trim().ifEmpty { null }, notes.trim().ifEmpty { null },
+                    androidVersion.trim()))
                 done = true
             } catch (e: CancellationException) { throw e }
             catch (e: IpLockedLinkException) { ipLocked = true }
@@ -89,7 +85,7 @@ fun SubmitRomDialog(apiBase: String, onDismiss: () -> Unit) {
 
     fun clearForNext() {
         // Keep who/what-emulator/category: people usually submit several ROMs in a row.
-        name = ""; romVersion = ""; url = ""; sizeMb = ""; notes = ""; showErrors = false; sendError = null; done = false
+        name = ""; androidVersion = ""; romVersion = ""; url = ""; notes = ""; showErrors = false; sendError = null; done = false
     }
 
     if (notDirect) AlertDialog(
@@ -140,12 +136,11 @@ fun SubmitRomDialog(apiBase: String, onDismiss: () -> Unit) {
                                 variant?.versions.orEmpty().map { it.id to it.name }, showErrors && version == null,
                                 if (variant == null) stringResource(R.string.submit_pick_variant_first) else null) { versionId = it }
                             Field(stringResource(R.string.submit_name), name, RomSubmission.MAX_NAME, showErrors && name.isBlank()) { name = it }
+                            Field(stringResource(R.string.submit_android_version), androidVersion, RomSubmission.MAX_ANDROID_VERSION, false) { androidVersion = it }
                             Field(stringResource(R.string.submit_rom_version), romVersion, RomSubmission.MAX_ROM_VERSION, showErrors && romVersion.isBlank()) { romVersion = it }
                             Field(stringResource(R.string.submit_device), device, RomSubmission.MAX_DEVICE, showErrors && device.isBlank()) { device = it }
                             Field(stringResource(R.string.submit_url), url, RomSubmission.MAX_URL, showErrors && normalizedUrl == null,
                                 if (showErrors && normalizedUrl == null) stringResource(R.string.submit_bad_url) else null) { url = it }
-                            Field(stringResource(R.string.submit_size_mb), sizeMb, 16, showErrors && sizeInvalid,
-                                if (showErrors && sizeInvalid) stringResource(R.string.submit_bad_size) else null) { sizeMb = it }
                             Field(stringResource(R.string.submit_emulator), emulator, RomSubmission.MAX_EMULATOR, false) { emulator = it }
                             Field(stringResource(R.string.submit_by), by, RomSubmission.MAX_SUBMITTED_BY, showErrors && by.isBlank()) { by = it }
                             Field(stringResource(R.string.submit_notes), notes, RomSubmission.MAX_NOTES, false, singleLine = false) { notes = it }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Բեռնման անիմացիա</string>
+    <string name="bootanim_firmware">Որոնվածի լռելյայն</string>
+    <string name="bootanim_custom">Հատուկ zip (%1$s), կօգտագործվի հաջորդ գործարկումից</string>
+    <string name="bootanim_choose">Ներմուծել bootanimation.zip…</string>
+    <string name="bootanim_hint">Zip-ը տեղադրվում է որպես bootanimation.zip այնտեղ, որտեղ Android-ը փնտրում է, և օգտագործվում է բեռնման անիմացիայի ստանդարտ ծրագիրը՝ անկախ նրանից, թե որոնվածը սովորաբար ինչ է գործարկում (samsungani, playlogos1)։</string>
+    <string name="bootanim_bad_zip">Սա բեռնման անիմացիա չէ՝ %1$s</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Käivitusanimatsioon</string>
+    <string name="bootanim_firmware">Püsivara vaikeväärtus</string>
+    <string name="bootanim_custom">Kohandatud zip (%1$s), kasutusel alates järgmisest käivitusest</string>
+    <string name="bootanim_choose">Impordi bootanimation.zip…</string>
+    <string name="bootanim_hint">Zip paigaldatakse nimega bootanimation.zip sinna, kust Android seda otsib, ja kasutatakse standardset käivitusanimatsiooni programmi, olenemata sellest, mida püsivara tavaliselt käivitab (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">See pole käivitusanimatsioon: %1$s</string>
+</resources>

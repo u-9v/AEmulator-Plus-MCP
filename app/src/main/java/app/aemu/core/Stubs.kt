@@ -87,7 +87,7 @@ class RilStub(
 
         networkType = next
         preferredNetwork = if (cdma) if (next == NetworkType.LTE) 8 else 4 else NetworkType.preferredMode(next)
-        if (modernHal && halSend("rat $next")) return true
+        if (modernHal && halSend(NetworkType.halRatCommand(next))) return true
         if (legacy == null) return false
         unsol(legacy, UNSOL_RESPONSE_VOICE_NETWORK_STATE_CHANGED, ByteArray(0))
         return true
@@ -100,7 +100,9 @@ class RilStub(
         return buildString {
             append("sim=").append(if (sim.present) 1 else 0).append('\n')
             append("up=").append(if (registered) 1 else 0).append('\n')
-            append("rat=").append(networkType).append('\n')
+            append("rat=").append(NetworkType.radioTech(networkType)).append('\n')
+            append("nr_sa=").append(if (NetworkType.isNrSa(networkType)) 1 else 0).append('\n')
+            append("nr_mmwave=").append(if (NetworkType.isMmWave(networkType)) 1 else 0).append('\n')
             append("imsi=").append(card.imsi).append('\n')
             append("iccid=").append(card.iccid).append('\n')
             append("mcc=").append(card.mcc).append('\n')
@@ -126,7 +128,7 @@ class RilStub(
     }
 
     /** technology of the voice registration: with LTE on CDMA voice is always 1x, data follows [networkType]; a plain CDMA or GSM modem has one */
-    private val voiceTech: Int get() = if (cdma && lteOnCdma) NetworkType.ONE_X_RTT else networkType
+    private val voiceTech: Int get() = if (cdma && lteOnCdma) NetworkType.ONE_X_RTT else NetworkType.radioTech(networkType)
 
     /** a plain CDMA phone registers on the network with no card (its subscription is in the modem's NV) */
     private val registered: Boolean get() = sim.present || (cdma && !lteOnCdma)
@@ -164,7 +166,7 @@ class RilStub(
         halOut = o
         log("radio: HAL service connected" + if (slot == 0) "" else " (SIM slot ${slot + 1})")
         try {
-            if (modernHal) halSend("rat $networkType")
+            if (modernHal) halSend(NetworkType.halRatCommand(networkType))
             while (true) {
                 val n = try { ins.read(buf) } catch (e: Exception) { -1 }
                 if (n < 0) break
@@ -542,7 +544,7 @@ class RilStub(
             RIL_REQUEST_SIGNAL_STRENGTH -> 0 to (if (cdma) cdmaSignal() else ints(20, 99, -1, -1, -1, -1, -1, 99, -1, -1, -1, -1, -1))
             // no SIM: the network still answers (emergency calls only), but there is no data registration
             RIL_REQUEST_VOICE_REGISTRATION_STATE -> 0 to (if (cdma) cdmaVoiceRegistration(up) else strs(if (up) "1" else "0", "0001", "00000001", voiceTech.toString()))
-            RIL_REQUEST_DATA_REGISTRATION_STATE -> 0 to strs(if (up) "1" else "0", "0001", "00000001", networkType.toString(), "0", "1")
+            RIL_REQUEST_DATA_REGISTRATION_STATE -> 0 to strs(if (up) "1" else "0", "0001", "00000001", NetworkType.radioTech(networkType).toString(), "0", "1")
             RIL_REQUEST_OPERATOR -> 0 to (if (up) strs(card.operator, card.operator.take(8), mcc + mnc) else nullStrs(3))
             RIL_REQUEST_SETUP_DATA_CALL -> if (up) 0 to dataCall(single = true) else E_GENERIC_FAILURE to ByteArray(0)
             RIL_REQUEST_DATA_CALL_LIST -> 0 to (if (up) dataCall(single = false) else noDataCalls())
@@ -565,13 +567,34 @@ class RilStub(
             RIL_REQUEST_QUERY_FACILITY_LOCK -> 0 to ints(0)
             RIL_REQUEST_SEND_SMS, RIL_REQUEST_SEND_SMS_EXPECT_MORE -> handleSendSms(args)
             RIL_REQUEST_DIAL -> dial(args)
+            // Added for AEmulator Plus (2026-12-20): RIL_REQUEST_GET_RADIO_CAPABILITY on a MediaTek firmware (Meizu M6T, Flyme 7.0). The
+            // filler answered with a zeroed capability (raf 0), so MediaTek's DataSubSelector / ProxyController.setRadioCapability
+            // threw "input parameter is incorrect - no 3g phone". RIL.responseRadioCapability reads version, session, phase,
+            // radio access family, modem uuid and status; this is a settled capability (phase CONFIGURED, status NONE) with the GSM /
+            // UMTS / LTE family bits (plus the CDMA ones on a CDMA phone). Other firmwares keep the generic filler.
+            RIL_REQUEST_GET_RADIO_CAPABILITY -> if (mtkPlatform) 0 to (le(1) + le(0) + le(0) + le(radioAccessFamily()) + str("modem0") + le(0))
+                else 0 to (le(4) + ByteArray(32))
             // 5.0+ SIM logical channels (carrier privilege rules): a "success" with channel 0 crashes com.android.phone
             in 114..117 -> E_GENERIC_FAILURE to ByteArray(0)
             // unknown request: four elements that parse both as int[4] of zeros and String[4] of "" —
             // shorter payloads crash com.android.phone (Samsung reads [0], Qualcomm IMS state reads [1])
-            else -> { log("radio: unhandled request $req"); 0 to (le(4) + ByteArray(32)) }
+            // Added for AEmulator Plus (2026-12-20): MediaTek 7.0 (Meizu M6T, C2K / LTE on CDMA) - com.android.phone died with
+            // ArrayIndexOutOfBoundsException (length=4; index=4) in PhoneInterfaceManagerEx$DeviceIdQueryHandler on every connect, the
+            // modem fell back to "radio unavailable". MediaTek's own handlers index past the fourth element, so on a MediaTek
+            // firmware the filler has eight (it still parses as int[8] of zeros and String[8] of "").
+            else -> { log("radio: unhandled request $req"); 0 to (if (mtkPlatform) le(FILLER_MTK) + ByteArray(FILLER_MTK * 8) else le(4) + ByteArray(32)) }
         }
     }
+
+    /** RadioAccessFamily bits for the capability reply: GPRS, EDGE, UMTS, HSDPA, HSUPA, HSPA, LTE, HSPAP, GSM (+ IS95, 1xRTT, EVDO, EHRPD on CDMA) */
+    private fun radioAccessFamily(): Int {
+        var raf = 0x2 or 0x4 or 0x8 or 0x200 or 0x400 or 0x800 or 0x4000 or 0x8000 or 0x10000
+        if (cdma) raf = raf or 0x10 or 0x20 or 0x40 or 0x80 or 0x100 or 0x1000 or 0x2000
+        return raf
+    }
+
+    /** MediaTek firmware: its telephony reads response arrays longer than AOSP's (see the filler of unknown requests) */
+    private val mtkPlatform: Boolean by lazy { runCatching { TreeFixer.isMtkPlatform(paths.root) }.getOrDefault(false) }
 
     private fun handleMtk(req: Int, args: ByteBuffer): Pair<Int, ByteArray>? = when (req) {
         // count, mode (0 = take the call, else refuse it), call id, sequence number
@@ -596,7 +619,12 @@ class RilStub(
     }
 
     /** IMEI, IMEISV, ESN, MEID: a CDMA modem knows its ESN and MEID (GsmCdmaPhone.getDeviceId() shows the MEID) */
-    private fun deviceIdentity(): ByteArray = if (cdma) strs(imei, IMEISV, esn, meid) else strs(imei, IMEISV, "", "")
+    private fun deviceIdentity(): ByteArray = when {
+        // MediaTek: the framework takes the first four, MediaTek's DeviceIdQueryHandler may read further (2026-12-20); empty strings are harmless
+        mtkPlatform -> strs(imei, IMEISV, if (cdma) esn else "", if (cdma) meid else "", "", "", "", "")
+        cdma -> strs(imei, IMEISV, esn, meid)
+        else -> strs(imei, IMEISV, "", "")
+    }
 
     /** requests only a CDMA modem answers differently; null = the common handler decides */
     private fun handleCdma(req: Int, args: ByteBuffer): Pair<Int, ByteArray>? = when (req) {
@@ -922,8 +950,11 @@ class RilStub(
         private const val RIL_REQUEST_CDMA_GET_SUBSCRIPTION_SOURCE = 104
         private const val RIL_REQUEST_GET_NEIGHBORING_CELL_IDS = 75
         private const val RIL_REQUEST_DEVICE_IDENTITY = 98
+        /** elements of the filler answer to an unknown request on MediaTek firmware */
+        private const val FILLER_MTK = 8
         private const val RIL_REQUEST_GET_SMSC_ADDRESS = 100
         private const val RIL_REQUEST_VOICE_RADIO_TECH = 108
+        private const val RIL_REQUEST_GET_RADIO_CAPABILITY = 130
         private const val IMEISV = "01"
     }
 }

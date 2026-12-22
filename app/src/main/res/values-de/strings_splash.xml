@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Startbildschirm</string>
+    <string name="splash_default_title">Standard-Startbildschirm</string>
+    <string name="splash_app_default">App-Standard</string>
+    <string name="splash_none">Keiner</string>
+    <string name="splash_firmware">Aus der Firmware</string>
+    <string name="splash_firmware_splash">Aus der Firmware: splash</string>
+    <string name="splash_firmware_logo">Aus der Firmware: logo</string>
+    <string name="splash_custom">Eigenes Bild</string>
+    <string name="splash_choose">Bild wählen…</string>
+    <string name="splash_bad_image">Diese Datei konnte nicht als Bild, Splash oder Logo-Partition gelesen werden</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Захира ба мошини виртуалӣ</string>
+    <string name="share_header_one">“%1$s” ба корти SD-и VM-е, ки интихоб мекунед, захира мешавад.</string>
+    <string name="share_header_many">%1$d файл ба корти SD-и VM-е, ки интихоб мекунед, захира мешавад.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Ҳоло мошинҳои виртуалӣ нестанд. Аввал дар AEmulator Plus нармафзори дастгоҳро ворид кунед.</string>
+    <string name="share_no_files">Дар ин мубодила файле барои захира нест.</string>
+    <string name="share_choose_folder">Корти SD · %1$s</string>
+    <string name="share_save_here">Захира дар ин ҷо</string>
+    <string name="share_saving">Захира мешавад…</string>
+    <string name="share_saved_one">“%1$s” ба %2$s захира шуд</string>
+    <string name="share_saved_many">%1$d файл ба %2$s захира шуд</string>
+    <string name="share_card_unavailable">Ҷузвдони корти SD-и ин VM кушода намешавад. Санҷед, ки AEmulator Plus иҷозати истифодаи хотираи телефонро дорад.</string>
+</resources>

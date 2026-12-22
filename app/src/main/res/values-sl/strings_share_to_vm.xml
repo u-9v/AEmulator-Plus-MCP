@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Shrani v navidezni računalnik</string>
+    <string name="share_header_one">»%1$s« bo shranjeno na kartico SD izbranega VM.</string>
+    <string name="share_header_many">Število datotek, ki bodo shranjene na kartico SD izbranega VM: %1$d.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Navideznih računalnikov še ni. Najprej uvozite strojno programsko opremo v AEmulator Plus.</string>
+    <string name="share_no_files">V tej skupni rabi ni datoteke za shranjevanje.</string>
+    <string name="share_choose_folder">Kartica SD · %1$s</string>
+    <string name="share_save_here">Shrani tukaj</string>
+    <string name="share_saving">Shranjevanje…</string>
+    <string name="share_saved_one">»%1$s« shranjeno v %2$s</string>
+    <string name="share_saved_many">Shranjene datoteke: %1$d v %2$s</string>
+    <string name="share_card_unavailable">Mape kartice SD tega VM ni mogoče odpreti. Preverite, ali sme AEmulator Plus uporabljati shrambo telefona.</string>
+</resources>

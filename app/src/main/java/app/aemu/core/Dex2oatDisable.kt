@@ -27,13 +27,37 @@ object Dex2oatDisable {
     private val DIRS = listOf("system/bin", "apex/com.android.runtime/bin", "apex/com.android.art/bin")
     private val NAMES = listOf("dex2oat", "dex2oatd", "dex2oat32", "dex2oat64", "dex2oatd32", "dex2oatd64")
 
-    fun script(): String = listOf(
+    /**
+     * Android 5.0-7.1: zygote's performSystemServerDexOpt treats a failed installd dexopt of a system-server jar
+     * (services.jar, wifi-service.jar, ...) as fatal ("Error starting system_server", RuntimeException, then zygote kills
+     * itself, exit 137). Android 8+ only logs it and loads the dex from the jar. So up to [LAST_FATAL_API] the stub reports
+     * success for those compiles (output under dalvik-cache named system@framework@*, no --image): it removes the empty output
+     * file installd created, so ART finds no oat and runs the jar's dex, as it does after any failed compile. Everything else
+     * (boot images, app compiles) still fails at once.
+     */
+    const val LAST_FATAL_API = 25
+
+    fun script(api: Int = Int.MAX_VALUE): String = (listOf(
         "#!/system/bin/sh",
-        MARKER,
+        MARKER
+    ) + (if (api in 21..LAST_FATAL_API) listOf(
+        "img=0; out=",
+        "for a in \"\$@\"; do",
+        "  case \"\$a\" in",
+        "    --image=*) img=1 ;;",
+        "    --oat-location=*) out=\"\${a#--oat-location=}\" ;;",
+        "  esac",
+        "done",
+        "if [ \$img = 0 ]; then",
+        "  case \"\$out\" in",
+        "    */dalvik-cache/*system@framework@*) rm -f \"\$out\"; echo \"aemu: dex2oat is disabled in the VM settings (system server jar: reported as done, nothing compiled)\" >&2; exit 0 ;;",
+        "  esac",
+        "fi"
+    ) else emptyList()) + listOf(
         "echo \"aemu: dex2oat is disabled in the VM settings\" >&2",
         "exit 1",
         ""
-    ).joinToString("\n")
+    )).joinToString("\n")
 
     fun isWrapper(f: File): Boolean =
         f.isFile && f.length() < 4096 && runCatching { f.readText(Charsets.ISO_8859_1).contains(MARKER) }.getOrDefault(false)
@@ -42,12 +66,13 @@ object Dex2oatDisable {
         DIRS.flatMap { d -> NAMES.map { File(root, "$d/$it") } }
 
     /** Puts the disabling script in place under [root]. True when something changed; safe to call on every boot. */
-    fun install(root: File): Boolean {
+    fun install(root: File, api: Int = Int.MAX_VALUE): Boolean {
+        val script = script(api)
         var changed = false
         for (f in targets(root)) {
             if (isWrapper(f)) {
                 // already ours: refresh it only when the text differs
-                if (f.readText(Charsets.ISO_8859_1) != script()) { f.writeText(script(), Charsets.ISO_8859_1); changed = true }
+                if (f.readText(Charsets.ISO_8859_1) != script) { f.writeText(script, Charsets.ISO_8859_1); changed = true }
                 f.setReadable(true, false); f.setExecutable(true, false)
                 continue
             }
@@ -56,7 +81,7 @@ object Dex2oatDisable {
             val orig = File(f.path + SUFFIX)
             if (orig.exists()) orig.delete()
             if (!f.renameTo(orig)) continue
-            f.writeText(script(), Charsets.ISO_8859_1)
+            f.writeText(script, Charsets.ISO_8859_1)
             f.setReadable(true, false); f.setExecutable(true, false)
             changed = true
         }

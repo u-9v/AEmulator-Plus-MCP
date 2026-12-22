@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Vista í sýndarvél</string>
+    <string name="share_header_one">„%1$s“ verður vistað á SD-korti sýndarvélarinnar sem þú velur.</string>
+    <string name="share_header_many">%1$d skrár verða vistaðar á SD-korti sýndarvélarinnar sem þú velur.</string>
+    <string name="share_vm_id">Auðkenni: %1$s</string>
+    <string name="share_no_vms">Engar sýndarvélar enn. Flyttu fyrst inn fastbúnað í AEmulator Plus.</string>
+    <string name="share_no_files">Engin skrá er í þessari deilingu til að vista.</string>
+    <string name="share_choose_folder">SD-kort · %1$s</string>
+    <string name="share_save_here">Vista hér</string>
+    <string name="share_saving">Vistar…</string>
+    <string name="share_saved_one">„%1$s“ vistað í %2$s</string>
+    <string name="share_saved_many">%1$d skrár vistaðar í %2$s</string>
+    <string name="share_card_unavailable">Ekki er hægt að opna SD-kortsmöppu þessarar sýndarvélar. Athugaðu að AEmulator Plus hafi leyfi til að nota geymslu símans.</string>
+</resources>

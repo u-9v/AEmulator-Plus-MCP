@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch þekkist en enn sem komið er er aðeins hægt að ræsa 32 bita (armhf) diskmyndir, t.d. 16.04.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Í þessari Ubuntu Touch-diskmynd er ekkert Qt (qmlscene) sem fyrsta stigið þarf.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Ubuntu Touch-lotan (qmlscene) mistókst (kóði %1$s). Sjá annál hennar í annálamöppu sýndarvélarinnar.</string>
+    <string name="vmfail_ubuntutouch_no_container">Í þessari Ubuntu Touch-diskmynd er enginn Android-gámur (var/lib/lxc/android/system.img) sem skelin þarf.</string>
+</resources>

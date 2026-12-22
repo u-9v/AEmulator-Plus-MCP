@@ -23,6 +23,8 @@
     <string name="empty_text">Add an ARM firmware for Android 2.3–6.0: a recovery ZIP, an Odin archive (.tar.md5), system.img or a factory image.</string>
     <string name="empty_help">Which files work?</string>
     <string name="import_failed">Import failed</string>
+    <string name="import_retry">Retry</string>
+    <string name="import_retry_missing">Cannot retry: %1$s is no longer there. Start the import again from the file or the catalog.</string>
     <string name="import_running">Importing firmware</string>
     <string name="import_done">Firmware added</string>
     <string name="import_start">Starting</string>
@@ -188,7 +190,7 @@
     <string name="vs_ram_custom">Custom</string>
     <string name="vs_ram_custom_hint">Amount</string>
     <string name="vs_network">Reported network</string>
-    <string name="vs_network_sub">The mobile network technology reported to the guest. Available options depend on the firmware.</string>
+    <string name="vs_network_sub">The mobile network technology reported to the guest (2G through 5G NR and 5G mmWave). Available options depend on the firmware.</string>
     <string name="m_network">Network</string>
     <string name="vs_radio_title">Radio</string>
     <string name="vs_radio">Emulate radio module</string>
@@ -276,6 +278,10 @@
     <string name="m_sms_body">Message</string>
     <string name="m_send">Send</string>
     <string name="m_charging">Charging</string>
+    <string name="m_charging_type" tools:ignore="MissingTranslation">Charging type</string>
+    <string name="m_charging_wired" tools:ignore="MissingTranslation">Wired</string>
+    <string name="m_charging_wireless" tools:ignore="MissingTranslation">Wireless</string>
+    <string name="m_battery_wireless_old_note" tools:ignore="MissingTranslation">Wireless charging requires Android 4.2 or newer.</string>
     <string name="m_host_battery">Use host battery</string>
     <string name="m_apply">Apply</string>
     <string name="m_reset">Reset</string>
@@ -408,6 +414,13 @@
     <string name="m_fingerprint_match_sent" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Sent match touch for finger %1$d</string>
     <string name="m_fingerprint_reject_sent" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Sent unrecognized touch event</string>
     <string name="m_fingerprint_enrolled" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Enrolled finger %1$d</string>
+    <string name="m_fingerprint_lock_hint" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">A fingerprint sensor is only used when the system has a screen lock. Set a PIN here, then the guest will accept a touch as a match.</string>
+    <string name="m_fingerprint_lock_pin" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Screen lock PIN</string>
+    <string name="m_fingerprint_lock_set" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Set the PIN</string>
+    <string name="m_fingerprint_lock_clear" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Clear the PIN</string>
+    <string name="m_fingerprint_lock_cleared" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">The screen lock was cleared</string>
+    <string name="m_fingerprint_lock_set_ok" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">The screen lock PIN was set</string>
+    <string name="m_fingerprint_lock_failed" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">The screen lock could not be changed</string>
     <string name="m_fingerprint_removed" tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">Cleared finger %1$d</string>
     <string name="microphone_permission_denied">Microphone permission denied. Guest apps will record silence; grant permission in Android app settings and fully restart the VM to retry.</string>
     <string name="vs_sim_title">SIM cards</string>
@@ -673,14 +686,12 @@
     <string name="m_vnc_started">VNC: %1$s, password %2$s</string>
     <string name="m_record">Record screen</string>
     <string name="m_record_stop">Stop recording</string>
-    <string name="vs_native32">Hardware 32-bit execution</string>
-    <string name="vs_native32_sub">Direct execution on CPU (AArch32 EL0) bypassing translators; huge performance boost.</string>
-    <string name="vs_native32_unsupported">Hardware 32-bit (AArch32 EL0) is not supported by your device CPU; QEMU translation used.</string>
+    <string name="vs_a32jit">A32 JIT for 32-bit programs (experimental)</string>
+    <string name="vs_a32jit_sub">Runs 32-bit ARM code with a new JIT instead of QEMU\'s translator. Turn it off if apps crash or misbehave. Takes effect on the next start.</string>
     <string name="m_terminal">Terminal</string>
     <string name="vmos_add_title">Add Virtual Machine</string>
     <string name="vmos_tab_roms">Installed ROMs</string>
     <string name="vmos_preset_title">Performance Preset</string>
-    <string name="vmos_preset_perf">Performance</string>
     <string name="vmos_preset_balanced">Balanced</string>
     <string name="vmos_preset_lite">Lite / Low-RAM</string>
     <string name="lib_title">Firmware library</string>
@@ -900,4 +911,29 @@
     <string name="vs_sim_autoroute_intervm_sub" tools:ignore="MissingTranslation">When calling or texting a phone number set on another running VM, automatically route the action to that VM</string>
     <string name="storage_ignore_title">Are you sure you want to ignore?</string>
     <string name="storage_ignore_text">This might cause unexpected issues</string>
+    <string name="import_view_log">View log</string>
+    <string name="import_log_title">Import log</string>
+    <string name="import_log_copy">Copy</string>
+    <string name="import_log_share">Share</string>
+    <string name="import_log_close">Close</string>
+    <string name="import_log_copied">Log copied</string>
+    <string name="cap_section">Screenshots and recordings</string>
+    <string name="cap_section_sub">Where the files from a machine\'s screen are saved. Chosen separately for screenshots and recordings.</string>
+    <string name="cap_screenshots_title">Screenshot folder</string>
+    <string name="cap_videos_title">Screen recording folder</string>
+    <string name="cap_machine">machine</string>
+    <string name="cap_mode_phone">Phone (default)</string>
+    <string name="cap_mode_guest">Machine\'s own folder</string>
+    <string name="cap_mode_custom">Custom folder</string>
+    <string name="cap_custom_label">Folder path</string>
+    <string name="cap_custom_empty">Custom folder (not set)</string>
+    <string name="cap_custom_hint">A path from the phone\'s storage, e.g. /sdcard/DCIM/Emulator. Or tap Browse and press and hold a folder to pick it.</string>
+    <string name="cap_browse">Browse…</string>
+    <string name="cap_fallback_note">If the chosen folder cannot be written, the phone\'s default folder is used instead.</string>
+    <string name="as_import" tools:ignore="MissingTranslation">Firmware import</string>
+    <string name="as_import_threads" tools:ignore="MissingTranslation">Import threads</string>
+    <string name="as_import_threads_sub" tools:ignore="MissingTranslation">Threads used when extracting firmware images and unpacking payload.bin (device has %1$d; default: %2$d).</string>
+    <string name="as_import_threads_value" tools:ignore="MissingTranslation">%1$d</string>
+    <string name="as_import_threads_value_default" tools:ignore="MissingTranslation">%1$d (default)</string>
+    <string name="as_import_threads_reset" tools:ignore="MissingTranslation">Reset</string>
 </resources>

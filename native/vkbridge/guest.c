@@ -505,6 +505,7 @@ static void (*g_ahb_describe)(const void *, ahb_desc_t *);
 static VkFormat ahb_vkformat(uint32_t f) {
     switch (f) {
     case 1: case 2: return VK_FORMAT_R8G8B8A8_UNORM;              /* R8G8B8A8, R8G8B8X8 */
+    case 5: return VK_FORMAT_B8G8R8A8_UNORM;                      /* B8G8R8A8: SurfaceFlinger's 53x53 mouse-cursor sprite (CPU-written) - without it Graphite fails the texture and SurfaceFlinger aborts (added 2026-12-21) */
     case 4: return VK_FORMAT_R5G6B5_UNORM_PACK16;
     case 0x16: return VK_FORMAT_R16G16B16A16_SFLOAT;
     case 0x2b: return VK_FORMAT_A2B10G10R10_UNORM_PACK32;
@@ -514,7 +515,7 @@ static VkFormat ahb_vkformat(uint32_t f) {
 }
 static uint32_t ahb_bpp(VkFormat f) {
     switch (f) {
-    case VK_FORMAT_R8G8B8A8_UNORM: case VK_FORMAT_A2B10G10R10_UNORM_PACK32: return 4;
+    case VK_FORMAT_R8G8B8A8_UNORM: case VK_FORMAT_B8G8R8A8_UNORM: case VK_FORMAT_A2B10G10R10_UNORM_PACK32: return 4;
     case VK_FORMAT_R16G16B16A16_SFLOAT: return 8;
     case VK_FORMAT_R5G6B5_UNORM_PACK16: return 2;
     case VK_FORMAT_R8_UNORM: return 1;

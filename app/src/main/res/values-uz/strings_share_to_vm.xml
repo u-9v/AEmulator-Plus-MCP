@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Virtual mashinaga saqlash</string>
+    <string name="share_header_one">“%1$s” siz tanlagan VM ning SD kartasiga saqlanadi.</string>
+    <string name="share_header_many">%1$d ta fayl siz tanlagan VM ning SD kartasiga saqlanadi.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Hali virtual mashinalar yoʻq. Avval AEmulator Plus da proshivkani import qiling.</string>
+    <string name="share_no_files">Bu ulashishda saqlanadigan fayl yoʻq.</string>
+    <string name="share_choose_folder">SD karta · %1$s</string>
+    <string name="share_save_here">Shu yerga saqlash</string>
+    <string name="share_saving">Saqlanmoqda…</string>
+    <string name="share_saved_one">“%1$s” %2$s ga saqlandi</string>
+    <string name="share_saved_many">%1$d ta fayl %2$s ga saqlandi</string>
+    <string name="share_card_unavailable">Bu VM ning SD karta jildini ochib boʻlmaydi. AEmulator Plus ga telefon xotirasidan foydalanishga ruxsat berilganini tekshiring.</string>
+</resources>

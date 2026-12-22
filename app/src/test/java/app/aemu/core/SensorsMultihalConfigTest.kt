@@ -53,6 +53,46 @@ class SensorsMultihalConfigTest {
         assertTrue(TreeFixer.hasSensorsDefaultModule(root))
     }
 
+    @Test fun findsBoardSensorsModuleInOdm() {
+        // itel S688LN / Unisoc, Android 15: hw_get_module("sensors") opens this one, whose device version is 0
+        val root = tmp.newFolder()
+        val board = put(root, "odm/lib64/hw/sensors.unisoc.so")
+        put(root, "vendor/lib64/hw/sensors.default.so")
+        assertEquals(listOf(board), TreeFixer.sensorsBoardModules(root))
+    }
+
+    @Test fun keepsTheEnginesOwnSensorsModules() {
+        val root = tmp.newFolder()
+        put(root, "vendor/lib64/hw/sensors.default.so")
+        put(root, "vendor/lib64/hw/${HalNames.SENSORS}")
+        put(root, "system/lib64/hw/${HalNames.SENSORS_LEGACY}")
+        assertTrue(TreeFixer.sensorsBoardModules(root).isEmpty())
+    }
+
+    @Test fun ignoresOtherHalsAnd32BitDirectories() {
+        val root = tmp.newFolder()
+        put(root, "vendor/lib64/hw/android.hardware.sensors@1.0-impl.so")
+        put(root, "vendor/lib64/hw/gralloc.unisoc.so")
+        put(root, "vendor/lib64/libsensors.unisoc.so")
+        put(root, "vendor/lib/hw/sensors.unisoc.so")
+        assertTrue(TreeFixer.sensorsBoardModules(root).isEmpty())
+    }
+
+    @Test fun listsBoardModulesOfEveryDirectoryOnce() {
+        val root = tmp.newFolder()
+        val a = put(root, "odm/lib64/hw/sensors.unisoc.so")
+        val b = put(root, "vendor/lib64/hw/sensors.ssc.so")
+        val c = put(root, "system/lib64/hw/sensors.board.so")
+        assertEquals(listOf(a, b, c), TreeFixer.sensorsBoardModules(root))
+    }
+
+    @Test fun deduplicatesSymlinkedVendorBoardModule() {
+        val root = tmp.newFolder()
+        val real = put(root, "system/vendor/lib64/hw/sensors.unisoc.so")
+        runCatching { Files.createSymbolicLink(File(root, "vendor").toPath(), File("system/vendor").toPath()) }
+        assertEquals(listOf(real), TreeFixer.sensorsBoardModules(root))
+    }
+
     @Test fun api26WakelocksIncludesNonZeroIdleRow() {
         val table = Kernel64.A8_0.procFiles["wakelocks"].orEmpty()
         val rows = table.lines().filter { it.isNotBlank() }

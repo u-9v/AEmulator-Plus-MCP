@@ -22,9 +22,11 @@ wait
 cl system_core aosp-mirror platform_system_core &
 cl bionic      aosp-mirror platform_bionic &
 cl system_libbase aosp-mirror platform_system_libbase &
-cl tinyxml2 aosp-mirror-neo platform_external_tinyxml2
+cl tinyxml2 aosp-mirror-neo platform_external_tinyxml2 &
+cl frameworks_av     aosp-mirror platform_frameworks_av &
+cl frameworks_native aosp-mirror platform_frameworks_native
 wait
-for d in hardware_interfaces hardware_libhardware system_libhidl system_tools_hidl system_logging system_libhwbinder system_libfmq libcxx libcxxabi system_media system_core bionic; do
+for d in hardware_interfaces hardware_libhardware system_libhidl system_tools_hidl system_logging system_libhwbinder system_libfmq libcxx libcxxabi system_media system_core bionic frameworks_av frameworks_native; do
   [ -d "$d/.git" ] || { echo "clone of $d failed (branch $BR)" >&2; exit 1; }
 done
 

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">已识别 Ubuntu Touch，但目前只能启动 32 位（armhf）镜像，例如 16.04 版本。</string>
+    <string name="vmfail_ubuntutouch_no_qt">此 Ubuntu Touch 镜像没有第一阶段所需的 Qt（qmlscene）。</string>
+    <string name="vmfail_ubuntutouch_program_exited">Ubuntu Touch 会话（qmlscene）失败（代码 %1$s）。请查看虚拟机日志文件夹中的日志。</string>
+    <string name="vmfail_ubuntutouch_no_container">此 Ubuntu Touch 镜像没有外壳所需的 Android 容器（var/lib/lxc/android/system.img）。</string>
+</resources>

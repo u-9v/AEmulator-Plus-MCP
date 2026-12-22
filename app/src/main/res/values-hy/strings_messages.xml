@@ -236,4 +236,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s՝ MBR-ում system բաժին չկա</string>
     <string name="imp_unreadable_mbr">%1$s՝ MBR բաժինների աղյուսակը անընթեռնելի է</string>
     <string name="ota_squash_files_modified">/system-ի %1$d ֆայլ փոխվել են ծրագրի կամ ձեր կողմից և հնարավոր չէ վերակառուցել, օրինակ՝ %2$s։ SquashFS համակարգային պատկերը կարող է վերակառուցվել միայն չփոփոխված ֆայլերից։ Ոչինչ չի փոխվել։</string>
+    <string name="imp_castos_missing_library">CastOS․ %1$s-ը բացակայում է։ boot.img ramdisk-ը պետք է պարունակի glibc և libc++․ օգտագործեք այս համակարգին պատկանող boot.img-ը։</string>
+    <string name="vmfail_castos_program_exited">CastOS-ի բեռնման անիմացիան ձախողվեց (կոդ %1$s)։ Տե՛ս boot_animation մատյանը VM-ի մատյանների պանակում։</string>
 </resources>

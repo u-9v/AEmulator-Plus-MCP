@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Radio un SIM karte</string>
+    <string name="radio_off">Šim tālrunim nav emulēta radio: tas ir izslēgts VM iestatījumos (Radio), vai Firefox OS vēl nav palaista.</string>
+    <string name="radio_sim">SIM karte</string>
+    <string name="radio_sim_ready">Ievietota un gatava</string>
+    <string name="radio_sim_absent">Nav SIM kartes</string>
+    <string name="radio_sim_pin">Bloķēta, prasa PIN (1234)</string>
+    <string name="radio_sim_puk">Aizslēgta, prasa PUK (12345678)</string>
+    <string name="radio_signal">Signāls: %1$d no 31</string>
+    <string name="m_call_hangup">Zvanītājs noliek klausuli</string>
+    <string name="m_call_no_call">Zvana nav</string>
+    <string name="m_call_not_ready">Tālrunis pašlaik nevar pieņemt zvanu: radio ir izslēgts, nav izmantojamas SIM kartes vai Firefox OS vēl nav savienojusies ar modemu</string>
+</resources>

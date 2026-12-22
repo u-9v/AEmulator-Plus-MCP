@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Animacja rozruchu</string>
+    <string name="bootanim_firmware">Domyślna z oprogramowania</string>
+    <string name="bootanim_custom">Własny zip (%1$s), używany od następnego uruchomienia</string>
+    <string name="bootanim_choose">Importuj bootanimation.zip…</string>
+    <string name="bootanim_hint">Zip jest instalowany jako bootanimation.zip tam, gdzie szuka go Android, i używany jest standardowy program animacji rozruchu, niezależnie od tego, co zwykle uruchamia oprogramowanie (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">To nie jest animacja rozruchu: %1$s</string>
+</resources>

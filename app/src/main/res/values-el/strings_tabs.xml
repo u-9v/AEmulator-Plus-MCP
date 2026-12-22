@@ -16,4 +16,6 @@
     <string name="tab_split_action">Διαχωρισμός</string>
     <string name="tab_bar_hide">Απόκρυψη γραμμής καρτελών</string>
     <string name="tab_bar_show">Εμφάνιση γραμμής καρτελών</string>
+    <string name="tab_status_booting">Εκκίνηση</string>
+    <string name="tab_status_failed">Η εκκίνηση απέτυχε</string>
 </resources>

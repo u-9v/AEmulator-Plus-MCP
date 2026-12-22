@@ -24,6 +24,7 @@
 #define D_12 "vendor.mediatek.hardware.mtkpower@1.2::IMtkPower"
 #define D_11 "vendor.mediatek.hardware.mtkpower@1.1::IMtkPower"
 #define D_10 "vendor.mediatek.hardware.mtkpower@1.0::IMtkPower"
+#define D_PERF "vendor.mediatek.hardware.mtkpower@1.0::IMtkPerf"
 #define D_BASE "android.hidl.base@1.0::IBase"
 
 static const char *const CHAIN12[] = { D_12, D_11, D_10, D_BASE };
@@ -31,8 +32,11 @@ static const char *const CHAIN11[] = { D_11, D_10, D_BASE };
 static const char *const CHAIN10[] = { D_10, D_BASE };
 static const char *const *const CHAINS[3] = { CHAIN12, CHAIN11, CHAIN10 };
 static const u32 CHAIN_LEN[3] = { 4, 3, 2 };
+/* Added 2026-12-18: the second interface of the HAL, IMtkPerf@1.0 (perfLockAcquire, perfCusLockHint ...). */
+static const char *const CHAIN_PERF[] = { D_PERF, D_BASE };
 
 static u8 g_node;
+static u8 g_node_perf;       /* its own node: the cookie of a transaction says which interface it is for */
 static int g_level;          /* index into CHAINS of the version being registered / registered */
 static u32 g_calls;
 
@@ -65,20 +69,22 @@ static void reply_zeros(void) {
     send_txn(BC_REPLY, 0, 0, 0, &p);
 }
 
-static void ibase(u32 code, int oneway) {
+static void ibase(u32 code, int oneway, u64 cookie) {
     struct pb p;
+    const char *const *chain = cookie == (u64)(uptr)&g_node_perf ? CHAIN_PERF : CHAINS[g_level];
+    u32 chain_len = cookie == (u64)(uptr)&g_node_perf ? 2 : CHAIN_LEN[g_level];
     switch (code) {
     case IB_PING: case IB_DEBUG: reply_ok_empty(); break;
     case IB_CHAIN:
         pb_init(&p, 512, 8);
         pb_i32(&p, 0);
-        pb_string_vec(&p, CHAINS[g_level], CHAIN_LEN[g_level]);
+        pb_string_vec(&p, chain, chain_len);
         send_txn(BC_REPLY, 0, 0, 0, &p);
         break;
     case IB_DESCRIPTOR:
         pb_init(&p, 256, 4);
         pb_i32(&p, 0);
-        pb_string(&p, CHAINS[g_level][0]);
+        pb_string(&p, chain[0]);
         send_txn(BC_REPLY, 0, 0, 0, &p);
         break;
     case IB_HASH_CHAIN:
@@ -97,10 +103,10 @@ static void handle_txn(const struct btd *tr) {
     struct req r;
     int bad = req_parse(tr, &r) < 0;
     u64 buf = tr->buffer;
-    if (bad || tr->cookie != (u64)(uptr)&g_node) {
+    if (bad || (tr->cookie != (u64)(uptr)&g_node && tr->cookie != (u64)(uptr)&g_node_perf)) {
         if (!oneway) reply_status(UNKNOWN_TRANSACTION);
     } else if (tr->code >= 0x0f000000u) {
-        ibase(tr->code, oneway);
+        ibase(tr->code, oneway, tr->cookie);
     } else {
         /* the first calls are logged: the code and size of what the framework really sends */
         if (g_calls < 40) { g_calls++; LOG(L_INFO, "call code %u, %u bytes%s", tr->code, (u32)tr->data_size, oneway ? " (oneway)" : ""); }
@@ -147,12 +153,12 @@ static void process_br(const u8 *buf, size_t len, struct sync *s) {
 }
 
 /* ---- start-up ------------------------------------------------------------------------------------------------------ */
-static int register_node(const char *name) {
+static int register_node(void *node, const char *name) {
     struct pb p;
     pb_init(&p, 512, 8);
     pb_cstr(&p, "android.hidl.manager@1.0::IServiceManager");
     pb_string(&p, name);
-    pb_node(&p, &g_node);
+    pb_node(&p, node);
     send_txn(BC_TRANSACTION, 0, SM_ADD, 0, &p);
     struct sync s;
     int ok = 0;
@@ -191,13 +197,23 @@ int main(int argc, char **argv, char **envp) {
     int ok = 0;
     /* hwservicemanager may not be up yet, and takes only the versions the manifest declares: newest first */
     for (int i = 0; i < 240 && !ok; i++) {
-        for (g_level = 0; g_level < 3 && !ok; g_level++) ok = register_node("default");
+        for (g_level = 0; g_level < 3 && !ok; g_level++) ok = register_node(&g_node, "default");
         if (ok) { g_level--; break; }
         g_level = 2;
         usleep(500000);
     }
     if (!ok) { LOG(L_ERR, D_10 "/default was not accepted by hwservicemanager (not declared in the VINTF manifest?)"); return 1; }
     LOG(L_INFO, "registered %s/default", CHAINS[g_level][0]);
+    /* IMtkPerf is a second HAL interface of the same package: PowerHalWrapper.nativePerfCusLockHint (system_server's ui thread,
+     * from enableScreenAfterBoot -> startedWakingUp -> the screen-on boost) asks for it and waits for ever, once a second, if
+     * nobody serves it: the watchdog kills system_server after 65 s (zygote exit 137). Same answers as for IMtkPower. */
+    int perf_ok = 0;
+    for (int i = 0; i < 20 && !perf_ok; i++) {
+        perf_ok = register_node(&g_node_perf, "default");
+        if (!perf_ok) usleep(500000);
+    }
+    if (perf_ok) LOG(L_INFO, "registered " D_PERF "/default");
+    else LOG(L_ERR, D_PERF "/default was not accepted by hwservicemanager (not declared in the VINTF manifest?), calls to it will wait");
     for (;;) {
         u8 rb[8192] __attribute__((aligned(8)));
         size_t n = 0;
@@ -229,6 +245,10 @@ __asm__(".text; .global _start; .type _start,%function; _start:"
 #elif defined(__x86_64__)
 __asm__(".text; .global _start; .type _start,@function; _start:"
         "xor %ebp,%ebp; mov %rsp,%rdi; and $-16,%rsp; call _start_main; .size _start, .-_start");
+#elif defined(__arm__)
+/* the 32-bit build, for firmware with no 64-bit side; the binder structs stay the 64-bit-protocol ones */
+__asm__(".text; .arm; .global _start; .type _start,%function; _start:"
+        "mov fp,#0; mov lr,#0; mov r0,sp; b _start_main; .size _start, .-_start");
 #else
 #error "no process entry point for this architecture"
 #endif

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Açılış ekranı</string>
+    <string name="splash_default_title">Standart açılış ekranı</string>
+    <string name="splash_app_default">Tətbiqin standartı</string>
+    <string name="splash_none">Heç biri</string>
+    <string name="splash_firmware">Proqram təminatından</string>
+    <string name="splash_firmware_splash">Proqram təminatından: splash</string>
+    <string name="splash_firmware_logo">Proqram təminatından: loqo</string>
+    <string name="splash_custom">Xüsusi şəkil</string>
+    <string name="splash_choose">Şəkil seçin…</string>
+    <string name="splash_bad_image">Bu faylı şəkil, splash və ya loqo bölməsi kimi oxumaq mümkün olmadı</string>
+</resources>

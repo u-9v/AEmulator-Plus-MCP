@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Radyo ve SIM kart</string>
+    <string name="radio_off">Bu telefonda öykünülen radyo yok: VM ayarlarında (Radyo) kapalı veya Firefox OS henüz başlamadı.</string>
+    <string name="radio_sim">SIM kart</string>
+    <string name="radio_sim_ready">Takılı ve hazır</string>
+    <string name="radio_sim_absent">SIM kart yok</string>
+    <string name="radio_sim_pin">Kilitli, PIN istiyor (1234)</string>
+    <string name="radio_sim_puk">Engellenmiş, PUK istiyor (12345678)</string>
+    <string name="radio_signal">Sinyal: 31 üzerinden %1$d</string>
+    <string name="m_call_hangup">Arayan kapatır</string>
+    <string name="m_call_no_call">Arama yok</string>
+    <string name="m_call_not_ready">Telefon şu anda arama alamaz: radyo kapalı, kullanılabilir SIM kart yok veya Firefox OS henüz modeme bağlanmadı</string>
+</resources>

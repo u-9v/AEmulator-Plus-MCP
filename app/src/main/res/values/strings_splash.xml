@@ -5,7 +5,9 @@
     <string name="splash_app_default">App default</string>
     <string name="splash_none">None</string>
     <string name="splash_firmware">From firmware</string>
+    <string name="splash_firmware_splash">From firmware: splash</string>
+    <string name="splash_firmware_logo">From firmware: logo</string>
     <string name="splash_custom">Custom image</string>
     <string name="splash_choose">Choose image…</string>
-    <string name="splash_bad_image">This file could not be read as an image</string>
+    <string name="splash_bad_image">This file could not be read as an image, a splash or a logo partition</string>
 </resources>

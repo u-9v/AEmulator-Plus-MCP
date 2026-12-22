@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch je prepoznat, ali zasad se mogu pokrenuti samo 32-bitne (armhf) slike, primjerice 16.04.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Ova slika Ubuntu Toucha nema Qt (qmlscene), koji je potreban prvoj fazi.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Sesija Ubuntu Toucha (qmlscene) nije uspjela (kod %1$s). Pogledajte zapisnik u folderu zapisnika VM-a.</string>
+    <string name="vmfail_ubuntutouch_no_container">Ova slika Ubuntu Toucha nema Android spremnik (var/lib/lxc/android/system.img), koji ljusci treba.</string>
+</resources>

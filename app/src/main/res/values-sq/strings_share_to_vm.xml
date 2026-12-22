@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Ruaj në një makinë virtuale</string>
+    <string name="share_header_one">\"%1$s\" do të ruhet në kartën SD të VM-së që zgjidhni.</string>
+    <string name="share_header_many">%1$d skedarë do të ruhen në kartën SD të VM-së që zgjidhni.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Nuk ka ende makina virtuale. Së pari importoni një firmuer në AEmulator Plus.</string>
+    <string name="share_no_files">Nuk ka asnjë skedar për t\'u ruajtur në këtë ndarje.</string>
+    <string name="share_choose_folder">Karta SD · %1$s</string>
+    <string name="share_save_here">Ruaj këtu</string>
+    <string name="share_saving">Po ruhet…</string>
+    <string name="share_saved_one">\"%1$s\" u ruajt te %2$s</string>
+    <string name="share_saved_many">U ruajtën %1$d skedarë te %2$s</string>
+    <string name="share_card_unavailable">Dosja e kartës SD të kësaj VM-je nuk hapet dot. Kontrolloni që AEmulator Plus të lejohet të përdorë hapësirën e telefonit.</string>
+</resources>

@@ -10,15 +10,13 @@
     <string name="submit_rom_version">Έκδοση ROM</string>
     <string name="submit_device">Συσκευή</string>
     <string name="submit_url">URL λήψης</string>
-    <string name="submit_size_mb">Μέγεθος αρχείου σε MB (προαιρετικό)</string>
     <string name="submit_emulator">Έκδοση εξομοιωτή (προαιρετικό)</string>
     <string name="submit_by">Το όνομά σας</string>
     <string name="submit_notes">Σημειώσεις (προαιρετικό)</string>
     <string name="submit_send">Υποβολή</string>
     <string name="submit_required">Απαιτείται</string>
     <string name="submit_bad_url">Εισαγάγετε έναν έγκυρο σύνδεσμο http(s)</string>
-    <string name="submit_bad_size">Εισαγάγετε έναν αριθμό, 0 ή περισσότερο</string>
-    <string name="submit_success">Ευχαριστούμε! Το ROM σας υποβλήθηκε και θα εμφανιστεί στον κατάλογο μετά τον έλεγχο.</string>
+    <string name="submit_success">Ευχαριστούμε! Το ROM σας υποβλήθηκε και θα εμφανιστεί στον κατάλογο μετά τον έλεγχο.\n\nΗ επεξεργασία μιας υποβολής διαρκεί έως 48 ώρες.</string>
     <string name="submit_another">Υποβολή άλλου</string>
     <string name="submit_close">Κλείσιμο</string>
     <string name="submit_categories_failed">Δεν ήταν δυνατή η φόρτωση των κατηγοριών: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Υποβλήθηκε από %1$s</string>
     <string name="submit_not_direct_title">Απαιτείται απευθείας σύνδεσμος</string>
     <string name="submit_not_direct_text">Οι υποβολές πρέπει να είναι απευθείας σύνδεσμοι λήψης του αρχείου ROM. Σύνδεσμοι σε ιστοσελίδες ή σε υπηρεσίες που ανοίγουν πρώτα σελίδα δεν γίνονται δεκτοί.\n\nΠροτεινόμενος χώρος αποθήκευσης: archive.org.</string>
+    <string name="submit_android_version">Έκδοση Android (προαιρετικό)</string>
 </resources>

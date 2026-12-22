@@ -66,12 +66,6 @@ class GuestRunner(
         if (runner.canExecute() && props.isFile) {
             cmd += runner.absolutePath; cmd += props.absolutePath; cmd += "30"
         }
-        // (native32 runs the guest's ARM code directly on an AArch32-capable phone; an x86 guest is always translated)
-        if (usesDirectNative32(img)) {
-            cmd += host
-            cmd += argv.drop(1)
-            return cmd
-        }
         cmd += qemu.absolutePath
         cmd += listOf("-L", paths.root.absolutePath, "-0", prog)
         if (qemuLog || qemuStrace) {
@@ -91,17 +85,28 @@ class GuestRunner(
      */
     @Volatile var derivedExports: Map<String, String> = emptyMap()
 
+    /** Environment the firmware's own init would have added (Huawei: CUST_POLICY_DIRS); applied to every guest process, after the init.rc exports. */
+    @Volatile var extraExports: Map<String, String> = emptyMap()
+
+    // Android 10 can omit a vendor jar from init.environ.rc even though boot.art requires it.
+    // Read the image headers once per runner, shared by both zygotes and their helpers.
+    private val imageBootClasspath by lazy {
+        if (img.api == 29) BootClasspathRepair.addImageJars(paths.root, img.bootclasspath)
+        else img.bootclasspath
+    }
+
     /** Native arm64 guest: libaemu64 redirects paths itself, the firmware's own linker and libraries run as they are. */
     private fun env64(extra: Map<String, String>, program: String?): Map<String, String> {
         val e = LinkedHashMap<String, String>()
         for ((k, v) in img.exports) if (k !in EXPORTS_SKIP) e[k] = v
+        e.putAll(extraExports)
         e["PATH"] = img.exports["PATH"] ?: "/sbin:/vendor/bin:/system/sbin:/system/bin:/system/xbin"
         e["LD_LIBRARY_PATH"] = "/vendor/lib64:/system/lib64"
         e["ANDROID_ROOT"] = img.exports["ANDROID_ROOT"] ?: "/system"
         e["ANDROID_DATA"] = img.exports["ANDROID_DATA"] ?: "/data"
         e["ANDROID_ASSETS"] = img.exports["ANDROID_ASSETS"] ?: "/system/app"
         e["EXTERNAL_STORAGE"] = img.exports["EXTERNAL_STORAGE"] ?: img.sdcardPath
-        e["BOOTCLASSPATH"] = BootClasspathRepair.relocate(paths.root, img.bootclasspath)
+        e["BOOTCLASSPATH"] = BootClasspathRepair.relocate(paths.root, imageBootClasspath)
         e.putIfAbsent("EMULATED_STORAGE_SOURCE", "/mnt/shell/emulated")
         e.putIfAbsent("EMULATED_STORAGE_TARGET", "/storage/emulated")
         // Modified for AEmulator Plus (2026-10-30): the APEX roots come from init.environ.rc of the boot ramdisk, which an
@@ -148,7 +153,11 @@ class GuestRunner(
         // Modified for AEmulator Plus (2026-11-04): the translators come from the firmware's architecture (GuestArch.n64Lib32/64):
         // ARM: libqemu_arm.so for its 32-bit programs; x86: libqemu_i386.so; x86-64: libqemu_x86_64.so for the 64-bit programs
         // and libqemu_i386.so for the 32-bit side. The runner (libaemu64_<api>.so) picks by the program's ELF class and machine.
-        arch.n64Lib32.takeIf { it.isNotEmpty() }?.let { paths.nativeBin(it) }?.takeIf { it.canExecute() }?.let { e["AEMU64_QEMU"] = it.absolutePath }
+        // Added 2026-12-21: KaiOS 3 has its own 32-bit translator, see KaiOs.TRANSLATOR
+        // Added 2026-12-21: the "A32 JIT" setting swaps the ARM translator for the JIT build, see GuestArch.n64Translator32
+        val lib32 = arch.n64Translator32(arch == GuestArch.ARM && KaiOs.isTreble(paths.root), img.settings.a32Jit) { paths.nativeBin(it).canExecute() }
+        lib32.takeIf { it.isNotEmpty() }?.let { paths.nativeBin(it) }?.takeIf { it.canExecute() }?.let { e["AEMU64_QEMU"] = it.absolutePath }
+        if (lib32 == KaiOs.TRANSLATOR) e["AEMU64_PORT80"] = KaiOs.loopbackPort80.toString()
         arch.n64Lib64?.let { paths.nativeBin(it) }?.takeIf { it.canExecute() }?.let { e["AEMU64_QEMU64"] = it.absolutePath }
         sdcardHost?.let { e["AEMU64_SDCARD"] = it.absolutePath }
         // (the GPU bridge for 32-bit programs is an ARM library: a firmware of another architecture never gets it)
@@ -203,7 +212,8 @@ class GuestRunner(
         // DHD_ENV_<X> is the guest-only form (the translator turns it into <X> for the guest program, not for itself).
         // The path depends on the program: a /vendor program's linker namespace (permitted_paths=/odm:/vendor) refuses
         // /system/lib/libaemuxattr.so ("CANNOT LINK EXECUTABLE", exit code 1), so it gets the copy in /vendor/lib.
-        val xattrPath = GuestPreload.xattrFor(program)
+        val xattrPath = GuestPreload.xattrPreload(program,
+            File(paths.root, GuestPreload.XATTR.removePrefix("/")).isFile && File(paths.root, GuestPreload.XATTR_VENDOR.removePrefix("/")).isFile)
         // installd is left out: it marks an app's default storage with getxattr/setxattr("user.default"), and PMS's
         // migrateAppData() moves /data/user_de/0/<pkg> over /data/data/<pkg> (or the other way) for every system app
         // whose directory does not carry the mark. The shim answers ENODATA to every name but security.selinux and
@@ -220,10 +230,18 @@ class GuestRunner(
         // zygote_secondary under libqemu_arm.so) died on "Unable to getfilecon on /data/user_de: Function not implemented" and Chrome
         // then crashed after "Got error connecting to zygote".
         val xattrTarget = !arch.foreign && (isPure32Tree(paths.root) || (has32BitSide(paths.root) && isGuestElf32(paths.root, program)))
-        if (xattrTarget && File(paths.root, xattrPath.removePrefix("/")).isFile &&
-            program?.substringAfterLast('/') != "installd") {
+        if (xattrTarget && (xattrPath == GuestPreload.XATTR_NAME || File(paths.root, xattrPath.removePrefix("/")).isFile) &&
+            program?.substringAfterLast('/') != "installd" &&
+            // 2026-12-21: the software codec service runs under its APEX's own linker namespace, which has no /system/lib
+            // ("library libaemuxattr.so not found"), so it is started without the preload
+            program?.startsWith("/apex/com.android.media.swcodec/") != true &&
+            // 2026-12-22: the same for derive_classpath (sdkext APEX). With the preload it did not link, BOOTCLASSPATH was not
+            // derived, and ART aborted in app_process and zygote (Pixel Watch 4, API 36)
+            program != DERIVE_CLASSPATH &&
+            // the same for statsd (os.statsd APEX): with the preload it did not link and IStats/default never appeared
+            program?.startsWith("/apex/com.android.os.statsd/") != true) {
             val key = "DHD_ENV_LD_PRELOAD"
-            val have = e[key].orEmpty().split(':').filter { it.isNotEmpty() && it != GuestPreload.XATTR && it != GuestPreload.XATTR_VENDOR }
+            val have = e[key].orEmpty().split(':').filter { it.isNotEmpty() && it != GuestPreload.XATTR && it != GuestPreload.XATTR_VENDOR && it != GuestPreload.XATTR_NAME }
             e[key] = (have + xattrPath).joinToString(":")
             // The native engine's runner (libaemu64) execs qemu-arm itself and never translates DHD_ENV_<X> (that is the
             // 32-bit engine's runner), so the guest saw no LD_PRELOAD at all. qemu-user's own guest-only environment
@@ -249,6 +267,7 @@ class GuestRunner(
         val e = LinkedHashMap<String, String>()
         // переменные из init.rc прошивки (export …), кроме тех, что задаём сами
         for ((k, v) in img.exports) if (k !in EXPORTS_SKIP) e[k] = v
+        e.putAll(extraExports)
         e["PATH"] = img.exports["PATH"] ?: "/sbin:/vendor/bin:/system/sbin:/system/bin:/system/xbin"
         e["DHD_ENV_LD_LIBRARY_PATH"] = (img.exports["LD_LIBRARY_PATH"] ?: "/vendor/lib:/system/lib").let { lp ->
             // Dalvik's java.library.path is this variable: System.loadLibrary("android_servers") only looks there,
@@ -361,8 +380,14 @@ class GuestRunner(
         return e
     }
 
-    internal fun shellEnv(): Map<String, String> {
-        val id = "2000"
+    /**
+     * Environment of a shell the host starts (adb shell / exec, the in-app terminal).
+     * Modified for AEmulator Plus (2026-12-18): [root] gives the shell the guest identity uid/gid 0 instead of 2000 (shell),
+     * like `adb root` on a userdebug build. It is the guest's own model of ids (the emulated credentials of the translator):
+     * the phone's kernel still sees the app's uid, so this widens nothing outside the VM.
+     */
+    internal fun shellEnv(root: Boolean = false): Map<String, String> {
+        val id = if (root) "0" else "2000"
         return env(mapOf(
             "HOME" to "/data/local/tmp",
             "TERM" to "dumb",
@@ -407,7 +432,8 @@ class GuestRunner(
         if (!qemu.canExecute()) return -1 to "no qemu"
         val pb = ProcessBuilder(cmdline(argv)).directory(paths.bin).redirectErrorStream(true)
         pb.environment().clear()
-        pb.environment().putAll(env(extra))
+        // (only derive_classpath is named to env(): every other one-shot command keeps the environment it had)
+        pb.environment().putAll(env(extra, argv.firstOrNull()?.takeIf { it == DERIVE_CLASSPATH }))
         val p = pb.start()
         val sb = StringBuilder()
         val t = Thread {
@@ -420,6 +446,8 @@ class GuestRunner(
     }
 
     companion object {
+        private const val DERIVE_CLASSPATH = "/apex/com.android.sdkext/bin/derive_classpath"
+
         private fun joinPreload(a: String?, b: String): String =
             (a.orEmpty().split(':') + b.split(':')).filter { it.isNotEmpty() }.distinct().joinToString(":")
 
@@ -436,9 +464,6 @@ class GuestRunner(
             e.remove("LD_PRELOAD")
             e["DHD_ENV_LD_PRELOAD"] = joinPreload(e["DHD_ENV_LD_PRELOAD"], preload)
         }
-
-        internal fun usesDirectNative32(img: GuestImage): Boolean =
-            img.engine != Engine.N64 && img.arch == GuestArch.ARM && img.settings.native32 && CpuInfo.hasAArch32
 
         /** PATH for an interactive/adb shell: /system/bin and /system/xbin first (the firmware's /sbin-first PATH breaks pm/am) */
         fun shellPath(path: String?): String {

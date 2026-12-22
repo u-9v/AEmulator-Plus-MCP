@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Donanım yazılımı hatası tetikle</string>
+    <string name="m_modem_recover">Çöken modemi kurtar</string>
+    <string name="fail_title">Donanım yazılımı hatası tetikle</string>
+    <string name="fail_subtitle">Açık donanım yazılımının kendi çökme, kurtarma, RIL/Radio HAL veya Verified Boot mekanizmalarını tetikler. Bu yazılımın desteklemediği seçenekler devre dışıdır.</string>
+    <string name="fail_supported_via">Destekleniyor: %1$s</string>
+    <string name="fail_unsupported_prefix">Desteklenmiyor: %1$s</string>
+    <string name="fail_unsup_not_android">Yalnızca Android açıkken kullanılabilir.</string>
+    <string name="fail_unsup_radio_off">Radyo öykünmesi VM ayarlarında kapalı.</string>
+    <string name="fail_unsup_no_telephony">Bu donanım yazılımında telefon/RIL yığını yok (yalnızca Wi-Fi veya ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Bu VM’de recovery.img (/sbin/recovery) kurulu değil.</string>
+    <string name="fail_unsup_no_prompt_wipe">Kurulu kurtarma (%1$s) --prompt_and_wipe_data desteklemiyor.</string>
+    <string name="fail_unsup_no_update_pkg">Kurulu kurtarma (%1$s) --update_package desteklemiyor.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) Android 6.0 (API 23) veya üzerini gerektirir (bu yazılım API %1$d).</string>
+    <string name="fail_modem_title">Modem çökmesi (CP crash)</string>
+    <string name="fail_modem_sub">Konuğun Radio HAL hizmetini sonlandırır (API 26+) veya RIL_UNSOL_MODEM_RESTART gönderip /dev/socket/rild bağlantısını keser; böylece telefon katmanı gerçek modem çökmesi yoluna girer.</string>
+    <string name="fail_modem_crashed_badge">Modem şu anda çökmüş (servis yok)</string>
+    <string name="fail_modem_mode">Çökme davranışı</string>
+    <string name="fail_modem_mode_ssr">Alt sistem yeniden başlatma (6 sn içinde otomatik kurtarma)</string>
+    <string name="fail_modem_mode_permanent">Kalıcı çökme (kurtarılana kadar çevrimdışı)</string>
+    <string name="fail_modem_trigger">Modemi çökert</string>
+    <string name="fail_modem_recover">Modemi kurtar</string>
+    <string name="fail_modem_crashed_toast">Konuk telefon katmanında modem çökmesi tetiklendi</string>
+    <string name="fail_modem_recovered_toast">Modem kurtarıldı</string>
+    <string name="fail_corrupt_title">“Can’t load Android system” kurtarma ekranı</string>
+    <string name="fail_corrupt_sub">--prompt_and_wipe_data ve --reason ile bu yazılımın gerçek /sbin/recovery programına yeniden başlatır; kurtarma kendi bozuk veri uyarısını gösterir.</string>
+    <string name="fail_corrupt_reason">Kurtarma --reason bayrağı</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Kurtarma uyarısına yeniden başlat</string>
+    <string name="fail_avb_green">Yeşil (doğrulanmış / kilitli)</string>
+    <string name="fail_avb_yellow">Sarı (özel anahtar / kilitli)</string>
+    <string name="fail_avb_orange">Turuncu (bootloader kilidi açık)</string>
+    <string name="fail_avb_red">Kırmızı (dm-verity eio / bozuk)</string>
+    <string name="fail_update_title">Başarısız güncelleme (gerçek kurtarma)</string>
+    <string name="fail_update_sub">/cache/recovery/ içine hatalı bir güncelleme paketi koyar ve --update_package ile gerçek /sbin/recovery’ye yeniden başlatır; böylece kurtarma kendiliğinden hata verir.</string>
+    <string name="fail_update_kind">Hatalı paket</string>
+    <string name="fail_update_kind_sig">İmzasız OTA zip (imza doğrulama hatası)</string>
+    <string name="fail_update_kind_corrupt">Bozuk / eksik zip (arşiv açma hatası)</string>
+    <string name="fail_update_kind_missing">Eksik paket yolu (dosya açılamıyor)</string>
+    <string name="fail_update_kind_status7">Güncelleme betiği 7 ile çıkar (custom/eng kurtarmada ERROR: 7)</string>
+    <string name="fail_update_trigger">Yeniden başlat ve kurtarmada güncellemeyi başarısız kıl</string>
+    <string name="vs_avb_state">Bootloader durumu</string>
+    <string name="vs_boot_stock">Orijinal (değiştirilmemiş)</string>
+    <string name="vs_avb_state_sub">Konuğun doğrulanmış açılış hakkında bildirdikleri: açılış özellikleri, /proc/cmdline ve Android 7+ üzerinde anahtar onayı (yeniden verilen sertifikalar). Yalnızca çevrimdışı denetimler. Orijinal hiçbir şeyi değiştirmez. Bir sonraki açılışta uygulanır.</string>
+    <string name="vs_avb_state_unsupported">Android 6.0 (API 23) veya üzeri gerekir (bu yazılım API %1$d).</string>
+</resources>

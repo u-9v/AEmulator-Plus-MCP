@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">전송</string>
+    <string name="cast_hint">이 VM의 Chromecast 수신기에서 재생합니다. Google에서 Cast 미디어 플레이어를 불러오므로 VM에 인터넷이 필요합니다. 다른 기기도 수신기가 보이면 평소처럼 전송할 수 있습니다.</string>
+    <string name="cast_url">동영상, 오디오 또는 사진의 웹 주소</string>
+    <string name="cast_url_go">전송</string>
+    <string name="cast_file">파일 선택…</string>
+    <string name="cast_busy">처리 중… 수신기가 플레이어를 시작하는 데 시간이 걸릴 수 있습니다</string>
+    <string name="cast_idle">연결 안 됨</string>
+    <string name="cast_waiting">수신기가 대기를 시작하기를 기다리는 중(127.0.0.1:8009)… 마지막 응답: %1$s</string>
+    <string name="cast_reconnect">연결</string>
+    <string name="cast_connected">연결됨, 재생 중인 항목 없음</string>
+    <string name="cast_play">재생</string>
+    <string name="cast_pause">일시중지</string>
+    <string name="cast_stop">중지</string>
+    <string name="cast_volume">볼륨</string>
+    <string name="cast_end">전송 중지</string>
+</resources>

@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: ไม่มีพาร์ติชันระบบใน MBR</string>
     <string name="warn_arm64">เฟิร์มแวร์ 64 บิต: รองรับเฉพาะ ARM 32 บิต</string>
     <string name="warn_no_healthd">ไม่มี healthd ในแผนบูต (ไม่พบ /sbin/healthd; ข้าม ramdisk ตอนนำเข้า?): system_server จะค้างที่ BatteryService</string>
+    <string name="imp_castos_missing_library">CastOS: ไม่มี %1$s แรมดิสก์ของ boot.img ต้องมี glibc และ libc++ ให้ใช้ boot.img ของระบบนี้</string>
+    <string name="vmfail_castos_program_exited">ภาพเคลื่อนไหวตอนบูตของ CastOS ล้มเหลว (รหัส %1$s) ดูบันทึก boot_animation ในโฟลเดอร์บันทึกของ VM</string>
 </resources>

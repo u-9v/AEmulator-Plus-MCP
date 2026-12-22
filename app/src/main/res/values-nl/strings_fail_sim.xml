@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Firmwarestoring veroorzaken</string>
+    <string name="m_modem_recover">Gecrashte modem herstellen</string>
+    <string name="fail_title">Firmwarestoring veroorzaken</string>
+    <string name="fail_subtitle">Activeert de eigen crash-, herstel-, RIL/Radio HAL- of Verified Boot-mechanismen van de geopende firmware. Opties die deze firmware niet ondersteunt, zijn uitgeschakeld.</string>
+    <string name="fail_supported_via">Ondersteund: %1$s</string>
+    <string name="fail_unsupported_prefix">Niet ondersteund: %1$s</string>
+    <string name="fail_unsup_not_android">Alleen beschikbaar als Android is opgestart.</string>
+    <string name="fail_unsup_radio_off">Radio-emulatie is uitgeschakeld in de VM-instellingen.</string>
+    <string name="fail_unsup_no_telephony">Deze firmware heeft geen telefonie/RIL-stack (alleen wifi of ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Op deze VM is geen recovery.img (/sbin/recovery) geïnstalleerd.</string>
+    <string name="fail_unsup_no_prompt_wipe">De geïnstalleerde recovery (%1$s) ondersteunt --prompt_and_wipe_data niet.</string>
+    <string name="fail_unsup_no_update_pkg">De geïnstalleerde recovery (%1$s) ondersteunt --update_package niet.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) vereist Android 6.0 (API 23) of nieuwer (deze firmware is API %1$d).</string>
+    <string name="fail_modem_title">Modemcrash (CP-crash)</string>
+    <string name="fail_modem_sub">Beëindigt de Radio HAL-service van de gast (API 26+) of verzendt RIL_UNSOL_MODEM_RESTART en verbreekt /dev/socket/rild, zodat de telefonie het echte modemcrashpad ingaat.</string>
+    <string name="fail_modem_crashed_badge">Modem is momenteel gecrasht (geen service)</string>
+    <string name="fail_modem_mode">Crashgedrag</string>
+    <string name="fail_modem_mode_ssr">Subsysteem herstarten (automatisch herstel na 6 s)</string>
+    <string name="fail_modem_mode_permanent">Blijvende crash (offline tot herstel)</string>
+    <string name="fail_modem_trigger">Modem laten crashen</string>
+    <string name="fail_modem_recover">Modem herstellen</string>
+    <string name="fail_modem_crashed_toast">Modemcrash veroorzaakt in de telefonie van de gast</string>
+    <string name="fail_modem_recovered_toast">Modem hersteld</string>
+    <string name="fail_corrupt_title">Recovery ‘Android-systeem kan niet worden geladen’</string>
+    <string name="fail_corrupt_sub">Herstart in de echte /sbin/recovery van deze firmware met --prompt_and_wipe_data en --reason, zodat recovery zijn eigen melding over beschadigde gegevens toont.</string>
+    <string name="fail_corrupt_reason">Recovery-vlag --reason</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Herstarten naar recovery-melding</string>
+    <string name="fail_avb_green">Groen (geverifieerd / vergrendeld)</string>
+    <string name="fail_avb_yellow">Geel (eigen sleutel / vergrendeld)</string>
+    <string name="fail_avb_orange">Oranje (ontgrendelde bootloader)</string>
+    <string name="fail_avb_red">Rood (dm-verity eio / beschadigd)</string>
+    <string name="fail_update_title">Mislukte update (echte recovery)</string>
+    <string name="fail_update_sub">Plaatst een falend updatepakket in /cache/recovery/ en herstart in de echte /sbin/recovery van deze firmware met --update_package, zodat recovery zelf mislukt.</string>
+    <string name="fail_update_kind">Falend pakket</string>
+    <string name="fail_update_kind_sig">Niet-ondertekende OTA-zip (fout bij handtekeningcontrole)</string>
+    <string name="fail_update_kind_corrupt">Beschadigde / afgekapte zip (fout bij openen van archief)</string>
+    <string name="fail_update_kind_missing">Ontbrekend pakketpad (kan bestand niet openen)</string>
+    <string name="fail_update_kind_status7">Updaterscript sluit af met 7 (ERROR: 7 op custom/eng-recovery)</string>
+    <string name="fail_update_trigger">Herstarten en update laten mislukken in recovery</string>
+    <string name="vs_avb_state">Bootloaderstatus</string>
+    <string name="vs_boot_stock">Standaard (ongewijzigd)</string>
+    <string name="vs_avb_state_sub">Wat de gast meldt over Verified Boot: opstarteigenschappen, /proc/cmdline en, op Android 7+, sleutelattestatie (opnieuw uitgegeven certificaten). Alleen offline controles. Standaard wijzigt niets. Geldt vanaf de volgende start.</string>
+    <string name="vs_avb_state_unsupported">Vereist Android 6.0 (API 23) of nieuwer (deze firmware is API %1$d).</string>
+</resources>

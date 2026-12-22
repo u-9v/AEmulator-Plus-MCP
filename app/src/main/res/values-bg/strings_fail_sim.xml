@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Предизвикване на срив на фърмуера</string>
+    <string name="m_modem_recover">Възстановяване на сринатия модем</string>
+    <string name="fail_title">Предизвикване на срив на фърмуера</string>
+    <string name="fail_subtitle">Задейства собствените механизми на отворения фърмуер за срив, възстановяване, RIL/Radio HAL или Verified Boot. Неподдържаните от него опции са изключени.</string>
+    <string name="fail_supported_via">Поддържа се: %1$s</string>
+    <string name="fail_unsupported_prefix">Не се поддържа: %1$s</string>
+    <string name="fail_unsup_not_android">Достъпно само когато е стартиран Android.</string>
+    <string name="fail_unsup_radio_off">Емулацията на радиото е изключена в настройките на VM.</string>
+    <string name="fail_unsup_no_telephony">Този фърмуер няма телефонен/RIL стек (само Wi-Fi или ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">В тази VM не е инсталиран recovery.img (/sbin/recovery).</string>
+    <string name="fail_unsup_no_prompt_wipe">Инсталираното recovery (%1$s) не поддържа --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Инсталираното recovery (%1$s) не поддържа --update_package.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) изисква Android 6.0 (API 23) или по-нов (този фърмуер е API %1$d).</string>
+    <string name="fail_modem_title">Срив на модема (CP crash)</string>
+    <string name="fail_modem_sub">Прекратява услугата Radio HAL на госта (API 26+) или изпраща RIL_UNSOL_MODEM_RESTART и прекъсва /dev/socket/rild, така че телефонията минава по реалния път при срив на модема.</string>
+    <string name="fail_modem_crashed_badge">Модемът в момента е сринат (няма услуга)</string>
+    <string name="fail_modem_mode">Поведение при срив</string>
+    <string name="fail_modem_mode_ssr">Рестарт на подсистемата (възстановяване след 6 s)</string>
+    <string name="fail_modem_mode_permanent">Траен срив (офлайн до възстановяване)</string>
+    <string name="fail_modem_trigger">Срив на модема</string>
+    <string name="fail_modem_recover">Възстановяване на модема</string>
+    <string name="fail_modem_crashed_toast">Предизвикан е срив на модема в телефонията на госта</string>
+    <string name="fail_modem_recovered_toast">Модемът е възстановен</string>
+    <string name="fail_corrupt_title">Recovery „Системата Android не може да се зареди“</string>
+    <string name="fail_corrupt_sub">Рестартира в истинското /sbin/recovery на фърмуера с --prompt_and_wipe_data и --reason, за да покаже recovery собственото си съобщение за повредени данни.</string>
+    <string name="fail_corrupt_reason">Флаг --reason на recovery</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Рестартиране към съобщението в recovery</string>
+    <string name="fail_avb_green">Зелено (проверено / заключено)</string>
+    <string name="fail_avb_yellow">Жълто (собствен ключ / заключено)</string>
+    <string name="fail_avb_orange">Оранжево (отключен bootloader)</string>
+    <string name="fail_avb_red">Червено (dm-verity eio / повредено)</string>
+    <string name="fail_update_title">Неуспешна актуализация (истинско recovery)</string>
+    <string name="fail_update_sub">Подготвя дефектен пакет за актуализация в /cache/recovery/ и рестартира в истинското /sbin/recovery с --update_package, за да се провали самото recovery.</string>
+    <string name="fail_update_kind">Дефектен пакет</string>
+    <string name="fail_update_kind_sig">Неподписан OTA zip (грешка при проверка на подписа)</string>
+    <string name="fail_update_kind_corrupt">Повреден / отрязан zip (грешка при отваряне на архива)</string>
+    <string name="fail_update_kind_missing">Липсващ път до пакета (файлът не може да се отвори)</string>
+    <string name="fail_update_kind_status7">Скриптът за актуализация завършва със 7 (ERROR: 7 на custom/eng recovery)</string>
+    <string name="fail_update_trigger">Рестартиране и провал на актуализацията в recovery</string>
+    <string name="vs_avb_state">Състояние на bootloader</string>
+    <string name="vs_boot_stock">Оригинално (без промяна)</string>
+    <string name="vs_avb_state_sub">Какво съобщава гостът за проверено стартиране: свойства при стартиране, /proc/cmdline и на Android 7+ атестация на ключове (преиздадени сертификати). Само офлайн проверки. Оригиналното не променя нищо. Прилага се при следващото стартиране.</string>
+    <string name="vs_avb_state_unsupported">Изисква Android 6.0 (API 23) или по-нов (този фърмуер е API %1$d).</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch מזוהה, אבל בינתיים אפשר להפעיל רק תמונות 32 סיביות (armhf), כמו אלה של 16.04.</string>
+    <string name="vmfail_ubuntutouch_no_qt">בתמונת Ubuntu Touch הזו אין Qt ‏(qmlscene), שנדרש לשלב הראשון.</string>
+    <string name="vmfail_ubuntutouch_program_exited">ההפעלה של Ubuntu Touch ‏(qmlscene) נכשלה (קוד %1$s). ראו את היומן שלה בתיקיית היומנים של ה-VM.</string>
+    <string name="vmfail_ubuntutouch_no_container">בתמונת Ubuntu Touch הזו אין מכולת Android ‏(var/lib/lxc/android/system.img), שנדרשת למעטפת.</string>
+</resources>

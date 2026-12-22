@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Startskærm</string>
+    <string name="splash_default_title">Standardstartskærm</string>
+    <string name="splash_app_default">Appens standard</string>
+    <string name="splash_none">Ingen</string>
+    <string name="splash_firmware">Fra firmware</string>
+    <string name="splash_firmware_splash">Fra firmware: splash</string>
+    <string name="splash_firmware_logo">Fra firmware: logo</string>
+    <string name="splash_custom">Eget billede</string>
+    <string name="splash_choose">Vælg billede…</string>
+    <string name="splash_bad_image">Filen kunne ikke læses som et billede, en splash- eller logopartition</string>
+</resources>

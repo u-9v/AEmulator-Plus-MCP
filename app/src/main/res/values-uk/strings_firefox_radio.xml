@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Радіо та SIM-картка</string>
+    <string name="radio_off">У цьому телефоні немає емульованого радіо: його вимкнено в налаштуваннях ВМ (Радіо) або Firefox OS ще не запустилася.</string>
+    <string name="radio_sim">SIM-картка</string>
+    <string name="radio_sim_ready">Вставлена та готова</string>
+    <string name="radio_sim_absent">Немає SIM-картки</string>
+    <string name="radio_sim_pin">Заблокована, запитує PIN (1234)</string>
+    <string name="radio_sim_puk">Заблокована, запитує PUK (12345678)</string>
+    <string name="radio_signal">Сигнал: %1$d із 31</string>
+    <string name="m_call_hangup">Абонент, що дзвонить, кладе слухавку</string>
+    <string name="m_call_no_call">Немає активного виклику</string>
+    <string name="m_call_not_ready">Телефон зараз не може прийняти виклик: радіо вимкнено, немає придатної SIM-картки або Firefox OS ще не підключилася до модема</string>
+</resources>

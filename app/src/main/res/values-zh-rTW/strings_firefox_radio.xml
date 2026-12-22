@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">無線電與 SIM 卡</string>
+    <string name="radio_off">此手機沒有模擬無線電：已在虛擬機設定（無線電）中關閉，或 Firefox OS 尚未啟動。</string>
+    <string name="radio_sim">SIM 卡</string>
+    <string name="radio_sim_ready">已插入並就緒</string>
+    <string name="radio_sim_absent">沒有 SIM 卡</string>
+    <string name="radio_sim_pin">已鎖定，要求輸入 PIN（1234）</string>
+    <string name="radio_sim_puk">已封鎖，要求輸入 PUK（12345678）</string>
+    <string name="radio_signal">訊號：%1$d/31</string>
+    <string name="m_call_hangup">來電者掛斷</string>
+    <string name="m_call_no_call">目前沒有通話</string>
+    <string name="m_call_not_ready">手機目前無法接聽來電：無線電已關閉、沒有可用的 SIM 卡，或 Firefox OS 尚未連接數據機</string>
+</resources>

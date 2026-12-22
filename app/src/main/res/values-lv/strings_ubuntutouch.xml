@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch ir atpazīts, taču pagaidām var palaist tikai 32 bitu (armhf) attēlus, piemēram, 16.04.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Šajā Ubuntu Touch attēlā nav Qt (qmlscene), kas vajadzīgs pirmajam posmam.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Ubuntu Touch sesija (qmlscene) neizdevās (kods %1$s). Skatiet žurnālu VM žurnālu mapē.</string>
+    <string name="vmfail_ubuntutouch_no_container">Šajā Ubuntu Touch attēlā nav Android konteinera (var/lib/lxc/android/system.img), kas vajadzīgs čaulai.</string>
+</resources>

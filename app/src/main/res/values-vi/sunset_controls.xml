@@ -51,4 +51,5 @@
     <string name="vi_spen_toggle">Chế độ S-Pen</string>
     <string name="m_scale_1x_on">Dùng kích thước điểm ảnh 1×</string>
     <string name="m_scale_1x_off">Vừa màn hình với cửa sổ</string>
+    <string name="nav_lock">Khóa</string>
 </resources>

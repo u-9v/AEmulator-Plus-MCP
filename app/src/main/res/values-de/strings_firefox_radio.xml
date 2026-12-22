@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Funk und SIM-Karte</string>
+    <string name="radio_off">Dieses Telefon hat keinen emulierten Funk: Er ist in den VM-Einstellungen (Funk) ausgeschaltet oder Firefox OS ist noch nicht gestartet.</string>
+    <string name="radio_sim">SIM-Karte</string>
+    <string name="radio_sim_ready">Eingelegt und bereit</string>
+    <string name="radio_sim_absent">Keine SIM-Karte</string>
+    <string name="radio_sim_pin">Gesperrt, fragt nach der PIN (1234)</string>
+    <string name="radio_sim_puk">Blockiert, fragt nach der PUK (12345678)</string>
+    <string name="radio_signal">Signal: %1$d von 31</string>
+    <string name="m_call_hangup">Anrufer legt auf</string>
+    <string name="m_call_no_call">Es gibt keinen Anruf</string>
+    <string name="m_call_not_ready">Das Telefon kann jetzt keinen Anruf annehmen: Der Funk ist aus, es gibt keine nutzbare SIM-Karte oder Firefox OS ist noch nicht mit dem Modem verbunden</string>
+</resources>

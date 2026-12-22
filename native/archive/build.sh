@@ -15,7 +15,10 @@ case $MODE in
   *) echo "usage: $0 android|host [out.so]" >&2; exit 2 ;;
 esac
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
-OPT="-O3 -DNDEBUG -fPIC -fvisibility=hidden -fno-stack-protector -D_FORTIFY_SOURCE=0 -DBZ_NO_STDIO -w ${EXTRA_CFLAGS:-}"
+# -fno-builtin-bcmp: clang turns memcmp(a, b, n) == 0 into a call to bcmp, which the bionic of some devices does not export
+# ("cannot locate symbol bcmp": dlopen fails, NativeArc.AVAILABLE is false and the importer silently unpacks with the Java decoders,
+# ~17x slower). With the flag every comparison stays a memcmp call, which every bionic has.
+OPT="-O3 -DNDEBUG -fPIC -fvisibility=hidden -fno-stack-protector -D_FORTIFY_SOURCE=0 -DBZ_NO_STDIO -fno-builtin-bcmp -w ${EXTRA_CFLAGS:-}"
 if [ "$MODE" = android ]; then
   ZIG=${ZIG:-python3 -m ziglang}
   CC="$ZIG cc -target aarch64-linux-musl -fno-unwind-tables -fno-asynchronous-unwind-tables"
@@ -75,6 +78,13 @@ PY
   $CC -shared -nostdlib -Wl,--no-undefined -Wl,--version-script=$ARC_DIR/exports.map -Wl,-z,max-page-size=16384 -Wl,--build-id=none -Wl,-s -Wl,-soname,libaemuarc.so \
       -o "$OUT" $(cat "$WORK/objs") -L"$WORK" -lc
   echo "imports: $(echo $UND | tr '\n' ' ')"
+  # Every import must be something every bionic exports. The link above resolves against a stand-in libc, so a symbol that a device's
+  # libc lacks (bcmp was one) is not caught here, only by dlopen on the phone. Fail the build instead.
+  if command -v readelf >/dev/null 2>&1; then
+    BAD=$(readelf --dyn-syms -W "$OUT" | awk '$7=="UND" && $5!="WEAK" && $8!="" {print $8}' \
+          | grep -vx -E 'memcpy|memmove|memset|memcmp|malloc|calloc|realloc|free|getauxval' || true)
+    if [ -n "$BAD" ]; then echo "error: libaemuarc imports symbols that bionic may not export: $BAD" >&2; rm -f "$OUT"; exit 1; fi
+  fi
 else
   $CC -shared -Wl,--no-undefined ${EXTRA_CFLAGS:-} -o "$OUT" $(cat "$WORK/objs") -lm
 fi

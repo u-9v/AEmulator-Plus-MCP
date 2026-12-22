@@ -16,4 +16,6 @@
     <string name="tab_split_action">अलग करें</string>
     <string name="tab_bar_hide">टैब बार छिपाएँ</string>
     <string name="tab_bar_show">टैब बार दिखाएँ</string>
+    <string name="tab_status_booting">बूट हो रहा है</string>
+    <string name="tab_status_failed">बूट नहीं हो सका</string>
 </resources>

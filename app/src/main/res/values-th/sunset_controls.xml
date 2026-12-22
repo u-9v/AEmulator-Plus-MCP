@@ -51,4 +51,5 @@
     <string name="vi_spen_toggle">โหมด S-Pen</string>
     <string name="m_scale_1x_on">ใช้ขนาดพิกเซล 1×</string>
     <string name="m_scale_1x_off">ปรับหน้าจอให้พอดีกับหน้าต่าง</string>
+    <string name="nav_lock">ล็อก</string>
 </resources>

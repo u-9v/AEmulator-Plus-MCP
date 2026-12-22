@@ -6,7 +6,6 @@
     <string name="catalog_tested_on">ემულატორი %1$s</string>
     <string name="submit_action">ROM-ის გაგზავნა</string>
     <string name="submit_another">კიდევ ერთის გაგზავნა</string>
-    <string name="submit_bad_size">შეიყვანეთ რიცხვი, 0 ან მეტი</string>
     <string name="submit_bad_url">შეიყვანეთ სწორი http(s) ბმული</string>
     <string name="submit_by">თქვენი სახელი</string>
     <string name="submit_categories_failed">კატეგორიების ჩატვირთვა ვერ მოხერხდა: %1$s</string>
@@ -27,10 +26,10 @@
     <string name="submit_required">სავალდებულო</string>
     <string name="submit_rom_version">ROM-ის ვერსია</string>
     <string name="submit_send">გაგზავნა</string>
-    <string name="submit_size_mb">ფაილის ზომა MB-ში (არასავალდებულო)</string>
-    <string name="submit_success">მადლობა! თქვენი ROM გაიგზავნა და გადამოწმების შემდეგ კატალოგში გამოჩნდება.</string>
+    <string name="submit_success">მადლობა! თქვენი ROM გაიგზავნა და გადამოწმების შემდეგ კატალოგში გამოჩნდება.\n\nგაგზავნილი მასალის დამუშავებას 48 საათამდე სჭირდება.</string>
     <string name="submit_title">ROM-ის გაგზავნა</string>
     <string name="submit_url">ჩამოტვირთვის URL</string>
     <string name="submit_variant">ვარიანტი</string>
     <string name="submit_version">ვერსიის კატეგორია</string>
+    <string name="submit_android_version">Android-ის ვერსია (არასავალდებულო)</string>
 </resources>

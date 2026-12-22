@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Вызвать сбой прошивки</string>
+    <string name="m_modem_recover">Восстановить модем после сбоя</string>
+    <string name="fail_title">Вызвать сбой прошивки</string>
+    <string name="fail_subtitle">Запускает собственные механизмы текущей прошивки: сбой, режим восстановления, RIL/Radio HAL или Verified Boot. Варианты, не поддерживаемые этой прошивкой, отключены.</string>
+    <string name="fail_supported_via">Поддерживается: %1$s</string>
+    <string name="fail_unsupported_prefix">Не поддерживается: %1$s</string>
+    <string name="fail_unsup_not_android">Доступно только при загруженном Android.</string>
+    <string name="fail_unsup_radio_off">Эмуляция радио отключена в настройках ВМ.</string>
+    <string name="fail_unsup_no_telephony">В этой прошивке нет стека телефонии/RIL (только Wi-Fi или ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">В этой ВМ не установлен recovery.img (/sbin/recovery).</string>
+    <string name="fail_unsup_no_prompt_wipe">Установленное recovery (%1$s) не поддерживает --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Установленное recovery (%1$s) не поддерживает --update_package.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) требует Android 6.0 (API 23) или новее (API этой прошивки: %1$d).</string>
+    <string name="fail_modem_title">Сбой модема (CP crash)</string>
+    <string name="fail_modem_sub">Завершает гостевую службу Radio HAL (API 26+) или отправляет RIL_UNSOL_MODEM_RESTART и отключает /dev/socket/rild, чтобы телефония прошла настоящий путь обработки сбоя модема.</string>
+    <string name="fail_modem_crashed_badge">Модем сейчас в состоянии сбоя (нет сети)</string>
+    <string name="fail_modem_mode">Поведение при сбое</string>
+    <string name="fail_modem_mode_ssr">Перезапуск подсистемы (восстановление через 6 с)</string>
+    <string name="fail_modem_mode_permanent">Постоянный сбой (не в сети до восстановления)</string>
+    <string name="fail_modem_trigger">Вызвать сбой модема</string>
+    <string name="fail_modem_recover">Восстановить модем</string>
+    <string name="fail_modem_crashed_toast">В гостевой телефонии вызван сбой модема</string>
+    <string name="fail_modem_recovered_toast">Модем восстановлен</string>
+    <string name="fail_corrupt_title">Recovery «Can’t load Android system»</string>
+    <string name="fail_corrupt_sub">Перезагружает в настоящее /sbin/recovery этой прошивки с --prompt_and_wipe_data и --reason, чтобы recovery само показало запрос о повреждённых данных.</string>
+    <string name="fail_corrupt_reason">Флаг --reason для recovery</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Перезагрузить в запрос recovery</string>
+    <string name="fail_avb_green">Зелёный (проверено / заблокирован)</string>
+    <string name="fail_avb_yellow">Жёлтый (свой ключ / заблокирован)</string>
+    <string name="fail_avb_orange">Оранжевый (загрузчик разблокирован)</string>
+    <string name="fail_avb_red">Красный (dm-verity eio / повреждение)</string>
+    <string name="fail_update_title">Неудачное обновление (настоящее recovery)</string>
+    <string name="fail_update_sub">Помещает сбойный пакет обновления в /cache/recovery/ и перезагружает в настоящее /sbin/recovery этой прошивки с --update_package, чтобы recovery выдало свою ошибку.</string>
+    <string name="fail_update_kind">Сбойный пакет</string>
+    <string name="fail_update_kind_sig">Неподписанный OTA-архив (ошибка проверки подписи)</string>
+    <string name="fail_update_kind_corrupt">Повреждённый или обрезанный zip (ошибка открытия архива)</string>
+    <string name="fail_update_kind_missing">Несуществующий путь к пакету (не удаётся открыть файл)</string>
+    <string name="fail_update_kind_status7">Скрипт обновления завершается с кодом 7 (ERROR: 7 в custom/eng recovery)</string>
+    <string name="fail_update_trigger">Перезагрузить и провалить обновление в recovery</string>
+    <string name="vs_avb_state">Состояние загрузчика</string>
+    <string name="vs_boot_stock">Стандартное (без изменений)</string>
+    <string name="vs_avb_state_sub">Что гостевая система сообщает о проверенной загрузке: свойства загрузки, /proc/cmdline и, на Android 7+, аттестация ключей (перевыпущенные сертификаты). Только офлайн-проверки. «Стандартное» ничего не меняет. Применяется при следующей загрузке.</string>
+    <string name="vs_avb_state_unsupported">Требуется Android 6.0 (API 23) или новее (API этой прошивки: %1$d).</string>
+</resources>

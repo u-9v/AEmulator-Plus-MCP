@@ -16,4 +16,6 @@
     <string name="tab_split_action">Atskirti</string>
     <string name="tab_bar_hide">Slėpti skirtukų juostą</string>
     <string name="tab_bar_show">Rodyti skirtukų juostą</string>
+    <string name="tab_status_booting">Paleidžiama</string>
+    <string name="tab_status_failed">Nepavyko paleisti</string>
 </resources>

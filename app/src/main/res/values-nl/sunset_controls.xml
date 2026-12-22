@@ -55,4 +55,5 @@
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="m_scale_1x_on">1×-pixelgrootte gebruiken</string>
     <string name="m_scale_1x_off">Scherm passend maken in venster</string>
+    <string name="nav_lock">Vergrendelen</string>
 </resources>

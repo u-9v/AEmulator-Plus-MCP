@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: MBR nėra sistemos skaidinio</string>
     <string name="warn_arm64">64 bitų programinė aparatinė įranga: palaikomas tik 32 bitų ARM.</string>
     <string name="warn_no_healthd">Paleidimo plane nėra healthd (/sbin/healthd trūksta; ramdisk praleistas importuojant?): system_server užstrigs BatteryService.</string>
+    <string name="imp_castos_missing_library">CastOS: trūksta %1$s. boot.img ramdisk turi būti glibc ir libc++: naudokite šiai sistemai priklausantį boot.img.</string>
+    <string name="vmfail_castos_program_exited">CastOS paleidimo animacija nepavyko (kodas %1$s). Žr. žurnalą boot_animation VM žurnalų aplanke.</string>
 </resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_soft_left">מקש פונקציה שמאלי</string>
+    <string name="nav_soft_right">מקש פונקציה ימני</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">حفظ في جهاز افتراضي</string>
+    <string name="share_header_one">سيُحفظ «%1$s» في بطاقة SD للجهاز الافتراضي الذي تختاره.</string>
+    <string name="share_header_many">ستُحفظ الملفات (%1$d) في بطاقة SD للجهاز الافتراضي الذي تختاره.</string>
+    <string name="share_vm_id">المعرّف: %1$s</string>
+    <string name="share_no_vms">لا توجد أجهزة افتراضية بعد. استورد برنامجًا ثابتًا في AEmulator Plus أولًا.</string>
+    <string name="share_no_files">لا يوجد ملف لحفظه في هذه المشاركة.</string>
+    <string name="share_choose_folder">بطاقة SD · %1$s</string>
+    <string name="share_save_here">حفظ هنا</string>
+    <string name="share_saving">جارٍ الحفظ…</string>
+    <string name="share_saved_one">تم حفظ «%1$s» في %2$s</string>
+    <string name="share_saved_many">تم حفظ %1$d من الملفات في %2$s</string>
+    <string name="share_card_unavailable">يتعذّر فتح مجلد بطاقة SD لهذا الجهاز الافتراضي. تأكد من السماح لـ AEmulator Plus باستخدام تخزين الهاتف.</string>
+</resources>

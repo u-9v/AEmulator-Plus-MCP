@@ -55,6 +55,16 @@ enum class GuestArch(
     fun runsOnNative(api: Int): Boolean = this == ARM || (n64MinApi in 0..api)
 
     /** the host translator files (names in nativeLibraryDir) the native engine needs for this architecture */
+    /**
+     * The 32-bit translator the native engine's runner is given: [kaiOs] is KaiOS 3's own build (it needs that one), [a32Jit] the
+     * user's setting, [present] tells whether a bundled binary can be run. Only an ARM firmware has a JIT.
+     */
+    fun n64Translator32(kaiOs: Boolean, a32Jit: Boolean, present: (String) -> Boolean): String = when {
+        this == ARM && kaiOs -> KaiOs.TRANSLATOR
+        this == ARM && a32Jit && present(ARM_A32_JIT) -> ARM_A32_JIT
+        else -> n64Lib32
+    }
+
     val n64Translators: List<String> get() = listOfNotNull(n64Lib32.ifEmpty { null }, n64Lib64)
 
     /** the translator for an engine: the engine's own on ARM, this architecture's single one otherwise */
@@ -64,6 +74,9 @@ enum class GuestArch(
     }
 
     companion object {
+        /** QEMU 8.2.7 arm-linux-user with the A32 JIT as its CPU core (native/qemu_a32jit). */
+        const val ARM_A32_JIT = "libqemu_a32jit.so"
+
         const val EM_386 = 3
         const val EM_ARM = 40
         const val EM_X86_64 = 62

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Yuklanish animatsiyasi</string>
+    <string name="bootanim_firmware">Proshivka standarti</string>
+    <string name="bootanim_custom">Maxsus zip (%1$s), keyingi ishga tushirishdan ishlatiladi</string>
+    <string name="bootanim_choose">bootanimation.zip import qilish…</string>
+    <string name="bootanim_hint">Zip Android qidiradigan joyga bootanimation.zip sifatida oʻrnatiladi va proshivka odatda nimani ishga tushirishidan qatʼi nazar (samsungani, playlogos1), standart yuklanish animatsiyasi dasturi ishlatiladi.</string>
+    <string name="bootanim_bad_zip">Bu yuklanish animatsiyasi emas: %1$s</string>
+</resources>

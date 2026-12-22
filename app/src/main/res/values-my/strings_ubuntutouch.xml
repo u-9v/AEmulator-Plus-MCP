@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch ကို သိရှိသော်လည်း ယခုအထိ 16.04 ကဲ့သို့ 32-bit (armhf) image များကိုသာ စတင်နိုင်သည်။</string>
+    <string name="vmfail_ubuntutouch_no_qt">ဤ Ubuntu Touch image တွင် ပထမအဆင့်က လိုအပ်သော Qt (qmlscene) မပါပါ။</string>
+    <string name="vmfail_ubuntutouch_program_exited">Ubuntu Touch session (qmlscene) မအောင်မြင်ပါ (ကုဒ် %1$s)။ VM မှတ်တမ်းဖိုင်တွဲရှိ ၎င်း၏ မှတ်တမ်းကို ကြည့်ပါ။</string>
+    <string name="vmfail_ubuntutouch_no_container">ဤ Ubuntu Touch image တွင် shell က လိုအပ်သော Android container (var/lib/lxc/android/system.img) မပါပါ။</string>
+</resources>

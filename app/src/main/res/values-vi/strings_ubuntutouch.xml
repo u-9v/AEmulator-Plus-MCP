@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Đã nhận ra Ubuntu Touch, nhưng hiện chỉ khởi động được ảnh 32 bit (armhf), chẳng hạn bản 16.04.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Ảnh Ubuntu Touch này không có Qt (qmlscene), thứ mà giai đoạn đầu cần.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Phiên Ubuntu Touch (qmlscene) thất bại (mã %1$s). Xem nhật ký trong thư mục nhật ký máy ảo.</string>
+    <string name="vmfail_ubuntutouch_no_container">Ảnh Ubuntu Touch này không có vùng chứa Android (var/lib/lxc/android/system.img) mà shell cần.</string>
+</resources>

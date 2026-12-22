@@ -1756,14 +1756,15 @@ object DeltaOta {
                 else -> null
             }
         }
+        val threads = app.aemu.AppPrefs.importThreads(ctx)
         val artifacts: List<FirmwareToolset.Artifact> = try {
-            if (window != null) withChannel { ch -> FirmwareToolset.extractWindow(ch, window.first, window.second, dir, only, log) }
+            if (window != null) withChannel { ch -> FirmwareToolset.extractWindow(ch, window.first, window.second, dir, only, { false }, log, threads) }
             else {
                 // anything else (a zip with the payload compressed, a fastboot package, images): copied, then opened by the toolset
                 File(dir, "unpacked").mkdirs()
                 val copy = File(dir, "base.bin")
                 ctx.contentResolver.openInputStream(uri)!!.use { i -> copy.outputStream().use { o -> i.copyTo(o, 1 shl 16) } }
-                try { FirmwareToolset.extract(copy, File(dir, "unpacked"), log) } finally { copy.delete() }
+                try { FirmwareToolset.extract(copy, File(dir, "unpacked"), FirmwareToolset.DEFAULT_WANT, { false }, log, threads) } finally { copy.delete() }
             }
         } catch (e: OtaException) { throw e } catch (e: Exception) {
             throw OtaException("the firmware cannot be read: ${e.message ?: e.javaClass.simpleName}")

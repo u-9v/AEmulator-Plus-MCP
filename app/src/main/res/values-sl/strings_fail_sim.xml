@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Sproži okvaro strojne programske opreme</string>
+    <string name="m_modem_recover">Obnovi sesuti modem</string>
+    <string name="fail_title">Sproži okvaro strojne programske opreme</string>
+    <string name="fail_subtitle">Sproži lastne mehanizme odprte strojne programske opreme za sesutje, obnovitev, RIL/Radio HAL ali Verified Boot. Možnosti, ki jih ta ne podpira, so onemogočene.</string>
+    <string name="fail_supported_via">Podprto: %1$s</string>
+    <string name="fail_unsupported_prefix">Ni podprto: %1$s</string>
+    <string name="fail_unsup_not_android">Na voljo le, ko je zagnan Android.</string>
+    <string name="fail_unsup_radio_off">Posnemanje radia je v nastavitvah VM izklopljeno.</string>
+    <string name="fail_unsup_no_telephony">Ta strojna programska oprema nima telefonskega sklada RIL (samo Wi-Fi ali ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">V tem VM ni nameščen recovery.img (/sbin/recovery).</string>
+    <string name="fail_unsup_no_prompt_wipe">Nameščeni recovery (%1$s) ne podpira --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Nameščeni recovery (%1$s) ne podpira --update_package.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) zahteva Android 6.0 (API 23) ali novejši (ta ima API %1$d).</string>
+    <string name="fail_modem_title">Sesutje modema (CP crash)</string>
+    <string name="fail_modem_sub">Konča storitev Radio HAL gosta (API 26+) ali pošlje RIL_UNSOL_MODEM_RESTART in prekine /dev/socket/rild, da telefonija gre po dejanski poti sesutja modema.</string>
+    <string name="fail_modem_crashed_badge">Modem je trenutno sesut (ni storitve)</string>
+    <string name="fail_modem_mode">Vedenje ob sesutju</string>
+    <string name="fail_modem_mode_ssr">Ponovni zagon podsistema (obnovitev čez 6 s)</string>
+    <string name="fail_modem_mode_permanent">Trajno sesutje (brez povezave do obnovitve)</string>
+    <string name="fail_modem_trigger">Sesuj modem</string>
+    <string name="fail_modem_recover">Obnovi modem</string>
+    <string name="fail_modem_crashed_toast">Sproženo sesutje modema v telefoniji gosta</string>
+    <string name="fail_modem_recovered_toast">Modem obnovljen</string>
+    <string name="fail_corrupt_title">Recovery »Sistema Android ni mogoče naložiti«</string>
+    <string name="fail_corrupt_sub">Znova zažene v pravi /sbin/recovery te strojne programske opreme s --prompt_and_wipe_data in --reason, da recovery prikaže lastno sporočilo o poškodovanih podatkih.</string>
+    <string name="fail_corrupt_reason">Zastavica recovery --reason</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Znova zaženi v sporočilo recovery</string>
+    <string name="fail_avb_green">Zelena (preverjeno / zaklenjeno)</string>
+    <string name="fail_avb_yellow">Rumena (lastni ključ / zaklenjeno)</string>
+    <string name="fail_avb_orange">Oranžna (odklenjen zagonski nalagalnik)</string>
+    <string name="fail_avb_red">Rdeča (dm-verity eio / poškodovano)</string>
+    <string name="fail_update_title">Neuspela posodobitev (pravi recovery)</string>
+    <string name="fail_update_sub">Pripravi okvarjen paket posodobitve v /cache/recovery/ in znova zažene v pravi /sbin/recovery s --update_package, da recovery sam odpove.</string>
+    <string name="fail_update_kind">Okvarjen paket</string>
+    <string name="fail_update_kind_sig">Nepodpisan zip OTA (napaka preverjanja podpisa)</string>
+    <string name="fail_update_kind_corrupt">Poškodovan / okrnjen zip (napaka pri odpiranju arhiva)</string>
+    <string name="fail_update_kind_missing">Manjkajoča pot do paketa (datoteke ni mogoče odpreti)</string>
+    <string name="fail_update_kind_status7">Posodobitveni skript se konča s 7 (ERROR: 7 na custom/eng recovery)</string>
+    <string name="fail_update_trigger">Znova zaženi in povzroči neuspeh posodobitve v recovery</string>
+    <string name="vs_avb_state">Stanje zagonskega nalagalnika</string>
+    <string name="vs_boot_stock">Izvirno (nespremenjeno)</string>
+    <string name="vs_avb_state_sub">Kaj gost poroča o preverjenem zagonu: zagonske lastnosti, /proc/cmdline in v Androidu 7+ potrjevanje ključev (znova izdana potrdila). Samo preverjanja brez povezave. Izvirno ne spremeni ničesar. Velja od naslednjega zagona.</string>
+    <string name="vs_avb_state_unsupported">Zahteva Android 6.0 (API 23) ali novejši (ta ima API %1$d).</string>
+</resources>

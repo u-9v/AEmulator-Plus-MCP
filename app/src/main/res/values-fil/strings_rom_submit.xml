@@ -10,15 +10,13 @@
     <string name="submit_rom_version">Bersyon ng ROM</string>
     <string name="submit_device">Device</string>
     <string name="submit_url">URL ng pag-download</string>
-    <string name="submit_size_mb">Laki ng file sa MB (opsyonal)</string>
     <string name="submit_emulator">Bersyon ng emulator (opsyonal)</string>
     <string name="submit_by">Ang iyong pangalan</string>
     <string name="submit_notes">Mga tala (opsyonal)</string>
     <string name="submit_send">Isumite</string>
     <string name="submit_required">Kinakailangan</string>
     <string name="submit_bad_url">Maglagay ng wastong http(s) na link</string>
-    <string name="submit_bad_size">Maglagay ng numero, 0 o higit pa</string>
-    <string name="submit_success">Salamat! Naisumite na ang iyong ROM at lalabas sa catalog pagkatapos masuri.</string>
+    <string name="submit_success">Salamat! Naisumite na ang iyong ROM at lalabas sa catalog pagkatapos masuri.\n\nAng pagproseso ng isinumite ay inaabot nang hanggang 48 oras.</string>
     <string name="submit_another">Magsumite pa</string>
     <string name="submit_close">Isara</string>
     <string name="submit_categories_failed">Hindi ma-load ang mga kategorya: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Isinumite ni %1$s</string>
     <string name="submit_not_direct_title">Kailangan ng direct link</string>
     <string name="submit_not_direct_text">Dapat direct download link sa ROM file ang mga isinumite. Ang mga link sa web page o sa file host na nagbubukas muna ng pahina ay hindi tinatanggap.\n\nAng inirerekomendang lugar para sa pag-upload ay archive.org.</string>
+    <string name="submit_android_version">Bersyon ng Android (opsyonal)</string>
 </resources>

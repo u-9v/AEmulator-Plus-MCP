@@ -1,4 +1,4 @@
-/* Modified for AEmulator Plus, 2026-12-13: Firefox OS (B2G) trees: skin, default screen, see FirefoxOs.
+/* Modified for AEmulator Plus, 2026-12-21: KaiOS trees: skin, default screen, see KaiOs. Modified 2026-12-13: Firefox OS (B2G) trees: skin, default screen, see FirefoxOs.
  * Modified for AEmulator Plus, 2026-10-23: pre-1.0 firmware (LegacyFirmware): old init.rc, sparse build.prop, /sdcard.
  * GPL-3.0; see LICENSE and NOTICE.md. */
 package app.aemu.importer
@@ -37,7 +37,7 @@ class Analyzer(private val ctx: Context, private val paths: VmPaths, private val
         val noBuildProp = !buildFile.isFile
         // CastOS keeps its build.prop in the ramdisk root, not in /system: that file is the real one
         val castProps = File(root, "build.prop").takeIf { noBuildProp && app.aemu.core.CastOs.isCastOs(root) && it.isFile }
-        val buildText = if (noBuildProp) (castProps?.readText(Charsets.UTF_8) ?: synthBuildProp()).also { if (persistBuildProp) buildFile.writeText(it) }
+        val buildText = if (noBuildProp) (castProps?.readText(Charsets.UTF_8) ?: if (app.aemu.core.UbuntuTouch.isUbuntuTouch(root)) app.aemu.core.UbuntuTouch.synthBuildProp(root) else synthBuildProp()).also { if (persistBuildProp) buildFile.writeText(it) }
             else buildFile.readText(Charsets.UTF_8)
         // (a pre-1.0 build.prop has no version and no product properties: LegacyFirmware fills them, other trees pass unchanged)
         val build = LegacyFirmware.completeBuildProps(PropArea.parseProps(buildText), root)
@@ -58,12 +58,21 @@ class Analyzer(private val ctx: Context, private val paths: VmPaths, private val
         // version to the product, vendor and odm partitions. Only for the name shown; the rest reads what init reads.
         val ident = LinkedHashMap(all)
         // (at import product and system_ext are still under system/; the skin's own partitions: mi_ext, my_*, vgc)
-        val skinParts = root.listFiles()?.filter { it.isDirectory && it.name.matches(Regex("mi_ext|my_[a-z]+|vgc|prism|optics")) }
+        val skinParts = root.listFiles()?.filter { it.isDirectory && it.name.matches(Regex("mi_ext|my_[a-z]+|vgc|prism|optics|hw_[a-z]+|cust|version|preload")) }
             ?.flatMap { listOf("${it.name}/etc/build.prop", "${it.name}/build.prop") } ?: emptyList()
         for (n in skinParts + listOf("product/etc/build.prop", "product/build.prop", "system/product/etc/build.prop", "system/product/build.prop",
             "odm/etc/build.prop", "odm/build.prop", "vendor/build.prop", "custpack/build.prop",
             "system_ext/etc/build.prop", "system_ext/build.prop", "system/system_ext/etc/build.prop", "system/system_ext/build.prop")) runCatching {
             File(root, n).takeIf { it.isFile }?.let { f -> PropArea.parseProps(f.readText()).forEach { (k, v) -> ident.putIfAbsent(k, v) } }
+        }
+        // Added 2026-12-20: Huawei firmware keeps ro.build.version.emui in its local.prop chain (system/emui/*, odm, product, cust/hw/<region>),
+        // not in build.prop; skin() below sees only the merged props, so the chain's value is put in first. Same lookup the VM start uses
+        // (HuaweiProps.resolve); the chain's value wins over a build.prop one, as it does in the firmware's own init.
+        runCatching {
+            if (app.aemu.core.HuaweiProps.isEmui(root)) {
+                val hw = app.aemu.core.HuaweiProps.resolve(root, emptyMap(), ident, listOf(sourceName, id))
+                hw.props["ro.build.version.emui"]?.takeIf { it.isNotBlank() }?.let { ident["ro.build.version.emui"] = it }
+            }
         }
         val apiMinor = app.aemu.core.DesktopMode.parseApiMinor(all).let { if (it > 0) it else app.aemu.core.DesktopMode.parseApiMinor(ident) }
         fun product(what: String) = ident["ro.product.$what"]
@@ -73,7 +82,7 @@ class Analyzer(private val ctx: Context, private val paths: VmPaths, private val
         for (what in listOf("brand", "manufacturer")) product(what)?.let { ident.putIfAbsent("ro.product.$what", it) }
         // form factor first (Glass/Wear/TV), then the skin; both read the merged identity props
         // (a Firefox OS tree says Android 4.0.4 in its build.prop but has no framework: the form-factor and vendor rules below mean nothing for it)
-        val skin = app.aemu.core.CastOs.skin(root) ?: FirefoxOs.skin(root) ?: formFactorSkin(ident, api) ?: skin(ident)
+        val skin = app.aemu.core.CastOs.skin(root) ?: app.aemu.core.UbuntuTouch.skin(root) ?: app.aemu.core.KaiOs.skin(root) ?: FirefoxOs.skin(root) ?: formFactorSkin(ident, api) ?: skin(ident)
         // (CastOS says "none")
         val abi = all["ro.product.cpu.abi"]?.takeIf { it != "none" } ?: "armeabi-v7a"
         // the instruction set comes from the firmware's own ELF files (e_machine), ro.product.cpu.abi is the fallback
@@ -122,8 +131,10 @@ class Analyzer(private val ctx: Context, private val paths: VmPaths, private val
             ?: when { api <= 13 -> "/mnt/sdcard"; api <= 16 -> "/storage/sdcard0"; else -> "/storage/emulated/legacy" }
 
         val warnings = ArrayList<String>()
-        if (noBuildProp && castProps == null) warnings += ImportWarnings.NO_BUILD_PROP
-        if (rcFiles.isEmpty() && dhdBcp == null && !legacy) warnings += ImportWarnings.NO_BOOT_IMG
+        val ubuntuTouch = app.aemu.core.UbuntuTouch.isSkin(skin)
+        // (an Ubuntu rootfs has no Android build.prop, and Halium's initramfs has no .rc files: neither is a missing part)
+        if (noBuildProp && castProps == null && !ubuntuTouch) warnings += ImportWarnings.NO_BUILD_PROP
+        if (rcFiles.isEmpty() && dhdBcp == null && !legacy && !ubuntuTouch) warnings += ImportWarnings.NO_BOOT_IMG
         // x86-32 (libqemu_aemuplus_x86.so, 8.0+: libqemu_i386.so) and x86-64 (libqemu_x86_64.so) run; MIPS and anything else the translators cannot run still gets the warning
         if (GuestArch.isUnsupported(root, abi)) warnings += ImportWarnings.notArm(abi)
         if (api >= 21) warnings += ImportWarnings.experimental(release)
@@ -134,8 +145,13 @@ class Analyzer(private val ctx: Context, private val paths: VmPaths, private val
         val host = runCatching { DefaultResolution.hostPortrait(ctx) }.getOrDefault(Triple(1080, 2400, 420))
         val pick = DefaultResolution.pick(api, legacy, host.first, host.second, host.third)
         val baseSettings = when {
+            // KaiOS: the QVGA panel of the feature phones it was made for (checked before Firefox OS: a KaiOS 2.x tree is one underneath)
+            app.aemu.core.KaiOs.isSkin(skin) -> VmSettings(width = app.aemu.core.KaiOs.DEFAULT_WIDTH, height = app.aemu.core.KaiOs.DEFAULT_HEIGHT, density = app.aemu.core.KaiOs.DEFAULT_DENSITY, fbHz = 60, touchHz = 60)
             // Firefox OS: the HVGA screen of the phones it was made for (Gaia 1.x lays out for it and for 480x800)
             FirefoxOs.isSkin(skin) -> VmSettings(width = FirefoxOs.DEFAULT_WIDTH, height = FirefoxOs.DEFAULT_HEIGHT, density = FirefoxOs.DEFAULT_DENSITY, fbHz = 60, touchHz = 60)
+            // Ubuntu Touch: half the panel of the phone it is usually made for (Fairphone 4), same grid-unit scale
+            ubuntuTouch -> VmSettings(width = app.aemu.core.UbuntuTouch.DEFAULT_WIDTH, height = app.aemu.core.UbuntuTouch.DEFAULT_HEIGHT,
+                density = app.aemu.core.UbuntuTouch.DEFAULT_DENSITY, fbHz = 60, touchHz = 60)
             // CastOS: a 720p HDMI picture
             app.aemu.core.CastOs.isSkin(skin) -> VmSettings(width = app.aemu.core.CastOs.DEFAULT_WIDTH, height = app.aemu.core.CastOs.DEFAULT_HEIGHT,
                 density = app.aemu.core.CastOs.DEFAULT_DENSITY, fbHz = 60, touchHz = 60)
@@ -164,7 +180,7 @@ class Analyzer(private val ctx: Context, private val paths: VmPaths, private val
         return GuestImage(
             id = id,
             // (a pre-1.0 build has no product of its own: "HTC Pre-1.0 build 20645" was only the guesses of LegacyFirmware)
-            name = if (legacy) LegacyFirmware.DISPLAY_NAME else
+            name = if (legacy) LegacyFirmware.DISPLAY_NAME else if (ubuntuTouch) skin else
                 (if (model.startsWith(brand, true)) model else "$brand $model").trim().ifBlank { "Android $release" } +
                     if (skin != "AOSP" && !model.contains(skin, true)) " · $skin" else "",
             release = release,
@@ -194,7 +210,18 @@ class Analyzer(private val ctx: Context, private val paths: VmPaths, private val
     }
 
     companion object {
-        const val VERSION = 27   // 27: Firefox OS trees are named and sized as such, images imported earlier are re-analysed once; 26: ro.secure and ro.adb.secure are 1, as on a retail phone, images imported earlier are re-analysed once; 25: buildWinsOverDefault also reads the partition sdk props (HyperOS image taken for Android 11 from the ramdisk sdk 30), images imported earlier are re-analysed once; 24: on Android 10+ system/build.prop overrides the ramdisk prop.default (an Android 13 system on an older boot ramdisk was taken for Android 12), images imported earlier are re-analysed once; 23: the storage list is read from every res/xml*/storage_list.xml of framework-res.apk (a Rockchip tablet image was stored with sdcardPath /mnt/sdcard and no volumes, MountService then died on the unknown path), images imported earlier are re-analysed once; 22: the property area follows the x86 guest libc's legacy record layout (LibcPropLayout), images imported earlier are re-analysed once; 21: a firmware of release 12+ whose sdk is one level behind (ColorOS 11.3 / Android 12 with sdk 30) is re-analysed as the release says; 20: an x86-64 firmware is recognised (GuestArch.X86_64, translated on the native engine), images imported earlier as "ARM" are re-analysed once; 19: "Desktop" tag from ro.product.system.device=desktop; 18: ICS developer builds (sdk 13, codename IceCreamSandwich) are API 14; 17: guest architecture (GuestArch) detected from the ELF files
+        const val VERSION = 29   // 29: the EMUI tag carries the version from ro.build.version.emui (EMUI 9.0.0), images imported earlier are re-analysed once; 28: Ubuntu Touch (Halium) trees are named and sized as such, images imported earlier are re-analysed once; 27: Firefox OS trees are named and sized as such, images imported earlier are re-analysed once; 26: ro.secure and ro.adb.secure are 1, as on a retail phone, images imported earlier are re-analysed once; 25: buildWinsOverDefault also reads the partition sdk props (HyperOS image taken for Android 11 from the ramdisk sdk 30), images imported earlier are re-analysed once; 24: on Android 10+ system/build.prop overrides the ramdisk prop.default (an Android 13 system on an older boot ramdisk was taken for Android 12), images imported earlier are re-analysed once; 23: the storage list is read from every res/xml*/storage_list.xml of framework-res.apk (a Rockchip tablet image was stored with sdcardPath /mnt/sdcard and no volumes, MountService then died on the unknown path), images imported earlier are re-analysed once; 22: the property area follows the x86 guest libc's legacy record layout (LibcPropLayout), images imported earlier are re-analysed once; 21: a firmware of release 12+ whose sdk is one level behind (ColorOS 11.3 / Android 12 with sdk 30) is re-analysed as the release says; 20: an x86-64 firmware is recognised (GuestArch.X86_64, translated on the native engine), images imported earlier as "ARM" are re-analysed once; 19: "Desktop" tag from ro.product.system.device=desktop; 18: ICS developer builds (sdk 13, codename IceCreamSandwich) are API 14; 17: guest architecture (GuestArch) detected from the ELF files
+
+        private val EMUI_PREFIX = Regex("^(?:EmotionUI|EMUI)_", RegexOption.IGNORE_CASE)
+
+        /**
+         * Added 2026-12-20: the EMUI tag with its version. ro.build.version.emui is either just the version ("9.0.0") or has the
+         * name in front ("EmotionUI_9.0.0", "EMUI_10.1.0"): the name part goes, the version is appended to "EMUI". No value: "EMUI".
+         */
+        internal fun emuiTag(value: String?): String {
+            val v = (value ?: "").trim().replace(EMUI_PREFIX, "").trim()
+            return if (v.isEmpty()) "EMUI" else "EMUI $v"
+        }
 
         /**
          * Form-factor tag from ro.build.characteristics: if the line contains "tv" it is Google TV below API 18 and
@@ -369,7 +396,7 @@ class Analyzer(private val ctx: Context, private val paths: VmPaths, private val
             p.containsKey("ro.cm.version") -> "CyanogenMod ${p["ro.cm.version"]?.substringBefore('-')}"
             p.containsKey("ro.lineage.version") -> "LineageOS"
             p["ro.build.display.id"]?.contains("Flyme", true) == true -> "Flyme"
-            p.containsKey("ro.build.version.emui") -> "EMUI"
+            p.containsKey("ro.build.version.emui") -> emuiTag(p["ro.build.version.emui"])
             p.containsKey("ro.build.version.opporom") -> "ColorOS"
             (p["ro.product.brand"] ?: "").lowercase() == "google" || p["ro.build.tags"]?.contains("release-keys") == true && man.contains("samsung") && !has("system/framework/twframework.jar") && !has("system/app/TwLauncher.apk") && !has("system/app/SecLauncher2.apk") -> "AOSP"
             has("system/framework/twframework.jar") || has("system/app/TwLauncher.apk") || has("system/app/TwLauncher") || has("system/app/SecLauncher2.apk") -> "TouchWiz"

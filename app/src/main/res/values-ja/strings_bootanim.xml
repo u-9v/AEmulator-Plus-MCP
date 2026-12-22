@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">起動アニメーション</string>
+    <string name="bootanim_firmware">ファームウェアの標準</string>
+    <string name="bootanim_custom">カスタムzip（%1$s）。次回の起動から使用します</string>
+    <string name="bootanim_choose">bootanimation.zipをインポート…</string>
+    <string name="bootanim_hint">zipはAndroidが参照する場所にbootanimation.zipとしてインストールされ、ファームウェアが通常何を起動するか（samsungani、playlogos1）に関係なく、標準の起動アニメーションプログラムが使われます。</string>
+    <string name="bootanim_bad_zip">これは起動アニメーションではありません: %1$s</string>
+</resources>

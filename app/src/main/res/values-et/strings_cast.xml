@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Ülekanne</string>
+    <string name="cast_hint">Esitatakse selle VM-i Chromecasti vastuvõtjas. See laadib Google\'ist Casti meediapleieri, seega vajab VM internetti. Ka teised seadmed saavad sellele tavapärasel viisil üle kanda, kui nad seda näevad.</string>
+    <string name="cast_url">Video, heli või pildi veebiaadress</string>
+    <string name="cast_url_go">Kanna üle</string>
+    <string name="cast_file">Valige fail…</string>
+    <string name="cast_busy">Töötan… vastuvõtjal võib pleieri käivitamine aega võtta</string>
+    <string name="cast_idle">Pole ühendatud</string>
+    <string name="cast_waiting">Oodatakse, et vastuvõtja hakkaks kuulama (127.0.0.1:8009)… viimane vastus: %1$s</string>
+    <string name="cast_reconnect">Ühenda</string>
+    <string name="cast_connected">Ühendatud, midagi ei esitata</string>
+    <string name="cast_play">Esita</string>
+    <string name="cast_pause">Peata</string>
+    <string name="cast_stop">Lõpeta</string>
+    <string name="cast_volume">Helitugevus</string>
+    <string name="cast_end">Lõpeta ülekanne</string>
+</resources>

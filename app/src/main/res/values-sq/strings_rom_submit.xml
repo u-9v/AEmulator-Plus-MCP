@@ -10,15 +10,13 @@
     <string name="submit_rom_version">Versioni i ROM-it</string>
     <string name="submit_device">Pajisja</string>
     <string name="submit_url">URL e shkarkimit</string>
-    <string name="submit_size_mb">Madhësia e skedarit në MB (opsionale)</string>
     <string name="submit_emulator">Versioni i emulatorit (opsionale)</string>
     <string name="submit_by">Emri yt</string>
     <string name="submit_notes">Shënime (opsionale)</string>
     <string name="submit_send">Paraqit</string>
     <string name="submit_required">E detyrueshme</string>
     <string name="submit_bad_url">Fut një lidhje të vlefshme http(s)</string>
-    <string name="submit_bad_size">Fut një numër, 0 ose më shumë</string>
-    <string name="submit_success">Faleminderit! ROM-i yt u paraqit dhe do të shfaqet në katalog pas shqyrtimit.</string>
+    <string name="submit_success">Faleminderit! ROM-i yt u paraqit dhe do të shfaqet në katalog pas shqyrtimit.\n\nPërpunimi i një paraqitjeje zgjat deri në 48 orë.</string>
     <string name="submit_another">Paraqit një tjetër</string>
     <string name="submit_close">Mbyll</string>
     <string name="submit_categories_failed">Kategoritë nuk u ngarkuan dot: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Paraqitur nga %1$s</string>
     <string name="submit_not_direct_title">Kërkohet lidhje e drejtpërdrejt</string>
     <string name="submit_not_direct_text">Dërgimet duhet të jenë lidhje të drejtpërdrejta shkarkimi të skedarit ROM. Lidhjet drejt faqeve në internet ose drejt strehuesve skedarësh që hapin fillimisht një faqe nuk pranohen.\n\nVendi i rekomanduar për ngarkim është archive.org.</string>
+    <string name="submit_android_version">Versioni i Android (opsional)</string>
 </resources>

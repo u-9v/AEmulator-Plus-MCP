@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Pantalla de presentación</string>
+    <string name="splash_default_title">Pantalla de presentación predeterminada</string>
+    <string name="splash_app_default">Predeterminado de la app</string>
+    <string name="splash_none">Ninguna</string>
+    <string name="splash_firmware">Del firmware</string>
+    <string name="splash_firmware_splash">Del firmware: splash</string>
+    <string name="splash_firmware_logo">Del firmware: logo</string>
+    <string name="splash_custom">Imagen personalizada</string>
+    <string name="splash_choose">Elegir imagen…</string>
+    <string name="splash_bad_image">No se pudo leer este archivo como imagen, splash o partición logo</string>
+</resources>

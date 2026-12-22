@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Ekrani i hyrjes</string>
+    <string name="splash_default_title">Ekrani parazgjedhje i hyrjes</string>
+    <string name="splash_app_default">Parazgjedhja e aplikacionit</string>
+    <string name="splash_none">Asnjë</string>
+    <string name="splash_firmware">Nga firmueri</string>
+    <string name="splash_firmware_splash">Nga firmueri: splash</string>
+    <string name="splash_firmware_logo">Nga firmueri: logo</string>
+    <string name="splash_custom">Imazh i personalizuar</string>
+    <string name="splash_choose">Zgjidh imazhin…</string>
+    <string name="splash_bad_image">Skedari nuk u lexua dot si imazh, ndarje splash ose logo</string>
+</resources>

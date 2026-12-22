@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch byl rozpoznán, ale zatím lze spustit jen 32bitové (armhf) obrazy, například 16.04.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Tento obraz Ubuntu Touch nemá Qt (qmlscene), které potřebuje první fáze.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Relace Ubuntu Touch (qmlscene) selhala (kód %1$s). Viz protokol ve složce protokolů VM.</string>
+    <string name="vmfail_ubuntutouch_no_container">Tento obraz Ubuntu Touch nemá kontejner Android (var/lib/lxc/android/system.img), který shell potřebuje.</string>
+</resources>

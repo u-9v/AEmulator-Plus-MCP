@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s：MBR 中沒有系統分割區</string>
     <string name="warn_arm64">64 位元韌體：僅支援 32 位元 ARM。</string>
     <string name="warn_no_healthd">啟動計畫中沒有 healthd（缺少 /sbin/healthd，匯入時跳過了 ramdisk？）：system_server 會卡在 BatteryService。</string>
+    <string name="imp_castos_missing_library">CastOS：缺少 %1$s。boot.img 的 ramdisk 必須包含 glibc 和 libc++：請使用屬於此系統的 boot.img。</string>
+    <string name="vmfail_castos_program_exited">CastOS 開機動畫失敗（代碼 %1$s）。請查看虛擬機記錄資料夾中的 boot_animation 記錄。</string>
 </resources>

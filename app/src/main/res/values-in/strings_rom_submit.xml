@@ -10,15 +10,13 @@
     <string name="submit_rom_version">Versi ROM</string>
     <string name="submit_device">Perangkat</string>
     <string name="submit_url">URL unduhan</string>
-    <string name="submit_size_mb">Ukuran file dalam MB (opsional)</string>
     <string name="submit_emulator">Versi emulator (opsional)</string>
     <string name="submit_by">Nama Anda</string>
     <string name="submit_notes">Catatan (opsional)</string>
     <string name="submit_send">Kirim</string>
     <string name="submit_required">Wajib</string>
     <string name="submit_bad_url">Masukkan tautan http(s) yang valid</string>
-    <string name="submit_bad_size">Masukkan angka, 0 atau lebih</string>
-    <string name="submit_success">Terima kasih! ROM Anda telah dikirim dan akan muncul di katalog setelah ditinjau.</string>
+    <string name="submit_success">Terima kasih! ROM Anda telah dikirim dan akan muncul di katalog setelah ditinjau.\n\nPemrosesan kiriman memerlukan waktu hingga 48 jam.</string>
     <string name="submit_another">Kirim lagi</string>
     <string name="submit_close">Tutup</string>
     <string name="submit_categories_failed">Tidak dapat memuat kategori: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Dikirim oleh %1$s</string>
     <string name="submit_not_direct_title">Tautan langsung diperlukan</string>
     <string name="submit_not_direct_text">Kiriman harus berupa tautan unduhan langsung ke file ROM. Tautan ke halaman web atau ke file host yang membuka halaman lebih dulu tidak diterima.\n\nTempat yang disarankan untuk mengunggah adalah archive.org.</string>
+    <string name="submit_android_version">Versi Android (opsional)</string>
 </resources>

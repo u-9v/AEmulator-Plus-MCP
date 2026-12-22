@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: پارتیشن سیستم در MBR نیست</string>
     <string name="warn_arm64">فرم‌ویر ۶۴بیتی: فقط ARM ۳۲بیتی پشتیبانی می‌شود.</string>
     <string name="warn_no_healthd">healthd در طرح بوت نیست (/sbin/healthd موجود نیست؛ ramdisk در ورود نادیده گرفته شد؟): system_server در BatteryService متوقف می‌شود.</string>
+    <string name="imp_castos_missing_library">‏CastOS: ‏%1$s وجود ندارد. ramdisk در boot.img باید glibc و libc++ داشته باشد: از boot.img همین سیستم استفاده کنید.</string>
+    <string name="vmfail_castos_program_exited">پویانمایی راه‌اندازی CastOS ناموفق بود (کد %1$s). گزارش boot_animation را در پوشهٔ گزارش‌های ماشین مجازی ببینید.</string>
 </resources>

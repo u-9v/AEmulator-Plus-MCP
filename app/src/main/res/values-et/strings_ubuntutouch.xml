@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch tuvastatakse, kuid praegu saab käivitada ainult 32-bitiseid (armhf) tõmmiseid, näiteks 16.04.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Selles Ubuntu Touchi tõmmises pole Qt-d (qmlscene), mida esimene etapp vajab.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Ubuntu Touchi seanss (qmlscene) nurjus (kood %1$s). Vaadake logi VM-i logikaustas.</string>
+    <string name="vmfail_ubuntutouch_no_container">Selles Ubuntu Touchi tõmmises pole Androidi konteinerit (var/lib/lxc/android/system.img), mida kest vajab.</string>
+</resources>

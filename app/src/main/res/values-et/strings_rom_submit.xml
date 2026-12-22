@@ -10,15 +10,13 @@
     <string name="submit_rom_version">ROM-i versioon</string>
     <string name="submit_device">Seade</string>
     <string name="submit_url">Allalaadimise URL</string>
-    <string name="submit_size_mb">Faili suurus MB-des (valikuline)</string>
     <string name="submit_emulator">Emulaatori versioon (valikuline)</string>
     <string name="submit_by">Sinu nimi</string>
     <string name="submit_notes">Märkused (valikuline)</string>
     <string name="submit_send">Esita</string>
     <string name="submit_required">Kohustuslik</string>
     <string name="submit_bad_url">Sisesta kehtiv http(s)-link</string>
-    <string name="submit_bad_size">Sisesta arv, 0 või rohkem</string>
-    <string name="submit_success">Aitäh! Sinu ROM on esitatud ja ilmub pärast ülevaatust kataloogi.</string>
+    <string name="submit_success">Aitäh! Sinu ROM on esitatud ja ilmub pärast ülevaatust kataloogi.\n\nEsituse töötlemine võtab kuni 48 tundi.</string>
     <string name="submit_another">Esita veel üks</string>
     <string name="submit_close">Sulge</string>
     <string name="submit_categories_failed">Kategooriaid ei saanud laadida: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Esitaja: %1$s</string>
     <string name="submit_not_direct_title">Vajalik on otselink</string>
     <string name="submit_not_direct_text">Esitamised peavad olema otse allalaadimise lingid ROM-failile. Veebilehtede lingid või esmalt lehe avavad failihoidjad pole lubatud.\n\nSoovitatav üleslaadimise koht on archive.org.</string>
+    <string name="submit_android_version">Androidi versioon (valikuline)</string>
 </resources>

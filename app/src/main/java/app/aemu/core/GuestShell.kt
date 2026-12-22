@@ -13,6 +13,14 @@ class GuestShell(private val vm: GuestVm, private val onOutput: (String) -> Unit
 
     val alive: Boolean get() = proc?.isAlive == true
 
+    /**
+     * Fixed for AEmulator Plus (2026-12-19): this shell was always started with the identity of uid 2000 (shell), while `adb shell` over the
+     * network (AdbServer) has been root since 2026-12-18, so `whoami` in the integrated shell printed "shell" and the two disagreed.
+     * Both follow AdbServer.rootShell now (root by default; `adb unroot` / `adb root` switch it). A running session keeps the identity
+     * it was started with, so it is restarted when the setting changed.
+     */
+    private var startedRoot = true
+
     @Synchronized fun start(): Boolean {
         val r = vm.guestRunner
         val pb = ProcessBuilder(r.cmdline(listOf("/system/bin/sh"))).directory(vm.paths.bin).redirectErrorStream(true)
@@ -22,7 +30,8 @@ class GuestShell(private val vm: GuestVm, private val onOutput: (String) -> Unit
         if (alive) return true
         if (!r.qemu.canExecute()) { onOutput("[no qemu]\n"); return false }
         pb.environment().clear()
-        pb.environment().putAll(r.shellEnv())
+        startedRoot = vm.adb.rootShell
+        pb.environment().putAll(r.shellEnv(root = startedRoot))
         pb.environment()["PATH"] = GuestRunner.shellPath(pb.environment()["PATH"])
         p = runCatching { pb.start() }.getOrElse { onOutput("[${it.message}]\n"); return false }
         proc = p; stdin = p.outputStream
@@ -44,6 +53,7 @@ class GuestShell(private val vm: GuestVm, private val onOutput: (String) -> Unit
 
     /** one command line; the shell is (re)started on demand */
     fun send(line: String) {
+        if (alive && startedRoot != vm.adb.rootShell) close()
         if (!start()) return
         runCatching { stdin?.let { it.write((line + "\n").toByteArray()); it.flush() } }
     }

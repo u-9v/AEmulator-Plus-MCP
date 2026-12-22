@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Cast</string>
+    <string name="cast_hint">Afspilles på denne VM\'s Chromecast-modtager. Den henter Casts medieafspiller fra Google, så VM\'en skal have internet. Andre enheder kan også caste til den som sædvanligt, når de kan se den.</string>
+    <string name="cast_url">Webadresse til video, lyd eller billede</string>
+    <string name="cast_url_go">Cast</string>
+    <string name="cast_file">Vælg en fil…</string>
+    <string name="cast_busy">Arbejder… modtageren kan være et stykke tid om at starte sin afspiller</string>
+    <string name="cast_idle">Ikke tilsluttet</string>
+    <string name="cast_waiting">Venter på, at modtageren begynder at lytte (127.0.0.1:8009)… seneste svar: %1$s</string>
+    <string name="cast_reconnect">Opret forbindelse</string>
+    <string name="cast_connected">Tilsluttet, intet afspilles</string>
+    <string name="cast_play">Afspil</string>
+    <string name="cast_pause">Pause</string>
+    <string name="cast_stop">Stop</string>
+    <string name="cast_volume">Lydstyrke</string>
+    <string name="cast_end">Stop med at caste</string>
+</resources>

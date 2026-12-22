@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Útvarp og SIM-kort</string>
+    <string name="radio_off">Þessi sími hefur ekkert hermt útvarp: slökkt er á því í stillingum sýndarvélarinnar (Útvarp) eða Firefox OS er ekki enn ræst.</string>
+    <string name="radio_sim">SIM-kort</string>
+    <string name="radio_sim_ready">Ísett og tilbúið</string>
+    <string name="radio_sim_absent">Ekkert SIM-kort</string>
+    <string name="radio_sim_pin">Læst, biður um PIN (1234)</string>
+    <string name="radio_sim_puk">Lokað, biður um PUK (12345678)</string>
+    <string name="radio_signal">Merki: %1$d af 31</string>
+    <string name="m_call_hangup">Hringjandi leggur á</string>
+    <string name="m_call_no_call">Ekkert símtal er í gangi</string>
+    <string name="m_call_not_ready">Síminn getur ekki tekið við símtali núna: slökkt er á útvarpinu, ekkert nothæft SIM-kort er til staðar eða Firefox OS hefur ekki enn tengst mótaldinu</string>
+</resources>

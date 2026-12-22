@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Scáileán splaise</string>
+    <string name="splash_default_title">Scáileán splaise réamhshocraithe</string>
+    <string name="splash_app_default">Réamhshocrú na haipe</string>
+    <string name="splash_none">Ceann ar bith</string>
+    <string name="splash_firmware">Ón dochtearraí</string>
+    <string name="splash_firmware_splash">Ón dochtearraí: splash</string>
+    <string name="splash_firmware_logo">Ón dochtearraí: lógó</string>
+    <string name="splash_custom">Íomhá shaincheaptha</string>
+    <string name="splash_choose">Roghnaigh íomhá…</string>
+    <string name="splash_bad_image">Níorbh fhéidir an comhad seo a léamh mar íomhá, splash ná deighilt lógó</string>
+</resources>

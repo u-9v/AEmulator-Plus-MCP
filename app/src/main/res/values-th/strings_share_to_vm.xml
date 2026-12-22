@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">บันทึกไปยังเครื่องเสมือน</string>
+    <string name="share_header_one">“%1$s” จะถูกบันทึกลงการ์ด SD ของ VM ที่คุณเลือก</string>
+    <string name="share_header_many">ไฟล์ %1$d รายการจะถูกบันทึกลงการ์ด SD ของ VM ที่คุณเลือก</string>
+    <string name="share_vm_id">รหัส: %1$s</string>
+    <string name="share_no_vms">ยังไม่มีเครื่องเสมือน นำเข้าเฟิร์มแวร์ใน AEmulator Plus ก่อน</string>
+    <string name="share_no_files">การแชร์นี้ไม่มีไฟล์ให้บันทึก</string>
+    <string name="share_choose_folder">การ์ด SD · %1$s</string>
+    <string name="share_save_here">บันทึกที่นี่</string>
+    <string name="share_saving">กำลังบันทึก…</string>
+    <string name="share_saved_one">บันทึก “%1$s” ไปยัง %2$s แล้ว</string>
+    <string name="share_saved_many">บันทึกไฟล์ %1$d รายการไปยัง %2$s แล้ว</string>
+    <string name="share_card_unavailable">เปิดโฟลเดอร์การ์ด SD ของ VM นี้ไม่ได้ ตรวจสอบว่า AEmulator Plus ได้รับอนุญาตให้ใช้ที่เก็บข้อมูลของโทรศัพท์</string>
+</resources>

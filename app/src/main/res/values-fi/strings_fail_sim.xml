@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Aiheuta laiteohjelmistovika</string>
+    <string name="m_modem_recover">Palauta kaatunut modeemi</string>
+    <string name="fail_title">Aiheuta laiteohjelmistovika</string>
+    <string name="fail_subtitle">Käynnistää avoimen laiteohjelmiston omat kaatumis-, recovery-, RIL/Radio HAL- tai Verified Boot -mekanismit. Vaihtoehdot, joita se ei tue, ovat poissa käytöstä.</string>
+    <string name="fail_supported_via">Tuettu: %1$s</string>
+    <string name="fail_unsupported_prefix">Ei tuettu: %1$s</string>
+    <string name="fail_unsup_not_android">Käytettävissä vain, kun Android on käynnissä.</string>
+    <string name="fail_unsup_radio_off">Radion emulointi on poistettu käytöstä VM:n asetuksissa.</string>
+    <string name="fail_unsup_no_telephony">Tässä laiteohjelmistossa ei ole puhelin-/RIL-pinoa (vain Wi-Fi tai ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Tähän VM:ään ei ole asennettu recovery.img-tiedostoa (/sbin/recovery).</string>
+    <string name="fail_unsup_no_prompt_wipe">Asennettu recovery (%1$s) ei tue valitsinta --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Asennettu recovery (%1$s) ei tue valitsinta --update_package.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) vaatii Android 6.0:n (API 23) tai uudemman (tämä laiteohjelmisto on API %1$d).</string>
+    <string name="fail_modem_title">Modeemin kaatuminen (CP crash)</string>
+    <string name="fail_modem_sub">Lopettaa vieraan Radio HAL -palvelun (API 26+) tai lähettää RIL_UNSOL_MODEM_RESTART-viestin ja katkaisee /dev/socket/rild-yhteyden, jolloin puhelintoiminnot käyvät läpi todellisen modeemikaatumisen.</string>
+    <string name="fail_modem_crashed_badge">Modeemi on kaatunut (ei palvelua)</string>
+    <string name="fail_modem_mode">Toiminta kaatuessa</string>
+    <string name="fail_modem_mode_ssr">Alijärjestelmän uudelleenkäynnistys (palautuu 6 s:ssa)</string>
+    <string name="fail_modem_mode_permanent">Pysyvä kaatuminen (offline palautukseen asti)</string>
+    <string name="fail_modem_trigger">Kaada modeemi</string>
+    <string name="fail_modem_recover">Palauta modeemi</string>
+    <string name="fail_modem_crashed_toast">Modeemin kaatuminen aiheutettu vieraan puhelintoiminnoissa</string>
+    <string name="fail_modem_recovered_toast">Modeemi palautettu</string>
+    <string name="fail_corrupt_title">Recovery ”Android-järjestelmää ei voi ladata”</string>
+    <string name="fail_corrupt_sub">Käynnistää laiteohjelmiston aitoon /sbin/recoveryyn valitsimilla --prompt_and_wipe_data ja --reason, jolloin recovery näyttää oman ilmoituksensa vioittuneista tiedoista.</string>
+    <string name="fail_corrupt_reason">Recoveryn --reason-valitsin</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Käynnistä recoveryn ilmoitukseen</string>
+    <string name="fail_avb_green">Vihreä (vahvistettu / lukittu)</string>
+    <string name="fail_avb_yellow">Keltainen (oma avain / lukittu)</string>
+    <string name="fail_avb_orange">Oranssi (käynnistyslataimen lukitus avattu)</string>
+    <string name="fail_avb_red">Punainen (dm-verity eio / vioittunut)</string>
+    <string name="fail_update_title">Epäonnistunut päivitys (aito recovery)</string>
+    <string name="fail_update_sub">Valmistelee viallisen päivityspaketin kansioon /cache/recovery/ ja käynnistää aitoon /sbin/recoveryyn valitsimella --update_package, jolloin recovery epäonnistuu itse.</string>
+    <string name="fail_update_kind">Viallinen paketti</string>
+    <string name="fail_update_kind_sig">Allekirjoittamaton OTA-zip (allekirjoituksen tarkistusvirhe)</string>
+    <string name="fail_update_kind_corrupt">Vioittunut / katkennut zip (arkiston avausvirhe)</string>
+    <string name="fail_update_kind_missing">Puuttuva pakettipolku (tiedostoa ei voi avata)</string>
+    <string name="fail_update_kind_status7">Päivitysskripti päättyy koodiin 7 (ERROR: 7 custom/eng-recoveryssa)</string>
+    <string name="fail_update_trigger">Käynnistä uudelleen ja anna päivityksen epäonnistua recoveryssa</string>
+    <string name="vs_avb_state">Käynnistyslataimen tila</string>
+    <string name="vs_boot_stock">Alkuperäinen (ei muutettu)</string>
+    <string name="vs_avb_state_sub">Mitä vieras ilmoittaa vahvistetusta käynnistyksestä: käynnistysominaisuudet, /proc/cmdline ja Android 7+:ssa avaintodistus (uudelleen myönnetyt varmenteet). Vain offline-tarkistukset. Alkuperäinen ei muuta mitään. Tulee voimaan seuraavassa käynnistyksessä.</string>
+    <string name="vs_avb_state_unsupported">Vaatii Android 6.0:n (API 23) tai uudemman (tämä laiteohjelmisto on API %1$d).</string>
+</resources>

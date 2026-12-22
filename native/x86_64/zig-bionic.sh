@@ -14,6 +14,7 @@ ZIG=${ZIG:-zig}; command -v "$ZIG" >/dev/null 2>&1 || ZIG="python3 -m ziglang"
 HERE=$(cd "$(dirname "$0")" && pwd)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 TG="--target=x86_64-linux-musl"
+[ "${ABI:-x86_64}" = x86 ] && TG="--target=x86-linux-musl"
 CF="-Os -fPIC -fvisibility=hidden -fno-stack-protector -fno-unwind-tables -fno-asynchronous-unwind-tables -ffreestanding -fno-builtin -I$HERE/inc -Wall -Wno-unused-function"
 $ZIG cc $TG $CF "$@" -c "$SRC" -o "$T/o.o"
 nm -u "$T/o.o" | awk '$1=="U"||$1=="w"{print $2}' | sort -u > "$T/undef"

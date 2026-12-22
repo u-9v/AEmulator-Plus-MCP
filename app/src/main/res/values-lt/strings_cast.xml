@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Perduoti</string>
+    <string name="cast_hint">Leidžiama šios VM „Chromecast“ imtuve. Jis įkelia „Google“ „Cast“ leistuvę, todėl VM reikia interneto. Kiti įrenginiai taip pat gali perduoti į jį įprastu būdu, kai jį mato.</string>
+    <string name="cast_url">Vaizdo įrašo, garso ar paveikslėlio žiniatinklio adresas</string>
+    <string name="cast_url_go">Perduoti</string>
+    <string name="cast_file">Pasirinkti failą…</string>
+    <string name="cast_busy">Vykdoma… imtuvui gali reikėti laiko paleisti leistuvę</string>
+    <string name="cast_idle">Neprisijungta</string>
+    <string name="cast_waiting">Laukiama, kol imtuvas pradės klausytis (127.0.0.1:8009)… paskutinis atsakymas: %1$s</string>
+    <string name="cast_reconnect">Prisijungti</string>
+    <string name="cast_connected">Prisijungta, niekas neleidžiama</string>
+    <string name="cast_play">Leisti</string>
+    <string name="cast_pause">Pristabdyti</string>
+    <string name="cast_stop">Stabdyti</string>
+    <string name="cast_volume">Garsumas</string>
+    <string name="cast_end">Baigti perdavimą</string>
+</resources>

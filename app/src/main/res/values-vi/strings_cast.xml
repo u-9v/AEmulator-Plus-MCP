@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Truyền</string>
+    <string name="cast_hint">Phát trên bộ thu Chromecast của máy ảo này. Bộ thu tải trình phát Cast từ Google nên máy ảo cần Internet. Thiết bị khác cũng có thể truyền đến theo cách thông thường khi nhìn thấy nó.</string>
+    <string name="cast_url">Địa chỉ web của video, âm thanh hoặc ảnh</string>
+    <string name="cast_url_go">Truyền</string>
+    <string name="cast_file">Chọn tệp…</string>
+    <string name="cast_busy">Đang xử lý… bộ thu có thể mất một lúc để khởi động trình phát</string>
+    <string name="cast_idle">Chưa kết nối</string>
+    <string name="cast_waiting">Đang chờ bộ thu bắt đầu lắng nghe (127.0.0.1:8009)… phản hồi gần nhất: %1$s</string>
+    <string name="cast_reconnect">Kết nối</string>
+    <string name="cast_connected">Đã kết nối, không có gì đang phát</string>
+    <string name="cast_play">Phát</string>
+    <string name="cast_pause">Tạm dừng</string>
+    <string name="cast_stop">Dừng</string>
+    <string name="cast_volume">Âm lượng</string>
+    <string name="cast_end">Dừng truyền</string>
+</resources>

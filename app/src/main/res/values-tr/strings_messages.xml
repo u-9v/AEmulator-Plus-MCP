@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: MBR’de sistem bölümü yok</string>
     <string name="warn_arm64">64 bit yazılım: yalnızca 32 bit ARM desteklenir.</string>
     <string name="warn_no_healthd">Açılış planında healthd yok (/sbin/healthd eksik; içe aktarımda ramdisk atlandı mı?): system_server BatteryService\'te takılır.</string>
+    <string name="imp_castos_missing_library">CastOS: %1$s eksik. boot.img ramdisk’i glibc ve libc++ içermelidir: bu sisteme ait boot.img’i kullanın.</string>
+    <string name="vmfail_castos_program_exited">CastOS açılış animasyonu başarısız (kod %1$s). VM günlük klasöründeki boot_animation günlüğüne bakın.</string>
 </resources>

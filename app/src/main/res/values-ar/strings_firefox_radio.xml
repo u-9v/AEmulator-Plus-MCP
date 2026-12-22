@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">الراديو وبطاقة SIM</string>
+    <string name="radio_off">لا يوجد راديو محاكى في هذا الهاتف: فهو متوقف في إعدادات الجهاز الافتراضي (الراديو)، أو لم يبدأ Firefox OS بعد.</string>
+    <string name="radio_sim">بطاقة SIM</string>
+    <string name="radio_sim_ready">مُدرجة وجاهزة</string>
+    <string name="radio_sim_absent">لا توجد بطاقة SIM</string>
+    <string name="radio_sim_pin">مقفلة، تطلب رمز PIN (‏1234)</string>
+    <string name="radio_sim_puk">محظورة، تطلب رمز PUK (‏12345678)</string>
+    <string name="radio_signal">الإشارة: %1$d من 31</string>
+    <string name="m_call_hangup">المتصل ينهي المكالمة</string>
+    <string name="m_call_no_call">لا توجد مكالمة</string>
+    <string name="m_call_not_ready">لا يمكن للهاتف استقبال مكالمة الآن: الراديو متوقف، أو لا توجد بطاقة SIM صالحة، أو لم يتصل Firefox OS بالمودم بعد</string>
+</resources>

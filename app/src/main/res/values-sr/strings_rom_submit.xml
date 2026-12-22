@@ -10,15 +10,13 @@
     <string name="submit_rom_version">Верзија ROM-а</string>
     <string name="submit_device">Уређај</string>
     <string name="submit_url">URL за преузимање</string>
-    <string name="submit_size_mb">Величина датотеке у MB (необавезно)</string>
     <string name="submit_emulator">Верзија емулатора (необавезно)</string>
     <string name="submit_by">Ваше име</string>
     <string name="submit_notes">Напомене (необавезно)</string>
     <string name="submit_send">Пошаљи</string>
     <string name="submit_required">Обавезно</string>
     <string name="submit_bad_url">Унесите важећу http(s) везу</string>
-    <string name="submit_bad_size">Унесите број, 0 или више</string>
-    <string name="submit_success">Хвала! Ваш ROM је послат и појавиће се у каталогу након прегледа.</string>
+    <string name="submit_success">Хвала! Ваш ROM је послат и појавиће се у каталогу након прегледа.\n\nОбрада пријаве траје до 48 сати.</string>
     <string name="submit_another">Пошаљи још један</string>
     <string name="submit_close">Затвори</string>
     <string name="submit_categories_failed">Категорије није могуће учитати: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Послао/ла: %1$s</string>
     <string name="submit_not_direct_title">Потребна је директна веза</string>
     <string name="submit_not_direct_text">Предати морају бити директне везе за преузимање ROM датотеке. Везе ка веб-страницама или ка хостинговима који прво отворе страницу не прихватају се.\n\nПрепоручено место за слање је archive.org.</string>
+    <string name="submit_android_version">Верзија Android-а (опционо)</string>
 </resources>

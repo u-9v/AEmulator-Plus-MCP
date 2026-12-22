@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Саламдашуу экраны</string>
+    <string name="splash_default_title">Демейки саламдашуу экраны</string>
+    <string name="splash_app_default">Колдонмонун демейкиси</string>
+    <string name="splash_none">Жок</string>
+    <string name="splash_firmware">Микропрограммадан</string>
+    <string name="splash_firmware_splash">Микропрограммадан: splash</string>
+    <string name="splash_firmware_logo">Микропрограммадан: логотип</string>
+    <string name="splash_custom">Ыңгайлаштырылган сүрөт</string>
+    <string name="splash_choose">Сүрөт тандоо…</string>
+    <string name="splash_bad_image">Бул файлды сүрөт, splash же логотип бөлүмү катары окуу мүмкүн болгон жок</string>
+</resources>

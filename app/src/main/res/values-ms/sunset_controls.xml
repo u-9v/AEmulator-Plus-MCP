@@ -51,4 +51,5 @@
     <string name="vi_spen_toggle">Mod S-Pen</string>
     <string name="m_scale_1x_on">Guna saiz piksel 1×</string>
     <string name="m_scale_1x_off">Muatkan skrin ke tetingkap</string>
+    <string name="nav_lock">Kunci</string>
 </resources>

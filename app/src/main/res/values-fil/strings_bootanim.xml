@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Boot animation</string>
+    <string name="bootanim_firmware">Default ng firmware</string>
+    <string name="bootanim_custom">Custom na zip (%1$s), gagamitin mula sa susunod na pagsisimula</string>
+    <string name="bootanim_choose">Mag-import ng bootanimation.zip…</string>
+    <string name="bootanim_hint">Ini-install ang zip bilang bootanimation.zip kung saan ito hinahanap ng Android at ginagamit ang standard na boot animation program, anuman ang karaniwang pinapatakbo ng firmware (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Hindi ito boot animation: %1$s</string>
+</resources>

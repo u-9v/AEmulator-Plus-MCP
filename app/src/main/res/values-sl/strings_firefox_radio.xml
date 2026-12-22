@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Radio in kartica SIM</string>
+    <string name="radio_off">Ta telefon nima posnemanega radia: izklopljen je v nastavitvah VM (Radio) ali pa se Firefox OS še ni zagnal.</string>
+    <string name="radio_sim">Kartica SIM</string>
+    <string name="radio_sim_ready">Vstavljena in pripravljena</string>
+    <string name="radio_sim_absent">Ni kartice SIM</string>
+    <string name="radio_sim_pin">Zaklenjena, zahteva PIN (1234)</string>
+    <string name="radio_sim_puk">Blokirana, zahteva PUK (12345678)</string>
+    <string name="radio_signal">Signal: %1$d od 31</string>
+    <string name="m_call_hangup">Klicatelj prekine</string>
+    <string name="m_call_no_call">Ni klica</string>
+    <string name="m_call_not_ready">Telefon zdaj ne more sprejeti klica: radio je izklopljen, ni uporabne kartice SIM ali pa se Firefox OS še ni povezal z modemom</string>
+</resources>

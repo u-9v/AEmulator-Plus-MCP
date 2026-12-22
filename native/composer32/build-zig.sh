@@ -15,7 +15,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 TARGET="-target arm-linux-androideabi -mcpu=cortex_a9 -marm -mfloat-abi=softfp"
 
 cat > "$T/libc_stub.c"   <<'S'
-void __libc_init(void) {} void abort(void) { for (;;) {} } void _exit(void) { for (;;) {} }
+void __libc_init(void) {} void abort(void) { for (;;) {} } void _exit(void) { for (;;) {} } int close(int fd) { return fd; } int poll(void) { return 0; } int *__errno(void) { return 0; }
 S
 cat > "$T/libdl_stub.c"  <<'S'
 void *dlopen(void) { return 0; } void *dlsym(void) { return 0; } char *dlerror(void) { return 0; }

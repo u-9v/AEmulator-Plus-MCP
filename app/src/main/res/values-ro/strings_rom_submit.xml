@@ -10,15 +10,13 @@
     <string name="submit_rom_version">Versiunea ROM-ului</string>
     <string name="submit_device">Dispozitiv</string>
     <string name="submit_url">URL de descărcare</string>
-    <string name="submit_size_mb">Dimensiunea fișierului în MB (opțional)</string>
     <string name="submit_emulator">Versiunea emulatorului (opțional)</string>
     <string name="submit_by">Numele tău</string>
     <string name="submit_notes">Note (opțional)</string>
     <string name="submit_send">Trimite</string>
     <string name="submit_required">Obligatoriu</string>
     <string name="submit_bad_url">Introdu un link http(s) valid</string>
-    <string name="submit_bad_size">Introdu un număr, 0 sau mai mare</string>
-    <string name="submit_success">Mulțumim! ROM-ul tău a fost trimis și va apărea în catalog după verificare.</string>
+    <string name="submit_success">Mulțumim! ROM-ul tău a fost trimis și va apărea în catalog după verificare.\n\nProcesarea unei trimiteri durează până la 48 de ore.</string>
     <string name="submit_another">Trimite altul</string>
     <string name="submit_close">Închide</string>
     <string name="submit_categories_failed">Nu s-au putut încărca categoriile: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Trimis de %1$s</string>
     <string name="submit_not_direct_title">Este necesar un link direct</string>
     <string name="submit_not_direct_text">Trimiterile trebuie să fie linkuri directe de descărcare a fișierului ROM. Linkurile către pagini web sau către gazde de fișiere care deschid mai întâi o pagină nu sunt acceptate.\n\nLocul recomandat pentru încărcare este archive.org.</string>
+    <string name="submit_android_version">Versiunea Android (opțional)</string>
 </resources>

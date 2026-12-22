@@ -29,6 +29,13 @@ class AdbServer(private val vm: GuestVm) {
     private var server: ServerSocket? = null
     private val conns = ConcurrentHashMap.newKeySet<Socket>()
 
+    /**
+     * Modified for AEmulator Plus (2026-12-18): shells and exec commands run with the guest identity uid 0 (root) by default,
+     * as an adbd of a userdebug build does after `adb root`. `adb unroot` goes back to uid 2000 (shell), `adb root` to root again.
+     * Per server (it lives as long as the VM), not saved: every boot starts as root.
+     */
+    @Volatile var rootShell = true
+
     val running get() = server != null
 
     fun start(): Boolean {
@@ -205,8 +212,10 @@ class AdbServer(private val vm: GuestVm) {
                 val reason = service.removePrefix("reboot:")
                 vm.onPower?.invoke(true, if (reason == "recovery") "recovery" else "")
             }
-            service.startsWith("root:") -> s.out.write("Use su in adb shell to request root from the guest's root provider.\n".toByteArray())
-            service.startsWith("unroot:") -> s.out.write("adbd is already running as non-root\n".toByteArray())
+            // Switching is immediate (the next shell/exec gets the new identity), so there is no adbd to restart: the reply never says
+            // "restarting", which would make the adb client wait for the device to drop and come back, and a host-side server never drops.
+            service.startsWith("root:") -> { rootShell = true; s.out.write("adbd is already running as root\n".toByteArray()) }
+            service.startsWith("unroot:") -> { rootShell = false; s.out.write("adbd is now running as non-root (shell, uid 2000)\n".toByteArray()) }
             service.startsWith("remount:") -> s.out.write("remount succeeded\n".toByteArray())
             else -> vm.log("adb: unsupported service $service")
         }
@@ -224,7 +233,7 @@ class AdbServer(private val vm: GuestVm) {
 
         if (!interactive && logcat(s, cmd)) return
         pb.environment().clear()
-        pb.environment().putAll(r.shellEnv())
+        pb.environment().putAll(r.shellEnv(root = rootShell))
         if (!n64) pb.environment()["PATH"] = GuestRunner.shellPath(pb.environment()["PATH"])
         p = pb.start()
         if (interactive) runCatching { p.outputStream.write((prefix + "\n").toByteArray()); p.outputStream.flush() }

@@ -16,4 +16,6 @@
     <string name="tab_split_action">Roinn</string>
     <string name="tab_bar_hide">Folaigh an barra cluaisíní</string>
     <string name="tab_bar_show">Taispeáin an barra cluaisíní</string>
+    <string name="tab_status_booting">Á thosú</string>
+    <string name="tab_status_failed">Theip ar an tosú</string>
 </resources>

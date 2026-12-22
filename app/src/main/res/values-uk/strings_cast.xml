@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Трансляція</string>
+    <string name="cast_hint">Відтворюється на приймачі Chromecast цієї ВМ. Він завантажує медіаплеєр Cast від Google, тож ВМ потрібен інтернет. Інші пристрої також можуть транслювати на нього звичайним способом, якщо бачать його.</string>
+    <string name="cast_url">Вебадреса відео, аудіо або зображення</string>
+    <string name="cast_url_go">Транслювати</string>
+    <string name="cast_file">Вибрати файл…</string>
+    <string name="cast_busy">Зачекайте… приймачу може знадобитися час для запуску плеєра</string>
+    <string name="cast_idle">Не підключено</string>
+    <string name="cast_waiting">Очікування, доки приймач почне слухати (127.0.0.1:8009)… остання відповідь: %1$s</string>
+    <string name="cast_reconnect">Підключити</string>
+    <string name="cast_connected">Підключено, нічого не відтворюється</string>
+    <string name="cast_play">Відтворити</string>
+    <string name="cast_pause">Пауза</string>
+    <string name="cast_stop">Стоп</string>
+    <string name="cast_volume">Гучність</string>
+    <string name="cast_end">Припинити трансляцію</string>
+</resources>

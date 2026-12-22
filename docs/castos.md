@@ -4,7 +4,7 @@ Added 2026-12-15. Imports the firmware, plays its boot animation, then starts th
 
 - Layout: the `boot.img` ramdisk is the root file system (init, glibc 2.19); the SquashFS `system.img` is `/system`.
 - Import: a FlashCast zip with `boot.img` and `system.img` (tested layout: EurekaROM 44433).
-- Stock `eureka-b3` OTA: its `boot.img` appears encrypted, so there is no glibc. The import is refused with a message.
+- Stock OTAs (eureka-b3 159268, earth-b4 113131): the boot.img is NOT encrypted (an earlier version of this file said so: wrong, see "Correction" below); its ramdisk is xz-compressed and carries glibc 2.23 and libc++.
   Its system also needs `libc++.so.1`, which the EurekaROM 44433 ramdisk does not have.
 - Boot: `core/CastOs.kt`, `GuestVm.doCastOs`. Only `/system/bin/boot_animation` is started, with
   `native/castos/castfb.c` preloaded in place of Marvell's graphics libraries.
@@ -92,3 +92,70 @@ skipped by the direct launch. Without the list every LAUNCH is NOT_FOUND, whatev
 - NOT VERIFIED: that the flag replaces the whole address (the log line "Downloading config: url=..." will show what the firmware
   built from it). The sandbox cannot reproduce the connectivity check (it uses https://clients3.google.com/generate_204), so the
   firmware never reached the download there.
+
+## Log 2026-12-17: the whitelist was fetched and rejected; cast apps crash single-process
+- The firmware did ask CastConfigServer (flag works) and logged "Invalid config response data: )]}' {...": the ROM's apps.conf has a
+  SPACE after the JSON guard, the firmware strips ")]}'" + LINE FEED only. Reproduced in the sandbox with the real cast_shell by
+  faking the connectivity check (hidden flag --connectivity-check-url=http://127.0.0.1:PORT/generate_204, answered 204) and serving the
+  file: space -> "Invalid config response data"; line feed -> "Got Json config response: {...}", "Config successfully downloaded",
+  "New idle screen config saved". CastConfigServer.normalize() does it (the end-to-end run used the real class).
+- With the list loaded LAUNCH CC1AD845 is accepted: "Got application start request for: CC1AD845", "Load url:
+  https://www.gstatic.com/eureka/player/player.html?skin=..." (the VM needs the internet for this page), "App starting: CC1AD845".
+- Then, with --single-process: FATAL render_frame_host_manager.cc "Check failed: !...HasWebUIBindings": the idle screen is chrome://home
+  (WebUI) and Chromium will not put it and a web page in one renderer. So casting cannot work single-process.
+  cast_shell now runs with --in-process-gpu instead (renderers are exec'd from /proc/self/exe; the translator re-enters on execve,
+  patches 0005/0067/0068). NOT TESTED: the sandbox has no binfmt_misc, so it cannot exec ARM binaries. If cast_shell ends within 90 s
+  of its start in this mode, GuestVm logs it and starts it single-process (idle screen only).
+- What the Default Media Receiver plays: media files / direct links (mp4, mp3, jpg ...). A web page (https://example.com) or a YouTube
+  page is not media: LOAD_FAILED. YouTube needs its own app (233637DE), not done.
+
+## CastOS 1.30 (stock, glibc 2.23, image j8986r; log 2026-12-18)
+Not EurekaROM: no apps.conf (the receiver asks Google's own config URL; CastConfigServer says so and is not used), and ampservice,
+libamphal, libamprpc_server ... are in the image. boot_animation links libampclient (Marvell AMP, RPC to ampservice on the SoC):
+"connect: Connection refused", "Connect server fail", Assertion in amp_event_listener.c, exit 134 after 20 s. The VM treated that as
+fatal, so cast_shell was never started. Now: any animation failure only logs, then cast_shell starts; and an animation that needs
+libampclient is replaced by native/castos/bootanim.c (see below). Whether cast_shell works on 1.30 is not known (its libcast_media
+probably uses AMP as well).
+
+### The AMP boot animation: our own player (2026-12-19)
+The AMP client cannot work without ampservice (it drives the SoC), so the vendor animation cannot run on 1.30. native/castos/bootanim.c is a
+static (musl) program that does what the animation does: finds the frames the image ships (logo<N>p_10fps<NNNN>.png under
+/system/res/images, /res/images, /system/chrome/res/images, /system/res), picks the logo set whose height is the largest that fits the
+screen, and shows them centred, in order, at the fps the name gives, decoding with stb_image (public domain, native/castos/stb_image.h).
+Tested under qemu-arm with the 1.16 image's frames (60 frames at 10 fps in 6 s, logo drawn where the vendor animation draws it). NOT seen on
+1.30: its frame names and folder are assumed to be the same; if it finds none it logs "no animation frames found" and exits 2, which is
+not fatal. 1.16 keeps the vendor animation (castfb.c).
+
+## CastOS 1.30 from its real files (earth-b4 / "chorizo" OTA 113131, 2026-12-19)
+The user uploaded the OTA; its system.img has the same tree as the j8986r log (ampservice, boot_animation, libampclient ...). Its boot.img is
+NOT encrypted (see "Correction"); the binaries need at most GLIBC_2.17.
+- Boot animation: res/images/SuperG_Boot_In_0024_Layer.png .. 0090 (67 frames, 300x300, the Google "G"); the vendor code starts its frame
+  index at 24 and paces 41666666 ns = 24 fps (movw/movt in boot_animation). bootanim.c now takes the frame number as the LAST digit run of the
+  name (suffix "_Layer" allowed) and defaults to 24 fps. Tested with the real frames under qemu-arm: 67 frames in 3.2 s, correct colours.
+- Cast libraries: libcast_graphics -> MV_GFX_2D_*, AMP_SHM_CleanCache, gcoHAL_Commit (+ NEEDED libGAL, libgraphics, libampclient);
+  libcast_media -> 99 AMP_* functions (loaded later, NEEDED libampclient + libengine); libcast_cryptokeys -> MV_NETFLIX_*.
+  libGAL.so and libengine.so call AMP_Initialize, libgraphics AMP_FACTORY_CreateDisplayService: with the real client every one of them aborts
+  the process ("Connect server fail", CORBA COMM_FAILURE, SIGABRT), reproduced here by calling AMP_Initialize through the real 1.30
+  libampclient under qemu-arm. libaemu_caststubs.so now stubs all of them (native/castos/gen_stubs.py reads the import tables of the trees
+  it is given: 1.16 and 1.30; 337 stubs, a superset of the old 70): AMP_Initialize returns 0 and nothing else happens (verified).
+- All switches the VM passes to cast_shell exist in the 1.30 binary (no-wifi, primary-netif, netif-for-unique-ids, config-download-server-url,
+  connectivity-check-url, in-process-gpu, no-zygote). (Later run: see "Correction".) A stock image has no EurekaROM apps.conf: the receiver asks Google's own config URL.
+
+## Correction: a stock boot.img is not encrypted; 1.30 runs to the idle screen (2026-12-19)
+Earlier text here and in replies said the stock OTAs' boot.img is encrypted. Wrong: that came from a high-entropy sample of what is
+compressed data, taken without parsing the header (the stock image has a 256 / 332 byte wrapper before "ANDROID!"). The kernel starts with ARM
+instructions (a plain zImage) and the ramdisk with the xz magic fd 37 7a 58 5a 00; xz -> cpio newc gives glibc 2.23 (Gentoo 2.23-r10), libc++.so.1,
+libc++abi, init.rc, app.conf. The app's BootImage already reads this (it is how the j8986r import had libc-2.23.so). Both stock OTAs here
+(eureka-b3 159268, earth-b4 113131) carry glibc 2.23 + libc++ in their own ramdisk.
+With that, the real 1.30 tree (ramdisk + system.img) was assembled in the sandbox and its cast_shell run under qemu-arm with the stubs and the GL
+bridge (single-process, a PC GL host). It failed three times; each was found with gdb and fixed:
+1. chromecast::MarvellPresentationEngine::MarvellPresentationEngine() (libengine.so, called by libcast_avsettings through GetInstance()) asserts
+   when AMP_Initialize / AMP_FACTORY_CreateDisplayService / MV_GFX_2D_Open hand back null handles (__android_log_assert = SIGILL).
+   castamp.c: GetInstance() returns a zeroed object instead; the constructor never runs.
+2. libcast_bluetooth_2.0.so (Fluoride) is a binder client: ProcessState::self() aborts without /dev/binder. gen_stubs.py now stubs every
+   bluetooth_v2_shlib entry point cast_shell imports (64 + 9 WEAK ones, nm type w: the generator had skipped them; LeScanner::SetDelegate
+   then segfaulted). Initialize() returns false -> "Failed to initialize Bluetooth" (the firmware's own path), SetDelegate etc. do nothing.
+3. (the generator also lost gco2D_*: its pattern missed the digit.)
+Result: "Listening to port:8009", "App started: EurekaIdleScreen", "Show screen: welcome-1", running for the 58 s observed. (The sandbox has no
+internet: SETUP_STATE_CHECKING_GLOBAL_CONNECTIVITY_BAD_ROUTER is that.) NOT seen: the same in the app on a phone, casting on 1.30 (AMP media
+is not there, so a played file will not decode), and the multi-process mode.

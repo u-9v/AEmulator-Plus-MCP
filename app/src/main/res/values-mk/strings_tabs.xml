@@ -16,4 +16,6 @@
     <string name="tab_split_action">Раздвои</string>
     <string name="tab_bar_hide">Скриј ја лентата со јазичиња</string>
     <string name="tab_bar_show">Прикажи ја лентата со јазичиња</string>
+    <string name="tab_status_booting">Се стартува</string>
+    <string name="tab_status_failed">Стартувањето не успеа</string>
 </resources>

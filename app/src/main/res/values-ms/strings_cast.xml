@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Hantar</string>
+    <string name="cast_hint">Dimainkan pada penerima Chromecast VM ini. Ia memuatkan pemain media Cast daripada Google, jadi VM memerlukan Internet. Peranti lain juga boleh menghantar kepadanya seperti biasa setelah melihatnya.</string>
+    <string name="cast_url">Alamat web video, audio atau gambar</string>
+    <string name="cast_url_go">Hantar</string>
+    <string name="cast_file">Pilih fail…</string>
+    <string name="cast_busy">Sedang diproses… penerima mungkin mengambil masa untuk memulakan pemainnya</string>
+    <string name="cast_idle">Tidak disambungkan</string>
+    <string name="cast_waiting">Menunggu penerima mula mendengar (127.0.0.1:8009)… jawapan terakhir: %1$s</string>
+    <string name="cast_reconnect">Sambung</string>
+    <string name="cast_connected">Disambungkan, tiada yang dimainkan</string>
+    <string name="cast_play">Main</string>
+    <string name="cast_pause">Jeda</string>
+    <string name="cast_stop">Henti</string>
+    <string name="cast_volume">Kelantangan</string>
+    <string name="cast_end">Berhenti menghantar</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Пребаци</string>
+    <string name="cast_hint">Репродукује се на Chromecast пријемнику овог VM-а. Он учитава Cast плејер од Google-а, па VM треба интернет. И други уређаји могу да пребацују на њега на уобичајен начин када га виде.</string>
+    <string name="cast_url">Веб адреса видеа, звука или слике</string>
+    <string name="cast_url_go">Пребаци</string>
+    <string name="cast_file">Изабери датотеку…</string>
+    <string name="cast_busy">Радим… пријемнику може требати неко време да покрене плејер</string>
+    <string name="cast_idle">Није повезано</string>
+    <string name="cast_waiting">Чека се да пријемник почне да слуша (127.0.0.1:8009)… последњи одговор: %1$s</string>
+    <string name="cast_reconnect">Повежи</string>
+    <string name="cast_connected">Повезано, ништа се не репродукује</string>
+    <string name="cast_play">Пусти</string>
+    <string name="cast_pause">Паузирај</string>
+    <string name="cast_stop">Заустави</string>
+    <string name="cast_volume">Јачина звука</string>
+    <string name="cast_end">Заустави пребацивање</string>
+</resources>

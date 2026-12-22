@@ -16,4 +16,6 @@
     <string name="tab_split_action">Hatiin</string>
     <string name="tab_bar_hide">Itago ang tab bar</string>
     <string name="tab_bar_show">Ipakita ang tab bar</string>
+    <string name="tab_status_booting">Nagbu-boot</string>
+    <string name="tab_status_failed">Hindi nakapag-boot</string>
 </resources>

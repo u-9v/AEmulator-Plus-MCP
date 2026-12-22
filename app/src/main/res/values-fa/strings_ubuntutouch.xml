@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">‏Ubuntu Touch شناسایی شد، اما فعلاً فقط تصویرهای 32 بیتی (armhf)، مانند 16.04، اجرا می‌شوند.</string>
+    <string name="vmfail_ubuntutouch_no_qt">این تصویر Ubuntu Touch فاقد Qt (‏qmlscene) موردنیاز مرحلهٔ اول است.</string>
+    <string name="vmfail_ubuntutouch_program_exited">نشست Ubuntu Touch (‏qmlscene) ناموفق بود (کد %1$s). گزارش آن را در پوشهٔ گزارش‌های ماشین مجازی ببینید.</string>
+    <string name="vmfail_ubuntutouch_no_container">این تصویر Ubuntu Touch محفظهٔ Android (‏var/lib/lxc/android/system.img) موردنیاز پوسته را ندارد.</string>
+</resources>

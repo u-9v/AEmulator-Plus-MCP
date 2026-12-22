@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Casten</string>
+    <string name="cast_hint">Speelt af op de Chromecast-ontvanger van deze VM. Die laadt de Cast-mediaspeler van Google, dus de VM heeft internet nodig. Andere apparaten kunnen er ook op de gebruikelijke manier naar casten zodra ze hem zien.</string>
+    <string name="cast_url">Webadres van een video, audiobestand of afbeelding</string>
+    <string name="cast_url_go">Casten</string>
+    <string name="cast_file">Kies een bestand…</string>
+    <string name="cast_busy">Bezig… het kan even duren voordat de ontvanger zijn speler start</string>
+    <string name="cast_idle">Niet verbonden</string>
+    <string name="cast_waiting">Wachten tot de ontvanger begint te luisteren (127.0.0.1:8009)… laatste antwoord: %1$s</string>
+    <string name="cast_reconnect">Verbinden</string>
+    <string name="cast_connected">Verbonden, er wordt niets afgespeeld</string>
+    <string name="cast_play">Afspelen</string>
+    <string name="cast_pause">Pauzeren</string>
+    <string name="cast_stop">Stoppen</string>
+    <string name="cast_volume">Volume</string>
+    <string name="cast_end">Casten stoppen</string>
+</resources>

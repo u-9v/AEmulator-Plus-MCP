@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">ჩატვირთვის ანიმაცია</string>
+    <string name="bootanim_firmware">მიკროპროგრამის ნაგულისხმევი</string>
+    <string name="bootanim_custom">მორგებული zip (%1$s), გამოიყენება მომდევნო გაშვებიდან</string>
+    <string name="bootanim_choose">bootanimation.zip-ის იმპორტი…</string>
+    <string name="bootanim_hint">zip ყენდება bootanimation.zip-ის სახით იქ, სადაც Android ეძებს, და გამოიყენება ჩატვირთვის ანიმაციის სტანდარტული პროგრამა, რასაც არ უნდა უშვებდეს ჩვეულებრივ მიკროპროგრამა (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">ეს ჩატვირთვის ანიმაცია არ არის: %1$s</string>
+</resources>

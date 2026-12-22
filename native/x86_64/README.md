@@ -27,7 +27,7 @@ fragments of `/vendor/etc/vintf/manifest/` count only on top of a manifest that 
 (no malloc, no imports) that `core/ScudoStub.kt` puts in place of an Android 10 guest's Scudo malloc shim; see docs/x86-guest.md.
 
 `sh tests/hwc-host-smoke.sh` builds the same source for glibc and checks the module the way the composer HAL does
-(every descriptor 1..70 answered, function 54 works, display config 1 is the framebuffer size). Not run inside a guest.
+(every descriptor 1..70 answered, function 54 works, display config 0 is the framebuffer size). Not run inside a guest.
 
 `TreeFixer` installs the file for an x86-64 firmware that has no hwcomposer HAL of its own.
 
@@ -40,3 +40,11 @@ fragments of `/vendor/etc/vintf/manifest/` count only on top of a manifest that 
 * SurfaceFlinger `couldn't find an OpenGL ES implementation`: the tree has only ANGLE (needs Vulkan) and the goldfish
   `emulation` driver (needs the emulator's host). The engine's GL bridge (native/glbridge/guest.c) has not been built for
   x86-64 and needs the allocator above to hand it buffers.
+
+## 32-bit x86 (2026-12-22)
+
+`ABI=x86` in front of any build script here builds the same files for a 32-bit x86 guest, into `engines/common-x86/` and
+`engines/n64-30/x86/` (`ANDROID_API=30 ABI=x86 sh gralloc2/build-gralloc2.sh <aosp11> <n64-30/x86>` for the Android 11 gralloc).
+The audio module there is `../aosp32-hals/primary32.c`. The rc and VINTF files beside the binaries are copies of the x86_64 ones.
+The AIDL power service for Android 15+ (x86, x86_64, arm32) comes from `../powerhal/build-service-zig.sh`.
+Not booted on a device.

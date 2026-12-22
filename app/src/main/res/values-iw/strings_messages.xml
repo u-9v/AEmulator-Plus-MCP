@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: אין מחיצת מערכת ב-MBR</string>
     <string name="warn_arm64">קושחה 64-סיביות: נתמך רק ARM 32-סיביות.</string>
     <string name="warn_no_healthd">אין healthd בתוכנית האתחול (/sbin/healthd חסר; ramdisk דולג בייבוא?): system_server ייתקע ב-BatteryService.</string>
+    <string name="imp_castos_missing_library">CastOS:‏ %1$s חסר. ה-ramdisk של boot.img חייב לכלול glibc ו-libc++: השתמשו ב-boot.img ששייך למערכת הזו.</string>
+    <string name="vmfail_castos_program_exited">הנפשת האתחול של CastOS נכשלה (קוד %1$s). ראו את היומן boot_animation בתיקיית היומנים של ה-VM.</string>
 </resources>

@@ -10,15 +10,13 @@
     <string name="submit_rom_version">ROM versija</string>
     <string name="submit_device">Ierīce</string>
     <string name="submit_url">Lejupielādes URL</string>
-    <string name="submit_size_mb">Faila izmērs MB (neobligāti)</string>
     <string name="submit_emulator">Emulatora versija (neobligāti)</string>
     <string name="submit_by">Jūsu vārds</string>
     <string name="submit_notes">Piezīmes (neobligāti)</string>
     <string name="submit_send">Iesniegt</string>
     <string name="submit_required">Obligāts</string>
     <string name="submit_bad_url">Ievadiet derīgu http(s) saiti</string>
-    <string name="submit_bad_size">Ievadiet skaitli, 0 vai vairāk</string>
-    <string name="submit_success">Paldies! Jūsu ROM ir iesniegts un pēc pārskatīšanas parādīsies katalogā.</string>
+    <string name="submit_success">Paldies! Jūsu ROM ir iesniegts un pēc pārskatīšanas parādīsies katalogā.\n\nIesnieguma apstrāde aizņem līdz 48 stundām.</string>
     <string name="submit_another">Iesniegt vēl vienu</string>
     <string name="submit_close">Aizvērt</string>
     <string name="submit_categories_failed">Neizdevās ielādēt kategorijas: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Iesniedza: %1$s</string>
     <string name="submit_not_direct_title">Nepieciešama tieša saite</string>
     <string name="submit_not_direct_text">Iesniegumiem jābūt tiešām lejupielādes saitēm uz ROM failu. Saites uz tīmekļa lapām vai uz failu resursdatoriem, kas vispirms atver lapu, nav pieņemamas.\n\nIeteiktā augšupielādes vieta ir archive.org.</string>
+    <string name="submit_android_version">Android versija (neobligāta)</string>
 </resources>

@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: ingen systempartition i MBR</string>
     <string name="warn_arm64">64-bitars firmware: endast 32-bitars ARM stöds.</string>
     <string name="warn_no_healthd">Ingen healthd i uppstartsplanen (/sbin/healthd saknas; ramdisk överhoppad vid import?): system_server hänger sig i BatteryService.</string>
+    <string name="imp_castos_missing_library">CastOS: %1$s saknas. Ramdisken i boot.img måste innehålla glibc och libc++: använd den boot.img som hör till systemet.</string>
+    <string name="vmfail_castos_program_exited">CastOS startanimation misslyckades (kod %1$s). Se loggen boot_animation i VM:ens loggmapp.</string>
 </resources>

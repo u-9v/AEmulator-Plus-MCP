@@ -55,4 +55,5 @@
     <string name="vi_xperia_play_title">Xperia Play</string>
     <string name="m_scale_1x_on">1× पिक्सेल साइज़ उपयोग करें</string>
     <string name="m_scale_1x_off">स्क्रीन को विंडो में फ़िट करें</string>
+    <string name="nav_lock">लॉक करें</string>
 </resources>

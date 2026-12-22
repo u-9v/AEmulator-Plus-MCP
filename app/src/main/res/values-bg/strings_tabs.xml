@@ -16,4 +16,6 @@
     <string name="tab_split_action">Разделяне</string>
     <string name="tab_bar_hide">Скриване на лентата с раздели</string>
     <string name="tab_bar_show">Показване на лентата с раздели</string>
+    <string name="tab_status_booting">Стартира се</string>
+    <string name="tab_status_failed">Неуспешно стартиране</string>
 </resources>

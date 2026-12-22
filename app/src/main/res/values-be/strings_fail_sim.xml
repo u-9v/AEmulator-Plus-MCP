@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Выклікаць збой прашыўкі</string>
+    <string name="m_modem_recover">Аднавіць мадэм пасля збою</string>
+    <string name="fail_title">Выклікаць збой прашыўкі</string>
+    <string name="fail_subtitle">Запускае ўласныя механізмы адкрытай прашыўкі: збой, recovery, RIL/Radio HAL або Verified Boot. Варыянты, якія яна не падтрымлівае, выключаны.</string>
+    <string name="fail_supported_via">Падтрымліваецца: %1$s</string>
+    <string name="fail_unsupported_prefix">Не падтрымліваецца: %1$s</string>
+    <string name="fail_unsup_not_android">Даступна толькі пасля загрузкі ў Android.</string>
+    <string name="fail_unsup_radio_off">Эмуляцыя радыё выключана ў наладах VM.</string>
+    <string name="fail_unsup_no_telephony">У гэтай прашыўкі няма тэлефаніі/стэка RIL (толькі Wi-Fi або ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">У гэтай VM не ўсталяваны recovery.img (/sbin/recovery).</string>
+    <string name="fail_unsup_no_prompt_wipe">Усталяванае recovery (%1$s) не падтрымлівае --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Усталяванае recovery (%1$s) не падтрымлівае --update_package.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) патрабуе Android 6.0 (API 23) або навейшы (гэта прашыўка мае API %1$d).</string>
+    <string name="fail_modem_title">Збой мадэма (CP crash)</string>
+    <string name="fail_modem_sub">Завяршае службу Radio HAL гасцявой сістэмы (API 26+) або адпраўляе RIL_UNSOL_MODEM_RESTART і адключае /dev/socket/rild, каб тэлефанія прайшла сапраўдны шлях збою мадэма.</string>
+    <string name="fail_modem_crashed_badge">Мадэм зараз у стане збою (няма сувязі)</string>
+    <string name="fail_modem_mode">Паводзіны пры збоі</string>
+    <string name="fail_modem_mode_ssr">Перазапуск падсістэмы (аднаўленне праз 6 с)</string>
+    <string name="fail_modem_mode_permanent">Пастаянны збой (па-за сеткай да аднаўлення)</string>
+    <string name="fail_modem_trigger">Выклікаць збой мадэма</string>
+    <string name="fail_modem_recover">Аднавіць мадэм</string>
+    <string name="fail_modem_crashed_toast">Выкліканы збой мадэма ў тэлефаніі гасцявой сістэмы</string>
+    <string name="fail_modem_recovered_toast">Мадэм адноўлены</string>
+    <string name="fail_corrupt_title">Recovery «Не атрымалася загрузіць сістэму Android»</string>
+    <string name="fail_corrupt_sub">Перазагружае ў сапраўдны /sbin/recovery гэтай прашыўкі з --prompt_and_wipe_data і --reason, каб recovery паказала ўласнае паведамленне пра пашкоджаныя даныя.</string>
+    <string name="fail_corrupt_reason">Сцяжок --reason для recovery</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Перазагрузіць у паведамленне recovery</string>
+    <string name="fail_avb_green">Зялёны (праверана / заблакіравана)</string>
+    <string name="fail_avb_yellow">Жоўты (свой ключ / заблакіравана)</string>
+    <string name="fail_avb_orange">Аранжавы (разблакіраваны загрузчык)</string>
+    <string name="fail_avb_red">Чырвоны (dm-verity eio / пашкоджана)</string>
+    <string name="fail_update_title">Няўдалае абнаўленне (сапраўднае recovery)</string>
+    <string name="fail_update_sub">Рыхтуе няспраўны пакет абнаўлення ў /cache/recovery/ і перазагружае ў сапраўдны /sbin/recovery з --update_package, каб recovery сама выдала збой.</string>
+    <string name="fail_update_kind">Няспраўны пакет</string>
+    <string name="fail_update_kind_sig">Непадпісаны OTA zip (памылка праверкі подпісу)</string>
+    <string name="fail_update_kind_corrupt">Пашкоджаны / абрэзаны zip (памылка адкрыцця архіва)</string>
+    <string name="fail_update_kind_missing">Адсутны шлях да пакета (не ўдаецца адкрыць файл)</string>
+    <string name="fail_update_kind_status7">Скрыпт абнаўлення завяршаецца з кодам 7 (ERROR: 7 у custom/eng recovery)</string>
+    <string name="fail_update_trigger">Перазагрузіць і справакаваць збой абнаўлення ў recovery</string>
+    <string name="vs_avb_state">Стан загрузчыка</string>
+    <string name="vs_boot_stock">Заводскі (без змен)</string>
+    <string name="vs_avb_state_sub">Што гасцявая сістэма паведамляе пра праверку загрузкі: уласцівасці загрузкі, /proc/cmdline і, у Android 7+, атэстацыю ключоў (перавыпушчаныя сертыфікаты). Толькі аўтаномныя праверкі. Заводскі нічога не змяняе. Ужываецца пры наступным запуску.</string>
+    <string name="vs_avb_state_unsupported">Патрабуецца Android 6.0 (API 23) або навейшы (гэта прашыўка мае API %1$d).</string>
+</resources>

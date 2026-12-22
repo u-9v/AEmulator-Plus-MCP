@@ -30,6 +30,13 @@ are not verified, CRC32 is. The RAR3 filter programs are recognised by length an
 fixtures, the E8, Itanium, RGB and Audio ones are implemented from the format but have no fixture (a wrong result there fails the CRC check
 and the importer then uses junrar).
 
+### Scans (`src/arc_scan.c`, `app.aemu.archive.Scan`)
+Byte scans the importer runs over whole images, not codecs: `arc_nonzero_blocks` (which blocks of a buffer hold anything but zeros, used by the
+system layout recorder over every block that is not file data), `arc_first_nonzero`, and `arc_find_sig` (the next start of a gzip / lzma-alone /
+xz stream or a "070701" cpio in a boot image or kernel). `Scan` calls them when the library has them and runs the same loops in Java otherwise
+(also with a library built before they existed). `tests/test_scan.c` checks them against reference loops under ASan / UBSan; `ScanTest.kt` checks
+the Java side in both modes.
+
 ## Layout
 - `include/aemuarc.h` the C API (push decoders `arc_dec_*`, 7z `arc7z_*`), `src/` the implementation, `src/arc_jni.c` the JNI glue.
 - `third_party/` vendored, unmodified upstream sources (decoders only): zlib 1.3.1, bzip2 1.0.8, lz4 1.10.0, zstd 1.5.7,

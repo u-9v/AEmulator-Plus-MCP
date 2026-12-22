@@ -10,15 +10,13 @@
     <string name="submit_rom_version">ROM 版本</string>
     <string name="submit_device">裝置</string>
     <string name="submit_url">下載 URL</string>
-    <string name="submit_size_mb">檔案大小（MB，選填）</string>
     <string name="submit_emulator">模擬器版本（選填）</string>
     <string name="submit_by">你的名字</string>
     <string name="submit_notes">備註（選填）</string>
     <string name="submit_send">提交</string>
     <string name="submit_required">必填</string>
     <string name="submit_bad_url">請輸入有效的 http(s) 連結</string>
-    <string name="submit_bad_size">請輸入數字，0 或更大</string>
-    <string name="submit_success">謝謝！你的 ROM 已提交，審核後將出現在目錄中。</string>
+    <string name="submit_success">謝謝！你的 ROM 已提交，審核後將出現在目錄中。\n\n提交內容的處理最長需要 48 小時。</string>
     <string name="submit_another">再提交一個</string>
     <string name="submit_close">關閉</string>
     <string name="submit_categories_failed">無法載入類別：%1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">提交者：%1$s</string>
     <string name="submit_not_direct_title">需要直接連結</string>
     <string name="submit_not_direct_text">提交內容必須是 ROM 檔案的直接下載連結；不接受網頁連結，也不接受需要先開啟頁面的網盤連結。\n\n建議上傳到 archive.org。</string>
+    <string name="submit_android_version">Android 版本（選填）</string>
 </resources>

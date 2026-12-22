@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Animacioni i nisjes</string>
+    <string name="bootanim_firmware">Parazgjedhja e firmuerit</string>
+    <string name="bootanim_custom">Zip i personalizuar (%1$s), përdoret nga nisja e radhës</string>
+    <string name="bootanim_choose">Importo bootanimation.zip…</string>
+    <string name="bootanim_hint">Zip-i instalohet si bootanimation.zip aty ku e kërkon Android dhe përdoret programi standard i animacionit të nisjes, pavarësisht se çfarë nis zakonisht firmueri (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Ky nuk është animacion nisjeje: %1$s</string>
+</resources>

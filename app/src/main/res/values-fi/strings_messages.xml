@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: MBR:ssä ei ole järjestelmäosiota</string>
     <string name="warn_arm64">64-bittinen laiteohjelmisto: vain 32-bittistä ARM:ia tuetaan.</string>
     <string name="warn_no_healthd">Käynnistyssuunnitelmassa ei ole healthd:tä (/sbin/healthd puuttuu; ramdisk ohitettu tuonnissa?): system_server jumittuu BatteryServiceen.</string>
+    <string name="imp_castos_missing_library">CastOS: %1$s puuttuu. boot.img:n ramdiskin on sisällettävä glibc ja libc++: käytä tähän järjestelmään kuuluvaa boot.img:tä.</string>
+    <string name="vmfail_castos_program_exited">CastOS:n käynnistysanimaatio epäonnistui (koodi %1$s). Katso boot_animation-loki VM:n lokikansiosta.</string>
 </resources>

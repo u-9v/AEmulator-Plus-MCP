@@ -6,7 +6,6 @@
     <string name="catalog_tested_on">এমুলেটর %1$s</string>
     <string name="submit_action">ROM পাঠান</string>
     <string name="submit_another">আরেকটি পাঠান</string>
-    <string name="submit_bad_size">একটি সংখ্যা লিখুন, 0 বা তার বেশি</string>
     <string name="submit_bad_url">সঠিক http(s) লিংক লিখুন</string>
     <string name="submit_by">আপনার নাম</string>
     <string name="submit_categories_failed">ক্যাটাগরি লোড করা যায়নি: %1$s</string>
@@ -27,10 +26,10 @@
     <string name="submit_required">আবশ্যক</string>
     <string name="submit_rom_version">ROM-এর সংস্করণ</string>
     <string name="submit_send">পাঠান</string>
-    <string name="submit_size_mb">ফাইলের সাইজ MB-তে (ঐচ্ছিক)</string>
-    <string name="submit_success">ধন্যবাদ! আপনার ROM পাঠানো হয়েছে, যাচাইয়ের পরে ক্যাটালগে দেখা যাবে।</string>
+    <string name="submit_success">ধন্যবাদ! আপনার ROM পাঠানো হয়েছে, যাচাইয়ের পরে ক্যাটালগে দেখা যাবে।\n\nজমা দেওয়া আবেদন প্রক্রিয়া করতে ৪৮ ঘণ্টা পর্যন্ত সময় লাগে।</string>
     <string name="submit_title">ROM পাঠান</string>
     <string name="submit_url">ডাউনলোড URL</string>
     <string name="submit_variant">ভ্যারিয়েন্ট</string>
     <string name="submit_version">সংস্করণ ক্যাটাগরি</string>
+    <string name="submit_android_version">Android সংস্করণ (ঐচ্ছিক)</string>
 </resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">ရေဒီယိုနှင့် SIM ကတ်</string>
+    <string name="radio_off">ဤဖုန်းတွင် တုပထားသော ရေဒီယို မရှိပါ- VM ဆက်တင်များ (ရေဒီယို) တွင် ပိတ်ထားသည် သို့မဟုတ် Firefox OS မစတင်ရသေးပါ။</string>
+    <string name="radio_sim">SIM ကတ်</string>
+    <string name="radio_sim_ready">ထည့်ထားပြီး အသင့်ဖြစ်</string>
+    <string name="radio_sim_absent">SIM ကတ် မရှိ</string>
+    <string name="radio_sim_pin">လော့ခ်ကျနေသည်၊ PIN တောင်းသည် (1234)</string>
+    <string name="radio_sim_puk">ပိတ်ဆို့ခံထားရသည်၊ PUK တောင်းသည် (12345678)</string>
+    <string name="radio_signal">လိုင်း- 31 တွင် %1$d</string>
+    <string name="m_call_hangup">ခေါ်ဆိုသူ ဖုန်းချသည်</string>
+    <string name="m_call_no_call">ဖုန်းခေါ်ဆိုမှု မရှိပါ</string>
+    <string name="m_call_not_ready">ဖုန်းသည် ယခု ခေါ်ဆိုမှု လက်မခံနိုင်ပါ- ရေဒီယို ပိတ်ထားသည်၊ သုံးနိုင်သော SIM ကတ် မရှိပါ သို့မဟုတ် Firefox OS သည် မိုဒမ်နှင့် မချိတ်ရသေးပါ</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Rádio a SIM karta</string>
+    <string name="radio_off">Tento telefón nemá emulované rádio: je vypnuté v nastaveniach VM (Rádio), alebo sa Firefox OS ešte nespustil.</string>
+    <string name="radio_sim">SIM karta</string>
+    <string name="radio_sim_ready">Vložená a pripravená</string>
+    <string name="radio_sim_absent">Žiadna SIM karta</string>
+    <string name="radio_sim_pin">Zamknutá, vyžaduje PIN (1234)</string>
+    <string name="radio_sim_puk">Zablokovaná, vyžaduje PUK (12345678)</string>
+    <string name="radio_signal">Signál: %1$d z 31</string>
+    <string name="m_call_hangup">Volajúci zložil</string>
+    <string name="m_call_no_call">Neprebieha žiadny hovor</string>
+    <string name="m_call_not_ready">Telefón teraz nemôže prijať hovor: rádio je vypnuté, nie je použiteľná SIM karta alebo sa Firefox OS ešte nepripojil k modemu</string>
+</resources>

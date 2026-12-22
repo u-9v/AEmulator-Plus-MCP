@@ -52,4 +52,5 @@
     <string name="vi_spen_toggle">S-Pen rejimi</string>
     <string name="m_scale_1x_on">1× piksel ölçüsündən istifadə et</string>
     <string name="m_scale_1x_off">Ekranı pəncərəyə sığdır</string>
+    <string name="nav_lock">Kilidlə</string>
 </resources>

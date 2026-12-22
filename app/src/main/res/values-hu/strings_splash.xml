@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Indítóképernyő</string>
+    <string name="splash_default_title">Alapértelmezett indítóképernyő</string>
+    <string name="splash_app_default">Alkalmazás alapértelmezése</string>
+    <string name="splash_none">Nincs</string>
+    <string name="splash_firmware">Firmware-ből</string>
+    <string name="splash_firmware_splash">Firmware-ből: splash</string>
+    <string name="splash_firmware_logo">Firmware-ből: logo</string>
+    <string name="splash_custom">Egyéni kép</string>
+    <string name="splash_choose">Kép kiválasztása…</string>
+    <string name="splash_bad_image">A fájl nem olvasható képként, splash vagy logo partícióként</string>
+</resources>

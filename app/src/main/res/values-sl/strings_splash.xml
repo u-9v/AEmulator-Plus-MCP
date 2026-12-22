@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Pozdravni zaslon</string>
+    <string name="splash_default_title">Privzeti pozdravni zaslon</string>
+    <string name="splash_app_default">Privzeto v aplikaciji</string>
+    <string name="splash_none">Brez</string>
+    <string name="splash_firmware">Iz strojne programske opreme</string>
+    <string name="splash_firmware_splash">Iz strojne programske opreme: splash</string>
+    <string name="splash_firmware_logo">Iz strojne programske opreme: logo</string>
+    <string name="splash_custom">Slika po meri</string>
+    <string name="splash_choose">Izberi sliko…</string>
+    <string name="splash_bad_image">Datoteke ni bilo mogoče prebrati kot sliko, particijo splash ali logo</string>
+</resources>

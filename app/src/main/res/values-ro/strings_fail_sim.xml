@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Provoacă o defecțiune de firmware</string>
+    <string name="m_modem_recover">Recuperează modemul blocat</string>
+    <string name="fail_title">Provoacă o defecțiune de firmware</string>
+    <string name="fail_subtitle">Declanșează mecanismele proprii ale firmware-ului deschis pentru blocare, recovery, RIL/Radio HAL sau Verified Boot. Opțiunile neacceptate de acest firmware sunt dezactivate.</string>
+    <string name="fail_supported_via">Acceptat: %1$s</string>
+    <string name="fail_unsupported_prefix">Neacceptat: %1$s</string>
+    <string name="fail_unsup_not_android">Disponibil numai când Android este pornit.</string>
+    <string name="fail_unsup_radio_off">Emularea radio este dezactivată în setările VM.</string>
+    <string name="fail_unsup_no_telephony">Acest firmware nu are stivă de telefonie/RIL (doar Wi-Fi sau ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">Această VM nu are instalat recovery.img (/sbin/recovery).</string>
+    <string name="fail_unsup_no_prompt_wipe">Recovery-ul instalat (%1$s) nu acceptă --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Recovery-ul instalat (%1$s) nu acceptă --update_package.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) necesită Android 6.0 (API 23) sau mai nou (acest firmware este API %1$d).</string>
+    <string name="fail_modem_title">Blocare modem (CP crash)</string>
+    <string name="fail_modem_sub">Oprește serviciul Radio HAL al oaspetelui (API 26+) sau trimite RIL_UNSOL_MODEM_RESTART și deconectează /dev/socket/rild, astfel încât telefonia urmează calea reală de blocare a modemului.</string>
+    <string name="fail_modem_crashed_badge">Modemul este blocat acum (fără serviciu)</string>
+    <string name="fail_modem_mode">Comportament la blocare</string>
+    <string name="fail_modem_mode_ssr">Repornire subsistem (revine singur în 6 s)</string>
+    <string name="fail_modem_mode_permanent">Blocare persistentă (offline până la recuperare)</string>
+    <string name="fail_modem_trigger">Blochează modemul</string>
+    <string name="fail_modem_recover">Recuperează modemul</string>
+    <string name="fail_modem_crashed_toast">Blocare de modem declanșată în telefonia oaspetelui</string>
+    <string name="fail_modem_recovered_toast">Modem recuperat</string>
+    <string name="fail_corrupt_title">Recovery „Nu se poate încărca sistemul Android”</string>
+    <string name="fail_corrupt_sub">Repornește în /sbin/recovery real al acestui firmware cu --prompt_and_wipe_data și --reason, pentru ca recovery să afișeze propriul mesaj despre date corupte.</string>
+    <string name="fail_corrupt_reason">Indicatorul recovery --reason</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Repornește în mesajul din recovery</string>
+    <string name="fail_avb_green">Verde (verificat / blocat)</string>
+    <string name="fail_avb_yellow">Galben (cheie proprie / blocat)</string>
+    <string name="fail_avb_orange">Portocaliu (bootloader deblocat)</string>
+    <string name="fail_avb_red">Roșu (dm-verity eio / corupt)</string>
+    <string name="fail_update_title">Actualizare eșuată (recovery real)</string>
+    <string name="fail_update_sub">Pregătește un pachet de actualizare defect în /cache/recovery/ și repornește în /sbin/recovery real cu --update_package, pentru ca recovery să eșueze nativ.</string>
+    <string name="fail_update_kind">Pachet defect</string>
+    <string name="fail_update_kind_sig">Zip OTA nesemnat (eroare de verificare a semnăturii)</string>
+    <string name="fail_update_kind_corrupt">Zip corupt / trunchiat (eroare la deschiderea arhivei)</string>
+    <string name="fail_update_kind_missing">Cale de pachet lipsă (fișierul nu poate fi deschis)</string>
+    <string name="fail_update_kind_status7">Scriptul de actualizare iese cu 7 (ERROR: 7 pe recovery custom/eng)</string>
+    <string name="fail_update_trigger">Repornește și eșuează actualizarea în recovery</string>
+    <string name="vs_avb_state">Starea bootloaderului</string>
+    <string name="vs_boot_stock">Original (nemodificat)</string>
+    <string name="vs_avb_state_sub">Ce raportează oaspetele despre pornirea verificată: proprietăți de pornire, /proc/cmdline și, pe Android 7+, atestarea cheilor (certificate reemise). Numai verificări offline. Original nu schimbă nimic. Se aplică la următoarea pornire.</string>
+    <string name="vs_avb_state_unsupported">Necesită Android 6.0 (API 23) sau mai nou (acest firmware este API %1$d).</string>
+</resources>

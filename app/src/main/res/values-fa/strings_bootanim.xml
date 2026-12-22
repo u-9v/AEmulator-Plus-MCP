@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">پویانمایی راه‌اندازی</string>
+    <string name="bootanim_firmware">پیش‌فرض ثابت‌افزار</string>
+    <string name="bootanim_custom">‏zip دلخواه (%1$s)، از راه‌اندازی بعدی استفاده می‌شود</string>
+    <string name="bootanim_choose">وارد کردن bootanimation.zip…</string>
+    <string name="bootanim_hint">این zip با نام bootanimation.zip در جایی که Android دنبالش می‌گردد نصب می‌شود و برنامهٔ استاندارد پویانمایی راه‌اندازی به کار می‌رود، هر چه ثابت‌افزار معمولاً اجرا کند (samsungani، playlogos1).</string>
+    <string name="bootanim_bad_zip">این پویانمایی راه‌اندازی نیست: %1$s</string>
+</resources>

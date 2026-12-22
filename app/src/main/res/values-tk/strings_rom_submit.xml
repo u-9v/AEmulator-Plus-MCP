@@ -10,15 +10,13 @@
     <string name="submit_rom_version">ROM wersiýasy</string>
     <string name="submit_device">Enjam</string>
     <string name="submit_url">Ýüklemek URL salgysy</string>
-    <string name="submit_size_mb">Faýlyň ölçegi MB bilen (hökman däl)</string>
     <string name="submit_emulator">Emulýator wersiýasy (hökman däl)</string>
     <string name="submit_by">Adyňyz</string>
     <string name="submit_notes">Bellikler (hökman däl)</string>
     <string name="submit_send">Iber</string>
     <string name="submit_required">Hökmany</string>
     <string name="submit_bad_url">Dogry http(s) baglanyşygyny giriziň</string>
-    <string name="submit_bad_size">San giriziň, 0 ýa-da ondan köp</string>
-    <string name="submit_success">Sag boluň! ROM-yňyz iberildi we gözden geçirilenden soň katalogda peýda bolar.</string>
+    <string name="submit_success">Sag boluň! ROM-yňyz iberildi we gözden geçirilenden soň katalogda peýda bolar.\n\nIberilen materialy işlemek 48 sagada çenli wagt alýar.</string>
     <string name="submit_another">Ýene birini iber</string>
     <string name="submit_close">Ýap</string>
     <string name="submit_categories_failed">Kategoriýalary ýükläp bolmady: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Iberen: %1$s</string>
     <string name="submit_not_direct_title">Göni baglanyşyk gerek</string>
     <string name="submit_not_direct_text">Tabşyryklar ROM faýlyna göni ýükleme baglanyşyklary bolmaly. Web sahypalaryna ýa-da ilki sahypa açýan faýl hyzmatlaryna baglanyşyklar kabul edilmeýär.\n\nÝüklemek üçin maslahat berilýän ýer archive.org.</string>
+    <string name="submit_android_version">Android wersiýasy (hökman däl)</string>
 </resources>

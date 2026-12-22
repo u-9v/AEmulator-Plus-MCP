@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch tunnistetaan, mutta toistaiseksi vain 32-bittiset (armhf) levykuvat, kuten 16.04, voidaan käynnistää.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Tässä Ubuntu Touch -levykuvassa ei ole Qt:tä (qmlscene), jota ensimmäinen vaihe tarvitsee.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Ubuntu Touch -istunto (qmlscene) epäonnistui (koodi %1$s). Katso loki VM:n lokikansiosta.</string>
+    <string name="vmfail_ubuntutouch_no_container">Tässä Ubuntu Touch -levykuvassa ei ole Android-säilöä (var/lib/lxc/android/system.img), jota komentotulkki tarvitsee.</string>
+</resources>

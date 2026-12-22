@@ -9,6 +9,7 @@ import kotlin.concurrent.thread
  *  - touchReject(): simulates touching sensor with unrecognized finger (authentication failure)
  *  - enroll(fingerId): enrolls a new finger
  *  - remove(fingerId): removes an enrolled finger
+ *  - setPin(pin) / clearPin(pin): the screen lock the guest asks for before it uses a sensor
  */
 class FingerprintBridge(
     private val vm: GuestVm,
@@ -64,5 +65,56 @@ class FingerprintBridge(
             log("fingerprint: remove $fingerId output='$out' ok=$ok")
             onResult?.invoke(ok)
         }
+    }
+
+    /**
+     * Puts [pin] on the guest's lock screen.
+     *
+     * A fingerprint sensor is only asked for when the device has a secure lock screen: without one
+     * the guest's FingerprintManager refuses every touch, so the emulated sensor is of no use. The
+     * lock screen itself is the framework's own `locksettings` command (see [GuestLockScreen]).
+     */
+    fun setPin(pin: String, onResult: ((Boolean) -> Unit)? = null) {
+        thread {
+            val cmds = GuestLockScreen.setPinCommands(pin, vm.img.api)
+            if (cmds.isEmpty()) {
+                log("fingerprint: no locksettings command for this guest")
+                onResult?.invoke(false)
+                return@thread
+            }
+            val (ok, out) = runFirst(cmds)
+            log("fingerprint: set lock screen pin ok=$ok output='$out'")
+            onResult?.invoke(ok)
+        }
+    }
+
+    /** Takes the lock screen's PIN away again, so the guest stops asking for one. */
+    fun clearPin(pin: String, onResult: ((Boolean) -> Unit)? = null) {
+        thread {
+            val cmds = GuestLockScreen.clearPinCommands(pin, vm.img.api)
+            if (cmds.isEmpty()) {
+                log("fingerprint: no locksettings command for this guest")
+                onResult?.invoke(false)
+                return@thread
+            }
+            val (ok, out) = runFirst(cmds)
+            log("fingerprint: clear lock screen pin ok=$ok output='$out'")
+            onResult?.invoke(ok)
+        }
+    }
+
+    /** the first of [cmds] the guest takes; the output of the last one otherwise */
+    private fun runFirst(cmds: List<String>): Pair<Boolean, String> {
+        var last = ""
+        for (cmd in cmds) {
+            val out = runCatching { vm.guestShell(cmd, 15_000).trim() }.getOrDefault("")
+            last = out
+            val ok = out.isNotEmpty() &&
+                !out.contains("Error", ignoreCase = true) &&
+                !out.contains("Unknown command", ignoreCase = true) &&
+                !out.contains("Exception", ignoreCase = true)
+            if (ok) return true to out
+        }
+        return false to last
     }
 }

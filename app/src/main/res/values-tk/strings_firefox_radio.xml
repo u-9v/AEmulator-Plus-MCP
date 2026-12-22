@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Radio we SIM kart</string>
+    <string name="radio_off">Bu telefonda emulirlenen radio ýok: ol VM sazlamalarynda (Radio) öçürilen ýa-da Firefox OS entek işe girmedik.</string>
+    <string name="radio_sim">SIM kart</string>
+    <string name="radio_sim_ready">Salnan we taýýar</string>
+    <string name="radio_sim_absent">SIM kart ýok</string>
+    <string name="radio_sim_pin">Gulply, PIN soraýar (1234)</string>
+    <string name="radio_sim_puk">Petiklenen, PUK soraýar (12345678)</string>
+    <string name="radio_signal">Signal: 31-den %1$d</string>
+    <string name="m_call_hangup">Jaň edýän trubkany goýýar</string>
+    <string name="m_call_no_call">Jaň ýok</string>
+    <string name="m_call_not_ready">Telefon häzir jaň kabul edip bilmeýär: radio öçük, ýaramly SIM kart ýok ýa-da Firefox OS entek modeme birikmedik</string>
+</resources>

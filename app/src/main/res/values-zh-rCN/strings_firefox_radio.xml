@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">无线电和 SIM 卡</string>
+    <string name="radio_off">此手机没有模拟无线电：已在虚拟机设置（无线电）中关闭，或 Firefox OS 尚未启动。</string>
+    <string name="radio_sim">SIM 卡</string>
+    <string name="radio_sim_ready">已插入并就绪</string>
+    <string name="radio_sim_absent">无 SIM 卡</string>
+    <string name="radio_sim_pin">已锁定，要求输入 PIN（1234）</string>
+    <string name="radio_sim_puk">已封锁，要求输入 PUK（12345678）</string>
+    <string name="radio_signal">信号：%1$d/31</string>
+    <string name="m_call_hangup">来电方挂断</string>
+    <string name="m_call_no_call">当前没有通话</string>
+    <string name="m_call_not_ready">手机当前无法接听来电：无线电已关闭、没有可用的 SIM 卡，或 Firefox OS 尚未连接到调制解调器</string>
+</resources>

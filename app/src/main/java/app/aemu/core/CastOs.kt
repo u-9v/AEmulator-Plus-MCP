@@ -27,7 +27,7 @@ object CastOs {
 
     /**
      * What the imported tree lacks to run a program at all, or null. glibc lives in the boot.img ramdisk, which stock OTAs
-     * ship encrypted; newer system images also link libc++, which an older ramdisk does not carry. To be called after the
+     * ship xz-compressed (EurekaROM: gzip), and a newer system image also links libc++, which an older ramdisk does not carry. To be called after the
      * tree's symlinks were made (libc.so.6 is one).
      */
     fun missingLibrary(root: File): String? {
@@ -37,6 +37,15 @@ object CastOs {
         if (program.contains("\u0000$cxx\u0000") && listOf("lib", "system/lib").none { File(root, "$it/$cxx").exists() }) return cxx
         return null
     }
+
+    /**
+     * CastOS 1.20 and later: boot_animation draws through Marvell's AMP client (libampclient), which talks by RPC to ampservice,
+     * a daemon that drives the SoC (libamphal) and cannot run here: the client gives up with "Connect server fail" and an
+     * assertion in amp_event_listener.c (log 1.30, j8986r). Such an image gets [ANIMATION] instead.
+     */
+    fun animationNeedsAmp(root: File): Boolean = runCatching {
+        String(File(root, "system/bin/boot_animation").readBytes(), Charsets.ISO_8859_1).contains("libampclient")
+    }.getOrDefault(false)
 
     /** "CastOS 1.16" (ro.build.version.release of the ramdisk is the CastOS version, not an Android one). */
     fun skin(root: File): String? {
@@ -49,6 +58,14 @@ object CastOs {
 
     fun isSkin(skin: String?): Boolean = skin != null && skin.startsWith(SKIN)
 
+    /** Our own player of the image's animation frames (native/castos/bootanim.c): static, needs nothing of the guest. */
+    const val ANIMATION = "/system/bin/aemu_bootanim"
+    const val ANIMATION_ASSET = "engines/castos/aemu_bootanim"
+
+    /** The vendor's boot_animation where its libraries can be stood in for (1.16: castfb.c), else the frame player. */
+    fun animationService(root: File): GuestService =
+        if (animationNeedsAmp(root)) GuestService(SERVICE, listOf(ANIMATION), uid = 0, gid = 0) else service()
+
     fun service(): GuestService = GuestService(SERVICE, listOf("/system/bin/boot_animation"), uid = 0, gid = 0)
 
     const val GL_ASSET = "engines/castos/libaemu_castgl.so"
@@ -56,10 +73,15 @@ object CastOs {
     const val STUBS_ASSET = "engines/castos/libaemu_caststubs.so"
 
     /** The Cast UI: Chromium in one process (the engine's translator does not run a zygote's children; sandboxing needs a kernel). */
-    fun shellService(configPort: Int = 0): GuestService = GuestService(
+    fun shellService(configPort: Int = 0, multiProcess: Boolean = true): GuestService = GuestService(
         "cast_shell",
         listOf(
-            "/system/chrome/cast_shell", "--no-sandbox", "--no-zygote", "--single-process", "--enable-logging=stderr",
+            "/system/chrome/cast_shell", "--no-sandbox", "--no-zygote", "--enable-logging=stderr",
+            // The idle screen is a WebUI page and a cast app is a web page: Chromium will not show both in one renderer process
+            // (FATAL render_frame_host_manager.cc "HasWebUIBindings" the moment CC1AD845 was launched with --single-process).
+            // The renderers are exec'd from /proc/self/exe, which the translator re-enters; the GL runs in the browser process.
+            // GuestVm falls back to one process (idle screen only) if this does not start.
+            if (multiProcess) "--in-process-gpu" else "--single-process",
             // the VM's network is one wired interface, guest0 (the translator's netlink): no wifi controller, so the setup state
             // follows the ethernet path instead of waiting for wifi on mlan0 (log 13:33: OBTAINING_IP -> BAD_AP, "Set me up")
             "--no-wifi", "--primary-netif=guest0", "--netif-for-unique-ids=guest0",
@@ -88,6 +110,10 @@ object CastOs {
         File(lib, "libEGL.so").setExecutable(true, false)
         File(lib, "libGLESv2.so").delete()
         java.nio.file.Files.createSymbolicLink(File(lib, "libGLESv2.so").toPath(), java.nio.file.Paths.get("libEGL.so"))
+        File(root, ANIMATION.removePrefix("/")).let { f ->
+            EngineAssets.open(ctx, ANIMATION_ASSET).use { src -> f.outputStream().use { src.copyTo(it) } }
+            f.setExecutable(true, false)
+        }
         File(root, STUBS.removePrefix("/")).let { f ->
             EngineAssets.open(ctx, STUBS_ASSET).use { src -> f.outputStream().use { src.copyTo(it) } }
             f.setExecutable(true, false)

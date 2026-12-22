@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">แคสต์</string>
+    <string name="cast_hint">เล่นบนตัวรับ Chromecast ของ VM นี้ โดยโหลดโปรแกรมเล่นสื่อ Cast จาก Google ดังนั้น VM ต้องใช้อินเทอร์เน็ต อุปกรณ์อื่นก็แคสต์มาได้ตามปกติเมื่อมองเห็น</string>
+    <string name="cast_url">ที่อยู่เว็บของวิดีโอ เสียง หรือรูปภาพ</string>
+    <string name="cast_url_go">แคสต์</string>
+    <string name="cast_file">เลือกไฟล์…</string>
+    <string name="cast_busy">กำลังดำเนินการ… ตัวรับอาจใช้เวลาสักครู่ในการเริ่มโปรแกรมเล่น</string>
+    <string name="cast_idle">ไม่ได้เชื่อมต่อ</string>
+    <string name="cast_waiting">กำลังรอให้ตัวรับเริ่มรับฟัง (127.0.0.1:8009)… คำตอบล่าสุด: %1$s</string>
+    <string name="cast_reconnect">เชื่อมต่อ</string>
+    <string name="cast_connected">เชื่อมต่อแล้ว ไม่มีอะไรกำลังเล่น</string>
+    <string name="cast_play">เล่น</string>
+    <string name="cast_pause">หยุดชั่วคราว</string>
+    <string name="cast_stop">หยุด</string>
+    <string name="cast_volume">ระดับเสียง</string>
+    <string name="cast_end">หยุดแคสต์</string>
+</resources>

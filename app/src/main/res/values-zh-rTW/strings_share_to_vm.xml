@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">儲存到虛擬機</string>
+    <string name="share_header_one">「%1$s」將儲存到所選虛擬機的 SD 卡。</string>
+    <string name="share_header_many">%1$d 個檔案將儲存到所選虛擬機的 SD 卡。</string>
+    <string name="share_vm_id">ID：%1$s</string>
+    <string name="share_no_vms">尚無虛擬機。請先在 AEmulator Plus 匯入韌體。</string>
+    <string name="share_no_files">此分享內容中沒有可儲存的檔案。</string>
+    <string name="share_choose_folder">SD 卡 · %1$s</string>
+    <string name="share_save_here">儲存到這裡</string>
+    <string name="share_saving">儲存中…</string>
+    <string name="share_saved_one">已將「%1$s」儲存到 %2$s</string>
+    <string name="share_saved_many">已將 %1$d 個檔案儲存到 %2$s</string>
+    <string name="share_card_unavailable">無法開啟此虛擬機的 SD 卡資料夾。請確認已允許 AEmulator Plus 使用手機儲存空間。</string>
+</resources>

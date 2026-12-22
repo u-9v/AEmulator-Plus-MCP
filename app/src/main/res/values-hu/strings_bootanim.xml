@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Indítási animáció</string>
+    <string name="bootanim_firmware">Firmware alapértelmezése</string>
+    <string name="bootanim_custom">Egyéni zip (%1$s), a következő indítástól használatos</string>
+    <string name="bootanim_choose">bootanimation.zip importálása…</string>
+    <string name="bootanim_hint">A zip bootanimation.zip néven oda kerül, ahol az Android keresi, és a szabványos indításianimáció-programot használja, bármit indít is egyébként a firmware (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Ez nem indítási animáció: %1$s</string>
+</resources>

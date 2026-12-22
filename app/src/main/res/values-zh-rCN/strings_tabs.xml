@@ -16,4 +16,6 @@
     <string name="tab_split_action">拆分</string>
     <string name="tab_bar_hide">隐藏标签栏</string>
     <string name="tab_bar_show">显示标签栏</string>
+    <string name="tab_status_booting">启动中</string>
+    <string name="tab_status_failed">启动失败</string>
 </resources>

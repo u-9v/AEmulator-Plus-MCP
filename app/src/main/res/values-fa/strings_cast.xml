@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">پخش محتوا</string>
+    <string name="cast_hint">روی گیرندهٔ Chromecast این ماشین مجازی پخش می‌شود. پخش‌کنندهٔ Cast را از Google بار می‌کند، پس ماشین به اینترنت نیاز دارد. دستگاه‌های دیگر هم وقتی آن را ببینند می‌توانند به روش معمول روی آن پخش کنند.</string>
+    <string name="cast_url">نشانی وب ویدیو، صدا یا تصویر</string>
+    <string name="cast_url_go">پخش محتوا</string>
+    <string name="cast_file">انتخاب پرونده…</string>
+    <string name="cast_busy">در حال انجام… شروع پخش‌کنندهٔ گیرنده ممکن است کمی طول بکشد</string>
+    <string name="cast_idle">متصل نیست</string>
+    <string name="cast_waiting">در انتظار شنیدن گیرنده (127.0.0.1:8009)… آخرین پاسخ: %1$s</string>
+    <string name="cast_reconnect">اتصال</string>
+    <string name="cast_connected">متصل، چیزی پخش نمی‌شود</string>
+    <string name="cast_play">پخش</string>
+    <string name="cast_pause">مکث</string>
+    <string name="cast_stop">توقف</string>
+    <string name="cast_volume">صدا</string>
+    <string name="cast_end">توقف پخش محتوا</string>
+</resources>

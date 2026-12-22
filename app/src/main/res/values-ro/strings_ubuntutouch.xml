@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vmfail_ubuntutouch_unsupported">Ubuntu Touch este recunoscut, dar deocamdată pot fi pornite doar imagini pe 32 de biți (armhf), precum 16.04.</string>
+    <string name="vmfail_ubuntutouch_no_qt">Această imagine Ubuntu Touch nu are Qt (qmlscene), necesar primei etape.</string>
+    <string name="vmfail_ubuntutouch_program_exited">Sesiunea Ubuntu Touch (qmlscene) a eșuat (codul %1$s). Vezi jurnalul din folderul de jurnale al VM.</string>
+    <string name="vmfail_ubuntutouch_no_container">Această imagine Ubuntu Touch nu are container Android (var/lib/lxc/android/system.img), necesar interfeței shell.</string>
+</resources>

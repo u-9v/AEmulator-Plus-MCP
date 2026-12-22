@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">მიკროპროგრამის ავარიის გამოწვევა</string>
+    <string name="m_modem_recover">ავარიული მოდემის აღდგენა</string>
+    <string name="fail_title">მიკროპროგრამის ავარიის გამოწვევა</string>
+    <string name="fail_subtitle">უშვებს ამჟამად გახსნილი მიკროპროგრამის საკუთარ ავარიის, აღდგენის, RIL/Radio HAL ან Verified Boot მექანიზმებს. ამ მიკროპროგრამის მიერ მხარდაუჭერელი პარამეტრები გამორთულია.</string>
+    <string name="fail_supported_via">მხარდაჭერილია: %1$s</string>
+    <string name="fail_unsupported_prefix">არ არის მხარდაჭერილი: %1$s</string>
+    <string name="fail_unsup_not_android">ხელმისაწვდომია მხოლოდ Android-ში ჩატვირთვისას.</string>
+    <string name="fail_unsup_radio_off">რადიოს ემულაცია გამორთულია VM-ის პარამეტრებში.</string>
+    <string name="fail_unsup_no_telephony">ამ მიკროპროგრამას არ აქვს ტელეფონიის/RIL სტეკი (მხოლოდ Wi-Fi ან ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">ამ VM-ზე recovery.img (/sbin/recovery) დაყენებული არ არის.</string>
+    <string name="fail_unsup_no_prompt_wipe">დაყენებულ recovery-ს (%1$s) არ აქვს --prompt_and_wipe_data-ს მხარდაჭერა.</string>
+    <string name="fail_unsup_no_update_pkg">დაყენებულ recovery-ს (%1$s) არ აქვს --update_package-ის მხარდაჭერა.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) მოითხოვს Android 6.0-ს (API 23) ან უფრო ახალს (ეს მიკროპროგრამა API %1$d-ია).</string>
+    <string name="fail_modem_title">მოდემის ავარია (CP crash)</string>
+    <string name="fail_modem_sub">წყვეტს სტუმრის Radio HAL სერვისს (API 26+) ან აგზავნის RIL_UNSOL_MODEM_RESTART-ს და თიშავს /dev/socket/rild-ს, რომ ტელეფონია მოდემის ავარიის რეალურ გზაზე გადავიდეს.</string>
+    <string name="fail_modem_crashed_badge">მოდემი ამჟამად ავარიულია (სერვისი არ არის)</string>
+    <string name="fail_modem_mode">ავარიის ქცევა</string>
+    <string name="fail_modem_mode_ssr">ქვესისტემის გადატვირთვა (ავტოაღდგენა 6 წმ-ში)</string>
+    <string name="fail_modem_mode_permanent">მუდმივი ავარია (აღდგენამდე ხაზგარეშე)</string>
+    <string name="fail_modem_trigger">მოდემის ავარია</string>
+    <string name="fail_modem_recover">მოდემის აღდგენა</string>
+    <string name="fail_modem_crashed_toast">სტუმრის ტელეფონიაში მოდემის ავარია გამოწვეულია</string>
+    <string name="fail_modem_recovered_toast">მოდემი აღდგა</string>
+    <string name="fail_corrupt_title">აღდგენა „Android სისტემის ჩატვირთვა ვერ ხერხდება“</string>
+    <string name="fail_corrupt_sub">გადატვირთავს ამ მიკროპროგრამის ნამდვილ /sbin/recovery-ში --prompt_and_wipe_data და --reason პარამეტრებით, რომ recovery-მ დაზიანებული მონაცემების საკუთარი შეტყობინება აჩვენოს.</string>
+    <string name="fail_corrupt_reason">Recovery-ს --reason ალამი</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">გადატვირთვა recovery-ს შეტყობინებაზე</string>
+    <string name="fail_avb_green">მწვანე (შემოწმებული / ჩაკეტილი)</string>
+    <string name="fail_avb_yellow">ყვითელი (საკუთარი გასაღები / ჩაკეტილი)</string>
+    <string name="fail_avb_orange">ნარინჯისფერი (განბლოკილი ჩამტვირთავი)</string>
+    <string name="fail_avb_red">წითელი (dm-verity eio / დაზიანებული)</string>
+    <string name="fail_update_title">წარუმატებელი განახლება (ნამდვილი recovery)</string>
+    <string name="fail_update_sub">ათავსებს წარუმატებლობისთვის განწირულ განახლების პაკეტს /cache/recovery/-ში და გადატვირთავს ამ მიკროპროგრამის ნამდვილ /sbin/recovery-ში --update_package-ით, რომ recovery ბუნებრივად ჩაიშალოს.</string>
+    <string name="fail_update_kind">ხარვეზიანი პაკეტი</string>
+    <string name="fail_update_kind_sig">ხელმოუწერელი OTA zip (ხელმოწერის შემოწმების შეცდომა)</string>
+    <string name="fail_update_kind_corrupt">დაზიანებული / ჩამოჭრილი zip (არქივის გახსნის შეცდომა)</string>
+    <string name="fail_update_kind_missing">პაკეტის გზა არ არსებობს (ფაილი ვერ იხსნება)</string>
+    <string name="fail_update_kind_status7">განახლების სკრიპტი სრულდება კოდით 7 (ERROR: 7 მორგებულ/eng recovery-ზე)</string>
+    <string name="fail_update_trigger">გადატვირთვა და განახლების ჩაშლა recovery-ში</string>
+    <string name="vs_avb_state">ჩამტვირთავის მდგომარეობა</string>
+    <string name="vs_boot_stock">საქარხნო (უცვლელი)</string>
+    <string name="vs_avb_state_sub">რას აცნობებს სტუმარი შემოწმებული ჩატვირთვის შესახებ: ჩატვირთვის თვისებები, /proc/cmdline და Android 7+-ზე გასაღების ატესტაცია (ხელახლა გაცემული სერტიფიკატები). მხოლოდ ოფლაინ შემოწმებები. საქარხნო არაფერს ცვლის. ძალაში შედის მომდევნო ჩატვირთვისას.</string>
+    <string name="vs_avb_state_unsupported">საჭიროა Android 6.0 (API 23) ან უფრო ახალი (ეს მიკროპროგრამა API %1$d-ია).</string>
+</resources>

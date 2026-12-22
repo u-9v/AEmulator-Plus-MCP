@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Splash screen</string>
+    <string name="splash_default_title">Default na splash screen</string>
+    <string name="splash_app_default">Default ng app</string>
+    <string name="splash_none">Wala</string>
+    <string name="splash_firmware">Mula sa firmware</string>
+    <string name="splash_firmware_splash">Mula sa firmware: splash</string>
+    <string name="splash_firmware_logo">Mula sa firmware: logo</string>
+    <string name="splash_custom">Custom na larawan</string>
+    <string name="splash_choose">Pumili ng larawan…</string>
+    <string name="splash_bad_image">Hindi mabasa ang file na ito bilang larawan, splash o logo partition</string>
+</resources>

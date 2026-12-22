@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Ecran de întâmpinare</string>
+    <string name="splash_default_title">Ecran de întâmpinare implicit</string>
+    <string name="splash_app_default">Implicit al aplicației</string>
+    <string name="splash_none">Niciunul</string>
+    <string name="splash_firmware">Din firmware</string>
+    <string name="splash_firmware_splash">Din firmware: splash</string>
+    <string name="splash_firmware_logo">Din firmware: logo</string>
+    <string name="splash_custom">Imagine personalizată</string>
+    <string name="splash_choose">Alege imaginea…</string>
+    <string name="splash_bad_image">Fișierul nu a putut fi citit ca imagine, partiție splash sau logo</string>
+</resources>

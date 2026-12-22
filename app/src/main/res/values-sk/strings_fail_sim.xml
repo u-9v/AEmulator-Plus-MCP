@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">Vyvolať zlyhanie firmvéru</string>
+    <string name="m_modem_recover">Obnoviť spadnutý modem</string>
+    <string name="fail_title">Vyvolať zlyhanie firmvéru</string>
+    <string name="fail_subtitle">Spúšťa vlastné mechanizmy otvoreného firmvéru pre pád, recovery, RIL/Radio HAL alebo Verified Boot. Možnosti, ktoré firmvér nepodporuje, sú vypnuté.</string>
+    <string name="fail_supported_via">Podporované: %1$s</string>
+    <string name="fail_unsupported_prefix">Nepodporované: %1$s</string>
+    <string name="fail_unsup_not_android">Dostupné len po spustení do Androidu.</string>
+    <string name="fail_unsup_radio_off">Emulácia rádia je v nastaveniach VM vypnutá.</string>
+    <string name="fail_unsup_no_telephony">Tento firmvér nemá telefónnu/RIL vrstvu (len Wi-Fi alebo ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">V tomto VM nie je nainštalovaný recovery.img (/sbin/recovery).</string>
+    <string name="fail_unsup_no_prompt_wipe">Nainštalované recovery (%1$s) nepodporuje --prompt_and_wipe_data.</string>
+    <string name="fail_unsup_no_update_pkg">Nainštalované recovery (%1$s) nepodporuje --update_package.</string>
+    <string name="fail_unsup_avb_api">Verified Boot (ro.boot.verifiedbootstate) vyžaduje Android 6.0 (API 23) alebo novší (tento firmvér má API %1$d).</string>
+    <string name="fail_modem_title">Pád modemu (CP crash)</string>
+    <string name="fail_modem_sub">Ukončí službu Radio HAL hosťa (API 26+) alebo odošle RIL_UNSOL_MODEM_RESTART a odpojí /dev/socket/rild, takže telefónia prejde skutočnou cestou pádu modemu.</string>
+    <string name="fail_modem_crashed_badge">Modem je práve spadnutý (bez služby)</string>
+    <string name="fail_modem_mode">Správanie pri páde</string>
+    <string name="fail_modem_mode_ssr">Reštart subsystému (samočinné obnovenie o 6 s)</string>
+    <string name="fail_modem_mode_permanent">Trvalý pád (offline do obnovenia)</string>
+    <string name="fail_modem_trigger">Zhodiť modem</string>
+    <string name="fail_modem_recover">Obnoviť modem</string>
+    <string name="fail_modem_crashed_toast">V telefónii hosťa bol vyvolaný pád modemu</string>
+    <string name="fail_modem_recovered_toast">Modem obnovený</string>
+    <string name="fail_corrupt_title">Recovery „Systém Android sa nedá načítať“</string>
+    <string name="fail_corrupt_sub">Reštartuje do skutočného /sbin/recovery tohto firmvéru s --prompt_and_wipe_data a --reason, takže recovery zobrazí vlastnú výzvu o poškodených údajoch.</string>
+    <string name="fail_corrupt_reason">Príznak recovery --reason</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">Reštartovať do výzvy recovery</string>
+    <string name="fail_avb_green">Zelený (overené / zamknuté)</string>
+    <string name="fail_avb_yellow">Žltý (vlastný kľúč / zamknuté)</string>
+    <string name="fail_avb_orange">Oranžový (odomknutý bootloader)</string>
+    <string name="fail_avb_red">Červený (dm-verity eio / poškodené)</string>
+    <string name="fail_update_title">Neúspešná aktualizácia (skutočné recovery)</string>
+    <string name="fail_update_sub">Pripraví chybný aktualizačný balík v /cache/recovery/ a reštartuje do skutočného /sbin/recovery tohto firmvéru s --update_package, takže recovery zlyhá samo.</string>
+    <string name="fail_update_kind">Chybný balík</string>
+    <string name="fail_update_kind_sig">Nepodpísaný OTA zip (chyba overenia podpisu)</string>
+    <string name="fail_update_kind_corrupt">Poškodený / useknutý zip (chyba otvorenia archívu)</string>
+    <string name="fail_update_kind_missing">Chýbajúca cesta k balíku (súbor sa nedá otvoriť)</string>
+    <string name="fail_update_kind_status7">Skript aktualizácie skončí kódom 7 (ERROR: 7 na custom/eng recovery)</string>
+    <string name="fail_update_trigger">Reštartovať a nechať aktualizáciu zlyhať v recovery</string>
+    <string name="vs_avb_state">Stav bootloadera</string>
+    <string name="vs_boot_stock">Pôvodný (bez zmeny)</string>
+    <string name="vs_avb_state_sub">Čo hosť hlási o overenom spúšťaní: vlastnosti spúšťania, /proc/cmdline a na Androide 7+ atestáciu kľúčov (znovu vydané certifikáty). Len offline kontroly. Pôvodný nič nemení. Prejaví sa pri ďalšom spustení.</string>
+    <string name="vs_avb_state_unsupported">Vyžaduje Android 6.0 (API 23) alebo novší (tento firmvér má API %1$d).</string>
+</resources>

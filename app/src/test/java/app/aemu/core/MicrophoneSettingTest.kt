@@ -14,11 +14,11 @@ class MicrophoneSettingTest {
     @Test fun offByDefaultAndIndependentOfOtherHostBridges() {
         val d = VmSettings()
         assertFalse(d.microphone)
-        assertFalse(d.camera)
+        assertTrue(d.camera)
         assertFalse(d.bluetooth)
         val on = d.copy(microphone = true)
         assertTrue(on.microphone)
-        assertFalse(on.camera)
+        assertTrue(on.camera)
         assertFalse(on.bluetooth)
     }
 

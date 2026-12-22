@@ -130,7 +130,29 @@ final class WifiNet extends NetworkAgent implements WifiLink {
         ctx.cm = Refl.create("android.net.ConnectivityManager", new Class<?>[] { Context.class, iface }, ctx, service);
         if (ctx.cm == null) ctx.cm = Refl.create("android.net.ConnectivityManager", new Class<?>[] { iface }, service);
         if (ctx.cm == null) throw new IllegalStateException("no ConnectivityManager");
+        pinInstance(ctx.cm);
         return ctx;
+    }
+
+    /**
+     * Network.openConnection() (called by NetworkMonitor's captive-portal check inside system_server) reads the static
+     * ConnectivityManager.sInstance. Only some constructors set it (EMUI 3.1 / API 22 has just the one-argument one, which
+     * does not), and nothing else in system_server has asked for the "connectivity" service by then, so the check threw
+     * "No ConnectivityManager yet constructed" and took system_server down. Set it ourselves when it is still empty.
+     */
+    private static void pinInstance(Object cm) {
+        try {
+            java.lang.reflect.Field f = Class.forName("android.net.ConnectivityManager").getDeclaredField("sInstance");
+            f.setAccessible(true);
+            if (f.get(null) == null) {
+                f.set(null, cm);
+                Refl.log("ConnectivityManager.sInstance set by the stub");
+            }
+        } catch (NoSuchFieldException e) {
+            // newer releases have no static instance
+        } catch (Throwable t) {
+            Refl.log("sInstance: " + t);
+        }
     }
 
     private static InetAddress addr(String s) throws Exception {

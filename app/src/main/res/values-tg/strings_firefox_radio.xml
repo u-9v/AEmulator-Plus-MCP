@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Радио ва корти SIM</string>
+    <string name="radio_off">Ин телефон радиои эмулятсияшуда надорад: он дар танзимоти VM (Радио) хомӯш аст ё Firefox OS ҳанӯз оғоз нашудааст.</string>
+    <string name="radio_sim">Корти SIM</string>
+    <string name="radio_sim_ready">Гузошта шуда, омода аст</string>
+    <string name="radio_sim_absent">Корти SIM нест</string>
+    <string name="radio_sim_pin">Қулф аст, PIN мепурсад (1234)</string>
+    <string name="radio_sim_puk">Баста шудааст, PUK мепурсад (12345678)</string>
+    <string name="radio_signal">Сигнал: %1$d аз 31</string>
+    <string name="m_call_hangup">Зангзананда гӯшакро мемонад</string>
+    <string name="m_call_no_call">Занг нест</string>
+    <string name="m_call_not_ready">Телефон ҳоло занг қабул карда наметавонад: радио хомӯш аст, корти SIM-и корӣ нест ё Firefox OS ҳанӯз ба модем пайваст нашудааст</string>
+</resources>

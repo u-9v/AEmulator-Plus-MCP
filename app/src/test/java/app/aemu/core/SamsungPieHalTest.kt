@@ -150,6 +150,65 @@ class SamsungPieHalTest {
     }
 
     @Test
+    fun declareBoardHealthHalRestoresSamsungSehHealthOnApi29() {
+        val root = tmp.newFolder("g981n-api29-parked")
+        writeFile(root, "vendor/bin/hw/android.hardware.health@2.0-service.samsung", "")
+        writeFile(root, "vendor/lib64/vendor.samsung.hardware.health@1.0.so", "")
+        val parkedSeh = """
+            <manifest version="1.0" type="device">
+                <hal format="hidl">
+                    <name>vendor.samsung.hardware.health</name>
+                    <transport>hwbinder</transport>
+                    <version>1.0</version>
+                    <interface>
+                        <name>ISehHealth</name>
+                        <instance>sehhealth</instance>
+                        <instance>backup</instance>
+                    </interface>
+                </hal>
+            </manifest>
+        """.trimIndent() + "\n"
+        writeFile(root, "system/.aemu-parked/vendor#etc#vintf#manifest.xml", parkedSeh)
+        val manifestWithHealth = engineManifest28.replace(
+            "</manifest>",
+            """
+                <hal format="hidl">
+                    <name>android.hardware.health</name>
+                    <transport>hwbinder</transport>
+                    <version>2.0</version>
+                    <interface>
+                        <name>IHealth</name>
+                        <instance>default</instance>
+                    </interface>
+                </hal>
+            </manifest>
+            """.trimIndent(),
+        )
+        writeFile(root, "vendor/etc/vintf/manifest.xml", manifestWithHealth)
+
+        assertEquals(1, TreeFixer.declareBoardHealthHal(root, api = 29))
+        val fragText = File(root, "vendor/etc/vintf/manifest/aemu.board-health.xml").readText()
+        assertTrue("sehhealth HAL must be declared", fragText.contains("<name>vendor.samsung.hardware.health</name>"))
+        assertTrue("parked backup instance must be preserved", fragText.contains("<instance>backup</instance>"))
+        assertFalse("exthealth must not be emitted when sehhealth is present", fragText.contains("vendor.samsung.hardware.exthealth"))
+    }
+
+    @Test
+    fun declareBoardHealthHalFallsBackToSehHealthWhenLibExists() {
+        val root = tmp.newFolder("g981n-api29-fallback")
+        writeFile(root, "vendor/bin/hw/android.hardware.health@2.0-service.samsung", "")
+        writeFile(root, "vendor/lib64/vendor.samsung.hardware.health@1.0.so", "")
+        writeFile(root, "vendor/etc/vintf/manifest.xml", engineManifest28)
+
+        assertEquals(1, TreeFixer.declareBoardHealthHal(root, api = 29))
+        val fragText = File(root, "vendor/etc/vintf/manifest/aemu.board-health.xml").readText()
+        assertTrue(fragText.contains("<name>vendor.samsung.hardware.health</name>"))
+        assertTrue(fragText.contains("<name>ISehHealth</name>"))
+        assertTrue(fragText.contains("<instance>sehhealth</instance>"))
+        assertFalse(fragText.contains("vendor.samsung.hardware.exthealth"))
+    }
+
+    @Test
     fun parkBoardGraphicsMapperParksQtiMapperOnlyBesideEngineMapper() {
         val root = tmp.newFolder("mapper-park")
         val engine64 = writeFile(root, "vendor/lib64/hw/android.hardware.graphics.mapper@2.0-impl.so", "engine")
@@ -269,26 +328,49 @@ class SamsungPieHalTest {
                 <MediaCodecs>
                     <Include href="media_codecs_google_audio.xml" />
                     <Include href="media_codecs_google_video.xml" />
+                    <Include href="media_codecs_sec_included.xml" />
                 </MediaCodecs>
             """.trimIndent(),
         )
         val googleVideo = writeFile(root, "vendor/etc/media_codecs_google_video.xml", "<MediaCodecs/>")
+        val googleC2 = writeFile(root, "vendor/etc/media_codecs_google_c2.xml", "<MediaCodecs/>")
         val perf = writeFile(root, "vendor/etc/media_codecs_performance.xml", "<MediaCodecs/>")
+        val secIncluded = writeFile(root, "vendor/etc/media_codecs_sec_included.xml", "<MediaCodecs/>")
         val qcomVendor = writeFile(root, "vendor/etc/media_codecs_vendor.xml", "<MediaCodecs/>")
         val qcomVendorAudio = writeFile(root, "vendor/etc/media_codecs_vendor_audio.xml", "<MediaCodecs/>")
         val dolby = writeFile(root, "vendor/etc/media_codecs_dolby_audio.xml", "<MediaCodecs/>")
         val qcomMpeg2 = writeFile(root, "vendor/etc/media_codecs_qcom_video_mpeg2.xml", "<MediaCodecs/>")
+        val secPrimary = writeFile(root, "vendor/etc/media_codecs_sec_primary.xml", "<MediaCodecs/>")
+        val secSecondary = writeFile(root, "vendor/etc/media_codecs_sec_secondary.xml", "<MediaCodecs/>")
+        val secVideoPrimary = writeFile(root, "vendor/etc/media_codecs_sec_video_primary.xml", "<MediaCodecs/>")
+        val secApe = writeFile(root, "vendor/etc/media_codecs_sec_ape.xml", "<MediaCodecs/>")
+        val secQcp = writeFile(root, "vendor/etc/media_codecs_sec_qcp.xml", "<MediaCodecs/>")
+        val ac4 = writeFile(root, "vendor/etc/media_codecs_ac4.xml", "<MediaCodecs/>")
+        val ddp = writeFile(root, "vendor/etc/media_codecs_ddp.xml", "<MediaCodecs/>")
 
-        assertEquals(4, TreeFixer.parkBoardVendorMediaCodecsBesideEngine(root))
+        assertEquals(11, TreeFixer.parkBoardVendorMediaCodecsBesideEngine(root))
         assertTrue(engineMain.isFile)
         assertTrue(googleVideo.isFile)
+        assertTrue(googleC2.isFile)
         assertTrue(perf.isFile)
+        assertTrue(secIncluded.isFile)
         assertFalse(qcomVendor.exists())
         assertFalse(qcomVendorAudio.exists())
         assertFalse(dolby.exists())
         assertFalse(qcomMpeg2.exists())
+        assertFalse(secPrimary.exists())
+        assertFalse(secSecondary.exists())
+        assertFalse(secVideoPrimary.exists())
+        assertFalse(secApe.exists())
+        assertFalse(secQcp.exists())
+        assertFalse(ac4.exists())
+        assertFalse(ddp.exists())
         assertTrue(File(root, "system/.aemu-parked/vendor#etc#media_codecs_vendor.xml").isFile)
         assertTrue(File(root, "system/.aemu-parked/vendor#etc#media_codecs_vendor_audio.xml").isFile)
+        assertTrue(File(root, "system/.aemu-parked/vendor#etc#media_codecs_sec_primary.xml").isFile)
+        assertTrue(File(root, "system/.aemu-parked/vendor#etc#media_codecs_sec_video_primary.xml").isFile)
+        assertTrue(File(root, "system/.aemu-parked/vendor#etc#media_codecs_ac4.xml").isFile)
+        assertTrue(File(root, "system/.aemu-parked/vendor#etc#media_codecs_ddp.xml").isFile)
         // Idempotent second run
         assertEquals(0, TreeFixer.parkBoardVendorMediaCodecsBesideEngine(root))
 
@@ -296,8 +378,10 @@ class SamsungPieHalTest {
         val untouchedRoot = tmp.newFolder("vendor-codecs-untouched")
         writeFile(untouchedRoot, "vendor/etc/media_codecs.xml", "<MediaCodecs/>")
         val untouchedVendor = writeFile(untouchedRoot, "vendor/etc/media_codecs_vendor.xml", "<MediaCodecs/>")
+        val untouchedSec = writeFile(untouchedRoot, "vendor/etc/media_codecs_sec_primary.xml", "<MediaCodecs/>")
         assertEquals(0, TreeFixer.parkBoardVendorMediaCodecsBesideEngine(untouchedRoot))
         assertTrue(untouchedVendor.isFile)
+        assertTrue(untouchedSec.isFile)
     }
 
     @Test
@@ -351,5 +435,72 @@ class SamsungPieHalTest {
         val state29 = writeFile(root29, "sys/power/state", "")
         assertFalse(TreeFixer.disableBlockingSuspendState(root29, power29, api = 29))
         assertTrue(state29.canWrite())
+    }
+
+    @Test
+    fun isDisabledOnlyInRcFiltersDisabledNonStartedVendorHals() {
+        val root = tmp.newFolder("g981n-disabled-rc")
+        val icccBin = writeFile(root, "vendor/bin/hw/vendor.samsung.hardware.tlc.iccc@1.0-service", "")
+        val arcounterBin = writeFile(root, "vendor/bin/hw/vendor.samsung.hardware.tlc.arcounter@1.0-service", "")
+        val wifiBin = writeFile(root, "vendor/bin/hw/vendor.samsung.hardware.wifi@2.0-service", "")
+        val noRcBin = writeFile(root, "vendor/bin/hw/vendor.samsung.hardware.norc@1.0-service", "")
+        val mixedBin = writeFile(root, "vendor/bin/hw/vendor.samsung.hardware.mixed@1.0-service", "")
+
+        writeFile(
+            root,
+            "vendor/etc/init/vendor.samsung.hardware.tlc.iccc@1.0-service.rc",
+            """
+                service icccserv /vendor/bin/hw/vendor.samsung.hardware.tlc.iccc@1.0-service
+                    class hal
+                    user system
+                    oneshot
+                    disabled
+            """.trimIndent() + "\n",
+        )
+        writeFile(
+            root,
+            "vendor/etc/init/vendor.samsung.hardware.tlc.arcounter@1.0-service.rc",
+            """
+                service arcounterserv /vendor/bin/hw/vendor.samsung.hardware.tlc.arcounter@1.0-service
+                    class hal
+                    user system
+            """.trimIndent() + "\n",
+        )
+        writeFile(
+            root,
+            "vendor/etc/init/vendor.samsung.hardware.wifi@2.0-service.rc",
+            """
+                service vendor.wifi_hal_ext /vendor/bin/hw/vendor.samsung.hardware.wifi@2.0-service
+                    class hal
+                    user wifi
+                    disabled
+            """.trimIndent() + "\n",
+        )
+        writeFile(
+            root,
+            "vendor/etc/init/vendor.samsung.hardware.mixed@1.0-service.rc",
+            """
+                service mixed_off /vendor/bin/hw/vendor.samsung.hardware.mixed@1.0-service
+                    class hal
+                    disabled
+                service mixed_on /vendor/bin/hw/vendor.samsung.hardware.mixed@1.0-service
+                    class hal
+            """.trimIndent() + "\n",
+        )
+
+        val rcServices = TreeFixer.boardRcServices(root)
+        assertTrue("disabled non-started TLC iccc HAL must be skipped", TreeFixer.isDisabledOnlyInRc(listOf(icccBin), rcServices))
+        assertFalse("enabled TLC arcounter HAL must be kept", TreeFixer.isDisabledOnlyInRc(listOf(arcounterBin), rcServices))
+        assertFalse("disabled Wi-Fi HAL force-started by InitPlan must be kept", TreeFixer.isDisabledOnlyInRc(listOf(wifiBin), rcServices))
+        assertFalse("HAL with no matching rc entry must be kept", TreeFixer.isDisabledOnlyInRc(listOf(noRcBin), rcServices))
+        assertFalse("HAL with at least one enabled service must be kept", TreeFixer.isDisabledOnlyInRc(listOf(mixedBin), rcServices))
+    }
+
+    @Test
+    fun boardCameraProviderPrefixesIncludeSamsungProvider() {
+        val prefixes = TreeFixer.BOARD_CAMERA_PROVIDER_PREFIXES
+        assertTrue(prefixes.any { "android.hardware.camera.provider@2.4-service_64".startsWith(it) })
+        assertTrue(prefixes.any { "vendor.samsung.hardware.camera.provider@3.0-service_64".startsWith(it) })
+        assertFalse(prefixes.any { "android.hardware.other@1.0-service".startsWith(it) })
     }
 }

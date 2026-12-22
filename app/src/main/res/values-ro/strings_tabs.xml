@@ -16,4 +16,6 @@
     <string name="tab_split_action">Separă</string>
     <string name="tab_bar_hide">Ascunde bara de file</string>
     <string name="tab_bar_show">Afișează bara de file</string>
+    <string name="tab_status_booting">Pornește</string>
+    <string name="tab_status_failed">Pornire eșuată</string>
 </resources>

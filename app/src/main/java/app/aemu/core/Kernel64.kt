@@ -258,7 +258,10 @@ enum class Kernel64(
         // never mounts the emulated volume: no /sdcard for the apps.
         props = mapOf("ro.vold.primary_physical" to "0")),
     // Android 7.0: starts as kernel 23
-    A7_0("24", 24..24, gpuBridge64 = true, gpuBridgeMode = "2", bridgeAsEmulation = true, registeredNetwork = true, qcomHandles = true, exynosHandles = true, irFollowsHal = true, xmlSettings = true, treble = false, eglDir = "system/lib64/egl", gles = "1", absentFeatures = emptyList(),
+    // Modified for AEmulator Plus (2026-12-20): trafficAccounting for 7.0 / 7.1. Without the xt_qtaguid tables the guest says "Bandwidth module
+    // disabled" and NetworkPolicyManagerService's MSG_ADVISE_PERSIST_THRESHOLD handler (it only catches RemoteException) kills system_server
+    // with an IllegalStateException; zygote then exits with 137 and the system restarts (Meizu M6T, Flyme 7.0).
+    A7_0("24", 24..24, gpuBridge64 = true, gpuBridgeMode = "2", bridgeAsEmulation = true, registeredNetwork = true, qcomHandles = true, exynosHandles = true, irFollowsHal = true, xmlSettings = true, trafficAccounting = true, treble = false, eglDir = "system/lib64/egl", gles = "1", absentFeatures = emptyList(),
         eglName = "emulation",
         standInServices = mapOf(
             "Exynos.HWCService" to "system/lib64/libsurfaceflinger.so#Exynos.HWCService",
@@ -268,7 +271,7 @@ enum class Kernel64(
             "wakelocks" to "name\tcount\texpire_count\twake_count\tactive_since\ttotal_time\tsleep_time\tmax_time\tlast_change\n" +
                 "aemu-idle\t1\t0\t0\t0\t1000000\t0\t1000000\t0\n")),
     // Android 7.1: starts as kernel 23
-    A7_1("25", 25..25, gpuBridge64 = true, gpuBridgeMode = "1", bridgeAsEmulation = true, registeredNetwork = true, qcomHandles = true, exynosHandles = true, irFollowsHal = true, xmlSettings = true, treble = false, eglDir = "system/lib64/egl", gles = "1", absentFeatures = emptyList(),
+    A7_1("25", 25..25, gpuBridge64 = true, gpuBridgeMode = "1", bridgeAsEmulation = true, registeredNetwork = true, qcomHandles = true, exynosHandles = true, irFollowsHal = true, xmlSettings = true, trafficAccounting = true, treble = false, eglDir = "system/lib64/egl", gles = "1", absentFeatures = emptyList(),
         eglName = "emulation",
         standInServices = mapOf(
             "Exynos.HWCService" to "system/lib64/libsurfaceflinger.so#Exynos.HWCService",
@@ -383,8 +386,12 @@ enum class Kernel64(
         // paths are the ones of a firmware with no 64-bit side, e.g. Wear OS 9)
         firmwareAside = listOf("vendor#lib64#hw#android.hardware.keymaster@3.0-impl-qti.so", "vendor#lib64#hw#android.hardware.gatekeeper@1.0-impl-qti.so",
             "vendor#lib#hw#android.hardware.keymaster@3.0-impl-qti.so", "vendor#lib#hw#android.hardware.gatekeeper@1.0-impl-qti.so")),
-    // Android 10: starts as kernel 28 (the 8.1 vendor side under a generic system image)
-    A10("29", 29..29, gpuBridge64 = true, webView64 = true, qcomHandles = true, exynosHandles = true, derivedIdentity = true, oneIncludePolicy = true, webViewSingleProcess = true, registeredNetwork = true, treble = true, eglDir = "vendor/lib64/egl", gles = "2",
+    // Android 10: starts as kernel 28 (the 8.1 vendor side under a generic system image).
+    // clientComposition = true forces SurfaceFlinger to compose into FramebufferSurface via GPU (mDebugDisableHWC = 1):
+    // Samsung One UI 2.0 SurfaceFlinger hits `W HwcComposer: command 0x2040000 generated error 7` (NOT_VALIDATED) over
+    // n64-29-own with non-empty layer lists, leaving FramebufferSurface unused, and hwc_prepare already marks every
+    // layer client-composed when debug.aemu.gl=3.
+    A10("29", 29..29, gpuBridge64 = true, webView64 = true, qcomHandles = true, exynosHandles = true, derivedIdentity = true, clientComposition = true, oneIncludePolicy = true, webViewSingleProcess = true, registeredNetwork = true, treble = true, eglDir = "vendor/lib64/egl", gles = "2",
         absentFeatures = listOf("consumerir", "fingerprint", "nfc", "nfc.hce", "nfc.hcef", "bluetooth", "bluetooth_le"), trafficAccounting = true, noQemuPipe = true, binderVold = true,
         // netd of 10 waits for the eBPF loader, which has nothing to load into the phone's kernel from here: the
         // programs are declared loaded, and the device as one that shipped with 8.1 (as its vendor side says), for
@@ -405,7 +412,7 @@ enum class Kernel64(
         // (MIUI's system_server and the touch controller's lockdown bytes: as on 8.1)
         procFiles = mapOf("tp_lockdown_info" to "4636320131320200\n"),
         // (a vendor's firmware of 10 has the VNDK of its own release only: as on 9)
-        propDefaults = mapOf("ro.vndk.version" to "29"), ownVendorUnderGsi = true,
+        propDefaults = mapOf("ro.vndk.version" to "29"), ownVendorUnderGsi = true, manifestFragmentsAside = true,
         // (a GSI of 10 has no health service, and system_server's BatteryService waits for one: the goldfish one of 11,
         // n64-29-gsi, with its HIDL libraries of its own)
         ownLibDirs = mapOf("vendor#bin#hw#android.hardware.health@2.0-service.goldfish" to "vendor/lib64/aemu-health"),
@@ -546,7 +553,14 @@ enum class Kernel64(
         // has no package of; the engine's HAL services find their own VNDK 28 copy by ownVndkDir)
         // (the software KeyMint inside keystore2 waits for the vendor's patch level property to exist, for ever over
         // a generic system image: no keystore service, system_server dies in LockSettingsService)
-        propDefaults = mapOf("ro.vndk.version" to "34", "ro.vendor.build.security_patch" to "2023-12-05"),
+        propDefaults = mapOf("ro.vndk.version" to "34", "ro.vendor.build.security_patch" to "2023-12-05",
+            // Added for AEmulator Plus (2026-12-18). Transsion firmware (itel P673L, eqi464): TranStabilityFeatureImpl.onSystemReady reads
+            // ro.proinfo.skip_oobe (default 819) and, with the setup wizard not done, asks getSkipOobeFlag(flag). With no vendor API level
+            // (< 34) that is getSkipOobeFlagS, which reads the factory data /vendor/nvdata/APCFG/APRDEB/PRODUCT_INFO through the MediaTek
+            // NVRAM HAL (not there: "Get LID by name fail") and gets "" instead of null, so substring(0, length - 1) throws
+            // ("begin 0, end -1, length 0"): system_server dies in systemReady, zygote is killed (137). A flag of -1 makes it return
+            // false at once, before any NVRAM read: the setup wizard is NOT skipped (that needs factory data whose first byte is 1).
+            "ro.proinfo.skip_oobe" to "-1"),
         sysFiles = mapOf("android_lcd/lcd_name" to "aemu\n",
             // (netd of 14 also looks for the mark the network BPF loader leaves when it is done)
             "fs/bpf/netd_shared/mainline_done" to ""),

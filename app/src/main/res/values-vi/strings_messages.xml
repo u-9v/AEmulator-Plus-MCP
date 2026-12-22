@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: không có phân vùng hệ thống trong MBR</string>
     <string name="warn_arm64">Firmware 64-bit: chỉ hỗ trợ ARM 32-bit.</string>
     <string name="warn_no_healthd">Không có healthd trong kế hoạch khởi động (thiếu /sbin/healthd; ramdisk bị bỏ qua khi nhập?): system_server sẽ treo ở BatteryService.</string>
+    <string name="imp_castos_missing_library">CastOS: thiếu %1$s. Ramdisk của boot.img phải có glibc và libc++: hãy dùng boot.img của hệ thống này.</string>
+    <string name="vmfail_castos_program_exited">Hoạt ảnh khởi động CastOS thất bại (mã %1$s). Xem nhật ký boot_animation trong thư mục nhật ký máy ảo.</string>
 </resources>

@@ -51,4 +51,5 @@
     <string name="vi_spen_toggle">S-Pen режимі</string>
     <string name="m_scale_1x_on">1× пиксель өлшемін пайдалану</string>
     <string name="m_scale_1x_off">Экранды терезеге сыйғызу</string>
+    <string name="nav_lock">Құлыптау</string>
 </resources>

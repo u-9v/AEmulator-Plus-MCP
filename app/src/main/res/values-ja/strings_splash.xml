@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">スプラッシュ画面</string>
+    <string name="splash_default_title">デフォルトのスプラッシュ画面</string>
+    <string name="splash_app_default">アプリの既定</string>
+    <string name="splash_none">なし</string>
+    <string name="splash_firmware">ファームウェアから</string>
+    <string name="splash_firmware_splash">ファームウェアから: splash</string>
+    <string name="splash_firmware_logo">ファームウェアから: logo</string>
+    <string name="splash_custom">カスタム画像</string>
+    <string name="splash_choose">画像を選択…</string>
+    <string name="splash_bad_image">このファイルは画像、splash、logoパーティションのいずれとしても読み込めませんでした</string>
+</resources>

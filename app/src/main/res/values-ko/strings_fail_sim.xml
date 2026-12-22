@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">펌웨어 장애 발생시키기</string>
+    <string name="m_modem_recover">중단된 모뎀 복구</string>
+    <string name="fail_title">펌웨어 장애 발생시키기</string>
+    <string name="fail_subtitle">현재 펌웨어 자체의 충돌, 복구, RIL/Radio HAL 또는 Verified Boot 메커니즘을 작동시킵니다. 이 펌웨어에서 지원하지 않는 옵션은 비활성화됩니다.</string>
+    <string name="fail_supported_via">지원됨: %1$s</string>
+    <string name="fail_unsupported_prefix">지원되지 않음: %1$s</string>
+    <string name="fail_unsup_not_android">Android로 부팅된 상태에서만 사용할 수 있습니다.</string>
+    <string name="fail_unsup_radio_off">VM 설정에서 무선 에뮬레이션이 꺼져 있습니다.</string>
+    <string name="fail_unsup_no_telephony">이 펌웨어에는 전화/RIL 스택이 없습니다(Wi-Fi 전용 또는 ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">이 VM에는 recovery.img(/sbin/recovery)가 설치되어 있지 않습니다.</string>
+    <string name="fail_unsup_no_prompt_wipe">설치된 복구(%1$s)는 --prompt_and_wipe_data를 지원하지 않습니다.</string>
+    <string name="fail_unsup_no_update_pkg">설치된 복구(%1$s)는 --update_package를 지원하지 않습니다.</string>
+    <string name="fail_unsup_avb_api">Verified Boot(ro.boot.verifiedbootstate)에는 Android 6.0(API 23) 이상이 필요합니다(이 펌웨어는 API %1$d).</string>
+    <string name="fail_modem_title">모뎀 충돌(CP crash)</string>
+    <string name="fail_modem_sub">게스트 Radio HAL 서비스를 종료하거나(API 26+) RIL_UNSOL_MODEM_RESTART를 보내고 /dev/socket/rild 연결을 끊어, 전화 기능이 실제 모뎀 충돌 경로를 거치게 합니다.</string>
+    <string name="fail_modem_crashed_badge">현재 모뎀이 중단된 상태입니다(서비스 없음)</string>
+    <string name="fail_modem_mode">충돌 동작</string>
+    <string name="fail_modem_mode_ssr">하위 시스템 재시작(6초 후 자동 복구)</string>
+    <string name="fail_modem_mode_permanent">지속 충돌(복구할 때까지 오프라인)</string>
+    <string name="fail_modem_trigger">모뎀 중단</string>
+    <string name="fail_modem_recover">모뎀 복구</string>
+    <string name="fail_modem_crashed_toast">게스트 전화 기능에서 모뎀 충돌을 발생시킴</string>
+    <string name="fail_modem_recovered_toast">모뎀이 복구됨</string>
+    <string name="fail_corrupt_title">“Can’t load Android system” 복구 화면</string>
+    <string name="fail_corrupt_sub">--prompt_and_wipe_data 및 --reason과 함께 이 펌웨어의 실제 /sbin/recovery로 재부팅하여, 복구가 자체 데이터 손상 안내를 표시하게 합니다.</string>
+    <string name="fail_corrupt_reason">복구 --reason 플래그</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">복구 안내 화면으로 재부팅</string>
+    <string name="fail_avb_green">녹색(확인됨 / 잠김)</string>
+    <string name="fail_avb_yellow">노란색(사용자 키 / 잠김)</string>
+    <string name="fail_avb_orange">주황색(부트로더 잠금 해제)</string>
+    <string name="fail_avb_red">빨간색(dm-verity eio / 손상)</string>
+    <string name="fail_update_title">업데이트 실패(실제 복구)</string>
+    <string name="fail_update_sub">/cache/recovery/에 실패하는 업데이트 패키지를 넣고 --update_package와 함께 이 펌웨어의 실제 /sbin/recovery로 재부팅하여 복구가 자체적으로 실패하게 합니다.</string>
+    <string name="fail_update_kind">실패용 패키지</string>
+    <string name="fail_update_kind_sig">서명되지 않은 OTA zip(서명 확인 오류)</string>
+    <string name="fail_update_kind_corrupt">손상되거나 잘린 zip(압축 파일 열기 오류)</string>
+    <string name="fail_update_kind_missing">없는 패키지 경로(파일을 열 수 없음)</string>
+    <string name="fail_update_kind_status7">업데이트 스크립트가 7로 종료(custom/eng 복구에서 ERROR: 7)</string>
+    <string name="fail_update_trigger">재부팅하여 복구에서 업데이트 실패시키기</string>
+    <string name="vs_avb_state">부트로더 상태</string>
+    <string name="vs_boot_stock">순정(변경 없음)</string>
+    <string name="vs_avb_state_sub">게스트가 자체 확인 부팅에 대해 알리는 정보입니다: 부팅 속성, /proc/cmdline, Android 7 이상에서는 키 증명(재발급 인증서). 오프라인 검사에만 해당합니다. 순정은 아무것도 바꾸지 않습니다. 다음 부팅 시 적용됩니다.</string>
+    <string name="vs_avb_state_unsupported">Android 6.0(API 23) 이상이 필요합니다(이 펌웨어는 API %1$d).</string>
+</resources>

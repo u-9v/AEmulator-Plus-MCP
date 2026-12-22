@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Захаваць у віртуальную машыну</string>
+    <string name="share_header_one">«%1$s» будзе захаваны на SD-карту выбранай VM.</string>
+    <string name="share_header_many">Колькасць файлаў, якія будуць захаваны на SD-карту выбранай VM: %1$d.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Віртуальных машын пакуль няма. Спачатку імпартуйце прашыўку ў AEmulator Plus.</string>
+    <string name="share_no_files">У гэтым абагульванні няма файла для захавання.</string>
+    <string name="share_choose_folder">SD-карта · %1$s</string>
+    <string name="share_save_here">Захаваць тут</string>
+    <string name="share_saving">Захаванне…</string>
+    <string name="share_saved_one">«%1$s» захаваны ў %2$s</string>
+    <string name="share_saved_many">Захавана файлаў: %1$d у %2$s</string>
+    <string name="share_card_unavailable">Не ўдалося адкрыць папку SD-карты гэтай VM. Праверце, ці дазволена AEmulator Plus карыстацца сховішчам тэлефона.</string>
+</resources>

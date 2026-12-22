@@ -10,15 +10,13 @@
     <string name="submit_rom_version">Версія ROM</string>
     <string name="submit_device">Прылада</string>
     <string name="submit_url">URL для загрузкі</string>
-    <string name="submit_size_mb">Памер файла ў МБ (неабавязкова)</string>
     <string name="submit_emulator">Версія эмулятара (неабавязкова)</string>
     <string name="submit_by">Ваша імя</string>
     <string name="submit_notes">Заўвагі (неабавязкова)</string>
     <string name="submit_send">Адправіць</string>
     <string name="submit_required">Абавязкова</string>
     <string name="submit_bad_url">Увядзіце сапраўдную спасылку http(s)</string>
-    <string name="submit_bad_size">Увядзіце лік, 0 або больш</string>
-    <string name="submit_success">Дзякуй! Ваш ROM адпраўлены і з’явіцца ў каталогу пасля праверкі.</string>
+    <string name="submit_success">Дзякуй! Ваш ROM адпраўлены і з’явіцца ў каталогу пасля праверкі.\n\nАпрацоўка заяўкі займае да 48 гадзін.</string>
     <string name="submit_another">Адправіць яшчэ</string>
     <string name="submit_close">Закрыць</string>
     <string name="submit_categories_failed">Не ўдалося загрузіць катэгорыі: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Адправіў(-ла): %1$s</string>
     <string name="submit_not_direct_title">Патрэбная прамая спасылка</string>
     <string name="submit_not_direct_text">Прымаюцца толькі прамыя спасылкі на файл ROM. Спасылкі на вэб-старонкі і на файлаабменнікі, дзе спачатку адкрываецца старонка, не прымаюцца.\n\nРэкамендуецца загружаць на archive.org.</string>
+    <string name="submit_android_version">Версія Android (неабавязкова)</string>
 </resources>

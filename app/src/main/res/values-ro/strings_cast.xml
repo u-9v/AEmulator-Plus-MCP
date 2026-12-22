@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Proiectează</string>
+    <string name="cast_hint">Se redă pe receptorul Chromecast al acestei VM. El încarcă playerul Cast de la Google, așa că VM are nevoie de internet. Și alte dispozitive pot proiecta pe el în mod obișnuit, odată ce îl văd.</string>
+    <string name="cast_url">Adresa web a unui videoclip, sunet sau imagine</string>
+    <string name="cast_url_go">Proiectează</string>
+    <string name="cast_file">Alege un fișier…</string>
+    <string name="cast_busy">Se lucrează… receptorului îi poate lua ceva timp să pornească playerul</string>
+    <string name="cast_idle">Neconectat</string>
+    <string name="cast_waiting">Se așteaptă ca receptorul să înceapă să asculte (127.0.0.1:8009)… ultimul răspuns: %1$s</string>
+    <string name="cast_reconnect">Conectează</string>
+    <string name="cast_connected">Conectat, nu se redă nimic</string>
+    <string name="cast_play">Redă</string>
+    <string name="cast_pause">Pauză</string>
+    <string name="cast_stop">Oprește</string>
+    <string name="cast_volume">Volum</string>
+    <string name="cast_end">Oprește proiectarea</string>
+</resources>

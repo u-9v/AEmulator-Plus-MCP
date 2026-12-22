@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">रेडियो और सिम कार्ड</string>
+    <string name="radio_off">इस फ़ोन में एम्युलेट किया गया रेडियो नहीं है: यह VM सेटिंग (रेडियो) में बंद है या Firefox OS अभी शुरू नहीं हुआ है.</string>
+    <string name="radio_sim">सिम कार्ड</string>
+    <string name="radio_sim_ready">डला हुआ और तैयार</string>
+    <string name="radio_sim_absent">कोई सिम कार्ड नहीं</string>
+    <string name="radio_sim_pin">लॉक है, पिन मांगता है (1234)</string>
+    <string name="radio_sim_puk">ब्लॉक है, PUK मांगता है (12345678)</string>
+    <string name="radio_signal">सिग्नल: 31 में से %1$d</string>
+    <string name="m_call_hangup">कॉल करने वाला फ़ोन रख देता है</string>
+    <string name="m_call_no_call">कोई कॉल नहीं है</string>
+    <string name="m_call_not_ready">फ़ोन अभी कॉल नहीं ले सकता: रेडियो बंद है, कोई काम का सिम कार्ड नहीं है या Firefox OS अभी मॉडेम से नहीं जुड़ा है</string>
+</resources>

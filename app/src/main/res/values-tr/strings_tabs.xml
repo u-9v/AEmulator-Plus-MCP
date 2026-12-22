@@ -16,4 +16,6 @@
     <string name="tab_split_action">Ayır</string>
     <string name="tab_bar_hide">Sekme çubuğunu gizle</string>
     <string name="tab_bar_show">Sekme çubuğunu göster</string>
+    <string name="tab_status_booting">Açılıyor</string>
+    <string name="tab_status_failed">Açılamadı</string>
 </resources>

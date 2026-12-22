@@ -121,14 +121,15 @@ object EngineAssets {
      * in analogy to engines/n64-<api>/arm32. Later wins. The audio stack is also what an Android 10 guest (API 29) gets, so
      * n64-30/x86_64 is a layer of the API 29 kernel as well.
      */
-    fun x86_64Dirs(tag: String, api: Int): List<String> =
-        listOf("engines/common-x86_64", "engines/n64-$tag/x86_64") + (if (api == 29 && tag != "30") listOf("engines/n64-30/x86_64") else emptyList())
+    // 2026-12-22: [abi] "x86" picks the 32-bit builds of the same files (engines/common-x86, engines/n64-<api>/x86)
+    fun x86_64Dirs(tag: String, api: Int, abi: String = "x86_64"): List<String> =
+        listOf("engines/common-$abi", "engines/n64-$tag/$abi") + (if (api == 29 && tag != "30") listOf("engines/n64-30/$abi") else emptyList())
 
     /** file name to asset path of the x86-64 engine files for a guest of this kernel; only the "a#b#c" guest files (common-x86_64 also holds libc_scudo_stub.so, which core/ScudoStub.kt installs) */
-    fun x86_64Files(ctx: Context, tag: String, api: Int): Map<String, String> {
+    fun x86_64Files(ctx: Context, tag: String, api: Int, abi: String = "x86_64"): Map<String, String> {
         load(ctx)
         val out = LinkedHashMap<String, String>()
-        for (d in x86_64Dirs(tag, api)) for (n in dirs?.get(d).orEmpty()) if ('#' in n) out[n] = "$d/$n"
+        for (d in x86_64Dirs(tag, api, abi)) for (n in dirs?.get(d).orEmpty()) if ('#' in n) out[n] = "$d/$n"
         return out
     }
 

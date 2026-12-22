@@ -12,11 +12,12 @@
  *
  * Carried: the matrix stack (model-view, projection, two texture units), glDrawArrays/Elements with vertex, colour,
  * normal and texture-coordinate arrays (byte / short / fixed / float), current colour/normal/texcoord, 2D texturing on two
- * units with MODULATE / REPLACE / DECAL / BLEND / ADD (and the right behaviour of an ALPHA texture), the alpha test,
+ * units with MODULATE / REPLACE / DECAL / BLEND / ADD / COMBINE (ADD_SIGNED, INTERPOLATE, SUBTRACT, DOT3, RGB / alpha scale;
+ * the sources TEXTURE / CONSTANT / PRIMARY_COLOR / PREVIOUS, every operand) and the right behaviour of an ALPHA texture, the alpha test,
  * linear / exp / exp2 fog, per-vertex lighting (8 lights, spot lights, attenuation, colour material), point size and point
  * sprites, GL_OES_draw_texture, GL_OES_matrix_get, GL_OES_fixed_point (every x entry), GL_OES_framebuffer_object and
  * GL_OES_blend_* (the same functions as the core ones), GL_GENERATE_MIPMAP.
- * Not carried (accepted and ignored): TEXTURE_ENV_MODE COMBINE (taken as MODULATE), clip planes, logic ops, matrix
+ * Not carried (accepted and ignored): COMBINE sources that name another unit's texture (GL_TEXTUREn: taken as this unit's), clip planes, logic ops, matrix
  * palette, point size arrays, GL_FLAT shading (always smooth), texture generation, cube maps.
  *
  * Only what guest.c already links against is used: no libm (sin/cos/sqrt below), no printf (sb_*).
@@ -56,6 +57,9 @@ static void aemu_image_refresh(void *image, uint64_t *sum);
 struct g1_prog { uint64_t key; unsigned prog; int ok; int loc[L_N]; unsigned sent[U_N]; };
 struct g1_arr { int on, size, type, norm, stride; unsigned buf; const void *ptr; };
 struct g1_light { float amb[4], dif[4], spc[4], pos[4], dir[4], att[4], cut; int spot; };
+/* GL_COMBINE state of one texture unit (the enums as the application gave them) */
+struct g1_comb { int crgb, calpha, srgb[3], salpha[3], ortg[3], oalp[3]; float rscale, ascale; };
+#define G1_NCOMB 63
 struct g1 {
     int mode, active, client;                       /* matrix mode, active texture unit, client active texture unit */
     float mv[G1_MAXMV][16], pr[2][16], tx[G1_NTEX][2][16];
@@ -65,6 +69,8 @@ struct g1 {
     int tex2d[G1_NTEX]; unsigned bound[G1_NTEX];
     int texx[G1_NTEX]; unsigned boundx[G1_NTEX];    /* GL_TEXTURE_EXTERNAL_OES (OES_EGL_image_external): enabled, bound (SurfaceFlinger of 4.x draws every layer with one) */
     int texenv[G1_NTEX]; float tec[G1_NTEX][4];
+    struct g1_comb comb[G1_NTEX];                   /* TEXTURE_ENV_MODE COMBINE */
+    unsigned comb_tab[G1_NCOMB + 1]; int comb_n;    /* the distinct packed combiner set-ups seen so far: a program key carries the index (1-based) */
     int alpha_on, alpha_func; float alpha_ref;
     int fog_on, fog_mode; float fog_density, fog_start, fog_end, fog_color[4];
     int lighting, cmat, normalize, psprite, psprite_coord; unsigned lights;
@@ -119,11 +125,18 @@ static void g1_sincos(float x, float *s, float *c) {
 static inline float fxf(int v) { return (float)v * (1.0f / 65536.0f); }
 
 /* ---- state ---- */
+static void g1_comb_init(struct g1_comb *c) {
+    c->crgb = c->calpha = 0x2100;
+    c->srgb[0] = c->salpha[0] = 0x1702; c->srgb[1] = c->salpha[1] = 0x8578; c->srgb[2] = c->salpha[2] = 0x8576;
+    c->ortg[0] = c->ortg[1] = 0x0300; c->ortg[2] = 0x0302;
+    c->oalp[0] = c->oalp[1] = c->oalp[2] = 0x0302;
+    c->rscale = c->ascale = 1.f;
+}
 static void g1_ident(float *m) { memset(m, 0, 64); m[0] = m[5] = m[10] = m[15] = 1.f; }
 static void g1_init(struct g1 *s) {
     s->mode = 0x1700; s->client = 0;
     g1_ident(s->mv[0]); g1_ident(s->pr[0]);
-    for (int u = 0; u < G1_NTEX; u++) { g1_ident(s->tx[u][0]); s->mtc[u][3] = 1.f; s->texenv[u] = 0x2100; }
+    for (int u = 0; u < G1_NTEX; u++) { g1_ident(s->tx[u][0]); s->mtc[u][3] = 1.f; s->texenv[u] = 0x2100; g1_comb_init(&s->comb[u]); }
     for (int i = 0; i < U_N; i++) s->v[i] = 1;
     s->color[0] = s->color[1] = s->color[2] = s->color[3] = 1.f;
     s->normal[2] = 1.f;
@@ -511,16 +524,34 @@ static void e1_glGetTexParameteriv(GLenum t, GLenum p, GLint *o) {
 static void e1_glGetTexParameterxv(GLenum t, GLenum p, GLfixed *o) { GLint v[4] = { 0, 0, 0, 0 }; e1_glGetTexParameteriv(t, p, v); if (o) *o = v[0]; }
 
 /* texture environment: mode, colour; the point sprite's coordinate replacement */
+/* the TEXTURE_ENV pnames whose value is an enum (glTexEnvx passes those as plain integers, not 16.16) */
+static int g1_env_is_enum(GLenum p) {
+    return p == 0x2200 || p == 0x8862 || p == 0x8571 || p == 0x8572 || (p >= 0x8580 && p <= 0x8582) || (p >= 0x8588 && p <= 0x858A) ||
+           (p >= 0x8590 && p <= 0x8592) || (p >= 0x8598 && p <= 0x859A);
+}
 static void g1_texenv(GLenum target, GLenum pname, const float *p) {
     struct g1 *s = G1();
     int u = s->active;
     if (target == 0x8861 /* GL_POINT_SPRITE_OES */) { if (pname == 0x8862) s->psprite_coord = p[0] != 0.f; return; }
     if (target != 0x2300) return;
     if (pname == 0x2200) {
-        int m = (int)p[0];
-        if (m == 0x8570 && !s->said_unsupported) { s->said_unsupported = 1; LOG("GL_COMBINE texture environment is taken as MODULATE"); }
-        s->texenv[u] = m; s->v[U_TEC0 + u]++;
-    } else if (pname == 0x2201) { memcpy(s->tec[u], p, 16); s->v[U_TEC0 + u]++; }
+        s->texenv[u] = (int)p[0]; s->v[U_TEC0 + u]++;
+    } else if (pname == 0x2201) { memcpy(s->tec[u], p, 16); s->v[U_TEC0 + u]++;
+    } else if (u >= 0 && u < G1_NTEX) {
+        struct g1_comb *c = &s->comb[u];
+        int v = (int)p[0];
+        switch (pname) {
+        case 0x8571: c->crgb = v; break;
+        case 0x8572: c->calpha = v; break;
+        case 0x8580: case 0x8581: case 0x8582: c->srgb[pname - 0x8580] = v; break;
+        case 0x8588: case 0x8589: case 0x858A: c->salpha[pname - 0x8588] = v; break;
+        case 0x8590: case 0x8591: case 0x8592: c->ortg[pname - 0x8590] = v; break;
+        case 0x8598: case 0x8599: case 0x859A: c->oalp[pname - 0x8598] = v; break;
+        case 0x8573: c->rscale = p[0]; break;
+        case 0x0D1C: c->ascale = p[0]; break;
+        default: return;
+        }
+    }
 }
 static void e1_glTexEnvf(GLenum t, GLenum p, GLfloat v) { g1_texenv(t, p, &v); }
 static void e1_glTexEnvfv(GLenum t, GLenum p, const GLfloat *v) { if (v) g1_texenv(t, p, v); }
@@ -531,17 +562,31 @@ static void e1_glTexEnviv(GLenum t, GLenum p, const GLint *v) {
     if (p == 0x2201) for (int i = 0; i < 4; i++) f[i] = (float)v[i] / 2147483647.f; else f[0] = (float)v[0];
     g1_texenv(t, p, f);
 }
-static void e1_glTexEnvx(GLenum t, GLenum p, GLfixed v) { float f = p == 0x2200 || p == 0x8862 ? (float)v : fxf(v); g1_texenv(t, p, &f); }
+static void e1_glTexEnvx(GLenum t, GLenum p, GLfixed v) { float f = g1_env_is_enum(p) ? (float)v : fxf(v); g1_texenv(t, p, &f); }
 static void e1_glTexEnvxv(GLenum t, GLenum p, const GLfixed *v) {
     float f[4];
     if (!v) return;
-    if (p == 0x2201) for (int i = 0; i < 4; i++) f[i] = fxf(v[i]); else f[0] = p == 0x2200 || p == 0x8862 ? (float)v[0] : fxf(v[0]);
+    if (p == 0x2201) for (int i = 0; i < 4; i++) f[i] = fxf(v[i]); else f[0] = g1_env_is_enum(p) ? (float)v[0] : fxf(v[0]);
     g1_texenv(t, p, f);
 }
 static void e1_glGetTexEnvfv(GLenum t, GLenum p, GLfloat *o) {
     struct g1 *s = G1();
     if (!o || t != 0x2300) return;
     if (p == 0x2200) o[0] = (float)s->texenv[s->active]; else if (p == 0x2201) memcpy(o, s->tec[s->active], 16);
+    else if (s->active >= 0 && s->active < G1_NTEX) {
+        const struct g1_comb *c = &s->comb[s->active];
+        switch (p) {
+        case 0x8571: o[0] = (float)c->crgb; break;
+        case 0x8572: o[0] = (float)c->calpha; break;
+        case 0x8580: case 0x8581: case 0x8582: o[0] = (float)c->srgb[p - 0x8580]; break;
+        case 0x8588: case 0x8589: case 0x858A: o[0] = (float)c->salpha[p - 0x8588]; break;
+        case 0x8590: case 0x8591: case 0x8592: o[0] = (float)c->ortg[p - 0x8590]; break;
+        case 0x8598: case 0x8599: case 0x859A: o[0] = (float)c->oalp[p - 0x8598]; break;
+        case 0x8573: o[0] = c->rscale; break;
+        case 0x0D1C: o[0] = c->ascale; break;
+        default: break;
+        }
+    }
 }
 static void e1_glGetTexEnviv(GLenum t, GLenum p, GLint *o) {
     float f[4] = { 0, 0, 0, 0 };
@@ -612,6 +657,8 @@ static void g1_viewport(struct g1 *s, int *vp) {
 #define K_PSPRITE (1ull << 31)
 #define K_DRAWTEX (1ull << 32)
 #define K_EXT(u) (1ull << (33 + (u)))      /* the unit samples an external texture */
+#define K_COMB(u, i) ((uint64_t)(i) << (35 + 6 * (u)))      /* COMBINE unit: 1-based index of its set-up in the context's table */
+#define K_COMB_OF(k, u) ((int)(((k) >> (35 + 6 * (u))) & 63))
 
 /* what a texture unit samples: 0 nothing, 1 a 2D texture, 2 an external one (which wins when both are on, as in
  * OES_EGL_image_external) */
@@ -625,13 +672,42 @@ static int g1_unit_kind(struct g1 *s, int u) {
 }
 static int g1_unit_on(struct g1 *s, int u) { return g1_unit_kind(s, u) != 0; }
 static unsigned g1_unit_name(struct g1 *s, int u) { return g1_unit_kind(s, u) == 2 ? s->boundx[u] : s->bound[u]; }
-static int g1_mode_code(int m) { return m == 0x1E01 ? 1 : m == 0x2101 ? 2 : m == 0x0BE2 ? 3 : m == 0x0104 ? 4 : 0; }
+static int g1_mode_code(int m) { return m == 0x1E01 ? 1 : m == 0x2101 ? 2 : m == 0x0BE2 ? 3 : m == 0x0104 ? 4 : m == 0x8570 ? 5 : 0; }
+
+/* COMBINE: the set-up of a unit packed into 31 bits (what the generated shader depends on), and the table that gives it a small index */
+static int g1_cfn(int f) {
+    switch (f) { case 0x1E01: return 0; case 0x2100: return 1; case 0x0104: return 2; case 0x8574: return 3; case 0x8575: return 4;
+                 case 0x84E7: return 5; case 0x86AE: return 6; case 0x86AF: return 7; default: return 1; }
+}
+static int g1_csrc(int v) { return v == 0x8576 ? 1 : v == 0x8577 ? 2 : v == 0x8578 ? 3 : 0; }      /* (TEXTURE, GL_TEXTUREn: this unit's texture) */
+static int g1_cscale(float f) { return f >= 3.f ? 2 : f >= 1.5f ? 1 : 0; }
+static unsigned g1_comb_pack(const struct g1_comb *c) {
+    unsigned v = 0, a = (unsigned)g1_cfn(c->calpha);
+    int sh = 0;
+    v |= (unsigned)g1_cfn(c->crgb) << sh; sh += 3;
+    v |= (a >= 6 ? 1u : a) << sh; sh += 3;
+    for (int i = 0; i < 3; i++) { v |= (unsigned)g1_csrc(c->srgb[i]) << sh; sh += 2; }
+    for (int i = 0; i < 3; i++) { v |= (unsigned)g1_csrc(c->salpha[i]) << sh; sh += 2; }
+    for (int i = 0; i < 3; i++) { int o = c->ortg[i] - 0x0300; v |= (unsigned)(o >= 0 && o < 4 ? o : 0) << sh; sh += 2; }
+    for (int i = 0; i < 3; i++) { v |= (unsigned)(c->oalp[i] == 0x0303) << sh; sh += 1; }
+    v |= (unsigned)g1_cscale(c->rscale) << sh; sh += 2;
+    v |= (unsigned)g1_cscale(c->ascale) << sh;
+    return v;
+}
+/* 1-based index of a packed set-up in the table (added when new; a full table reuses the last slot) */
+static int g1_comb_index(struct g1 *s, unsigned packed) {
+    for (int i = 0; i < s->comb_n; i++) if (s->comb_tab[i] == packed) return i + 1;
+    if (s->comb_n >= G1_NCOMB) return G1_NCOMB;
+    s->comb_tab[s->comb_n] = packed;
+    return ++s->comb_n;
+}
 static uint64_t g1_key(struct g1 *s, int drawtex) {
     uint64_t k = 0;
     for (int u = 0; u < G1_NTEX; u++) {
         if (!g1_unit_on(s, u)) continue;
         struct g1_tex *r = g1_rec(s, g1_unit_name(s, u), 0);
         k |= K_TEX(u) | K_MODE(u, g1_mode_code(s->texenv[u]));
+        if (s->texenv[u] == 0x8570) k |= K_COMB(u, g1_comb_index(s, g1_comb_pack(&s->comb[u])));
         if (g1_unit_kind(s, u) == 2) k |= K_EXT(u);
         else if (r && r->alpha) k |= K_ALPHA(u);
         if (!drawtex && s->arr[A_TC0 + u].on) k |= K_TCARR(u);
@@ -649,7 +725,65 @@ static uint64_t g1_key(struct g1 *s, int drawtex) {
     return k;
 }
 
-static void g1_gen(uint64_t k, struct sb *vs, struct sb *fs) {
+/* COMBINE in the fragment shader.  The texel is `t`, the previous stage `c`, the primary colour `v_col`, the constant `u_tec<u>`.
+ * The expression of one argument: source (0 texture, 1 constant, 2 primary, 3 previous) with its operand */
+static void g1_comb_src(struct sb *fs, int u, int src, int op, int alpha_only) {
+    static const char *const nm[4] = { "t", 0, "v_col", "c" };
+    char x[16]; int n = 0;
+    if (src == 1) { x[n++] = 'u'; x[n++] = '_'; x[n++] = 't'; x[n++] = 'e'; x[n++] = 'c'; x[n++] = (char)('0' + u); x[n] = 0; }
+    else { const char *q = nm[src]; while (*q) x[n++] = *q++; x[n] = 0; }
+    if (alpha_only) {                       /* operand: 0 SRC_ALPHA, 1 ONE_MINUS_SRC_ALPHA */
+        if (op) { sb_s(fs, "(1.0 - "); sb_s(fs, x); sb_s(fs, ".a)"); } else { sb_s(fs, x); sb_s(fs, ".a"); }
+        return;
+    }
+    switch (op) {                           /* 0 SRC_COLOR, 1 ONE_MINUS_SRC_COLOR, 2 SRC_ALPHA, 3 ONE_MINUS_SRC_ALPHA */
+    case 0: sb_s(fs, x); sb_s(fs, ".rgb"); break;
+    case 1: sb_s(fs, "(1.0 - "); sb_s(fs, x); sb_s(fs, ".rgb)"); break;
+    case 2: sb_s(fs, "vec3("); sb_s(fs, x); sb_s(fs, ".a)"); break;
+    default: sb_s(fs, "vec3(1.0 - "); sb_s(fs, x); sb_s(fs, ".a)"); break;
+    }
+}
+static void g1_comb_gen(struct sb *fs, int u, unsigned v, int alpha_tex) {
+    int fr = v & 7, fa = (v >> 3) & 7, sh = 6, sr[3], sa[3], orr[3], oa[3];
+    for (int i = 0; i < 3; i++) { sr[i] = (v >> sh) & 3; sh += 2; }
+    for (int i = 0; i < 3; i++) { sa[i] = (v >> sh) & 3; sh += 2; }
+    for (int i = 0; i < 3; i++) { orr[i] = (v >> sh) & 3; sh += 2; }
+    for (int i = 0; i < 3; i++) { oa[i] = (v >> sh) & 1; sh += 1; }
+    int rs = (v >> sh) & 3, as = (v >> (sh + 2)) & 3;
+    static const char *const scl[3] = { "1.0", "2.0", "4.0" };
+    if (alpha_tex) sb_s(fs, "    t.rgb = vec3(0.0);\n");          /* (an ALPHA texel is 0, 0, 0, a) */
+    /* colour: arguments 0..2 */
+    for (int i = 0; i < 3; i++) {
+        sb_s(fs, "    vec3 a"); sb_i(fs, i); sb_s(fs, " = "); g1_comb_src(fs, u, sr[i], orr[i], 0); sb_s(fs, ";\n");
+    }
+    for (int i = 0; i < 3; i++) {
+        sb_s(fs, "    float b"); sb_i(fs, i); sb_s(fs, " = "); g1_comb_src(fs, u, sa[i], oa[i], 1); sb_s(fs, ";\n");
+    }
+    sb_s(fs, "    vec3 rc; float ra;\n    rc = ");
+    switch (fr) {
+    case 0: sb_s(fs, "a0"); break;
+    case 2: sb_s(fs, "a0 + a1"); break;
+    case 3: sb_s(fs, "a0 + a1 - 0.5"); break;
+    case 4: sb_s(fs, "a0 * a2 + a1 * (1.0 - a2)"); break;
+    case 5: sb_s(fs, "a0 - a1"); break;
+    case 6: case 7: sb_s(fs, "vec3(4.0 * dot(a0 - 0.5, a1 - 0.5))"); break;
+    default: sb_s(fs, "a0 * a1"); break;
+    }
+    sb_s(fs, ";\n    ra = ");
+    if (fr == 7) sb_s(fs, "rc.r");                                   /* DOT3_RGBA: the dot product goes to alpha too (unscaled by the alpha scale) */
+    else switch (fa) {
+    case 0: sb_s(fs, "b0"); break;
+    case 2: sb_s(fs, "b0 + b1"); break;
+    case 3: sb_s(fs, "b0 + b1 - 0.5"); break;
+    case 4: sb_s(fs, "b0 * b2 + b1 * (1.0 - b2)"); break;
+    case 5: sb_s(fs, "b0 - b1"); break;
+    default: sb_s(fs, "b0 * b1"); break;
+    }
+    sb_s(fs, ";\n    c = vec4(clamp(rc * "); sb_s(fs, scl[rs > 2 ? 0 : rs]);
+    sb_s(fs, ", 0.0, 1.0), clamp(ra * "); sb_s(fs, fr == 7 ? "1.0" : scl[as > 2 ? 0 : as]); sb_s(fs, ", 0.0, 1.0));\n");
+}
+
+static void g1_gen(struct g1 *s, uint64_t k, struct sb *vs, struct sb *fs) {
     int dt = (k & K_DRAWTEX) != 0, light = (k & K_LIGHT) != 0, cmat = (k & K_CMAT) != 0, colarr = (k & K_COLARR) != 0;
     int fog = (k & K_FOG) != 0, atest = (k & K_ATEST) != 0, psp = (k & K_PSPRITE) != 0;
     unsigned lm = K_LMASK_OF(k);
@@ -732,7 +866,10 @@ static void g1_gen(uint64_t k, struct sb *vs, struct sb *fs) {
         sb_s(fs, "  { vec4 t = ");
         if (psp && u == 0 && !dt) sb_s(fs, "texture2D(u_s0, gl_PointCoord);\n");
         else { sb_s(fs, "texture2DProj(u_s"); sb_i(fs, u); sb_s(fs, ", v_t"); sb_i(fs, u); sb_s(fs, ");\n"); }
-        if (alpha) sb_s(fs, m == 1 ? "    c.a = t.a;\n" : "    c.a *= t.a;\n");          /* (an ALPHA texture leaves the colour alone) */
+        if (m == 5) {
+            int ci = K_COMB_OF(k, u);
+            g1_comb_gen(fs, u, ci >= 1 && ci <= s->comb_n ? s->comb_tab[ci - 1] : g1_comb_pack(&s->comb[u]), alpha);
+        } else if (alpha) sb_s(fs, m == 1 ? "    c.a = t.a;\n" : "    c.a *= t.a;\n");          /* (an ALPHA texture leaves the colour alone) */
         else switch (m) {
         case 1: sb_s(fs, "    c = t;\n"); break;
         case 2: sb_s(fs, "    c.rgb = mix(c.rgb, t.rgb, t.a);\n"); break;
@@ -761,11 +898,11 @@ static void g1_gen(uint64_t k, struct sb *vs, struct sb *fs) {
 static int g1_uses(const char *vs, const char *fs, const char *name) { return strstr(vs, name) || strstr(fs, name); }
 
 static void g1_build(struct g1 *s, struct g1_prog *p, uint64_t key) {
-    char *vsb = malloc(12000), *fsb = malloc(6000);
-    struct sb vs = { vsb, 0, 12000 }, fs = { fsb, 0, 6000 };
+    char *vsb = malloc(12000), *fsb = malloc(10000);
+    struct sb vs = { vsb, 0, 12000 }, fs = { fsb, 0, 10000 };
     if (!vsb || !fsb) { free(vsb); free(fsb); p->ok = 0; return; }
     vsb[0] = fsb[0] = 0;
-    g1_gen(key, &vs, &fs);
+    g1_gen(s, key, &vs, &fs);
     p->key = key; p->ok = 0; p->prog = 0;
     for (int i = 0; i < L_N; i++) p->loc[i] = -1;
     for (int i = 0; i < U_N; i++) p->sent[i] = 0;

@@ -16,4 +16,6 @@
     <string name="tab_split_action">Erota</string>
     <string name="tab_bar_hide">Piilota välilehtipalkki</string>
     <string name="tab_bar_show">Näytä välilehtipalkki</string>
+    <string name="tab_status_booting">Käynnistyy</string>
+    <string name="tab_status_failed">Käynnistys epäonnistui</string>
 </resources>

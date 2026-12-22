@@ -10,15 +10,13 @@
     <string name="submit_rom_version">ROM versija</string>
     <string name="submit_device">Įrenginys</string>
     <string name="submit_url">Atsisiuntimo URL</string>
-    <string name="submit_size_mb">Failo dydis MB (neprivaloma)</string>
     <string name="submit_emulator">Emuliatoriaus versija (neprivaloma)</string>
     <string name="submit_by">Jūsų vardas</string>
     <string name="submit_notes">Pastabos (neprivaloma)</string>
     <string name="submit_send">Pateikti</string>
     <string name="submit_required">Privaloma</string>
     <string name="submit_bad_url">Įveskite tinkamą http(s) nuorodą</string>
-    <string name="submit_bad_size">Įveskite skaičių, 0 arba daugiau</string>
-    <string name="submit_success">Ačiū! Jūsų ROM pateiktas ir po peržiūros pasirodys kataloge.</string>
+    <string name="submit_success">Ačiū! Jūsų ROM pateiktas ir po peržiūros pasirodys kataloge.\n\nPateikimo apdorojimas trunka iki 48 valandų.</string>
     <string name="submit_another">Pateikti dar vieną</string>
     <string name="submit_close">Uždaryti</string>
     <string name="submit_categories_failed">Nepavyko įkelti kategorijų: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Pateikė: %1$s</string>
     <string name="submit_not_direct_title">Reikalinga tiesioginė nuoroda</string>
     <string name="submit_not_direct_text">Pateikimai turi būti tiesioginės atsisiuntimo nuorodos į ROM failą. Nuorodos į tinklalapius ar į failų talpinimo svetaines, kurios pirmiausiai atidaro puslapį, nepriimamos.\n\nRekomenduojama vieta įkėlimui yra archive.org.</string>
+    <string name="submit_android_version">„Android“ versija (neprivaloma)</string>
 </resources>

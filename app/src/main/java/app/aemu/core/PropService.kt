@@ -139,6 +139,8 @@ class PropService(private val paths: VmPaths, private val log: (String) -> Unit)
             // those services are started at boot here
             // (14+: servicemanager starts a lazy AIDL service the same way, as aidl/<name>; that one is not running yet)
             if (what == "interface_start" && value.startsWith("aidl/")) { post("ctl.$what") { onCtl?.invoke(true, value, false) }; return }
+            // ... except MediaTek's lazy NVRAM HAL, which is disabled in its .rc and so is not started at boot
+            if (what == "interface_start" && value.startsWith(InitPlan.LAZY_NVRAM_PREFIX)) { post("ctl.$what") { onCtl?.invoke(true, value, false) }; return }
             if (what.startsWith("interface_")) return
             val h = onCtl
             if (h == null) log("props: ctl.$what=$value (no services)")

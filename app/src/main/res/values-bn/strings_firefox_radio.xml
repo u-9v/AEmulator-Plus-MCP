@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">রেডিও ও SIM কার্ড</string>
+    <string name="radio_off">এই ফোনে কোনো এমুলেট করা রেডিও নেই: VM সেটিংসে (রেডিও) বন্ধ আছে, অথবা Firefox OS এখনও চালু হয়নি।</string>
+    <string name="radio_sim">SIM কার্ড</string>
+    <string name="radio_sim_ready">ঢোকানো ও প্রস্তুত</string>
+    <string name="radio_sim_absent">SIM কার্ড নেই</string>
+    <string name="radio_sim_pin">লক করা, PIN চাইছে (1234)</string>
+    <string name="radio_sim_puk">ব্লক করা, PUK চাইছে (12345678)</string>
+    <string name="radio_signal">সিগন্যাল: 31-এর মধ্যে %1$d</string>
+    <string name="m_call_hangup">কলার ফোন রেখে দেয়</string>
+    <string name="m_call_no_call">কোনো কল নেই</string>
+    <string name="m_call_not_ready">ফোন এখন কল নিতে পারছে না: রেডিও বন্ধ, ব্যবহারযোগ্য SIM কার্ড নেই, অথবা Firefox OS এখনও মডেমের সঙ্গে সংযুক্ত হয়নি</string>
+</resources>

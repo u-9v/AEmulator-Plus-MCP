@@ -101,7 +101,7 @@ static void *host_conn(void *arg) {
         } else if (op == CD_OP_CAPS) {
             uint8_t b[1024], *p = b + 2; int cnt = 0;
             static const struct { int k; const char *m; } c[] = { { 0, "video/avc" }, { 1, "video/avc" }, { 0, "video/x-vnd.on2.vp8" }, { 0, "video/unknown" },
-                { 0, "video/av01" }, { 0, "audio/mp4a-latm" }, { 1, "audio/mp4a-latm" }, { 0, "audio/mpeg" }, { 0, "audio/flac" }, { 1, "audio/flac" }, { 0, "audio/opus" }, { 0, "audio/unknown" } };
+                { 0, "video/av01" }, { 0, "audio/mp4a-latm" }, { 1, "audio/mp4a-latm" }, { 0, "audio/mpeg" }, { 0, "audio/flac" }, { 1, "audio/flac" }, { 0, "audio/opus" }, { 0, "audio/unknown" }, { 0, "video/hevc" } };
             for (unsigned i = 0; i < sizeof c / sizeof c[0]; i++) { *p++ = (uint8_t)c[i].k; put_str(&p, c[i].m); cd_put32(p, 4096); cd_put32(p + 4, 2160); cd_put32(p + 8, 40000000); cd_put32(p + 12, 60); p += 16; cnt++; }
             cd_put16(b, (uint32_t)cnt);
             hresp(fd, id, 0, b, (uint32_t)(p - b));
@@ -293,12 +293,14 @@ static void shutdown_comp(OMX_COMPONENTTYPE *c, bufs_t *in, bufs_t *out, int use
     CHECK(((fn)PL->vptr[3])(PL, c) == 0, "destroy");
 }
 
+static void destroy_comp(OMX_COMPONENTTYPE *c) { typedef OMX_ERRORTYPE (*fn)(void *, OMX_COMPONENTTYPE *); CHECK(((fn)PL->vptr[3])(PL, c) == 0, "destroy"); }
+
 /* ================================ the tests ================================ */
 
 static void test_enumerate(void) {
     char name[64]; int n = 0;
     while (pl_enumerate(PL, name, sizeof name, (OMX_U32)n) == 0) n++;
-    CHECK(n == 10, "10 codecs listed (the two unknown mimes are skipped), got %d", n);
+    CHECK(n == 11, "11 codecs listed (the two unknown mimes are skipped), got %d", n);
     CHECK(!strcmp(PL->d[0].name, "OMX.aemu.avc.decoder") && !strcmp(PL->d[0].role, "video_decoder.avc"), "names: %s / %s", PL->d[0].name, PL->d[0].role);
     CHECK(!strcmp(PL->d[1].name, "OMX.aemu.avc.encoder") && !strcmp(PL->d[1].role, "video_encoder.avc"), "encoder name");
     CHECK(!strcmp(PL->d[2].name, "OMX.aemu.vp8.decoder"), "vp8 decoder");
@@ -306,7 +308,8 @@ static void test_enumerate(void) {
     CHECK(!strcmp(PL->d[4].name, "OMX.aemu.aac.decoder") && !strcmp(PL->d[4].role, "audio_decoder.aac") && PL->d[4].audio, "aac decoder: %s / %s", PL->d[4].name, PL->d[4].role);
     CHECK(!strcmp(PL->d[5].name, "OMX.aemu.aac.encoder") && !strcmp(PL->d[5].role, "audio_encoder.aac") && PL->d[5].enc, "aac encoder");
     CHECK(!strcmp(PL->d[6].role, "audio_decoder.mp3") && !strcmp(PL->d[7].role, "audio_decoder.flac") && !strcmp(PL->d[8].role, "audio_encoder.flac") && !strcmp(PL->d[9].role, "audio_decoder.opus"), "mp3 / flac / opus roles");
-    CHECK(pl_enumerate(PL, name, sizeof name, 10) == OMX_ErrorNoMore, "NoMore past the end");
+    CHECK(!strcmp(PL->d[10].name, "OMX.aemu.hevc.decoder") && PL->d[10].coding == OMX_VIDEO_CodingHEVC, "hevc decoder: %s", PL->d[10].name);
+    CHECK(pl_enumerate(PL, name, sizeof name, 11) == OMX_ErrorNoMore, "NoMore past the end");
     OMX_COMPONENTTYPE *c;
     CHECK(vcall_make("OMX.aemu.nope.decoder", &c) == OMX_ErrorComponentNotFound, "unknown component");
 }
@@ -435,7 +438,8 @@ static void test_decoder_surface(void) {
     feed_in(c, in.b[0], au, 8, 7, 0);
     ev_t e; CHECK(wait_ev(3, 0, 0, 1, &e), "frame written into the window");
     int wi = -1; for (int i = 0; i < out.n; i++) if (out.b[i] == e.h) wi = i;
-    CHECK(wi >= 0 && e.len > 0 && win[wi].usage_ok, "frame reported (%u bytes), buffer locked for CPU writes", e.len);
+    CHECK(wi >= 0 && e.len == sizeof(VideoNativeMetadata) && win[wi].usage_ok, "metadata length reported (%u bytes, not the frame's), buffer locked for CPU writes", e.len);
+    { VideoNativeMetadata back; memcpy(&back, e.h->pBuffer, sizeof back); CHECK(back.eType == kMetadataBufferTypeANWBuffer && back.pBuffer == &win[wi] && back.nFenceFd == -1, "metadata written back with the fence consumed (fence %d)", back.nFenceFd); }
     const uint8_t *w = win[wi].data; int ok = 1;
     for (int y = 0; y < 48 && ok; y++) for (int x = 0; x < 64; x++) if (w[y * ds + x] != (uint8_t)(y + x + 7)) { ok = 0; break; }
     CHECK(ok, "Y plane copied with the window's stride");
@@ -452,6 +456,87 @@ static void test_decoder_surface(void) {
     for (int i = 0; i < 8; i++) free(win[i].data);
     shutdown_comp(c, &in, &out, 1);
     g_ahb_lock = NULL; g_ahb_unlock = NULL; g_ahb_describe = NULL;
+}
+
+
+/* the client's port definition has no pNativeRender / pNativeWindow: it gets and sends only its own bytes */
+static void test_portdef_compact(void) {
+    printf("port definition, client struct without the two pointers\n");
+    OMX_COMPONENTTYPE *c; CHECK(vcall_make("OMX.aemu.avc.decoder", &c) == 0, "make");
+    set_size(c, 64, 48);
+    enum { N = sizeof(void *) == 8 ? 96 : 88 };
+    uint8_t buf[N + 32]; memset(buf, 0xA5, sizeof buf);
+    set_hdr(buf, N, 1); memset(buf + N, 0xA5, 32);
+    CHECK(c->GetParameter(c, OMX_IndexParamPortDefinition, buf) == 0, "get with a %d byte struct", (int)N);
+    int guard = 1; for (int i = N; i < N + 32; i++) if (buf[i] != 0xA5) guard = 0;
+    CHECK(guard, "nothing written past the client's struct");
+    CHECK(((OMX_U32 *)buf)[0] == (OMX_U32)N, "nSize kept");
+    OMX_PARAM_PORTDEFINITIONTYPE full; get_def(c, 1, &full);
+    OMX_U32 *u = (OMX_U32 *)buf;
+    CHECK(u[2] == 1 && u[4] == full.nBufferCountActual && u[6] == full.nBufferSize, "common fields agree with the full struct");
+    /* after cMIMEType (8 or 4 bytes at offset 40): width, height, stride ... as 32-bit words */
+    size_t vo = 40 + sizeof(char *);
+    OMX_U32 *v = (OMX_U32 *)(buf + vo);
+    CHECK(v[0] == 64 && v[1] == 48 && v[8] == full.video.eColorFormat, "video fields at the compact offsets: %ux%u colour %x", v[0], v[1], v[8]);
+    /* too small: refused */
+    uint8_t tiny[64]; set_hdr(tiny, 64, 1);
+    CHECK(c->GetParameter(c, OMX_IndexParamPortDefinition, tiny) == OMX_ErrorBadParameter, "a struct below the compact size is refused");
+    /* set with the compact layout: width and height reach the component */
+    set_hdr(buf, N, 1); v[0] = 128; v[1] = 96; u[4] = full.nBufferCountActual; u[5] = full.nBufferCountMin; u[6] = full.nBufferSize;
+    memset(buf + 4, 0, 0); ((OMX_U32 *)buf)[1] = 1;
+    v[8] = full.video.eColorFormat;
+    CHECK(c->SetParameter(c, OMX_IndexParamPortDefinition, buf) == 0, "set with the compact struct");
+    OMX_PARAM_PORTDEFINITIONTYPE after; get_def(c, 1, &after);
+    CHECK(after.video.nFrameWidth == 128 && after.video.nFrameHeight == 96, "size set through the compact struct: %ux%u", after.video.nFrameWidth, after.video.nFrameHeight);
+    destroy_comp(c);
+}
+
+static void test_hevc_profile(void) {
+    printf("HEVC profile / level query\n");
+    OMX_COMPONENTTYPE *c; CHECK(vcall_make("OMX.aemu.hevc.decoder", &c) == 0, "make");
+    OMX_VIDEO_PARAM_PROFILELEVELTYPE pl; set_hdr(&pl, sizeof pl, 0); pl.nProfileIndex = 0;
+    CHECK(c->GetParameter(c, OMX_IndexParamVideoProfileLevelQuerySupported, &pl) == 0 && pl.eProfile == OMX_VIDEO_HEVCProfileMain && pl.eLevel == OMX_VIDEO_HEVCMainTierLevel62, "Main / level 6.2 (%x / %x)", pl.eProfile, pl.eLevel);
+    pl.nProfileIndex = 1;
+    CHECK(c->GetParameter(c, OMX_IndexParamVideoProfileLevelQuerySupported, &pl) == OMX_ErrorNoMore, "then NoMore");
+    OMX_PARAM_U32TYPE sw; set_hdr(&sw, sizeof sw, 1); sw.nU32 = 7;
+    CHECK(c->GetParameter(c, OMX_IndexParamVideoAndroidRequiresSwRenderer, &sw) == 0 && sw.nU32 == 0, "no software renderer required");
+    uint8_t grid[64]; set_hdr(grid, sizeof grid, 1);
+    CHECK(c->GetParameter(c, OMX_IndexParamVideoAndroidImageGrid, grid) == OMX_ErrorUnsupportedIndex, "image grid is declined");
+    destroy_comp(c);
+}
+
+/* GraphicBuffer-after-RefBase layout: the window buffer pointer is 16 bytes into the object the AHardwareBuffer calls want */
+typedef struct { fakeahb_t a; uint8_t pad[16]; int32_t w, h; } fakegb_t;
+static void test_window_buffer_offset(void) {
+    printf("decoder, window buffer inside the GraphicBuffer\n");
+    if (sizeof(void *) != 8) return;
+    clear_ev(); g_wb_off_known = 0; g_wb_off = 0; g_ahb_from_wb = NULL;
+    g_ahb_lock = fk_lock; g_ahb_unlock = fk_unlock; g_ahb_describe = fk_describe;
+    OMX_COMPONENTTYPE *c; CHECK(vcall_make("OMX.aemu.avc.decoder", &c) == 0, "make");
+    OMX_U32 idx = 0; c->GetExtensionIndex(c, (char *)"OMX.google.android.index.storeANWBufferInMetadata", &idx);
+    StoreMetaDataInBuffersParams sm; set_hdr(&sm, sizeof sm, 1); sm.bStoreMetaData = 1;
+    CHECK(c->SetParameter(c, idx, &sm) == 0, "metadata mode");
+    set_size(c, 64, 48);
+    bufs_t in = { {0}, 0 }, out = { {0}, 0 };
+    to_idle(c, &in, &out, 1, 0, 0);
+    fakegb_t gb[8]; memset(gb, 0, sizeof gb);
+    for (int i = 0; i < out.n; i++) {
+        gb[i].a.d = (ahb_desc_t){ 64, 48, 1, HAL_PIXEL_FORMAT_YV12, 0x5f776e62ull /* the window buffer's magic sits 16 bytes in */, 64, 0, 0 };
+        gb[i].w = 64; gb[i].h = 48;
+        gb[i].a.data = (uint8_t *)calloc(1, 64 * 48 * 4 + 4096);
+        VideoNativeMetadata m = { kMetadataBufferTypeANWBuffer, (uint8_t *)&gb[i] + 16, -1 };
+        memcpy(out.b[i]->pBuffer, &m, sizeof m);
+        c->FillThisBuffer(c, out.b[i]);
+    }
+    uint8_t au[8] = { 0, 0, 0, 1, 0x65, 1, 2, 3 };
+    feed_in(c, in.b[0], au, 8, 7, 0);
+    ev_t e; CHECK(wait_ev(3, 0, 0, 1, &e), "frame delivered");
+    int wi = -1; for (int i = 0; i < out.n; i++) if (out.b[i] == e.h) wi = i;
+    CHECK(wi >= 0 && g_wb_off == -16 && gb[wi].a.usage_ok, "offset -16 probed (%d), the object itself was locked", g_wb_off);
+    CHECK(wi >= 0 && gb[wi].a.data[0] == 7 && !gb[wi].a.locked, "frame written, buffer unlocked");
+    for (int i = 0; i < 8; i++) free(gb[i].a.data);
+    shutdown_comp(c, &in, &out, 1);
+    g_ahb_lock = NULL; g_ahb_unlock = NULL; g_ahb_describe = NULL; g_wb_off_known = 0; g_wb_off = 0;
 }
 
 static void test_encoder(void) {
@@ -760,6 +845,9 @@ int main(void) {
     test_decoder_bytes();
     test_decoder_reconfig();
     test_decoder_surface();
+    test_window_buffer_offset();
+    test_portdef_compact();
+    test_hevc_profile();
     test_encoder();
     test_encoder_surface();
     test_av1();

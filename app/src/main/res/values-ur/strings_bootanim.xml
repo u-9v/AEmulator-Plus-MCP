@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">بوٹ اینیمیشن</string>
+    <string name="bootanim_firmware">فرم ویئر کی پہلے سے طے شدہ</string>
+    <string name="bootanim_custom">حسب ضرورت zip (%1$s)، اگلے آغاز سے استعمال ہوگی</string>
+    <string name="bootanim_choose">bootanimation.zip درآمد کریں…</string>
+    <string name="bootanim_hint">zip کو bootanimation.zip کے طور پر وہاں انسٹال کیا جاتا ہے جہاں Android اسے تلاش کرتا ہے اور معیاری بوٹ اینیمیشن پروگرام استعمال ہوتا ہے، چاہے فرم ویئر عام طور پر جو بھی چلاتا ہو (samsungani, playlogos1)۔</string>
+    <string name="bootanim_bad_zip">یہ بوٹ اینیمیشن نہیں ہے: %1$s</string>
+</resources>

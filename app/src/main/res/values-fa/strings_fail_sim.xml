@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_fail_sim">ایجاد خرابی ثابت‌افزار</string>
+    <string name="m_modem_recover">بازیابی مودم ازکارافتاده</string>
+    <string name="fail_title">ایجاد خرابی ثابت‌افزار</string>
+    <string name="fail_subtitle">سازوکارهای خود ثابت‌افزار باز را فعال می‌کند: خرابی، بازیابی، RIL/Radio HAL یا Verified Boot. گزینه‌هایی که این ثابت‌افزار پشتیبانی نمی‌کند غیرفعال‌اند.</string>
+    <string name="fail_supported_via">پشتیبانی می‌شود: %1$s</string>
+    <string name="fail_unsupported_prefix">پشتیبانی نمی‌شود: %1$s</string>
+    <string name="fail_unsup_not_android">فقط پس از راه‌اندازی Android در دسترس است.</string>
+    <string name="fail_unsup_radio_off">شبیه‌سازی رادیو در تنظیمات ماشین مجازی خاموش است.</string>
+    <string name="fail_unsup_no_telephony">این ثابت‌افزار پشتهٔ تلفن/RIL ندارد (فقط Wi-Fi یا ro.radio.noril=true).</string>
+    <string name="fail_unsup_no_recovery">‏recovery.img (‏/sbin/recovery) در این ماشین مجازی نصب نیست.</string>
+    <string name="fail_unsup_no_prompt_wipe">بازیابی نصب‌شده (%1$s) از --prompt_and_wipe_data پشتیبانی نمی‌کند.</string>
+    <string name="fail_unsup_no_update_pkg">بازیابی نصب‌شده (%1$s) از --update_package پشتیبانی نمی‌کند.</string>
+    <string name="fail_unsup_avb_api">‏Verified Boot (‏ro.boot.verifiedbootstate) به Android 6.0 (‏API 23) یا جدیدتر نیاز دارد (این ثابت‌افزار API %1$d است).</string>
+    <string name="fail_modem_title">خرابی مودم (CP crash)</string>
+    <string name="fail_modem_sub">سرویس Radio HAL مهمان را متوقف می‌کند (API 26+) یا RIL_UNSOL_MODEM_RESTART می‌فرستد و /dev/socket/rild را قطع می‌کند تا تلفن مسیر واقعی خرابی مودم را طی کند.</string>
+    <string name="fail_modem_crashed_badge">مودم اکنون از کار افتاده است (بدون سرویس)</string>
+    <string name="fail_modem_mode">رفتار خرابی</string>
+    <string name="fail_modem_mode_ssr">راه‌اندازی دوبارهٔ زیرسامانه (بازیابی خودکار پس از 6 ثانیه)</string>
+    <string name="fail_modem_mode_permanent">خرابی پایدار (تا بازیابی آفلاین می‌ماند)</string>
+    <string name="fail_modem_trigger">از کار انداختن مودم</string>
+    <string name="fail_modem_recover">بازیابی مودم</string>
+    <string name="fail_modem_crashed_toast">خرابی مودم در تلفن مهمان ایجاد شد</string>
+    <string name="fail_modem_recovered_toast">مودم بازیابی شد</string>
+    <string name="fail_corrupt_title">بازیابی «Can’t load Android system»</string>
+    <string name="fail_corrupt_sub">با --prompt_and_wipe_data و --reason به /sbin/recovery واقعی این ثابت‌افزار راه‌اندازی مجدد می‌کند تا بازیابی پیام خرابی دادهٔ خودش را نشان دهد.</string>
+    <string name="fail_corrupt_reason">پرچم --reason بازیابی</string>
+    <string name="fail_corrupt_reason_data">data_corrupt</string>
+    <string name="fail_corrupt_reason_rescue">RescueParty</string>
+    <string name="fail_corrupt_reason_user0">init_user0_failed</string>
+    <string name="fail_corrupt_reason_mount">fs_mgr_mount_all</string>
+    <string name="fail_corrupt_trigger">راه‌اندازی مجدد به پیام بازیابی</string>
+    <string name="fail_avb_green">سبز (تأییدشده / قفل)</string>
+    <string name="fail_avb_yellow">زرد (کلید دلخواه / قفل)</string>
+    <string name="fail_avb_orange">نارنجی (بوت‌لودر باز)</string>
+    <string name="fail_avb_red">قرمز (dm-verity eio / خراب)</string>
+    <string name="fail_update_title">به‌روزرسانی ناموفق (بازیابی واقعی)</string>
+    <string name="fail_update_sub">بستهٔ به‌روزرسانی معیوب را در /cache/recovery/ می‌گذارد و با --update_package به /sbin/recovery واقعی راه‌اندازی مجدد می‌کند تا بازیابی خودش خطا دهد.</string>
+    <string name="fail_update_kind">بستهٔ معیوب</string>
+    <string name="fail_update_kind_sig">‏OTA zip بدون امضا (خطای تأیید امضا)</string>
+    <string name="fail_update_kind_corrupt">‏zip خراب یا ناقص (خطای باز کردن بایگانی)</string>
+    <string name="fail_update_kind_missing">مسیر بسته وجود ندارد (پرونده باز نمی‌شود)</string>
+    <string name="fail_update_kind_status7">اسکریپت به‌روزرسان با 7 خارج می‌شود (ERROR: 7 در بازیابی custom/eng)</string>
+    <string name="fail_update_trigger">راه‌اندازی مجدد و شکست به‌روزرسانی در بازیابی</string>
+    <string name="vs_avb_state">وضعیت بوت‌لودر</string>
+    <string name="vs_boot_stock">اصلی (بدون تغییر)</string>
+    <string name="vs_avb_state_sub">آنچه مهمان دربارهٔ راه‌اندازی تأییدشده گزارش می‌کند: ویژگی‌های راه‌اندازی، /proc/cmdline و در Android 7+ گواهی کلید (گواهی‌های دوباره صادرشده). فقط بررسی‌های آفلاین. «اصلی» چیزی را تغییر نمی‌دهد. از راه‌اندازی بعدی اعمال می‌شود.</string>
+    <string name="vs_avb_state_unsupported">به Android 6.0 (‏API 23) یا جدیدتر نیاز دارد (این ثابت‌افزار API %1$d است).</string>
+</resources>

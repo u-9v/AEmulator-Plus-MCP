@@ -86,6 +86,16 @@ class GuestArchTest {
     }
 
     /** the translators the native engine's runner is given (AEMU64_QEMU / AEMU64_QEMU64), in analogy to libqemu_arm.so */
+    @Test fun a32JitReplacesOnlyTheArmTranslator() {
+        val all = { _: String -> true }
+        assertEquals("libqemu_arm.so", GuestArch.ARM.n64Translator32(false, false, all))
+        assertEquals("libqemu_a32jit.so", GuestArch.ARM.n64Translator32(false, true, all))
+        assertEquals("libqemu_arm.so", GuestArch.ARM.n64Translator32(false, true) { false })      // a build without the binary
+        assertEquals(KaiOs.TRANSLATOR, GuestArch.ARM.n64Translator32(true, true, all))
+        assertEquals("libqemu_i386.so", GuestArch.X86.n64Translator32(false, true, all))
+        assertEquals("libqemu_i386.so", GuestArch.X86_64.n64Translator32(false, true, all))
+    }
+
     @Test fun nativeEngineTranslators() {
         assertEquals("libqemu_arm.so", GuestArch.ARM.n64Lib32)
         assertEquals(null, GuestArch.ARM.n64Lib64)

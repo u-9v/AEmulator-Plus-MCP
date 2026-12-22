@@ -10,15 +10,13 @@
     <string name="submit_rom_version">ROM версиясы</string>
     <string name="submit_device">Түзмөк</string>
     <string name="submit_url">Жүктөө URL дареги</string>
-    <string name="submit_size_mb">Файлдын өлчөмү МБ менен (милдеттүү эмес)</string>
     <string name="submit_emulator">Эмулятордун версиясы (милдеттүү эмес)</string>
     <string name="submit_by">Атыңыз</string>
     <string name="submit_notes">Эскертүүлөр (милдеттүү эмес)</string>
     <string name="submit_send">Жөнөтүү</string>
     <string name="submit_required">Милдеттүү</string>
     <string name="submit_bad_url">Жарактуу http(s) шилтемесин киргизиңиз</string>
-    <string name="submit_bad_size">Сан киргизиңиз, 0 же андан көп</string>
-    <string name="submit_success">Рахмат! ROMуңуз жөнөтүлдү жана текшерилгенден кийин каталогдо пайда болот.</string>
+    <string name="submit_success">Рахмат! ROMуңуз жөнөтүлдү жана текшерилгенден кийин каталогдо пайда болот.\n\nЖөнөтүлгөндү иштетүү 48 саатка чейин созулат.</string>
     <string name="submit_another">Дагы бирин жөнөтүү</string>
     <string name="submit_close">Жабуу</string>
     <string name="submit_categories_failed">Категорияларды жүктөө мүмкүн болгон жок: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Жөнөткөн: %1$s</string>
     <string name="submit_not_direct_title">Түз шилтеме керек</string>
     <string name="submit_not_direct_text">Тапшыруулар ROM файлына түз жүктөө шилтемелери болушу керек. Веб-барактарга же алгач барак ачуучу файл хостингтерине шилтемелер кабыл алынбайт.\n\nЖүктөө үчүн сунушталган жер — archive.org.</string>
+    <string name="submit_android_version">Android версиясы (милдеттүү эмес)</string>
 </resources>

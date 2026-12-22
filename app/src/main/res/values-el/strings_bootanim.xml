@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Κινούμενη εικόνα εκκίνησης</string>
+    <string name="bootanim_firmware">Προεπιλογή υλικολογισμικού</string>
+    <string name="bootanim_custom">Προσαρμοσμένο zip (%1$s), χρησιμοποιείται από την επόμενη εκκίνηση</string>
+    <string name="bootanim_choose">Εισαγωγή bootanimation.zip…</string>
+    <string name="bootanim_hint">Το zip εγκαθίσταται ως bootanimation.zip εκεί όπου το αναζητά το Android και χρησιμοποιείται το τυπικό πρόγραμμα κινούμενης εικόνας εκκίνησης, ό,τι κι αν εκκινεί συνήθως το υλικολογισμικό (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Αυτό δεν είναι κινούμενη εικόνα εκκίνησης: %1$s</string>
+</resources>

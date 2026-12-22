@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Zapisz w maszynie wirtualnej</string>
+    <string name="share_header_one">„%1$s” zostanie zapisany na karcie SD wybranej VM.</string>
+    <string name="share_header_many">Pliki (%1$d) zostaną zapisane na karcie SD wybranej VM.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Nie ma jeszcze maszyn wirtualnych. Najpierw zaimportuj oprogramowanie w AEmulator Plus.</string>
+    <string name="share_no_files">W tym udostępnieniu nie ma pliku do zapisania.</string>
+    <string name="share_choose_folder">Karta SD · %1$s</string>
+    <string name="share_save_here">Zapisz tutaj</string>
+    <string name="share_saving">Zapisywanie…</string>
+    <string name="share_saved_one">Zapisano „%1$s” w %2$s</string>
+    <string name="share_saved_many">Zapisane pliki: %1$d, w %2$s</string>
+    <string name="share_card_unavailable">Nie można otworzyć folderu karty SD tej VM. Sprawdź, czy AEmulator Plus ma dostęp do pamięci telefonu.</string>
+</resources>

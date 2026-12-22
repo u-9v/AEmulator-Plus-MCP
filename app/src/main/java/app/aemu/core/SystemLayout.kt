@@ -1,6 +1,8 @@
+/* Modified for AEmulator Plus, 2026-12-20: the all-zero test of the blocks that are not file data (Capture.finish) is one native pass per megabyte (Scan.nonZeroBlocks) instead of a Kotlin loop per byte. */
 /* AEmulator Sunset addition: block OTA support. GPL-3.0; see LICENSE. */
 package app.aemu.core
 
+import app.aemu.archive.Scan
 import app.aemu.R
 import app.aemu.importer.Ext4Reader
 import app.aemu.importer.RandomSource
@@ -95,9 +97,8 @@ class SystemLayout private constructor(
                         val last = p + n - 1
                         one.clear()
                         src.read(last * bs, one)
-                        var dirty = false
-                        for (x in (f.size % bs).toInt() until bs) if (one.get(x) != 0.toByte()) { dirty = true; break }
-                        if (dirty) claimed.clear(last.toInt())
+                        val tail = (f.size % bs).toInt()
+                        if (!Scan.isZero(one.array(), tail, bs - tail)) claimed.clear(last.toInt())
                     }
                 }
             }
@@ -128,6 +129,7 @@ class SystemLayout private constructor(
                     val chunk = 256
                     val buf = ByteBuffer.allocate(chunk * bs)
                     val arr = buf.array()
+                    val flags = ByteArray(chunk)
                     val run = ByteArrayOutputStream()
                     var runStart = -1L
                     var runLen = 0
@@ -145,9 +147,11 @@ class SystemLayout private constructor(
                             val n = minOf(chunk.toLong(), e - c).toInt()
                             buf.clear(); buf.limit(n * bs)
                             src.read(c * bs, buf)
+                            // one native pass over the megabyte: which of its blocks hold anything but zeros
+                            Scan.nonZeroBlocks(arr, 0, bs, n, flags)
                             for (i in 0 until n) {
                                 val off = i * bs
-                                if (isZero(arr, off, bs)) continue
+                                if (flags[i] == 0.toByte()) continue
                                 val blk = c + i
                                 if (!(runLen > 0 && runStart + runLen == blk && runLen < 1024)) { flush(); runStart = blk }
                                 run.write(arr, off, bs)
@@ -282,11 +286,6 @@ class SystemLayout private constructor(
                 }
             }
             return bad
-        }
-
-        private fun isZero(a: ByteArray, off: Int, len: Int): Boolean {
-            for (i in off until off + len) if (a[i] != 0.toByte()) return false
-            return true
         }
 
         private val HEX = "0123456789abcdef".toCharArray()

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">啟動畫面</string>
+    <string name="splash_default_title">預設啟動畫面</string>
+    <string name="splash_app_default">應用程式預設</string>
+    <string name="splash_none">無</string>
+    <string name="splash_firmware">來自韌體</string>
+    <string name="splash_firmware_splash">來自韌體：splash</string>
+    <string name="splash_firmware_logo">來自韌體：logo</string>
+    <string name="splash_custom">自訂圖片</string>
+    <string name="splash_choose">選擇圖片…</string>
+    <string name="splash_bad_image">無法將此檔案讀取為圖片、splash 或 logo 分割區</string>
+</resources>

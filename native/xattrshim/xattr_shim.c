@@ -329,3 +329,37 @@ EXPORT int tgkill(int tgid, int tid, int sig)
     long r = sys6(NR_TGKILL, tgid, tid, sig, 0, 0, 0);
     return r < 0 ? (int)fail((int)-r) : 0;
 }
+
+/* ---- LD_PRELOAD is not visible to the guest (Added for AEmulator Plus, 2026-12-20) ----
+ * Huawei's TEE client libraries (libteec.so, libteec_vendor.so) look at LD_PRELOAD in their constructors and, when it is
+ * set, log "alert: so library override operation detected, this process will be terminated" and call exit(). In
+ * system_server (Android 10, Huawei k62v1_64_mex_a32) that exit() ran from libteec_huawei_init() while a std::thread
+ * was still joinable: ~thread() called std::terminate(), the process aborted (SIGABRT, Abort message "terminating") and
+ * zygote followed with SIGKILL (exit code 137). tee_auth_daemon and teecd died on the same check.
+ * The linker hands (argc, argv, envp) to every DT_INIT_ARRAY function, and a preloaded library is initialised before
+ * any library the program loads later, so the entry is taken out of the environment here, before libteec can look.
+ * Programs the guest starts afterwards get the preload from the engine as before (QEMU_SET_ENV / the runner's own
+ * environment), not from the environment of their parent. */
+extern char **environ;
+
+/* The arguments are NOT used. Only linkers of Android 8+ pass (argc, argv, envp) to DT_INIT_ARRAY functions; the Android 7 linker
+ * (and older) calls them with no arguments, so the third parameter is whatever register r2 held, which is the address of the
+ * constructor itself. Reading it as envp made every process of such a guest that had this library preloaded die at start-up
+ * with SIGSEGV, the fault address being the first four bytes of this function's own code. libc's environ is set before any
+ * library constructor runs (libc is initialised first), on every Android version. */
+__attribute__((constructor, used)) static void aemu_hide_preload(void)
+{
+    char **envp = environ;
+    if (!envp) return;
+    /* The entry is renamed IN PLACE, the array is never shifted or shortened: bionic finds the aux vector by scanning envp for
+     * its NULL terminator, so moving the terminator would hide AT_RANDOM, AT_PAGESZ ... from the program. Same length. */
+    for (char **r = envp; *r; r++) {
+        char *s = *r;
+        static const char key[] = "LD_PRELOAD=";
+        static const char alias[] = "AEMU_PRELD=";
+        int i = 0;
+        while (key[i] && s[i] == key[i]) i++;
+        if (key[i]) continue;
+        for (int k = 0; k < 11; k++) s[k] = alias[k];
+    }
+}

@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: MBR ішінде жүйе бөлімі жоқ</string>
     <string name="warn_arm64">64 биттік firmware: тек 32 биттік ARM қолдау көрсетіледі.</string>
     <string name="warn_no_healthd">Жүктелу жоспарында healthd жоқ (/sbin/healthd жоқ; импортта ramdisk өткізіп жіберілді ме?): system_server BatteryService-те тұрып қалады.</string>
+    <string name="imp_castos_missing_library">CastOS: %1$s жоқ. boot.img ramdisk ішінде glibc және libc++ болуы керек: осы жүйеге тиесілі boot.img пайдаланыңыз.</string>
+    <string name="vmfail_castos_program_exited">CastOS жүктелу анимациясы сәтсіз аяқталды (код %1$s). VM журналдар қалтасындағы boot_animation журналын қараңыз.</string>
 </resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Ραδιοπομπός και κάρτα SIM</string>
+    <string name="radio_off">Αυτό το τηλέφωνο δεν έχει προσομοιωμένο ραδιοπομπό: είναι απενεργοποιημένος στις ρυθμίσεις της VM (Radio) ή το Firefox OS δεν έχει ξεκινήσει ακόμη.</string>
+    <string name="radio_sim">Κάρτα SIM</string>
+    <string name="radio_sim_ready">Τοποθετημένη και έτοιμη</string>
+    <string name="radio_sim_absent">Χωρίς κάρτα SIM</string>
+    <string name="radio_sim_pin">Κλειδωμένη, ζητά PIN (1234)</string>
+    <string name="radio_sim_puk">Αποκλεισμένη, ζητά PUK (12345678)</string>
+    <string name="radio_signal">Σήμα: %1$d από 31</string>
+    <string name="m_call_hangup">Ο καλών κλείνει</string>
+    <string name="m_call_no_call">Δεν υπάρχει κλήση</string>
+    <string name="m_call_not_ready">Το τηλέφωνο δεν μπορεί να δεχτεί κλήση τώρα: ο ραδιοπομπός είναι κλειστός, δεν υπάρχει χρησιμοποιήσιμη κάρτα SIM ή το Firefox OS δεν έχει συνδεθεί ακόμη στο μόντεμ</string>
+</resources>

@@ -156,6 +156,10 @@ typedef void (*ahb_describe_fn)(const void *, ahb_desc_t *);
 static ahb_lock_fn g_ahb_lock;
 static ahb_unlock_fn g_ahb_unlock;
 static ahb_describe_fn g_ahb_describe;
+/* libnativewindow's ANativeWindowBuffer_getHardwareBuffer (Android 10+ LL-NDK), when the guest has it */
+typedef void *(*ahb_from_wb_fn)(void *);
+static ahb_from_wb_fn g_ahb_from_wb;
+static int g_wb_off, g_wb_off_known;   /* learned once: AHardwareBuffer address = window buffer address + g_wb_off */
 
 static void ahb_init(void) {
     if (g_ahb_lock && g_ahb_unlock && g_ahb_describe) return;
@@ -164,6 +168,33 @@ static void ahb_init(void) {
     g_ahb_lock = (ahb_lock_fn)dlsym(h, "AHardwareBuffer_lock");
     g_ahb_unlock = (ahb_unlock_fn)dlsym(h, "AHardwareBuffer_unlock");
     g_ahb_describe = (ahb_describe_fn)dlsym(h, "AHardwareBuffer_describe");
+    g_ahb_from_wb = (ahb_from_wb_fn)dlsym(h, "ANativeWindowBuffer_getHardwareBuffer");
+}
+
+/* In metadata mode the buffer pointer is an ANativeWindowBuffer* (what GraphicBuffer::getNativeBuffer() returns). The AHardwareBuffer_*
+   calls want the GraphicBuffer object itself. The two are the same address where GraphicBuffer starts with its ANativeWindowBuffer base
+   (older releases), and RefBase's two words apart where it does not (current ones: 16 bytes on 64-bit, 8 on 32-bit). The library's own
+   conversion is used when it has one; otherwise the offset is probed once against the window buffer's width and height. */
+#define ANWB_MAGIC 0x5f776e62   /* '_wnb' */
+#define ANWB_WIDTH_OFF (8 + 6 * sizeof(void *))   /* android_native_base_t: magic, version, reserved[4], incRef, decRef; then width, height */
+static void *ahb_of_window_buffer(void *wb) {
+    if (!wb) return NULL;
+    if (g_ahb_from_wb) { void *a = g_ahb_from_wb(wb); if (a) return a; }
+    if (!g_wb_off_known) {
+        if (*(const int32_t *)wb != (int32_t)ANWB_MAGIC || !g_ahb_describe) return wb;   /* not a window buffer: use as given, learn nothing */
+        int32_t ww = *(const int32_t *)((const char *)wb + ANWB_WIDTH_OFF), wh = *(const int32_t *)((const char *)wb + ANWB_WIDTH_OFF + 4);
+        const int cand[2] = { 0, -(int)(2 * sizeof(void *)) };
+        int found = 0;
+        for (int i = 0; i < 2 && !found; i++) {
+            ahb_desc_t d; memset(&d, 0, sizeof d);
+            g_ahb_describe((const char *)wb + cand[i], &d);
+            if ((int32_t)d.width == ww && (int32_t)d.height == wh) { g_wb_off = cand[i]; found = 1; }
+        }
+        if (!found) { g_wb_off = 0; CD_LOG("window buffer %dx%d: no AHardwareBuffer offset matched, using the pointer as is", ww, wh); }
+        else CD_LOG("window buffer: AHardwareBuffer at offset %d", g_wb_off);
+        g_wb_off_known = 1;
+    }
+    return (char *)wb + g_wb_off;
 }
 
 /* ---- pixel conversions ------------------------------------------------------------------------------------------------------ */
@@ -356,10 +387,11 @@ static int convert_meta_input(comp_t *c, OMX_BUFFERHEADERTYPE *h) {
     if (m.eType != kMetadataBufferTypeANWBuffer || !m.pBuffer) { CD_LOG("input buffer holds metadata type %d, only the window buffer type is supported", m.eType); return 0; }
     ahb_init();
     if (!g_ahb_lock || !g_ahb_unlock || !g_ahb_describe) return 0;
+    void *ab = ahb_of_window_buffer(m.pBuffer);
     ahb_desc_t d;
-    g_ahb_describe(m.pBuffer, &d);
+    g_ahb_describe(ab, &d);
     void *addr = NULL;
-    if (g_ahb_lock(m.pBuffer, GRALLOC_USAGE_SW_READ_OFTEN, m.nFenceFd, NULL, &addr) != 0 || !addr) { CD_LOG("cannot lock the input window buffer"); return 0; }
+    if (g_ahb_lock(ab, GRALLOC_USAGE_SW_READ_OFTEN, m.nFenceFd, NULL, &addr) != 0 || !addr) { CD_LOG("cannot lock the input window buffer"); return 0; }
     uint32_t w = d.width < c->w ? d.width : c->w, hh = d.height < c->h ? d.height : c->h;
     int ok = ensure_scratch(c, cd_frame_bytes(c->w, c->h));
     if (ok) {
@@ -368,7 +400,7 @@ static int convert_meta_input(comp_t *c, OMX_BUFFERHEADERTYPE *h) {
         else if (d.format == HAL_PIXEL_FORMAT_YV12) yv12_to_i420(c->scratch, w, hh, (const uint8_t *)addr, d.stride);
         else { CD_LOG("input window buffer format %u is not supported", d.format); ok = 0; }
     }
-    g_ahb_unlock(m.pBuffer, NULL);
+    g_ahb_unlock(ab, NULL);
     return ok;
 }
 
@@ -429,18 +461,22 @@ static void rx_deliver(comp_t *c) {
         ahb_init();
         if (m.eType == kMetadataBufferTypeANWBuffer && m.pBuffer && g_ahb_lock && g_ahb_unlock && g_ahb_describe) {
             ahb_desc_t d; void *addr = NULL;
-            g_ahb_describe(m.pBuffer, &d);
-            if (g_ahb_lock(m.pBuffer, GRALLOC_USAGE_SW_WRITE_OFTEN, m.nFenceFd, NULL, &addr) == 0 && addr) {
+            void *ab = ahb_of_window_buffer(m.pBuffer);
+            g_ahb_describe(ab, &d);
+            if (g_ahb_lock(ab, GRALLOC_USAGE_SW_WRITE_OFTEN, m.nFenceFd, NULL, &addr) == 0 && addr) {
                 srcimg_t s; src_layout(&s, c->scratch, c->w, c->h, CD_FMT_I420);
                 uint32_t w = d.width < c->w ? d.width : c->w, h = d.height < c->h ? d.height : c->h;
                 if (d.format == HAL_PIXEL_FORMAT_YV12) { to_yv12((uint8_t *)addr, d.stride, w, h, &s); ok = 1; }
                 else if (d.format == HAL_PIXEL_FORMAT_RGBA_8888 || d.format == HAL_PIXEL_FORMAT_RGBX_8888) { to_rgba((uint8_t *)addr, d.stride, w, h, &s, 0); ok = 1; }
                 else if (d.format == HAL_PIXEL_FORMAT_BGRA_8888) { to_rgba((uint8_t *)addr, d.stride, w, h, &s, 1); ok = 1; }
                 else CD_LOG("output window buffer format %u is not supported", d.format);
-                g_ahb_unlock(m.pBuffer, NULL);
+                g_ahb_unlock(ab, NULL);
             } else CD_LOG("cannot lock the output window buffer");
         }
-        o->nFilledLen = ok ? cd_frame_bytes(c->w, c->h) : 0;
+        /* The buffer is the metadata (VideoNativeMetadata), not the picture: a length of the frame's size overruns ACodec's ABuffer
+           (CHECK_LE(size, capacity), "663552 vs. 24") and aborts the process. The fence was consumed by the lock. */
+        o->nFilledLen = ok ? (uint32_t)sizeof(VideoNativeMetadata) : 0;
+        if (ok && o->nAllocLen >= sizeof m) { m.nFenceFd = -1; memcpy(o->pBuffer + o->nOffset, &m, sizeof m); }
     } else {
         o->nFilledLen = n < o->nAllocLen ? n : o->nAllocLen;
         if (n > o->nAllocLen) CD_LOG("a %u byte %s does not fit a %u byte buffer", n, c->d->enc ? "access unit" : "frame", o->nAllocLen);
@@ -874,6 +910,45 @@ static OMX_ERRORTYPE audio_param(comp_t *c, OMX_U32 idx, OMX_PTR pv, int set) {
     }
 }
 
+/* Some clients pass OMX_PARAM_PORTDEFINITIONTYPE without pNativeRender / pNativeWindow (96 bytes on 64-bit, 88 on 32-bit, against 112 / 96
+   with them). The plugin's copy has them; a client that sends the shorter struct gets, and sends, only what its nSize covers. */
+typedef struct {
+    OMX_U32 nSize; OMX_VERSIONTYPE nVersion; OMX_U32 nPortIndex, eDir, nBufferCountActual, nBufferCountMin, nBufferSize;
+    OMX_U32 bEnabled, bPopulated, eDomain;
+    char *cMIMEType;
+    OMX_U32 nFrameWidth, nFrameHeight; OMX_S32 nStride; OMX_U32 nSliceHeight, nBitrate, xFramerate, bFlagErrorConcealment;
+    OMX_U32 eCompressionFormat, eColorFormat;
+    OMX_U32 bBuffersContiguous, nBufferAlignment;
+} portdef_compact_t;
+
+/* 0: too small, 1: the full struct, 2: the compact one */
+static int portdef_layout(const OMX_PARAM_PORTDEFINITIONTYPE *p) {
+    static int logged;
+    uint32_t n = ((const omx_hdr_t *)p)->nSize;
+    if (n != sizeof *p && !logged) { logged = 1; CD_LOG("port definition: client nSize %u, plugin struct %u, compact %u", n, (unsigned)sizeof *p, (unsigned)sizeof(portdef_compact_t)); }
+    if (n >= sizeof *p) return 1;
+    return n >= sizeof(portdef_compact_t) ? 2 : 0;
+}
+static void portdef_to_compact(portdef_compact_t *d, const OMX_PARAM_PORTDEFINITIONTYPE *s) {
+    d->nSize = s->nSize; d->nVersion = s->nVersion; d->nPortIndex = s->nPortIndex; d->eDir = s->eDir;
+    d->nBufferCountActual = s->nBufferCountActual; d->nBufferCountMin = s->nBufferCountMin; d->nBufferSize = s->nBufferSize;
+    d->bEnabled = s->bEnabled; d->bPopulated = s->bPopulated; d->eDomain = s->eDomain;
+    d->cMIMEType = s->video.cMIMEType; d->nFrameWidth = s->video.nFrameWidth; d->nFrameHeight = s->video.nFrameHeight; d->nStride = s->video.nStride;
+    d->nSliceHeight = s->video.nSliceHeight; d->nBitrate = s->video.nBitrate; d->xFramerate = s->video.xFramerate;
+    d->bFlagErrorConcealment = s->video.bFlagErrorConcealment; d->eCompressionFormat = s->video.eCompressionFormat; d->eColorFormat = s->video.eColorFormat;
+    d->bBuffersContiguous = s->bBuffersContiguous; d->nBufferAlignment = s->nBufferAlignment;
+}
+static void portdef_from_compact(OMX_PARAM_PORTDEFINITIONTYPE *d, const portdef_compact_t *s) {
+    memset(d, 0, sizeof *d);
+    d->nSize = (OMX_U32)sizeof *d; d->nVersion = s->nVersion; d->nPortIndex = s->nPortIndex; d->eDir = s->eDir;
+    d->nBufferCountActual = s->nBufferCountActual; d->nBufferCountMin = s->nBufferCountMin; d->nBufferSize = s->nBufferSize;
+    d->bEnabled = s->bEnabled; d->bPopulated = s->bPopulated; d->eDomain = s->eDomain;
+    d->video.cMIMEType = s->cMIMEType; d->video.nFrameWidth = s->nFrameWidth; d->video.nFrameHeight = s->nFrameHeight; d->video.nStride = s->nStride;
+    d->video.nSliceHeight = s->nSliceHeight; d->video.nBitrate = s->nBitrate; d->video.xFramerate = s->xFramerate;
+    d->video.bFlagErrorConcealment = s->bFlagErrorConcealment; d->video.eCompressionFormat = s->eCompressionFormat; d->video.eColorFormat = s->eColorFormat;
+    d->bBuffersContiguous = s->bBuffersContiguous; d->nBufferAlignment = s->nBufferAlignment;
+}
+
 static OMX_ERRORTYPE c_get_param(OMX_HANDLETYPE h, OMX_U32 idx, OMX_PTR pv) {
     comp_t *c = COMP(h);
     if (!pv) return OMX_ErrorBadParameter;
@@ -889,11 +964,14 @@ static OMX_ERRORTYPE c_get_param(OMX_HANDLETYPE h, OMX_U32 idx, OMX_PTR pv) {
     }
     case OMX_IndexParamPortDefinition: {
         OMX_PARAM_PORTDEFINITIONTYPE *p = (OMX_PARAM_PORTDEFINITIONTYPE *)pv;
-        if (bad_hdr(p, sizeof *p)) { e = OMX_ErrorBadParameter; break; }
+        int lay = p ? portdef_layout(p) : 0;
+        if (lay == 2 && c->d->audio) lay = 0;   /* the compact layout is a video one */
+        if (!lay) { e = OMX_ErrorBadParameter; break; }
         if (p->nPortIndex > 1) { e = OMX_ErrorBadPortIndex; break; }
         port_t *pt = &c->port[p->nPortIndex];
         pt->def.bPopulated = pt->nhdr >= (int)pt->def.nBufferCountActual;
-        *p = pt->def;
+        if (lay == 1) *p = pt->def;
+        else { portdef_compact_t cp; portdef_to_compact(&cp, &pt->def); cp.nSize = ((omx_hdr_t *)p)->nSize; memcpy(p, &cp, sizeof cp); }   /* only what the client's struct holds */
         break;
     }
     case OMX_IndexParamVideoPortFormat: {
@@ -920,6 +998,10 @@ static OMX_ERRORTYPE c_get_param(OMX_HANDLETYPE h, OMX_U32 idx, OMX_PTR pv) {
     case OMX_IndexParamVideoProfileLevelQuerySupported: {
         OMX_VIDEO_PARAM_PROFILELEVELTYPE *p = (OMX_VIDEO_PARAM_PROFILELEVELTYPE *)pv;
         if (bad_hdr(p, sizeof *p)) { e = OMX_ErrorBadParameter; break; }
+        if (c->d->coding == OMX_VIDEO_CodingHEVC) {   /* without an answer here findDecoderForFormat never picks the hardware decoder for HEVC */
+            if (p->nProfileIndex >= 1) { e = OMX_ErrorNoMore; break; }
+            p->eProfile = OMX_VIDEO_HEVCProfileMain; p->eLevel = OMX_VIDEO_HEVCMainTierLevel62; break;
+        }
         static const uint32_t avc[3] = { 0x01, 0x02, 0x08 };   /* baseline, main, high: the highest level the host reports is checked there */
         if (c->d->coding != OMX_VIDEO_CodingAVC || p->nProfileIndex >= 3) { e = OMX_ErrorNoMore; break; }
         p->eProfile = avc[p->nProfileIndex]; p->eLevel = 0x8000;   /* OMX_VIDEO_AVCLevel51 */
@@ -937,6 +1019,13 @@ static OMX_ERRORTYPE c_get_param(OMX_HANDLETYPE h, OMX_U32 idx, OMX_PTR pv) {
         p->eControlRate = c->brmode; p->nTargetBitrate = c->bitrate;
         break;
     }
+    case OMX_IndexParamVideoAndroidRequiresSwRenderer: {   /* the frames are written into the window's buffer: no software renderer needed */
+        OMX_PARAM_U32TYPE *p = (OMX_PARAM_U32TYPE *)pv;
+        if (bad_hdr(p, sizeof *p)) { e = OMX_ErrorBadParameter; break; }
+        p->nU32 = 0;
+        break;
+    }
+    case OMX_IndexParamVideoAndroidImageGrid: e = OMX_ErrorUnsupportedIndex; break;   /* no tiled (HEIC grid) output */
     case AEMU_IdxGetNativeUsage: {
         GetAndroidNativeBufferUsageParams *p = (GetAndroidNativeBufferUsageParams *)pv;
         if (bad_hdr(p, sizeof *p)) { e = OMX_ErrorBadParameter; break; }
@@ -961,7 +1050,11 @@ static OMX_ERRORTYPE c_set_param(OMX_HANDLETYPE h, OMX_U32 idx, OMX_PTR pv) {
     switch (idx) {
     case OMX_IndexParamPortDefinition: {
         OMX_PARAM_PORTDEFINITIONTYPE *p = (OMX_PARAM_PORTDEFINITIONTYPE *)pv;
-        if (bad_hdr(p, sizeof *p)) { e = OMX_ErrorBadParameter; break; }
+        OMX_PARAM_PORTDEFINITIONTYPE full;
+        int lay = p ? portdef_layout(p) : 0;
+        if (lay == 2 && c->d->audio) lay = 0;
+        if (!lay) { e = OMX_ErrorBadParameter; break; }
+        if (lay == 2) { portdef_from_compact(&full, (const portdef_compact_t *)p); p = &full; }
         if (p->nPortIndex > 1) { e = OMX_ErrorBadPortIndex; break; }
         port_t *pt = &c->port[p->nPortIndex];
         if (p->nBufferCountActual < pt->def.nBufferCountMin || p->nBufferCountActual > MAXB) { e = OMX_ErrorBadParameter; break; }

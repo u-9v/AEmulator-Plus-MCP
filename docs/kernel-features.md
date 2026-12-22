@@ -60,3 +60,11 @@ The release only satisfies the guest's gates; what the phone can really do is fo
 `sh native/guest64/tests/kfeat_test.sh` (`pip install ziglang`, qemu-aarch64 or an arm64 machine): probes, cache hit / stale / damaged,
 the read-only mask across `dup` and `fork`, the mmap refusal, the release floor. Not run: a phone without the seal (the forced mode
 stands in for one), an Android boot.
+
+`sh native/guest64/tests/faccessat_test.sh [api]` (x86-64 host, real files): the image-root fallback of the `faccessat` probe.
+A guest's `access(path, R_OK)` is translated into the image root on the host, where the phone's kernel can answer `EACCES` or
+`ENOENT` although `openat()` serves the file (Samsung Android 16, upstream issue #250: `libeffectsconfig` finds no
+`audio_effects.xml`, `audioserver` aborts and zygote restarts in a loop). The runner then answers such a read / execute probe by
+opening the file. The test cuts the helpers and the decision out of `run64.c` itself, so it follows the source, and checks that
+a file the image does not have, a write probe and an execute probe of a file without an execute bit keep the kernel's answer, and
+that a path outside the image root is left to the kernel. It passes for every release (21 to 37).

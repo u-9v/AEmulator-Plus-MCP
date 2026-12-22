@@ -16,4 +16,6 @@
     <string name="tab_split_action">Падзяліць</string>
     <string name="tab_bar_hide">Схаваць панэль укладак</string>
     <string name="tab_bar_show">Паказаць панэль укладак</string>
+    <string name="tab_status_booting">Загрузка</string>
+    <string name="tab_status_failed">Не ўдалося загрузіць</string>
 </resources>

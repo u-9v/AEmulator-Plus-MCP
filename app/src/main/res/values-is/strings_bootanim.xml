@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Ræsihreyfimynd</string>
+    <string name="bootanim_firmware">Sjálfgefið úr fastbúnaði</string>
+    <string name="bootanim_custom">Sérsniðin zip-skrá (%1$s), notuð frá næstu ræsingu</string>
+    <string name="bootanim_choose">Flytja inn bootanimation.zip…</string>
+    <string name="bootanim_hint">Zip-skráin er sett upp sem bootanimation.zip þar sem Android leitar að henni og staðlaða ræsihreyfimyndaforritið er notað, sama hvað fastbúnaðurinn ræsir venjulega (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Þetta er ekki ræsihreyfimynd: %1$s</string>
+</resources>

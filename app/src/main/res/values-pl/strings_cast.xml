@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Przesyłaj</string>
+    <string name="cast_hint">Odtwarza na odbiorniku Chromecast tej VM. Pobiera odtwarzacz Cast od Google, więc VM potrzebuje internetu. Inne urządzenia też mogą przesyłać na niego zwykłym sposobem, gdy go widzą.</string>
+    <string name="cast_url">Adres internetowy filmu, dźwięku lub obrazu</string>
+    <string name="cast_url_go">Przesyłaj</string>
+    <string name="cast_file">Wybierz plik…</string>
+    <string name="cast_busy">Trwa… uruchomienie odtwarzacza przez odbiornik może chwilę potrwać</string>
+    <string name="cast_idle">Brak połączenia</string>
+    <string name="cast_waiting">Oczekiwanie, aż odbiornik zacznie nasłuchiwać (127.0.0.1:8009)… ostatnia odpowiedź: %1$s</string>
+    <string name="cast_reconnect">Połącz</string>
+    <string name="cast_connected">Połączono, nic nie jest odtwarzane</string>
+    <string name="cast_play">Odtwórz</string>
+    <string name="cast_pause">Wstrzymaj</string>
+    <string name="cast_stop">Zatrzymaj</string>
+    <string name="cast_volume">Głośność</string>
+    <string name="cast_end">Zakończ przesyłanie</string>
+</resources>

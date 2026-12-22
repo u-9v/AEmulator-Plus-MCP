@@ -1,4 +1,5 @@
-/* Added for AEmulator Plus, 2026-12-17: choosing the splash screen, per VM and as the app default. GPL-3.0; see LICENSE and NOTICE.md. */
+/* Added for AEmulator Plus, 2026-12-17: choosing the splash screen, per VM and as the app default. GPL-3.0; see LICENSE and NOTICE.md.
+   Modified for AEmulator Plus (2026-12-18): the firmware's splash and its logo are separate options. */
 package app.aemu.ui
 
 import android.content.Context
@@ -39,6 +40,14 @@ private suspend fun storeSplash(ctx: Context, uri: Uri, dest: File): Boolean = w
     }.getOrDefault(false)
 }
 
+/** The name an option that came with the firmware is shown by; null for any other value of [app.aemu.core.VmSettings.splash]. */
+private fun firmwareLabel(value: String): Int? = when (value) {
+    SplashScreens.IMPORTED -> R.string.splash_firmware
+    SplashScreens.FIRMWARE_SPLASH -> R.string.splash_firmware_splash
+    SplashScreens.FIRMWARE_LOGO -> R.string.splash_firmware_logo
+    else -> null
+}
+
 /** The VM settings row. [value] is [app.aemu.core.VmSettings.splash]; [saved] is what the machine has stored now. */
 @Composable
 fun VmSplashSetting(vmId: String, value: String, saved: String, onChange: (String) -> Unit) {
@@ -53,21 +62,23 @@ fun VmSplashSetting(vmId: String, value: String, saved: String, onChange: (Strin
             val name = "splash-${System.currentTimeMillis()}.png"
             if (storeSplash(ctx, uri, File(dir, name))) {
                 dir.listFiles()?.forEach {
-                    if (SplashScreens.isOwnFile(it.name) && it.name != name && it.name != saved && it.name != SplashScreens.IMPORTED) it.delete()
+                    if (SplashScreens.isOwnFile(it.name) && it.name != name && it.name != saved && !SplashScreens.isFirmwareFile(it.name)) it.delete()
                 }
                 onChange(name)
             } else Toast.makeText(ctx, failed, Toast.LENGTH_LONG).show()
         }
     }
-    val firmware = remember(vmId) { File(dir, SplashScreens.IMPORTED).isFile }
+    // the pictures that came with the firmware (its splash and its logo partition or file); "splash.png" is the one picture of older imports
+    val firmware = remember(vmId) {
+        listOf(SplashScreens.IMPORTED, SplashScreens.FIRMWARE_SPLASH, SplashScreens.FIRMWARE_LOGO).filter { File(dir, it).isFile }
+    }
     Box {
         ListItem(
             headlineContent = { Text(stringResource(R.string.splash_title)) },
             supportingContent = {
-                Text(stringResource(when (value) {
+                Text(stringResource(firmwareLabel(value) ?: when (value) {
                     "" -> R.string.splash_app_default
                     SplashScreens.NONE -> R.string.splash_none
-                    SplashScreens.IMPORTED -> R.string.splash_firmware
                     else -> R.string.splash_custom
                 }))
             },
@@ -79,7 +90,7 @@ fun VmSplashSetting(vmId: String, value: String, saved: String, onChange: (Strin
             fun pick(v: String) { menu = false; onChange(v) }
             DropdownMenuItem(text = { Text(stringResource(R.string.splash_app_default)) }, onClick = { pick("") })
             DropdownMenuItem(text = { Text(stringResource(R.string.splash_none)) }, onClick = { pick(SplashScreens.NONE) })
-            if (firmware) DropdownMenuItem(text = { Text(stringResource(R.string.splash_firmware)) }, onClick = { pick(SplashScreens.IMPORTED) })
+            for (file in firmware) DropdownMenuItem(text = { Text(stringResource(firmwareLabel(file)!!)) }, onClick = { pick(file) })
             DropdownMenuItem(text = { Text(stringResource(R.string.splash_choose)) }, onClick = { menu = false; picker.launch() })
         }
     }

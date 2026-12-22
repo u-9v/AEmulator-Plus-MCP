@@ -10,15 +10,13 @@
     <string name="submit_rom_version">ROM-version</string>
     <string name="submit_device">Enhed</string>
     <string name="submit_url">Download-URL</string>
-    <string name="submit_size_mb">Filstørrelse i MB (valgfrit)</string>
     <string name="submit_emulator">Emulatorversion (valgfrit)</string>
     <string name="submit_by">Dit navn</string>
     <string name="submit_notes">Noter (valgfrit)</string>
     <string name="submit_send">Indsend</string>
     <string name="submit_required">Påkrævet</string>
     <string name="submit_bad_url">Angiv et gyldigt http(s)-link</string>
-    <string name="submit_bad_size">Angiv et tal, 0 eller mere</string>
-    <string name="submit_success">Tak! Din ROM er indsendt og vises i kataloget efter gennemgang.</string>
+    <string name="submit_success">Tak! Din ROM er indsendt og vises i kataloget efter gennemgang.\n\nBehandlingen af en indsendelse tager op til 48 timer.</string>
     <string name="submit_another">Indsend en til</string>
     <string name="submit_close">Luk</string>
     <string name="submit_categories_failed">Kunne ikke indlæse kategorier: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Indsendt af %1$s</string>
     <string name="submit_not_direct_title">Direkte link kræves</string>
     <string name="submit_not_direct_text">Indsendelser skal være direkte downloadlinks til ROM-filen. Links til websider eller til filværter, der først åbner en side, accepteres ikke.\n\nDet anbefalede uploadsted er archive.org.</string>
+    <string name="submit_android_version">Android-version (valgfrit)</string>
 </resources>

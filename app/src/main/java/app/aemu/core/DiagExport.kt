@@ -520,6 +520,60 @@ object DiagExport {
             }
         }.onFailure { appendLine("[identity files read failed: $it]") }
         appendLine()
+        appendLine("-- Huawei property chain (local.prop files; live values; the setup packages' records in packages.xml) --")
+        runCatching {
+            if (!HuaweiProps.isEmui(p.root)) appendLine("not an EMUI tree")
+            else {
+                val tree = LinkedHashMap<String, String>()
+                for (rel in listOf("system/build.prop", "vendor/build.prop", "system/vendor/build.prop", "odm/build.prop"))
+                    runCatching { java.io.File(p.root, rel).takeIf { it.isFile }?.let { f -> PropArea.parseProps(f.readText()).forEach { (k, v) -> tree.putIfAbsent(k, v) } } }
+                // the model the VM really ran with (the diag has no import names to pick one from)
+                val ranOem = runCatching { PropArea.open(p.props)?.use { it.get("ro.hw.oemName") } }.getOrNull()
+                val hw = HuaweiProps.resolve(p.root, ranOem?.let { mapOf("ro.hw.oemName" to it) } ?: emptyMap(), tree, emptyList())
+                hw.notes.forEach { appendLine("  $it") }
+                appendLine("  resolved ${hw.props.size} properties")
+                var liveOem: String? = null
+                val a = PropArea.open(p.props)
+                if (a != null) {
+                    for (k in listOf("ro.build.version.emui", "ro.build.hw_emui_api_level", "ro.product.model", "ro.product.manufacturer", "ro.config.marketing_name",
+                        "ro.hw.oemName", "ro.hw.country", "ro.product.locale.region", "ro.setupwizard.mode",
+                        "ro.build.display.id", "ro.build.version.incremental", "ro.confg.hw_systemversion", "ro.build.version.release",
+                        "ro.build.hw_emui_api_level", "sys.boot_completed", "dev.bootcomplete"))
+                        appendLine("$k=${a.get(k) ?: "<unset>"}")
+                    appendLine("property area: ${a.count} entries, ${a.room()} free, file ${p.props.length()} bytes")
+                    liveOem = a.get("ro.hw.oemName")
+                    a.close()
+                }
+                // Added 2026-12-19: what the lookups of the Huawei config files (boot animation, default theme / wallpaper / icons) need
+                appendLine("-- Huawei config files (where libcfgfilepolicy and the theme manager look) --")
+                val oem = java.io.File(p.root, "product/hw_oem").listFiles().orEmpty().filter { it.isDirectory }.sortedBy { it.name }
+                for (d in oem) for (n in listOf("emui_cfg_policy.txt", "parent_cust.cfg")) {
+                    val f = java.io.File(d, n)
+                    if (f.isFile && (d.name == liveOem || oem.size == 1))
+                        appendLine("  product/hw_oem/${d.name}/$n: " + runCatching { f.readText().take(300).replace('\n', '|') }.getOrDefault("[unreadable]"))
+                }
+                for (rel in listOf("system/themes/Default(magazine).hwt", "product/etc/media/bootanimation.zip", "product/etc/media/vbootanim.conf",
+                    "product/etc/media/bootanim.mp4", "system/media/bootanimation.zip", "product/media/bootanimation.zip",
+                    "hw_product/etc/media/bootanimation.zip", "hw_product/etc/media/vbootanim.conf", "hw_product/etc/prop/local.prop", "system/product/media/bootanimation.zip"))
+                    appendLine("  $rel: " + java.io.File(p.root, rel).let { if (it.isFile) "${it.length()} bytes" else "missing" })
+                for (rel in listOf("version", "preload", "preavs", "patch_hw", "hw_product"))
+                    appendLine("  /$rel: " + (java.io.File(p.root, rel).list()?.size?.let { "$it entries" } ?: "missing"))
+                appendLine("  *.hwt in the tree: " + (runCatching {
+                    java.io.File(p.root, "product").walkTopDown().maxDepth(4).filter { it.isFile && it.name.endsWith(".hwt") }.count() +
+                        java.io.File(p.root, "system/emui").walkTopDown().maxDepth(4).filter { it.isFile && it.name.endsWith(".hwt") }.count()
+                }.getOrDefault(-1)))
+                val px = java.io.File(p.root, "data/system/packages.xml")
+                if (px.isFile) {
+                    val xml = px.readText()
+                    for (pkg in listOf("com.google.android.setupwizard", "com.huawei.hwstartupguide")) {
+                        val tags = Regex("<(updated-package|package) [^>]*name=\"" + Regex.escape(pkg) + "\"[^>]*>").findAll(xml).map { it.value.take(400) }.toList()
+                        appendLine("packages.xml $pkg: " + if (tags.isEmpty()) "no record" else "")
+                        tags.forEach { appendLine("  $it") }
+                    }
+                } else appendLine("data/system/packages.xml: missing")
+            }
+        }.onFailure { appendLine("[huawei chain read failed: $it]") }
+        appendLine()
         appendLine("-- hwui renderer properties (the guest's live property area) --")
         runCatching {
             val a = PropArea.open(p.props)
@@ -643,6 +697,9 @@ object DiagExport {
                 ?.let { jars -> appendLine("system/framework jars (${jars.size}): " + jars.joinToString { it.name }) }
         }.onFailure { appendLine("boot class path: ${it.message}") }
         appendLine()
+        appendLine("-- boot animation (what BootAnimation reads: /oem, /product, /system media; and where the firmware keeps its own) --")
+        runCatching { BootAnimationSource.report(p.root).forEach { appendLine(it) } }.onFailure { appendLine("boot animation: ${it.message}") }
+        appendLine()
         appendLine("-- GL drivers (where SwiftShader and the bridge are in the guest tree) --")
         for (d in listOf("vendor/lib64/egl", "system/lib64/egl", "system/vendor/lib64/egl", "vendor/lib/egl", "system/lib/egl")) {
             val dir = File(p.root, d)
@@ -663,6 +720,7 @@ object DiagExport {
             }
         }
         runCatching { HwcAbi.standInFits(p.root) }.getOrNull()?.let { appendLine("stand-in composer ABI check: ${if (it.fits) "fits" else "DOES NOT FIT"} - ${it.why}") }
+        appendLine("surfaceflinger build: ${if (HwcFallback.firmwareSfMarker(p.root).isFile) "the firmware's own (the engine's crashed on an earlier start)" else "the engine's / default"}; 64-bit composer module in the tree: ${HwcFallback.hasComposer64(p.root)}")
         if (HwcFallback.disabled(p)) appendLine("stand-in composer: OFF for this image (surfaceflinger crashed with it; delete \"hwc-standin-off\" in the image directory to try it again)")
         appendLine()
         appendLine("-- HALs: what the manifest promises vs what the tree can start --")

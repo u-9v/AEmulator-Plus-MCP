@@ -37,6 +37,16 @@ char *dlerror(void);
 int __android_log_print(int prio, const char *tag, const char *fmt, ...);
 __attribute__((noreturn)) void abort(void);
 __attribute__((noreturn)) void _exit(int status);
+int close(int fd);
+struct pollfd { int fd; short events; short revents; };
+int poll(struct pollfd *fds, size_t nfds, int timeout);
+int *__errno(void);
+#define errno (*__errno())
+#define POLLIN 0x0001
+#define POLLERR 0x0008
+#define POLLNVAL 0x0020
+#define EINVAL 22
+#define ETIME 62
 __attribute__((noreturn)) void __libc_init(void *raw_args, void (*onexit)(void), int (*slingshot)(int, char **, char **), const void *structors);
 }
 /* bionic's dlfcn.h: the 32-bit values differ from the 64-bit ones (0x102 = "invalid flags to dlopen" on 32-bit) */
@@ -54,6 +64,8 @@ __attribute__((noreturn)) void __libc_init(void *raw_args, void (*onexit)(void),
 #include <stdlib.h>
 #include <unistd.h>
 #include <android/log.h>
+#include <poll.h>
+#include <errno.h>
 #endif
 
 #define TAG "composer@2.1-service"
@@ -145,6 +157,77 @@ int hidl_error_write_log(int tag, const char *info) {
 }
 
 /*
+ * Fix (2026-12-19): on Android 9 (API 28) the impl, built against Android 13, next failed with "cannot locate symbol
+ * _ZN7android23sp_report_stack_pointerEv" (libutils of Android 12+), and would fail on the same kind of symbol next:
+ * android_fdsan_* (LIBC_Q: bionic of Android 10+) and sp_report_race() (used by composer@2.1-resources.so). None of them exist on
+ * Android 9. They are defined here, exported from the executable (a lookup finds the main program first, and a library
+ * without version definitions is not held to the LIBC_Q version). fdsan only checks fd ownership: where it does not exist there
+ * is nothing to check, so close_with_tag() is a plain close() and the tags are not kept. sp_report_stack_pointer() is only called
+ * when an sp<> is made from a stack pointer, which is a bug: it aborts as libutils does. On Android 10+ these symbols resolve to
+ * this program's copies as well, which is harmless for a single-owner HAL service.
+ */
+__attribute__((visibility("default"), used)) void sp_stack_ptr(void) __asm__("_ZN7android23sp_report_stack_pointerEv");
+void sp_stack_ptr(void) { ERR("sp<> made from a stack pointer"); abort(); }
+
+__attribute__((visibility("default"), used)) void sp_race(void) __asm__("_ZN7android14sp_report_raceEv");
+void sp_race(void) { ERR("sp<> race"); }
+
+__attribute__((visibility("default"), used)) uint64_t fdsan_create_tag(int type, uint64_t tag) __asm__("android_fdsan_create_owner_tag");
+uint64_t fdsan_create_tag(int type, uint64_t tag) { (void)type; (void)tag; return 0; }
+
+__attribute__((visibility("default"), used)) void fdsan_exchange_tag(int fd, uint64_t expected, uint64_t desired) __asm__("android_fdsan_exchange_owner_tag");
+void fdsan_exchange_tag(int fd, uint64_t expected, uint64_t desired) { (void)fd; (void)expected; (void)desired; }
+
+__attribute__((visibility("default"), used)) int fdsan_close_tag(int fd, uint64_t expected) __asm__("android_fdsan_close_with_tag");
+/* Fix (2026-12-21): NOT close(). On Android 10+ libc's own close() calls android_fdsan_close_with_tag(), and that call is looked up
+ * through the executable first, so it landed here and this function called close() again: endless recursion until the stack hit
+ * its guard page (\"signal 11, SEGV_ACCERR\" in close(), backtrace of close+6 over and over; the service exited with 139 and
+ * SurfaceFlinger aborted with \"failed to get hwcomposer service\"). The system call is made directly, no libc in between. */
+int fdsan_close_tag(int fd, uint64_t expected) {
+    (void)expected;
+    long r;
+#if defined(__arm__)
+    register long r0 __asm__("r0") = fd;
+    register long r7 __asm__("r7") = 6;      /* __NR_close */
+    __asm__ volatile("svc 0" : "+r"(r0) : "r"(r7) : "memory");
+    r = r0;
+#elif defined(__aarch64__)
+    register long x0 __asm__("x0") = fd;
+    register long x8 __asm__("x8") = 57;     /* __NR_close */
+    __asm__ volatile("svc 0" : "+r"(x0) : "r"(x8) : "memory");
+    r = x0;
+#elif defined(__x86_64__)
+    __asm__ volatile("syscall" : "=a"(r) : "a"(3L), "D"((long)fd) : "rcx", "r11", "memory");   /* __NR_close */
+#elif defined(__i386__)
+    __asm__ volatile("int $0x80" : "=a"(r) : "a"(6), "b"(fd) : "memory");                      /* __NR_close */
+#else
+    r = close(fd);
+#endif
+    if (r < 0 && r > -4096) { errno = (int)-r; return -1; }
+    return (int)r;
+}
+
+/*
+ * Fix (2026-12-19, second): the next load error on Android 9 was "cannot locate symbol \"sync_wait\" referenced by
+ * .../composer@2.1-impl.so". The impl calls libsync's sync_wait() (fence wait) but has no DT_NEEDED entry for libsync.so, so
+ * nothing in its lookup scope defines it (Android 13's build links it in). Defined here with what libsync's own sync_wait()
+ * does: poll() the fence fd for POLLIN. 0 when it signalled, -1 with errno ETIME on a timeout, EINVAL on an error state.
+ */
+__attribute__((visibility("default"), used)) int aemu_sync_wait(int fd, int timeout) __asm__("sync_wait");
+int aemu_sync_wait(int fd, int timeout) {
+    struct pollfd fds;
+    fds.fd = fd; fds.events = POLLIN; fds.revents = 0;
+    int ret;
+    do { ret = poll(&fds, 1, timeout); } while (ret < 0 && errno == 4 /* EINTR */);
+    if (ret > 0) {
+        if (fds.revents & (POLLERR | POLLNVAL)) { errno = EINVAL; return -1; }
+        return 0;
+    }
+    if (ret == 0) { errno = ETIME; return -1; }
+    return ret;
+}
+
+/*
  * Fix (2026-10-28, third): the next load error was "cannot locate symbol
  * _ZN7android8hardware9EventFlag15createEventFlagEPNSt3__16atomicIjEEPPS1_ referenced by .../composer@2.1-impl.so". The impl
  * (HWC command queue, MessageQueue<>) calls android::hardware::EventFlag::createEventFlag() and deleteEventFlag(), which live in
@@ -200,14 +283,36 @@ static void *need_sized(void *lib, const char *sym_ulong, const char *sym_uint) 
     return f;
 }
 
+/* the symbol in the first library that has it (libhidlbase.so, then libhidltransport.so), silent on a miss */
+static void *find2(void *a, void *b, const char *sym) {
+    void *f = a ? dlsym(a, sym) : 0;
+    if (!f && b) f = dlsym(b, sym);
+    if (!f) ERR("symbol %s not found in libhidlbase.so / libhidltransport.so: %s", sym, dlerror());
+    return f;
+}
+static void *find_sized(void *a, void *b, const char *sym_ulong, const char *sym_uint) {
+    const char *first = sizeof(size_t) == 8 ? sym_ulong : sym_uint;
+    const char *second = sizeof(size_t) == 8 ? sym_uint : sym_ulong;
+    void *f = a ? dlsym(a, first) : 0;
+    if (!f && a) f = dlsym(a, second);
+    if (!f && b) f = dlsym(b, first);
+    if (!f && b) f = dlsym(b, second);
+    if (!f) ERR("symbols %s / %s not found in libhidlbase.so / libhidltransport.so: %s", first, second, dlerror());
+    return f;
+}
+
 int main() {
     void *iface = dlopen("android.hardware.graphics.composer@2.1.so", RTLD_NOW | RTLD_GLOBAL);
     if (!iface) { ERR("android.hardware.graphics.composer@2.1.so: %s", dlerror()); _exit(1); }   /* not return: bionic's fini array crashes (exit 139) in this crt-less build */
     void *cxx = dlopen("libc++.so", RTLD_NOW | RTLD_GLOBAL);
     /* configureRpcThreadpool() / joinRpcThreadpool() are in libhidlbase.so since Android 10; libhidltransport.so is only an
-     * empty stub there (looking in it fails with "undefined symbol", and the service exits with code 1) */
+     * empty stub there (looking in it fails with "undefined symbol", and the service exits with code 1).
+     * Fix (2026-12-19): on Android 8 / 9 (API 26 - 28) it is the other way round: they are in libhidltransport.so and
+     * libhidlbase.so has neither (\"symbols ...configureRpcThreadpoolEjb / ...Emb not found\", exit 1, SurfaceFlinger found no
+     * composer). Both libraries are opened and the symbols looked for in libhidlbase first, then in libhidltransport. */
     void *ht = dlopen("libhidlbase.so", RTLD_NOW | RTLD_GLOBAL);
     if (!cxx || !ht) { ERR("libc++.so / libhidlbase.so: %s", dlerror()); _exit(1); }
+    void *htr = dlopen("libhidltransport.so", RTLD_NOW | RTLD_GLOBAL);     /* absent or empty on some releases: only a fallback */
 
     /* android::hardware::graphics::composer::V2_1::IComposer: same shape as allocator::V2_0::IAllocator, so the same substitutions */
     get_service_fn get_service = (get_service_fn)need(iface,
@@ -215,9 +320,9 @@ int main() {
     register_fn register_as_service = (register_fn)need(iface,
         "_ZN7android8hardware8graphics8composer4V2_19IComposer17registerAsServiceERKNSt3__112basic_stringIcNS5_11char_traitsIcEENS5_9allocatorIcEEEE");
     assign_fn assign = (assign_fn)need(cxx, "_ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6assignEPKc");
-    configure_fn configure = (configure_fn)need_sized(ht, "_ZN7android8hardware22configureRpcThreadpoolEmb",
+    configure_fn configure = (configure_fn)find_sized(ht, htr, "_ZN7android8hardware22configureRpcThreadpoolEmb",
                                                       "_ZN7android8hardware22configureRpcThreadpoolEjb");
-    join_fn join = (join_fn)need(ht, "_ZN7android8hardware17joinRpcThreadpoolEv");
+    join_fn join = (join_fn)find2(ht, htr, "_ZN7android8hardware17joinRpcThreadpoolEv");
     if (!get_service || !register_as_service || !assign || !configure || !join) _exit(1);
 
     g_hidlbase = ht;
@@ -274,5 +379,10 @@ __asm__(".text; .global _start; .type _start,%function; _start:"
  * needs it 16-byte aligned */
 __asm__(".text; .global _start; .type _start,@function; _start:"
         "xorl %ebp,%ebp; movq %rsp,%rdi; andq $-16,%rsp; call _start_main; .size _start, .-_start");
+#elif defined(__i386__)
+__asm__(".text; .global _start; .type _start,@function; _start:"
+        "xorl %ebp,%ebp; movl %esp,%eax; andl $-16,%esp; subl $12,%esp; pushl %eax; call _start_main; .size _start, .-_start");
+#else
+#error "no process entry point for this architecture"
 #endif
 #endif

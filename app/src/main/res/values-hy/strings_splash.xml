@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="splash_title">Մեկնարկային էկրան</string>
+    <string name="splash_default_title">Լռելյայն մեկնարկային էկրան</string>
+    <string name="splash_app_default">Հավելվածի լռելյայն</string>
+    <string name="splash_none">Չկա</string>
+    <string name="splash_firmware">Որոնվածից</string>
+    <string name="splash_firmware_splash">Որոնվածից՝ splash</string>
+    <string name="splash_firmware_logo">Որոնվածից՝ լոգո</string>
+    <string name="splash_custom">Հատուկ պատկեր</string>
+    <string name="splash_choose">Ընտրել պատկեր…</string>
+    <string name="splash_bad_image">Այս ֆայլը չհաջողվեց կարդալ որպես պատկեր, splash կամ լոգոյի բաժին</string>
+</resources>

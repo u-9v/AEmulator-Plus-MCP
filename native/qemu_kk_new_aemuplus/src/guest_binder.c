@@ -241,6 +241,13 @@ struct sess {
      */
     struct qmsg *dq, **dq_tail;
     /*
+     * Death notices (and clear-death confirmations, to keep their order) held until a pool thread is idle.
+     * The kernel driver never gives them to a thread that has a call in flight: libbinder runs binderDied()
+     * right inside waitForResponse(), and the nested calls made there consume the outer call's
+     * BR_TRANSACTION_COMPLETE / BR_DEAD_REPLY, so the outer call waits forever. Under lock.
+     */
+    struct qmsg *dn, *dn_last;
+    /*
      * ★★★★★ ЗАКРЫВАЕТ ЛИ ЭТОТ ПРОЦЕСС ИЗВЕЩЕНИЯ О СМЕРТИ.
      *
      * Ставится, когда от него впервые пришла команда BC_DEAD_BINDER_DONE.
@@ -1032,6 +1039,7 @@ static void binder_atfork_child(void) {
         // его соединения с демоном заведены заново, узлы держит родитель.
         memset(s->aw, 0, sizeof s->aw);
         s->aw_n = 0;
+        while (s->dn) { struct qmsg *q = s->dn; s->dn = q->next; free(q); }
     }
     struct thr *t = (struct thr *)pthread_getspecific(g_thrkey);
     if (t && t->fd >= 0) { close(t->fd); t->fd = -1; dq_drop(t); }
@@ -1193,6 +1201,9 @@ static void binder_close_fake(struct sess *s) {
     if (s->map) target_munmap(h2g(s->map), s->map_size);
     while (s->blocks) { struct blk *b = s->blocks; s->blocks = b->next; free(b); }
     close(s->fd_wake);
+    pthread_mutex_lock(&s->lock);
+    while (s->dn) { struct qmsg *q = s->dn; s->dn = q->next; free(q); }
+    pthread_mutex_unlock(&s->lock);
     s->used = 0;
 }
 
@@ -2871,6 +2882,48 @@ static int gone_errno(struct sess *s) { return (s && s->closing) ? EBADF : ENOTC
 // ★ Протокол 8: командный буфер уже переведён в 32-битный вид и лежит в куче хозяина (указатель не влезает в 32 бита).
 static __thread const uint8_t *g_wbuf_ov;
 
+static int is_death_msg(const uint8_t *msg) {
+    const uint16_t ty = ((const struct sb_hdr *)msg)->type;
+    return ty == SB_R_DEAD_BINDER || ty == SB_R_CLEAR_DEATH_DONE;
+}
+
+// Queue a death message for the process (see sess.dn). -1: no memory, the caller hands it out as before.
+static int death_hold(struct sess *s, const uint8_t *msg, size_t n) {
+    struct qmsg *q = malloc(sizeof *q + n);
+    if (!q) return -1;
+    q->next = NULL;
+    q->n = n;
+    memcpy(q->buf, msg, n);
+    pthread_mutex_lock(&s->lock);
+    if (s->dn) s->dn_last->next = q; else s->dn = q;
+    s->dn_last = q;
+    pthread_mutex_unlock(&s->lock);
+    return 0;
+}
+
+// Hand out one held death message, only as the sole work of an idle pool thread. 1: it is in the read buffer.
+static int death_deliver(struct thr *t, struct sess *s, struct outbuf *o) {
+    inbuf_prune(t);
+    if (!t->looper || t->in_txn > 0 || t->pending_sync > 0 || t->completes > 0 ||
+        t->acks > 0 || t->failed > 0 || t->sent > 0 || t->dq || o->len != 0)
+        return 0;
+    pthread_mutex_lock(&s->lock);
+    struct qmsg *q = s->dn;
+    if (q) s->dn = q->next;
+    pthread_mutex_unlock(&s->lock);
+    if (!q) return 0;
+    if (msg_to_br(t, s, q->buf, NULL, 0, o) < 0) {        // read buffer too small: keep it first in line
+        pthread_mutex_lock(&s->lock);
+        q->next = s->dn;
+        if (!s->dn) s->dn_last = q;
+        s->dn = q;
+        pthread_mutex_unlock(&s->lock);
+        return 0;
+    }
+    free(q);
+    return 1;
+}
+
 static int binder_write_read(struct thr *t, struct sess *s, struct binder_write_read *bwr) {
     if (g_verbose) glog("binder: WR вход tid=%d запись=%llu чтение=%llu", gettid(),
                         (unsigned long long)bwr->write_size, (unsigned long long)bwr->read_size);
@@ -3000,6 +3053,8 @@ static int binder_write_read(struct thr *t, struct sess *s, struct binder_write_
         // (0x7206 = BR_TRANSACTION_COMPLETE), а следом system_server и zygote.
         // Измерено на телефоне 2026-08-26, сразу после «System now ready».
         uint16_t ty = ((struct sb_hdr *)msg)->type;
+        // A death notice must not get in front of our own completion (or DEAD_REPLY): hold it.
+        if (is_death_msg(msg) && death_hold(s, msg, (size_t)n) == 0) continue;
         if ((ty == SB_R_TRANSACTION || ty == SB_R_REPLY) && t->completes > 0) {
             if (nfds == 0) { dq_push(t, msg, (size_t)n); continue; }
             // С описателями отложить нельзя (они уже у нас на руках и в
@@ -3069,6 +3124,7 @@ static int binder_write_read(struct thr *t, struct sess *s, struct binder_write_
     // ожидание с потолком: иначе он встанет навсегда, а с ним и вся система.
     const int rescue = rescue_possible(t);
     while (o.len == 0) {
+        if (death_deliver(t, s, &o)) break;
         struct sb_hdr wh = { .len = sizeof wh, .type = SB_WAIT,
                               .tid = (uint32_t)gettid(), .flags = SB_F_MAGIC };
         waited = 1;
@@ -3195,6 +3251,7 @@ static int binder_write_read(struct thr *t, struct sess *s, struct binder_write_
         from_daemon = 1;
         if (g_verbose) glog("binder: WR получено сообщение тип=%u (%d байт, ещё=%d)",
                             ((struct sb_hdr *)msg)->type, n, more);
+        if (is_death_msg(msg) && death_hold(s, msg, (size_t)n) == 0) continue;   // delivered above, if eligible
         if (msg_to_br(t, s, msg, fds, nfds, &o) < 0) {
             dq_push(t, msg, (size_t)n);               // отдадим следующим вызовом
             break;

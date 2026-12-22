@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Guardar en una máquina virtual</string>
+    <string name="share_header_one">«%1$s» se guardará en la tarjeta SD de la VM que elijas.</string>
+    <string name="share_header_many">%1$d archivos se guardarán en la tarjeta SD de la VM que elijas.</string>
+    <string name="share_vm_id">ID: %1$s</string>
+    <string name="share_no_vms">Aún no hay máquinas virtuales. Primero importa un firmware en AEmulator Plus.</string>
+    <string name="share_no_files">No hay ningún archivo que guardar.</string>
+    <string name="share_choose_folder">Tarjeta SD · %1$s</string>
+    <string name="share_save_here">Guardar aquí</string>
+    <string name="share_saving">Guardando…</string>
+    <string name="share_saved_one">«%1$s» guardado en %2$s</string>
+    <string name="share_saved_many">%1$d archivos guardados en %2$s</string>
+    <string name="share_card_unavailable">No se puede abrir la carpeta de la tarjeta SD de esta VM. Comprueba que AEmulator Plus tenga permiso para usar el almacenamiento del teléfono.</string>
+</resources>

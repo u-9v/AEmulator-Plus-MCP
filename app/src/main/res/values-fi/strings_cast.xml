@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Suoratoista</string>
+    <string name="cast_hint">Toistetaan tämän VM:n Chromecast-vastaanottimessa. Se lataa Googlen Cast-soittimen, joten VM tarvitsee internetin. Muutkin laitteet voivat suoratoistaa siihen tavalliseen tapaan, kun ne näkevät sen.</string>
+    <string name="cast_url">Videon, äänen tai kuvan verkko-osoite</string>
+    <string name="cast_url_go">Suoratoista</string>
+    <string name="cast_file">Valitse tiedosto…</string>
+    <string name="cast_busy">Työstetään… soittimen käynnistys vastaanottimessa voi kestää</string>
+    <string name="cast_idle">Ei yhteyttä</string>
+    <string name="cast_waiting">Odotetaan, että vastaanotin alkaa kuunnella (127.0.0.1:8009)… viimeisin vastaus: %1$s</string>
+    <string name="cast_reconnect">Yhdistä</string>
+    <string name="cast_connected">Yhdistetty, mitään ei toisteta</string>
+    <string name="cast_play">Toista</string>
+    <string name="cast_pause">Keskeytä</string>
+    <string name="cast_stop">Pysäytä</string>
+    <string name="cast_volume">Äänenvoimakkuus</string>
+    <string name="cast_end">Lopeta suoratoisto</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">Palaišanas animācija</string>
+    <string name="bootanim_firmware">Programmaparatūras noklusējums</string>
+    <string name="bootanim_custom">Pielāgots zip (%1$s), izmantos no nākamās palaišanas</string>
+    <string name="bootanim_choose">Importēt bootanimation.zip…</string>
+    <string name="bootanim_hint">Zip tiek instalēts kā bootanimation.zip vietā, kur to meklē Android, un tiek izmantota standarta palaišanas animācijas programma neatkarīgi no tā, ko programmaparatūra parasti palaiž (samsungani, playlogos1).</string>
+    <string name="bootanim_bad_zip">Šī nav palaišanas animācija: %1$s</string>
+</resources>

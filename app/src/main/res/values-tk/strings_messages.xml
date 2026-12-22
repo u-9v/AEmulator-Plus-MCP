@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: MBR içinde ulgam bölümi ýok</string>
     <string name="warn_arm64">64-bit firmware: diňe 32-bit ARM goldanýar.</string>
     <string name="warn_no_healthd">Ýükleniş meýilnamasynda healthd ýok (/sbin/healthd ýok; importda ramdisk geçirildimi?): system_server BatteryService-de duralar.</string>
+    <string name="imp_castos_missing_library">CastOS: %1$s ýok. boot.img ramdisk-inde glibc we libc++ bolmaly: şu ulgama degişli boot.img ulanyň.</string>
+    <string name="vmfail_castos_program_exited">CastOS ýüklenme animasiýasy şowsuz boldy (kod %1$s). VM žurnal bukjasyndaky boot_animation žurnalyna serediň.</string>
 </resources>

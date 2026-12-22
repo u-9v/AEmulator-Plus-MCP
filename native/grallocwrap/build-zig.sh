@@ -63,6 +63,10 @@ for k in 26 27 28 29 30 31; do
   sel $k && build arm32 n64-$k 'vendor#lib#hw#gralloc.default.so'
 done
 sel 23 && build arm32 n64-23 'system#lib#hw#gralloc.default.so' -DNOTE_FB_USAGE '-DREAL_DIR="/system"'
+# Android 16 firmware with no 64-bit side (Wear OS): without the note SurfaceFlinger's frame stays on the host and the screen is black
+sel 36 && build arm32 n64-36/arm32 'vendor#lib#hw#gralloc.default.so'
+# (Android 13 too: its hwc2fb module shows the host's frame only for a buffer with the note)
+sel 33 && build arm32 n64-33/arm32 'vendor#lib#hw#gralloc.default.so'
 # x86-64 guests
 sel common-x86_64 && build x64 common-x86_64 'vendor#lib64#hw#gralloc.default.so'
 sel 30/x86_64 && build x64 n64-30/x86_64 'vendor#lib64#hw#gralloc.default.so'

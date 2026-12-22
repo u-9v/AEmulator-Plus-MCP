@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_cast">Трансляция</string>
+    <string name="cast_hint">Ушул VMдин Chromecast кабылдагычында ойнотулат. Ал Cast медиа ойноткучун Google\'дан жүктөйт, ошондуктан VMге интернет керек. Башка түзмөктөр да аны көргөндөн кийин адаттагыдай трансляциялай алат.</string>
+    <string name="cast_url">Видеонун, аудионун же сүрөттүн веб-дареги</string>
+    <string name="cast_url_go">Трансляциялоо</string>
+    <string name="cast_file">Файл тандоо…</string>
+    <string name="cast_busy">Аткарылууда… кабылдагычтын ойноткучту ишке киргизиши бир аз убакыт алышы мүмкүн</string>
+    <string name="cast_idle">Туташкан эмес</string>
+    <string name="cast_waiting">Кабылдагычтын уга башташы күтүлүүдө (127.0.0.1:8009)… акыркы жооп: %1$s</string>
+    <string name="cast_reconnect">Туташуу</string>
+    <string name="cast_connected">Туташты, эч нерсе ойнотулуп жаткан жок</string>
+    <string name="cast_play">Ойнотуу</string>
+    <string name="cast_pause">Тындыруу</string>
+    <string name="cast_stop">Токтотуу</string>
+    <string name="cast_volume">Үн деңгээли</string>
+    <string name="cast_end">Трансляцияны токтотуу</string>
+</resources>

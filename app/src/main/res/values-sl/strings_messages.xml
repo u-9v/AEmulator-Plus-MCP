@@ -237,4 +237,6 @@
     <string name="imp_no_system_partition_in_mbr">%1$s: v MBR ni sistemske particije</string>
     <string name="warn_arm64">64-bitna vdelana programska oprema: podprt je le 32-bitni ARM.</string>
     <string name="warn_no_healthd">V načrtu zagona ni healthd (/sbin/healthd manjka; ramdisk preskočen pri uvozu?): system_server se bo ustavil v BatteryService.</string>
+    <string name="imp_castos_missing_library">CastOS: manjka %1$s. Ramdisk v boot.img mora vsebovati glibc in libc++: uporabite boot.img, ki pripada temu sistemu.</string>
+    <string name="vmfail_castos_program_exited">Zagonska animacija CastOS ni uspela (koda %1$s). Glejte dnevnik boot_animation v mapi dnevnikov VM.</string>
 </resources>

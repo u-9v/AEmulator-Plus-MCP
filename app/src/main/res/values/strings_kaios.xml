@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added for AEmulator Plus, 2026-12-21: KaiOS (see core/KaiOs.kt) -->
+<resources>
+    <string name="nav_soft_left">Left soft key</string>
+    <string name="nav_soft_right">Right soft key</string>
+</resources>

@@ -10,15 +10,13 @@
     <string name="submit_rom_version">Verze ROM</string>
     <string name="submit_device">Zařízení</string>
     <string name="submit_url">URL ke stažení</string>
-    <string name="submit_size_mb">Velikost souboru v MB (volitelné)</string>
     <string name="submit_emulator">Verze emulátoru (volitelné)</string>
     <string name="submit_by">Vaše jméno</string>
     <string name="submit_notes">Poznámky (volitelné)</string>
     <string name="submit_send">Odeslat</string>
     <string name="submit_required">Povinné</string>
     <string name="submit_bad_url">Zadejte platný odkaz http(s)</string>
-    <string name="submit_bad_size">Zadejte číslo, 0 nebo více</string>
-    <string name="submit_success">Děkujeme! Vaše ROM byla odeslána a po kontrole se objeví v katalogu.</string>
+    <string name="submit_success">Děkujeme! Vaše ROM byla odeslána a po kontrole se objeví v katalogu.\n\nZpracování příspěvku trvá až 48 hodin.</string>
     <string name="submit_another">Odeslat další</string>
     <string name="submit_close">Zavřít</string>
     <string name="submit_categories_failed">Kategorie se nepodařilo načíst: %1$s</string>
@@ -33,4 +31,5 @@
     <string name="catalog_submitted_by">Odeslal(a): %1$s</string>
     <string name="submit_not_direct_title">Vyžaduje se přímý odkaz</string>
     <string name="submit_not_direct_text">Příspěvky musí být přímé odkazy ke stažení souboru ROM. Odkazy na webové stránky nebo na servery, které nejprve otevřou stránku, se nepřijímají.\n\nDoporučené místo pro nahrávání je archive.org.</string>
+    <string name="submit_android_version">Verze Androidu (nepovinné)</string>
 </resources>

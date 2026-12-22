@@ -51,4 +51,5 @@
     <string name="vi_spen_toggle">מצב S-Pen</string>
     <string name="m_scale_1x_on">שימוש בגודל פיקסל 1×</string>
     <string name="m_scale_1x_off">התאמת המסך לחלון</string>
+    <string name="nav_lock">נעילה</string>
 </resources>

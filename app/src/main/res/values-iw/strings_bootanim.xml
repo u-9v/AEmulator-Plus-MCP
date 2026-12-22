@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bootanim_title">הנפשת אתחול</string>
+    <string name="bootanim_firmware">ברירת המחדל של הקושחה</string>
+    <string name="bootanim_custom">קובץ zip מותאם אישית (%1$s), בשימוש מההפעלה הבאה</string>
+    <string name="bootanim_choose">ייבוא bootanimation.zip…</string>
+    <string name="bootanim_hint">קובץ ה-zip מותקן בשם bootanimation.zip במקום ש-Android מחפש אותו, ונעשה שימוש בתוכנת הנפשת האתחול הרגילה, בלי קשר למה שהקושחה מפעילה בדרך כלל (samsungani,‏ playlogos1).</string>
+    <string name="bootanim_bad_zip">זו לא הנפשת אתחול: %1$s</string>
+</resources>

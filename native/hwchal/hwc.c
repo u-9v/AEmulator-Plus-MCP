@@ -427,7 +427,11 @@ static int hwc_set_cursor_position_async(struct hwc *d, int disp, int x, int y) 
 static int hwc_get_configs(struct hwc *d, int disp, uint32_t *configs, size_t *n) {
     (void)d;
     if (disp) return -22;
-    if (*n) { configs[0] = 0; *n = 1; }
+    /* Modified for AEmulator Plus (2026-12-21): *n is the capacity on entry and the count on exit. A caller that asks with a
+     * capacity of 0 (to learn the count) got 0 configs back, and Huawei's SurfaceFlinger (EMUI 9) then logged
+     * "setRogSizeInternal: Attempt to set active config = 0 for display with 0 configs" for ever: black screen.
+     * The one config is always reported. */
+    if (n) { if (*n && configs) configs[0] = 0; *n = 1; }
     return 0;
 }
 static int hwc_get_attributes(struct hwc *d, int disp, uint32_t config, const uint32_t *attrs, int32_t *values) {

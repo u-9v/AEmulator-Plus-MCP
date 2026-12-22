@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m_radio">Ռադիո և SIM քարտ</string>
+    <string name="radio_off">Այս հեռախոսը էմուլացված ռադիո չունի․ այն անջատված է VM-ի կարգավորումներում (Ռադիո), կամ Firefox OS-ը դեռ չի գործարկվել։</string>
+    <string name="radio_sim">SIM քարտ</string>
+    <string name="radio_sim_ready">Տեղադրված է և պատրաստ</string>
+    <string name="radio_sim_absent">SIM քարտ չկա</string>
+    <string name="radio_sim_pin">Կողպված է, խնդրում է PIN (1234)</string>
+    <string name="radio_sim_puk">Արգելափակված է, խնդրում է PUK (12345678)</string>
+    <string name="radio_signal">Ազդանշան՝ %1$d 31-ից</string>
+    <string name="m_call_hangup">Զանգողն անջատում է</string>
+    <string name="m_call_no_call">Զանգ չկա</string>
+    <string name="m_call_not_ready">Հեռախոսը հիմա չի կարող զանգ ընդունել․ ռադիոն անջատված է, օգտագործելի SIM քարտ չկա, կամ Firefox OS-ը դեռ չի միացել մոդեմին</string>
+</resources>

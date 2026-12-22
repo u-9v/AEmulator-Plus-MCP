@@ -96,8 +96,8 @@ data class VmSettings(
     val vibration: Boolean = true,
     val hostBattery: Boolean = true,
     val folderShare: Boolean = false,
-    /** Explicit host-camera opt-in; applies at the next full VM boot. */
-    val camera: Boolean = false,
+    /** Host camera; on by default since 2026-12-18 (it cannot crash the guest, unlike GPS and Bluetooth); applies at the next full VM boot. */
+    val camera: Boolean = true,
     /** Added for AEmulator Plus, 2026-12-03: host camera passthrough specs, see [CameraSpec.encode]; blank = everything the host offers. */
     val cameraSpec: String = "",
     /** Explicit host-microphone opt-in (guest app records from the phone microphone); applies at the next full VM boot. */
@@ -149,6 +149,15 @@ data class VmSettings(
     val skinResolution: Boolean = false,
     /** Splash screen: "" = the app settings' default, "none", or a picture in the machine's folder (see [SplashScreens]). */
     val splash: String = "",
+    /** Custom boot animation: "" = the firmware's own, or a zip in the machine's folder (see [CustomBootAnimation]). */
+    val bootAnim: String = "",
+    /**
+     * Added for AEmulator Plus X (2026-12-17): where the screenshots of this machine are saved (see [ScreenshotDest]).
+     * "" = as the app settings say (see [CaptureLocation]), "card" = the machine's own card folder, "none" = not saved,
+     * "machine" = the machine's own folder inside the app, "public" = the phone's "Pictures/AEmulator",
+     * anything else = a folder under the phone's "Pictures".
+     */
+    val screenshotDir: String = ScreenshotDest.DEFAULT,
     /** Size the VM display at exact 1:1 physical pixels (from width x height) when it fits in the window, shrinking proportionally if smaller space is available. */
     val scale1x: Boolean = false,
     val skipSetupWizard: Boolean = false,
@@ -181,14 +190,17 @@ data class VmSettings(
     val ramType: String = "",
     /** emulate the radio (RIL); off = tablet-like firmware without telephony */
     val radio: Boolean = true,
-    /** hardware 32-bit (AArch32 EL0) bypass without translator on supported CPUs */
-    val native32: Boolean = false,
     /**
      * A 32-bit-only firmware of Android 8.0+ (armeabi-v7a, e.g. Wear OS 9) runs on the native arm64 engine with qemu-arm
      * translating its programs. The universal engine's binder daemon speaks binder protocol 7, but 8.0+ userspace
      * wants 8 (the 64-bit binder structs): servicemanager exits at once and nothing else comes up.
      */
     val translate32: Boolean = true,
+    /**
+     * Added for AEmulator Plus (2026-12-21): run 32-bit ARM programs of the native engine with the experimental A32 JIT
+     * ([GuestArch.ARM_A32_JIT]) instead of libqemu_arm.so. On by default since 2026-12-22; applies at the next start.
+     */
+    val a32Jit: Boolean = true,
     /** IMEI reported by the fake modem; blank = default sample IMEI */
     val imei: String = "",
     /** ro.serialno / ro.boot.serialno reported to the guest; blank = default sample serial */
@@ -326,7 +338,7 @@ data class VmSettings(
         .put("dexEmulation", dexEmulation).put("dexConnected", dexConnected).put("dexConnectionType", dexConnectionType)
         .put("desktopModeEmulation", desktopModeEmulation).put("desktopModeEnabled", desktopModeEnabled)
         .put("mouse", mouse).put("keyboard", keyboard).put("keypad", keypad).put("spen", spen).put("xperiaPlay", xperiaPlay).put("gamepad", gamepad)
-        .put("keepScreenOn", keepScreenOn).put("showLed", showLed).put("native32", native32).put("translate32", translate32).put("mtMode", mtMode).put("legacyEngine", legacyEngine)
+        .put("keepScreenOn", keepScreenOn).put("showLed", showLed).put("translate32", translate32).put("a32Jit", a32Jit).put("mtMode", mtMode).put("legacyEngine", legacyEngine)
         .put("vibration", vibration)
         .put("hostBattery", hostBattery)
         .put("folderShare", folderShare)
@@ -341,7 +353,7 @@ data class VmSettings(
         .put("hwCodec", hwCodec)
         .put("sfTombstone", sfTombstone)
         .put("rootMethod", rootMethod.id)
-        .put("motionSensors", motionSensors).put("disableSensors", disableSensors).put("guestNavBar", guestNavBar).put("gyroLock", gyroLock).put("hostResolution", hostResolution).put("skinResolution", skinResolution).put("splash", splash).put("scale1x", scale1x)
+        .put("motionSensors", motionSensors).put("disableSensors", disableSensors).put("guestNavBar", guestNavBar).put("gyroLock", gyroLock).put("hostResolution", hostResolution).put("skinResolution", skinResolution).put("splash", splash).put("bootAnim", bootAnim).put("screenshotDir", ScreenshotDest.normalize(screenshotDir)).put("scale1x", scale1x)
         .apply { if (skinId != null) put("skinId", skinId) }
         .put("skipSetupWizard", skipSetupWizard)
         .put("disableGoogleApps", disableGoogleApps)
@@ -645,6 +657,8 @@ data class VmSettings(
                 skinId = o.optString("skinId", "").trim().takeIf { it.isNotEmpty() && it.length <= 80 },
                 skinResolution = o.optBoolean("skinResolution", false),
                 splash = o.optString("splash", "").takeIf { it == SplashScreens.NONE || SplashScreens.isOwnFile(it) }.orEmpty(),
+                bootAnim = o.optString("bootAnim", "").takeIf { CustomBootAnimation.isOwnFile(it) }.orEmpty(),
+                screenshotDir = ScreenshotDest.normalize(o.optString("screenshotDir", d.screenshotDir)),
                 scale1x = o.optBoolean("scale1x", false),
                 skipSetupWizard = o.optBoolean("skipSetupWizard", d.skipSetupWizard),
                 disableGoogleApps = o.optBoolean("disableGoogleApps", false),
@@ -670,8 +684,8 @@ data class VmSettings(
                 screenDiagonal10 = DisplaySpoof.sanitizeDiagonal10(o.optInt("screenDiagonal10", 0)),
                 hdr = HdrSupport.parse(o.optString("hdr", ""))?.id ?: "",
                 radio = o.optBoolean("radio", true),
-                native32 = o.optBoolean("native32", false),
                 translate32 = o.optBoolean("translate32", true),
+                a32Jit = o.optBoolean("a32Jit", true),
                 imei = o.optString("imei", ""),
                 serial = cleanSerial(o.optString("serial", "")),
                 bootProps = cleanBootProps(o.optString("bootProps", "")),
@@ -849,7 +863,7 @@ data class GuestImage(
     /** Export-author note: consumed only after a reported, stable normal boot. */
     val oneTimeNote: String = "",
 ) {
-    val displayVersion: String get() = (if (CastOs.isSkin(skin)) skin else "Android $release (API $api)") + if (buildId.isNotBlank()) " (Build $buildId)" else ""
+    val displayVersion: String get() = (if (CastOs.isSkin(skin) || UbuntuTouch.isSkin(skin)) skin else "Android $release (API $api)") + if (buildId.isNotBlank()) " (Build $buildId)" else ""
 
     /** True when the guest runs without any sensors (the user's choice, else automatic; see [SensorHalApi.sensorsOff]). */
     val sensorsOff: Boolean get() = sensorsOff(settings)
