@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Bí linn ar Telegram</string>
+    <string name="telegram_notice_text">Tá cainéal agus comhrá oifigiúil Telegram againn anois! Lean na nuashonruithe agus tuairiscigh aon fhabhtanna ansin.</string>
+    <string name="telegram_notice_join">Bí páirteach</string>
+</resources>

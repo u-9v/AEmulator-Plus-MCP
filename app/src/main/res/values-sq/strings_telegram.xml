@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Na u bashkoni në Telegram</string>
+    <string name="telegram_notice_text">Tani kemi një kanal dhe një bisedë zyrtare në Telegram! Ndiqni përditësimet dhe raportoni atje gabimet që gjeni.</string>
+    <string name="telegram_notice_join">Bashkohu</string>
+</resources>

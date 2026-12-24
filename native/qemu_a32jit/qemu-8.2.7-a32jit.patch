@@ -21,13 +21,25 @@
      }
  }
  
+@@ -763,6 +770,10 @@
+             prot = (prot & ~PAGE_EXEC) | PAGE_READ;
+         }
+         mprotect((void *)g2h_untagged(start), len, prot & PAGE_BITS);
++#ifdef TARGET_ARM
++        /* code rewritten without cacheflush: a32jit write-protected the page when it translated from it */
++        aemu_jit_invalidate(start, start + len - 1);
++#endif
+     }
+     mmap_unlock();
+ 
 --- a/hw/core/cpu-common.c
 +++ b/hw/core/cpu-common.c
-@@ -84,6 +84,9 @@
+@@ -84,6 +84,10 @@
  void cpu_exit(CPUState *cpu)
  {
      qatomic_set(&cpu->exit_request, 1);
 +    if (cpu->aemu_irq) {
++        smp_wmb();    /* exit_request first: the run loop clears the flag, then reads exit_request */
 +        qatomic_set(cpu->aemu_irq, 1);             /* a32jit: leave the generated code */
 +    }
      /* Ensure cpu_exec will see the exit request after TCG has exited.  */
@@ -70,7 +82,7 @@
 +#endif
 --- /dev/null
 +++ b/linux-user/arm/aemu-jit.c
-@@ -0,0 +1,332 @@
+@@ -0,0 +1,346 @@
 +/* Added for AEmulator Plus, 2026-12-21. GPL-2.0-or-later.
 + *
 + * Runs ARM32 guest code with a32jit while QEMU keeps doing everything else (system calls, signals, memory map, threads).
@@ -78,6 +90,8 @@
 + * code, and translating it again in each of them is slower than TCG. Invalidation patches single branches, which is safe
 + * while other threads run; the cache is only emptied with every thread stopped. Whatever the JIT cannot do
 + * is executed one instruction at a time by TCG, which also raises the proper exception for undefined instructions.
++ * A thread in a mode the JIT has no translation for (big-endian data after SETEND BE, VFP short vectors) runs on TCG
++ * until a system call or signal after it has left that mode.
 + *
 + * Environment: AEMU_JIT=0 turns it off; AEMU_JIT_LOG=1 reports the fallbacks.
 + */
@@ -90,6 +104,7 @@
 +#include "cpu.h"
 +#include "hw/core/cpu.h"
 +#include "exec/cpu-all.h"
++#include "exec/translate-all.h"
 +#include "aemu-jit.h"
 +#include "a32jit/a32jit.h"
 +
@@ -128,13 +143,18 @@
 +    return enabled;
 +}
 +
++/* Called with the mmap lock held (a32jit_set_code_lock). */
 +static int fetch_hook(uint32_t pc)
 +{
 +    if (pc >= 0xffff0000u) {
 +        return A32_EXIT_KTRAP;                      /* kuser helpers: cpu_loop emulates them */
 +    }
 +    int need = PAGE_VALID | PAGE_EXEC;
-+    return (page_get_flags(pc) & need) == need ? 0 : A32_EXIT_PREFETCH;
++    if ((page_get_flags(pc) & need) != need) {
++        return A32_EXIT_PREFETCH;
++    }
++    page_protect(pc);                               /* as TCG does: a write now faults and drops the translations */
++    return 0;
 +}
 +
 +static void ctx_free(void *p)
@@ -151,6 +171,7 @@
 +    if (j) {
 +        a32jit_set_shared(j, 1);
 +        a32jit_set_fetch_hook(j, fetch_hook);
++        a32jit_set_code_lock(j, mmap_lock, mmap_unlock);
 +        __atomic_store_n(&jit, j, __ATOMIC_RELEASE);
 +    }
 +}
@@ -327,12 +348,17 @@
 +    return excp < 0 ? EXCP_INTERRUPT : excp;
 +}
 +
++static bool needs_tcg(CPUARMState *env)
++{
++    return (env->uncached_cpsr & CPSR_E) || env->vfp.vec_len || env->vfp.vec_stride;
++}
++
 +int aemu_jit_exec(CPUState *cpu)
 +{
 +    CPUARMState *env = cpu_env(cpu);
 +    current_cpu = cpu;              /* cpu_exec() normally sets this; system calls and exclusive sections need it */
 +    Ctx *c = ctx_get(cpu);
-+    if (!c) {                                           /* out of memory for a code cache: stay correct */
++    if (!c || needs_tcg(env)) {                         /* no code cache, or a mode without translation: stay correct */
 +        cpu_exec_start(cpu);
 +        int r = cpu_exec(cpu);
 +        cpu_exec_end(cpu);
@@ -461,7 +487,20 @@
  #include "qemu/error-report.h"
  #include "target_signal.h"
  #include "accel/tcg/debuginfo.h"
-@@ -557,6 +560,14 @@
+@@ -549,6 +552,12 @@
+     GET_FEATURE_ID(aa32_bf16, ARM_HWCAP_ARM_ASIMDBF16);
+     GET_FEATURE_ID(aa32_i8mm, ARM_HWCAP_ARM_I8MM);
+ 
++    /* AEmulator Plus: not translated by a32jit, so not advertised under it (as HWCAP2 below) */
++    if (aemu_jit_enabled()) {
++        hwcaps &= ~(uint32_t)(ARM_HWCAP_ARM_FPHP | ARM_HWCAP_ARM_ASIMDHP | ARM_HWCAP_ARM_ASIMDDP |
++                              ARM_HWCAP_ARM_ASIMDFHM | ARM_HWCAP_ARM_ASIMDBF16 | ARM_HWCAP_ARM_I8MM);
++    }
++
+     return hwcaps;
+ }
+ 
+@@ -557,6 +566,14 @@
      ARMCPU *cpu = ARM_CPU(thread_cpu);
      uint64_t hwcaps = 0;
  
@@ -594,7 +633,7 @@
      default:
          qemu_log_mask(LOG_UNIMP, "Unsupported prctl: " TARGET_ABI_FMT_ld "\n",
                        option);
-@@ -11088,6 +11106,43 @@
+@@ -11098,6 +11116,43 @@
          /* NOTE: the flock constant seems to be the same for every
             Linux platform */
          return get_errno(safe_flock(arg1, arg2));

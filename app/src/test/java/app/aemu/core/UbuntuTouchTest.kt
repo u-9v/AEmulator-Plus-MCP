@@ -261,4 +261,83 @@ class UbuntuTouchTest {
         assertEquals(listOf("ut_sysbus", "ut_sessionbus", "ut_accounts", UbuntuTouch.UNITY8_SERVICE), names)
         assertEquals(listOf("/usr/bin/unity8", "--mode=full-shell"), UbuntuTouch.unity8Services().last().argv)
     }
+
+    @Test fun touchScreenIsDescribedForUdevWithRelativeLinks() {
+        val r = tmp.newFolder()
+        UbuntuTouch.prepareTouchInput(r, 540, 960)
+        UbuntuTouch.prepareTouchInput(r, 540, 960)   // every boot calls it again
+        assertTrue(File(r, "dev/input/event0").isFile)
+        assertEquals("13:64\n", File(r, "sys/dev/char/13:64/dev").readText())
+        assertTrue(File(r, "run/udev/data/c13:64").readText().contains("E:ID_INPUT_TOUCHSCREEN=1"))
+        for (l in listOf("sys/dev/char/13:64", "sys/class/input/event0", "sys/class/input/input0"))
+            assertTrue(l, !java.nio.file.Files.readSymbolicLink(File(r, l).toPath()).isAbsolute)
+    }
+
+    @Test fun touchShimIsInstalledWhereTheEnvironmentPreloadsIt() {
+        val r = tmp.newFolder()
+        UbuntuTouch.installTouchShim(r, "so".byteInputStream())
+        assertEquals("so", File(r, UbuntuTouch.TOUCH_SHIM.removePrefix("/")).readText())
+    }
+
+    @Test fun batteryPanelIsMovedOutOnce() {
+        val r = tmp.newFolder()
+        val f = File(r, "usr/share/ubuntu/settings/system/battery.settings")
+        f.parentFile!!.mkdirs(); f.writeText("{}")
+        assertTrue(UbuntuTouch.disableBatteryPanel(r))
+        assertTrue(!f.exists() && File(r, "opt/aemu-ut/disabled/battery.settings").isFile)
+        assertTrue(!UbuntuTouch.disableBatteryPanel(r))
+    }
+
+    @Test fun homeFoldersExistAndOnlyTheEmptyWizardMarkerGoes() {
+        val r = tmp.newFolder()
+        val empty = File(r, "tmp/.config/ubuntu-system-settings/wizard-has-run").apply { parentFile?.mkdirs(); createNewFile() }
+        val real = File(r, "data/.config/ubuntu-system-settings/wizard-has-run").apply { parentFile?.mkdirs(); writeText("16.04") }
+        UbuntuTouch.prepareHomes(r)
+        assertTrue(!empty.exists() && real.isFile)
+        for (d in listOf("data/.config/dconf", "data/.cache", "data/.local/share")) assertTrue(d, File(r, d).isDirectory)
+    }
+
+    @Test fun emptyStandInsLeaveDevButRealEntriesStay() {
+        val r = tmp.newFolder()
+        val dev = File(r, "dev").apply { mkdirs() }
+        for (n in listOf("urandom", "null", "zero")) File(dev, n).createNewFile()
+        File(dev, "__properties__").writeText("x")
+        File(dev, "input").mkdirs(); File(dev, "input/event0").createNewFile()
+        java.nio.file.Files.createSymbolicLink(File(dev, "ptmx").toPath(), java.nio.file.Paths.get("pts/ptmx"))
+        assertEquals(4, UbuntuTouch.prepareDevNodes(r))
+        assertTrue(!File(dev, "urandom").exists())
+        assertTrue(File(dev, "__properties__").isFile && File(dev, "input/event0").isFile)
+        assertEquals(0, UbuntuTouch.prepareDevNodes(r))
+    }
+
+    @Test fun theScreenFileHasTheSizeOfTwoPages() {
+        val r = tmp.newFolder()
+        assertEquals(540L * 1170 * 8, UbuntuTouch.prepareFramebuffer(r, 540, 1170).length())
+        assertEquals(1170L * 540 * 8, UbuntuTouch.prepareFramebuffer(r, 1170, 540).length())
+    }
+
+    @Test fun theBusesUseTheirOwnConfigurations() {
+        val r = tmp.newFolder()
+        UbuntuTouch.writeBusConfigs(r)
+        for (s in UbuntuTouch.unity8Services().take(2)) {
+            val conf = File(r, s.argv[1].removePrefix("--config-file=/")).readText()
+            assertTrue(conf.contains("<allow_anonymous/>"))
+            assertTrue(!conf.contains("<user>"))
+        }
+    }
+
+    @Test fun thePreloadIsListedOnceForTheGuestLoader() {
+        val r = tmp.newFolder()
+        File(r, "etc").mkdirs(); File(r, "etc/ld.so.preload").writeText("/lib/other.so\n")
+        repeat(2) { UbuntuTouch.installTouchShim(r, "so".byteInputStream()) }
+        assertEquals("/lib/other.so\n${UbuntuTouch.TOUCH_SHIM}\n", File(r, "etc/ld.so.preload").readText())
+    }
+
+    @Test fun homeFoldersAreCreatedThroughTheDanglingDataLink() {
+        val r = tmp.newFolder()
+        java.nio.file.Files.createSymbolicLink(File(r, "data").toPath(), java.nio.file.Paths.get("android/data"))
+        UbuntuTouch.prepareHomes(r)
+        assertTrue(File(r, "android/data/.config/ubuntu-system-settings").isDirectory)
+        assertTrue(File(r, "data/.config/dconf").isDirectory)
+    }
 }

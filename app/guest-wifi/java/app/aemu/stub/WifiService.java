@@ -139,6 +139,13 @@ final class WifiService extends Binder {
 
     private long lastKick;
 
+    /** The framework's own "wifi" binder, seen by the watcher before it took the name back; null until then. */
+    private volatile IBinder framework;
+
+    void setFramework(IBinder b) {
+        framework = b;
+    }
+
     /**
      * A Wi-Fi screen scans (it just opened or is refreshing); not tied to the state queries, which the broadcasts themselves trigger. The framework's own Wi-Fi stack, which has no radio, keeps sending
      * "disabled" and "not connected" broadcasts that such a screen follows, so ours are sent again right away (and once more a
@@ -503,6 +510,10 @@ final class WifiService extends Binder {
         Refl.setField(r, "frequency", Integer.valueOf(frequency));
         if (Refl.SDK >= 30) Refl.setField(r, "wifiStandard", Integer.valueOf(standard));
         Refl.setField(r, "timestamp", Long.valueOf(SystemClock.elapsedRealtime() * 1000L));
+        // 2026-12-24: never null. ScanResult.getInformationElements() (11+) does Arrays.asList() on the field; MIUI's
+        // network policy service calls it on every STATE_CHANGE and the NPE took system_server down.
+        Class<?> ie = Refl.cls("android.net.wifi.ScanResult$InformationElement");
+        if (ie != null) Refl.setField(r, "informationElements", java.lang.reflect.Array.newInstance(ie, 0));
         if (ssid != null) Refl.setField(r, "wifiSsid", ssid);
         return r;
     }
@@ -629,7 +640,17 @@ final class WifiService extends Binder {
             return true;
         }
         String name = names.get(Integer.valueOf(code));
-        if (name == null) return super.onTransact(code, data, reply, flags);
+        if (name == null) {
+            // 2026-12-24: a vendor's own code on "wifi" (Huawei's HwInnerWifiManagerImpl, served by HwWifiService.onTransact).
+            // Unanswered, the caller reads an empty reply ("bad array lengths" in system_server). The framework's own service
+            // knows these codes, so it gets the call.
+            IBinder own = framework;
+            if (own != null && code >= IBinder.FIRST_CALL_TRANSACTION && code <= IBinder.LAST_CALL_TRANSACTION) {
+                data.setDataPosition(0);
+                return own.transact(code, data, reply, flags);
+            }
+            return super.onTransact(code, data, reply, flags);
+        }
         try {
             data.enforceInterface(DESCRIPTOR);
             handle(name, data, reply);

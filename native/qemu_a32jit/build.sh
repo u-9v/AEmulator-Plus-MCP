@@ -36,6 +36,7 @@ meson setup _b --cross-file ../cross.ini --prefix="$P" --libdir=lib --default-li
 meson install -C _b
 cd ../qemu-8.2.7
 patch -p1 -N < "$HERE/qemu-8.2.7-a32jit.patch"
+patch -p1 -N < "$HERE/qemu-8.2.7-proc-stat-threads.patch"
 mkdir -p linux-user/arm/a32jit
 cp "$HERE"/jit/a32jit.c "$HERE"/jit/a32jit.h "$HERE"/jit/a64.h "$HERE"/jit/*.inc linux-user/arm/a32jit/
 printf '#!/bin/sh\nPKG_CONFIG_LIBDIR=%s/lib/pkgconfig exec pkg-config --static "$@"\n' "$P" > ../aarch64-pkg-config

@@ -495,6 +495,14 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
     }
 
     @SuppressLint("ClickableViewAccessibility")
+    /**
+     * Ubuntu Touch: its shell is worked by swipes that begin within a few pixels of the screen's edge, which a finger hardly hits on a
+     * picture with bars beside it (and the phone's own edge gestures take the screen's edge). A finger that goes down near an edge of the
+     * guest's screen is reported as going down on it; where it moves afterwards is reported as it is.
+     */
+    var edgeAssist = false
+    private fun toEdge(v: Int, size: Int): Int = if (!edgeAssist) v else if (v < EDGE_REACH) 0 else if (v >= size - EDGE_REACH) size - 1 else v
+
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val inp = input ?: return false
         poke()
@@ -562,7 +570,10 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
         val pts = ArrayList<InputService.P>(e.pointerCount)
         for (i in 0 until e.pointerCount) {
             if (up || i == gone) continue
-            pts.add(InputService.P(e.getPointerId(i), gx(e.getX(i)), gy(e.getY(i))))
+            val down = act == MotionEvent.ACTION_DOWN
+            val px = gx(e.getX(i))
+            val py = gy(e.getY(i))
+            pts.add(InputService.P(e.getPointerId(i), if (down) toEdge(px, w) else px, if (down) toEdge(py, h) else py))
         }
         inp.touch(pts, act != MotionEvent.ACTION_MOVE)
         return true
@@ -595,6 +606,8 @@ class GuestScreen(ctx: Context, val w: Int, val h: Int) : View(ctx) {
     /** The guest touch coordinates of the point at fractions ([fx], [fy]) of this view, where a real finger there would be reported (null before the view has a size). */
     fun guestPoint(fx: Float, fy: Float): Pair<Int, Int>? =
         if (width <= 0 || height <= 0) null else gx(fx.coerceIn(0f, 1f) * width) to gy(fy.coerceIn(0f, 1f) * height)
+
+    private val EDGE_REACH = 32        // guest pixels, see [edgeAssist]
 
     private fun gx(x: Float): Int {
         val tr = touchRectPx

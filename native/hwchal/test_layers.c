@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "../grallocwrap/note.h"
 #include "layers.h"
 
@@ -39,6 +40,23 @@ int main(void) {
     layer_at(c, 2, aosp)->type = L_FRAMEBUFFER;      /* no target anywhere: no size is made up */
     CHECK(find_stride(c) == 0);
     free(c);
+#ifdef __LP64__
+    /* fences: AOSP's place, and Samsung's (a rectangle count where AOSP has the fences) */
+    for (size_t n = 1; n <= 4; n++) {
+        c = make(n, 160, 0);
+        for (size_t i = 0; i < n; i++) {
+            char *l = (char *)layer_at(c, i, 160);
+            *(uint64_t *)(l + 80) = 1;                  /* visibleRegionScreen.numRects */
+            *(uint64_t *)(l + 128) = UINT64_MAX;
+        }
+        CHECK(find_fences(c, n < 2 ? aosp : 160) == 128);
+        free(c);
+        c = make(n, aosp, 0);
+        for (size_t i = 0; i < n; i++) memset(fences_of(layer_at(c, i, aosp), AOSP_FENCES), 0xff, 8);
+        CHECK(find_fences(c, aosp) == AOSP_FENCES);
+        free(c);
+    }
+#endif
     printf(bad ? "failed\n" : "ok\n");
     return bad;
 }

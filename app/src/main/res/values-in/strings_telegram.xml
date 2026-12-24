@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Gabung dengan kami di Telegram</string>
+    <string name="telegram_notice_text">Kini kami punya saluran dan grup chat resmi di Telegram! Ikuti info pembaruan dan laporkan bug yang Anda temukan di sana.</string>
+    <string name="telegram_notice_join">Gabung</string>
+</resources>

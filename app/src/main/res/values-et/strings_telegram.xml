@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Liitu meiega Telegramis</string>
+    <string name="telegram_notice_text">Meil on nüüd ametlik Telegrami kanal ja vestlus! Jälgi seal uuendusi ja teata leitud vigadest.</string>
+    <string name="telegram_notice_join">Liitu</string>
+</resources>

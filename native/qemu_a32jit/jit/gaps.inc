@@ -218,3 +218,10 @@ static int gaps_arm(T *t, uint32_t insn) {
         return smlald_core(t, rd, (insn >> 16) & 15, rm, (insn >> 8) & 15, (insn >> 5) & 1, (insn >> 6) & 1);
     return 2;
 }
+
+/* ARMv8 CRC32{B,H,W} / CRC32C{B,H,W}: the same operation in A64. A host without it (none expected) leaves them to the embedder. */
+static int crc_core(T *t, int sz, int c, int rd, int rn, int rm) {
+    if (sz == 3 || rd == 15 || rn == 15 || rm == 15 || !(getauxval(AT_HWCAP) & (1u << 7) /* HWCAP_CRC32 */)) return 0;
+    em(&t->e, 0x1AC04000u | ((uint32_t)c << 12) | ((uint32_t)sz << 10) | (rm << 16) | (rn << 5) | rd);
+    return 1;
+}

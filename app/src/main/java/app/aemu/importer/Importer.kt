@@ -142,7 +142,9 @@ class Importer(
         // boot images last (the sort is stable): they only matter once the system is known, and the progress then reads naturally
         // Added for AEmulator Plus: volumes of one split archive (x.7z.001 + x.7z.002 ...) are one file, joined before it is read
         val volumeSets = java.util.IdentityHashMap<Source, List<Source>>()
-        val ordered = groupVolumes(sources, volumeSets).sortedBy { PartitionNames.isBoot(it.name.replace('\\', '/').substringAfterLast('/')) }
+        // Ubuntu Touch: the device tarball overlays the rootfs tarball, so it comes after it (UbuntuTouchPackage)
+        val ordered = groupVolumes(sources, volumeSets).sortedBy { UbuntuTouchPackage.isDeviceTarball(it.name) }
+            .sortedBy { PartitionNames.isBoot(it.name.replace('\\', '/').substringAfterLast('/')) }
         // several loose files may hold the same partition twice (system_a.img + system_b.img, two boot.img ...): the same
         // question an archive with duplicates raises is asked here, before anything is written
         val plan = if (ordered.size > 1) planSafely { planLooseFiles(ordered) } else null
@@ -573,7 +575,10 @@ class Importer(
                     PartKind.GAPPS -> importGapps(src)
                     PartKind.EXTRA -> importExtraAt(src, p.part.mount!!)
                     PartKind.VENDOR_BOOT -> takeVendorBoot(src)
-                    PartKind.RECOVERY -> takeRecovery(streamOf(src), recoveryLabel(p.base, p.head))
+                    PartKind.RECOVERY -> recoveryLabel(p.base, p.head).let { label ->
+                        // an lz4 frame is unpacked as a stream; a plain image is read once, into an array of its own size
+                        if (label.endsWith(".lz4", true)) takeRecovery(streamOf(src), label) else takeRecovery(src, label)
+                    }
                     PartKind.BOOT -> if (ramdisk == null) applyBootImage(src, p)
                     else -> {}
                 }
@@ -583,11 +588,18 @@ class Importer(
 
     /** boot.img: the ramdisk, or the kernel version. An unnamed image whose ramdisk carries /sbin/recovery is a recovery. */
     private fun applyBootImage(src: RandomSource, p: Pick) {
-        val data = readAllFrom(src)
+        val data = readBootImage(src)
         val named = PartitionNames.isBoot(p.base, bareOk = true)
         if (p.s.role != FirmwareToolset.Role.BOOT && !named && isAndroidImage(p.head) && hasRecoveryBinary(data))
             takeRecovery(data.inputStream(), recoveryLabel(p.s.name, p.head))
         else takeBoot(data)
+    }
+
+    /** A whole boot image, without the partition padding behind a kernel-only one (64 - 192 MB of zeros on GKI devices). */
+    private fun readBootImage(src: RandomSource): ByteArray {
+        val head = ByteBuffer.allocate(minOf(src.size, 4096L).toInt()).also { src.read(0, it) }.array()
+        val used = BootImage.kernelOnlyLength(head)?.takeIf { it < src.size } ?: return readAllFrom(src)
+        return ByteBuffer.allocate(used.toInt()).also { src.read(0, it) }.array()
     }
 
     /** Paths that mark a system tree: a classic /system, or the same one a level down in a system-as-root partition. */
@@ -1597,10 +1609,17 @@ class Importer(
     /** Recovery is optional: remember the first one found, and never let a bad one abort the import. */
     private fun takeRecovery(i: InputStream, base: String) {
         runCatching {
-            val data = BootImage.stripHtcSignature((if (base.endsWith(".lz4", true))
-                ArcStreams.lz4Any(i) else i).readBytes())
-            if (recovery == null && data.size >= 512) { recovery = data; log("recovery: found $base, ${data.size shr 10} KB") }
+            keepRecovery((if (base.endsWith(".lz4", true)) ArcStreams.lz4Any(i) else i).readBytes(), base)
         }.onFailure { log("recovery: cannot read $base (${it.message}), skipped") }
+    }
+
+    private fun takeRecovery(src: RandomSource, base: String) {
+        runCatching { keepRecovery(readAllFrom(src), base) }.onFailure { log("recovery: cannot read $base (${it.message}), skipped") }
+    }
+
+    private fun keepRecovery(raw: ByteArray, base: String) {
+        val data = BootImage.stripHtcSignature(raw)
+        if (recovery == null && data.size >= 512) { recovery = data; log("recovery: found $base, ${data.size shr 10} KB") }
     }
 
     /**
@@ -2292,7 +2311,7 @@ class Importer(
                 }
                 if (!regular) continue
                 val n = e.name.removePrefix("./").trimStart('/')
-                if (n.isEmpty() || n == "TRAILER!!!") continue
+                if (n.isEmpty() || n == "TRAILER!!!" || UbuntuTouchPackage.isContainerImage(n)) continue   // not a second "system"
                 members.add(Member(n, n, e.size, idx, if (under != null) a.bytesRead else -1L))
             }
         }
@@ -3468,6 +3487,8 @@ class Importer(
             // дерево rootfs целиком (system/, data/, dev/, …)
             if (fullRoot == null && ((n == "system" && !e.isFile) || n.startsWith("system/") || n.startsWith("init.rc") || n.startsWith("default.prop"))) fullRoot = true
             when {
+                // Ubuntu Touch's Android container: a file of the rootfs that is only named like a system partition
+                UbuntuTouchPackage.isContainerImage(n) && e.isFile && !e.isSymbolicLink && !e.isLink -> writeFile(n, tar.nonClosing(), e.mode)
                 // a file of the partition a vendor.tar / system_ext.tar ... stands for (its images, at the top level, go on below)
                 partGroup != null && !(('/' !in n) && PartitionChoice.imageGroup(base, bare, lz4Names = true) != null) -> {
                     val p = PartitionChoice.tarPath(partGroup, n)
@@ -4463,7 +4484,12 @@ class Importer(
         // a link listed twice (two images, an updater-script and the archive) is made once: the last one wins, as it did
         val wanted = LinkedHashMap<String, String>()
         for ((target, link) in symlinks) wanted[link.trimStart('/')] = target
-        for ((rel, target) in wanted) {
+        val utUnderSystem = app.aemu.core.UbuntuTouch.rootfsDir(root) == File(root, "system")
+        if (utUnderSystem && app.aemu.core.UbuntuTouch.androidContainerImage(root) == null)
+            log("Ubuntu Touch: the Android container is missing. Pick the device-*.tar.xz file together with the ubports-*.tar.xz one.")
+        val created = ArrayList<Pair<String, File>>(wanted.size)
+        for ((rel, wantedTarget) in wanted) {
+            val target = UbuntuTouchPackage.linkTarget(rel, wantedTarget, utUnderSystem)
             val link = "/$rel"
             val f = FirmwareContainers.destination(root, rel)
             FirmwareContainers.checkLink(rel, target)
@@ -4479,7 +4505,20 @@ class Importer(
             // points at each other (/odm -> /vendor/odm here, /vendor/odm -> /odm there). Making the pair is harmless; only
             // the link that closes the loop is useless, and every later look at the tree through it would fail with ELOOP.
             if (closesLoop(f)) { runCatching { f.delete() }; looped++; log("symlink $rel -> $target skipped: it would point back at itself") }
-            else made++
+            else { made++; created.add(rel to f) }
+        }
+        // A directory link created later (such as /vendor/odm -> /odm when /odm is a real directory) resolves cleanly on its own
+        // yet closes a cycle through earlier child links inside its target (/odm/etc -> ../vendor/odm/etc). Re-check all created
+        // links once the full set is on disk, removing only symlinks that actually belong to a cycle.
+        for ((rel, f) in created) {
+            var guard = 0
+            while (guard++ < 16 && closesLoop(f)) {
+                val victim = app.aemu.core.SymlinkLoops.breakLoop(root, f) ?: break
+                looped++
+                if (made > 0) made--
+                val vRel = runCatching { victim.relativeTo(root).path }.getOrDefault(rel)
+                log("symlink $vRel removed: it loops after all symlinks are in place")
+            }
         }
         if (looped > 0) log("symlinks skipped because they would loop: $looped")
         for ((p, mode, rec) in perms) {
@@ -4500,6 +4539,8 @@ class Importer(
         rootLink("vendor", "system/vendor")
         rootLink("etc", "system/etc")
         rootLink("bin", "system/bin")
+        val postLooped = app.aemu.core.SymlinkLoops.repair(root, log)
+        if (postLooped > 0) made = (made - postLooped).coerceAtLeast(0)
         // pre-1.0: /javalib is the framework directory, and the programs are linked against /android
         LegacyFirmware.ensureLayout(root, log)
         runCatching { File(root, "system/etc/mtab").let { if (!it.exists() && !isLink(it)) Os.symlink("../../proc/mounts", it.absolutePath) } }

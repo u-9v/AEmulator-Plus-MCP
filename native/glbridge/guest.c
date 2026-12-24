@@ -1041,6 +1041,9 @@ static int buf_api(void) {
         state = ahb_lock && ahb_unlock ? 1 : -1;
         if (state < 0) {
             void *hw = dlopen("libhardware.so", RTLD_NOW);
+#ifdef AEMU_GLIBC
+            if (!hw) hw = dlopen("libhardware.so.2", RTLD_NOW);      /* libhybris, as Ubuntu Touch ships it */
+#endif
             int (*get)(const char *, const void **) = hw ? (int (*)(const char *, const void **))dlsym(hw, "hw_get_module") : 0;
             const void *m = 0;
             if (get && get("gralloc", &m) == 0 && m && ((const struct gr_module *)m)->lock) { g_gr = m; state = 2; }
@@ -1564,7 +1567,11 @@ static void copy_attribs(struct esurf *s, const EGLint *a) {
 }
 EXPORT EGLSurface eglCreateWindowSurface(EGLDisplay d, EGLConfig c, void *win, const EGLint *attribs) {
 #ifdef AEMU_GLIBC
-    win = castos_window();      /* (the firmware's own window is the Vivante driver's: see castwin.h) */
+    /* (the firmware's own window is the Vivante driver's: see castwin.h). AEmulator Plus 2026-12-22: an Ubuntu Touch app is a Mir
+     * client, its window is an ANativeWindow whose buffers Mir takes to the shell: it is used as it is. The shell itself does not set
+     * the variable (its frames reach the screen through the stand-in). */
+    {   const char *own = getenv("AEMU_GL_APP_WINDOW");
+        if (!own || own[0] != '1' || !win) win = castos_window(); }
 #endif
     struct esurf *s = calloc(1, sizeof(*s));
     if (!s || !win) { free(s); t_err = EGL_BAD_ALLOC; return 0; }
@@ -2217,6 +2224,14 @@ static EGLBoolean bridge_swap(struct ts *T, struct esurf *s) {
         flush(T);
         return queue_bridge_frame(T, s, b);
     }
+#ifdef AEMU_GLIBC
+    /* Mir's Android client leaves the format of a window's buffers at -1. The Ubuntu Touch gralloc (native/ubuntutouch/gralloc_ut.c)
+     * keeps it in the handle: version, numFds, numInts, then the descriptor, its magic, width, height, format. */
+    if (b->format <= 0 && b->handle) {
+        const int *hd = (const int *)b->handle;
+        if (hd[1] == 1 && hd[2] >= 4 && hd[4] == (int)0x41454d55) b->format = hd[7];
+    }
+#endif
     lay = buf_layout(b, &own, &hw_fb);
     {   static int said;
         if (said < 3) { said++; LOG("window buffer %dx%d stride %d format %d usage 0x%x -> %d bpp%s%s", b->width, b->height, b->stride, b->format, b->usage_deprecated, lay ? lay->bpp : 0, hw_fb ? " (framebuffer)" : "", (T->caps & AEMU_CAP_SWAP_FMT) ? ", converted by the host" : ""); }

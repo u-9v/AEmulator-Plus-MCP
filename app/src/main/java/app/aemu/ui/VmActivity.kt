@@ -42,6 +42,7 @@ import app.aemu.core.HeldNavKeys
 import app.aemu.core.VmUiPolicy
 import app.aemu.core.TrackballMotion
 import app.aemu.core.FoldState
+import app.aemu.core.HostBatteryState
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.verticalScroll
@@ -53,6 +54,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.rounded.BatteryStd
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.DesktopWindows
 import androidx.compose.material.icons.rounded.Dock
 import androidx.compose.material.icons.rounded.PhotoCamera
@@ -505,6 +507,7 @@ open class VmActivity : ComponentActivity() {
         guestH = initialDisplay.logicalHeight.coerceAtLeast(1)
         guest = GuestScreen(this, gw, gh).apply {
             input = vm.input
+            edgeAssist = vm.ubuntuTouch
             hostRefreshRate = { hostDisplay.mode.refreshRate }
             fb = if (vm.recoveryMode) app.aemu.core.RecoveryImage.fb(vm.paths) else vm.paths.fb
             if (vm.recoveryMode) framebufferPage = app.aemu.core.RecoveryImage.framebufferPage(vm.paths)
@@ -1140,7 +1143,7 @@ open class VmActivity : ComponentActivity() {
         }
     }
 
-    private enum class Dlg { NONE, NFC, GPS, SMS, CALL, WEA, BATTERY, FINGERPRINT, ADB, SHELL, ACTIVITIES, DEVICE, THERMAL, NETDEBUG, INSTALL_APP, BLUETOOTH, CAMERA, FAIL_SIM, CAST, RADIO, VR_HEADSET, SAMSUNG_DEX }
+    private enum class Dlg { NONE, NFC, GPS, SMS, CALL, WEA, BATTERY, FINGERPRINT, ADB, SHELL, ACTIVITIES, DEVICE, THERMAL, NETDEBUG, INSTALL_APP, BLUETOOTH, CAMERA, FAIL_SIM, CAST, RADIO, VR_HEADSET, SAMSUNG_DEX, CONFERENCE }
 
     // position of the floating menu button; only lasts until the emulator is started again (see resetMenuOffset)
     private var menuOffset by mutableStateOf(Offset.Zero)
@@ -2116,6 +2119,26 @@ open class VmActivity : ComponentActivity() {
             dismissButton = { OutlinedButton(onClick = onDone) { Text(stringResource(R.string.close)) } })
     }
 
+    /** Added for AEmulator Plus (2026-12-23): an incoming conference call, one number per line */
+    @Composable
+    private fun ConferenceDialog(onDone: () -> Unit) {
+        var numbers by remember { mutableStateOf("+10000000001\n+10000000002\n+10000000003") }
+        AlertDialog(onDismissRequest = onDone,
+            title = {
+                VmDialogWindowConfig()
+                Text(stringResource(R.string.m_conference))
+            },
+            text = {
+                OutlinedTextField(numbers, { numbers = it }, label = { Text(stringResource(R.string.m_conference_numbers)) },
+                    supportingText = { Text(stringResource(R.string.m_conference_hint)) }, minLines = 3, maxLines = 5)
+            },
+            confirmButton = { Button(onClick = {
+                val list = numbers.split('\n', ',', ';').map { it.trim() }.filter { it.isNotEmpty() }
+                if (vm.ringConference(list)) onDone() else toast(getString(R.string.m_conference_failed))
+            }) { Text(stringResource(R.string.m_call_ring)) } },
+            dismissButton = { OutlinedButton(onClick = onDone) { Text(stringResource(R.string.close)) } })
+    }
+
     /** Added for AEmulator Plus (2026-12-16): what a Firefox OS phone's radio does while the VM runs: the SIM card, the signal, the network */
     @Composable
     private fun RadioDialog(onDone: () -> Unit) {
@@ -2174,22 +2197,34 @@ open class VmActivity : ComponentActivity() {
         var level by remember { mutableStateOf(vm.hostBatteryLevel.toFloat()) }
         var charging by remember { mutableStateOf(vm.hostBatteryCharging) }
         var wireless by remember { mutableStateOf(vm.hostBatteryWireless && vm.img.api >= 17) }
+        var chargingWatts by remember { mutableStateOf(vm.hostBatteryChargingWatts) }
+        var customWattsText by remember {
+            mutableStateOf(
+                if (chargingWatts > 0 && chargingWatts !in HostBatteryState.WATTAGE_PRESETS) chargingWatts.toString() else ""
+            )
+        }
+        val customWattsInvalid = !following && charging && customWattsText.isNotEmpty() &&
+            customWattsText.toIntOrNull()?.let { it in 1..HostBatteryState.MAX_CHARGING_WATTS } != true
         LaunchedEffect(following) {
             if (following) while (true) {
                 level = vm.hostBatteryLevel.toFloat()
                 charging = vm.hostBatteryCharging
                 wireless = vm.hostBatteryWireless && vm.img.api >= 17
+                chargingWatts = vm.hostBatteryChargingWatts
+                customWattsText = if (chargingWatts > 0 && chargingWatts !in HostBatteryState.WATTAGE_PRESETS) chargingWatts.toString() else ""
                 delay(500)
             }
         }
         val dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+        val wattageEnabled = !following && charging
+        val profileSummary = HostBatteryState.profileText(chargingWatts)
         AlertDialog(onDismissRequest = onDone,
             title = {
                 VmDialogWindowConfig()
                 Text(stringResource(R.string.m_battery))
             },
             text = {
-                Column {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     Text("${level.toInt()}%")
                     // 2.3 - 4.1: live through the kernel-uevent socket (libaemushim, HostBatteryBridge.GuestUevents); before 2.3 there is no LD_PRELOAD
                     if (vm.img.api < 9) Text(stringResource(R.string.m_battery_old_note), style = MaterialTheme.typography.bodySmall,
@@ -2203,7 +2238,7 @@ open class VmActivity : ComponentActivity() {
                     Text(
                         stringResource(R.string.m_charging_type),
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (following || !charging) dim else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (wattageEnabled) MaterialTheme.colorScheme.onSurfaceVariant else dim,
                         modifier = Modifier.padding(top = 4.dp),
                     )
                     FlowRow(
@@ -2214,13 +2249,13 @@ open class VmActivity : ComponentActivity() {
                         FilterChip(
                             selected = !wireless,
                             onClick = { wireless = false },
-                            enabled = !following && charging,
+                            enabled = wattageEnabled,
                             label = { Text(stringResource(R.string.m_charging_wired)) },
                         )
                         FilterChip(
                             selected = wireless,
                             onClick = { wireless = true },
-                            enabled = !following && charging && vm.img.api >= 17,
+                            enabled = wattageEnabled && vm.img.api >= 17,
                             label = { Text(stringResource(R.string.m_charging_wireless)) },
                         )
                     }
@@ -2228,6 +2263,66 @@ open class VmActivity : ComponentActivity() {
                         stringResource(R.string.m_battery_wireless_old_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.m_charging_wattage),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (wattageEnabled) MaterialTheme.colorScheme.onSurfaceVariant else dim,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (profileSummary != null) Text(
+                            "${chargingWatts}W · $profileSummary",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (wattageEnabled) MaterialTheme.colorScheme.onSurfaceVariant else dim,
+                        )
+                    }
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        HostBatteryState.WATTAGE_PRESETS.forEach { watts ->
+                            FilterChip(
+                                selected = chargingWatts == watts && customWattsText.isEmpty(),
+                                onClick = {
+                                    chargingWatts = watts
+                                    customWattsText = ""
+                                },
+                                enabled = wattageEnabled,
+                                label = {
+                                    Text(if (watts == 0) stringResource(R.string.m_charging_wattage_default) else "${watts}W")
+                                },
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = customWattsText,
+                        onValueChange = { v ->
+                            val digits = v.filter(Char::isDigit).take(3)
+                            customWattsText = digits
+                            val parsed = digits.toIntOrNull()
+                            chargingWatts = if (parsed != null && parsed in 1..HostBatteryState.MAX_CHARGING_WATTS) parsed else 0
+                        },
+                        enabled = wattageEnabled,
+                        label = { Text(stringResource(R.string.m_charging_wattage_custom), maxLines = 1) },
+                        placeholder = { Text("1–${HostBatteryState.MAX_CHARGING_WATTS}") },
+                        suffix = { Text("W") },
+                        isError = customWattsInvalid,
+                        singleLine = true,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
+                        ),
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    )
+                    Text(
+                        stringResource(R.string.m_charging_wattage_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (wattageEnabled) MaterialTheme.colorScheme.onSurfaceVariant else dim,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.m_host_battery), Modifier.weight(1f))
@@ -2241,10 +2336,13 @@ open class VmActivity : ComponentActivity() {
                     }
                 }
             },
-            confirmButton = { Button(onClick = {
-                if (!following) vm.setManualBattery(level.toInt(), charging, wireless)
-                onDone()
-            }) { Text(stringResource(R.string.m_apply)) } },
+            confirmButton = { Button(
+                enabled = !customWattsInvalid,
+                onClick = {
+                    if (!following) vm.setManualBattery(level.toInt(), charging, wireless, chargingWatts)
+                    onDone()
+                }
+            ) { Text(stringResource(R.string.m_apply)) } },
             dismissButton = { OutlinedButton(onClick = { vm.resetBattery(); onDone() }) { Text(stringResource(R.string.m_reset)) } })
     }
 
@@ -2785,6 +2883,8 @@ open class VmActivity : ComponentActivity() {
                     }
                     DropdownMenuItem(text = { Text(stringResource(R.string.m_call)) }, leadingIcon = { Icon(Icons.Rounded.Call, null) },
                         enabled = running, onClick = { menu = false; dialog = Dlg.CALL })
+                    if (!vm.firefoxOs) DropdownMenuItem(text = { Text(stringResource(R.string.m_conference)) }, leadingIcon = { Icon(Icons.Rounded.Groups, null) },
+                        enabled = running, onClick = { menu = false; dialog = Dlg.CONFERENCE })
                     if (vm.firefoxOs) DropdownMenuItem(text = { Text(stringResource(R.string.m_radio)) }, leadingIcon = { Icon(Icons.Rounded.SignalCellularAlt, null) },
                         enabled = running, onClick = { menu = false; dialog = Dlg.RADIO })
                     DropdownMenuItem(text = { Text(stringResource(R.string.m_wea)) }, leadingIcon = { Icon(Icons.Rounded.Warning, null) },
@@ -2871,6 +2971,7 @@ open class VmActivity : ComponentActivity() {
                 Dlg.SAMSUNG_DEX -> SamsungDexDialog(vm) { dialog = Dlg.NONE }
                 Dlg.SMS -> SmsDialog { dialog = Dlg.NONE }
                 Dlg.CALL -> CallDialog { dialog = Dlg.NONE }
+                Dlg.CONFERENCE -> ConferenceDialog { dialog = Dlg.NONE }
                 Dlg.RADIO -> RadioDialog { dialog = Dlg.NONE }
                 Dlg.WEA -> WeaDialog { dialog = Dlg.NONE }
                 Dlg.BATTERY -> BatteryDialog { dialog = Dlg.NONE }

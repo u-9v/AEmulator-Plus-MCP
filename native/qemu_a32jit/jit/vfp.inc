@@ -239,6 +239,13 @@ static int vfp_xfer(T *t, uint32_t insn, int dp) {
             a64_mov(e, TC, rt);
             a64_mov32(e, TB, 0x0008ff60);                              /* trap-enable and reserved bits are RAZ/WI */
             a64_bic(e, TC, TC, TB, SH_LSL, 0);
+            /* LEN/STRIDE (short vectors): not translated. TCG executes this VMSR, and the embedder must keep the thread
+             * on an interpreter that implements them until they are clear again. */
+            a64_ubfm(e, T1, TC, 16, 21);
+            uint32_t *scalar = here(t);
+            a64_cbz(e, T1, 0);
+            exit_reason(t, A32_EXIT_UNSUPPORTED, insn, t->pc | t->thumb);
+            a64_patch_imm19(scalar, here(t));
             a64_mov32(e, TB, A32_FPSCR_CUM);
             a64_and(e, T2, TC, TB, SH_LSL, 0); a64_msr_fpsr(e, T2);
             a64_bic(e, T1, TC, TB, SH_LSL, 0); a64_str_u(e, SZ_W, T1, STATE, OFF(fpscr));
@@ -335,6 +342,7 @@ static int vfp_ldst(T *t, uint32_t insn, int dp) {
 
 static int vfp_arm(T *t, uint32_t insn) {
     int cp = (insn >> 8) & 15;
+    if (cp == 15 && (insn & 0x0ff00000) == 0x0c500000) return sysreg_core(t, insn);     /* MRRC p15 */
     if (cp != 10 && cp != 11) return 0;
     int dp = cp == 11;
     switch ((insn >> 24) & 15) {

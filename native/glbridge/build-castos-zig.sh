@@ -1,5 +1,6 @@
 #!/bin/sh
 # The GLES bridge for CastOS (glibc 2.19 armhf), installed in the guest as libEGL.so and libGLESv2.so.
+# Ubuntu Touch ships its own build of the same source:  sh build-castos-zig.sh ../../app/src/main/assets/engines/ubuntutouch/libaemu_castgl.so
 # Needs: pip install ziglang; the Khronos EGL / GLES headers (apt: libegl-dev libgles-dev, or KHR_INC=dir).
 set -eu
 cd "$(dirname "$0")"

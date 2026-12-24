@@ -98,6 +98,20 @@ object BootImage {
     }
 
     /**
+     * For a kernel-only GKI image (header v3 / v4, no ramdisk): the bytes [trimmed] would keep, read from the first 4096
+     * bytes in [head], so the partition's padding need not be loaded at all. Null for any other image.
+     */
+    fun kernelOnlyLength(head: ByteArray): Long? {
+        if (head.size < 4096) return null
+        val bb = ByteBuffer.wrap(head).order(ByteOrder.LITTLE_ENDIAN)
+        val gki = gkiVersion(head, bb)
+        fun u(o: Int) = bb.getInt(o).toLong() and 0xffffffffL
+        if (gki == 0 || u(8) == 0L || u(12) != 0L) return null
+        fun align(n: Long) = (n + 4095L) / 4096L * 4096L
+        return 4096L + align(u(8)) + align(if (gki >= 4) u(1580) else 0L)
+    }
+
+    /**
      * How many bytes from the start of an "ANDROID!" image hold its header, kernel and ramdisk, read from the header
      * in [head] (at least 44 bytes); null when [head] is no such header. A partition dump is padded far past this.
      */

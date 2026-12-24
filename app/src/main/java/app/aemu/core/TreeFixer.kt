@@ -64,8 +64,7 @@ class TreeFixer(
      * "Could not get passthrough implementation for motorola.hardware.audio@2.0::IMotDevicesFactory/default", "Error while
      * registering IMotDevicesFactory service: 1", exit 134, restarted 12 times, audioserver never found its HAL.
      */
-    private fun isHidlImpl(name: String) =
-        Regex("^(android\\.(hardware|hidl)|vendor\\.google|[a-z][a-z0-9_]*\\.hardware)\\.[A-Za-z0-9_.]+@[0-9.]+-impl[A-Za-z0-9_.-]*\\.so$").matches(name)
+    private fun isHidlImpl(name: String) = HIDL_IMPL.matches(name)
 
     /**
      * MediaTek's NVRAM passthrough impl. isHidlImpl() does not match the three-part "vendor.mediatek.hardware" prefix, so it was
@@ -499,6 +498,9 @@ class TreeFixer(
         // (2026-12-08) the bridge's copy under a driver name (HalNames) is made by GuestVm at every start: it must not reach the vendor-GL parking below
         runCatching { HalNames.removeEglAliases(root) }
         if (owners) seedOwners()
+        // 2026-12-23: break partition symlink cycles (e.g. Samsung S20 /odm/<dir> -> ../vendor/odm/<dir> with /vendor/odm -> ../odm)
+        // before anything inspects /odm or VINTF: libvintf discards the entire device manifest on ELOOP (-40).
+        timed("symlinkLoops") { runCatching { SymlinkLoops.repair(root, log) }.onFailure { log("symlinks: loop check failed: ${it.message}") } }
         // 2026-12-04: before anything reads /product: the phone's init lays /mi_ext/product and /product/{codename} over it
         runCatching { ProductOverlay.apply(root, emptyList(), log)?.takeIf { it.merged > 0 || it.failed > 0 }?.let { log(it.report()) } }
             .onFailure { log("product overlay: ${it.message}") }
@@ -525,8 +527,6 @@ class TreeFixer(
         // 2026-11-21: also on every start, so a tree imported before these two existed is repaired without a re-import
         runCatching { installStagefrightStub() }.onFailure { log("stagefrighthw stub: ${it.message}") }
         runCatching { parkCustOverlays() }.onFailure { log("cust overlay: ${it.message}") }
-        // 2026-11-22: a Google ExtServices config overlay on an AOSP ExtServices module: see parkExtServicesOverlayMismatch
-        runCatching { parkExtServicesOverlayMismatch() }.onFailure { log("ext services overlay: ${it.message}") }
         // 2026-12-19: the boot animation zip chosen in the VM settings (or the firmware's own given back): see CustomBootAnimation.
         // Before BootAnimationSource, which leaves alone a firmware that has an animation in /oem or /product, ours included.
         runCatching { CustomBootAnimation.sync(root, CustomBootAnimation.fileFor(paths.dir, img.settings, log), img.api, log) }.onFailure { log("custom boot animation: ${it.message}") }
@@ -561,6 +561,9 @@ class TreeFixer(
         timed("makeDevNodes") { makeDevNodes() }
         timed("rootLinks") { rootLinks() }
         timed("fixApex") { fixApex() }
+        // 2026-12-24: after fixApex, so the unpacked module (apex/com.android.extservices/priv-app/GoogleExtServices) is there
+        // to look at on the very first start too; run before it, a vivo tree had its overlay set aside and system_server died
+        runCatching { parkExtServicesOverlayMismatch() }.onFailure { log("ext services overlay: ${it.message}") }
         timed("scudoStub") { scudoStub() }
         timed("guestOverlay") { guestOverlay() }
         timed("bpfMapNotes") { bpfMapNotes() }
@@ -634,6 +637,8 @@ class TreeFixer(
             val n = LibcVersions.relaxEngineLibs(root)
             if (n > 0) log("libc: version tags removed from $n engine librar${if (n == 1) "y" else "ies"} (libc.so defines the symbols unversioned)")
         }
+        // last: every library the firmware and the steps above provide is in place
+        runCatching { timed("dropUnloadableFillHals") { dropUnloadableFillHals() } }.onFailure { log("fill: import check failed: ${it.message}") }
     }
 
     /**
@@ -1314,7 +1319,154 @@ class TreeFixer(
         install32GpuBridge(compatible, pure32 = false)
     }
 
+    /**
+     * 2026-12-23. The HALs of native/hals/build.py (engines/fill/<api>/<abi>/<hal>/): sensors, power, keymaster, gralloc, composer and
+     * audio for x86, x86-64 and pure 32-bit ARM firmware. A group goes in only when the firmware (with whatever the steps before this one
+     * installed) has no HAL of that kind: no program, no vendor apex, no manifest entry. Nothing that exists is overwritten. What is
+     * installed is listed in [FILL_LIST] and taken out again at the start of the next pass, so the presence check never sees our own files.
+     */
+    private val FILL_LIST = ".aemu-fill-hals"
+    private val FILL_BEGIN = "<!-- aemu-fill -->"
+    private val FILL_END = "<!-- /aemu-fill -->"
+    private val FILL_MANIFESTS = listOf("vendor/etc/vintf/manifest.xml", "vendor/manifest.xml", "system/vendor/etc/vintf/manifest.xml",
+        "system/vendor/manifest.xml", "odm/etc/vintf/manifest.xml")
+
+    /** hal directory -> (the names a program or apex of such a HAL has, the names a manifest declares it by) */
+    private val FILL_HALS = linkedMapOf(
+        "sensors" to (listOf("hardware.sensors") to listOf("android.hardware.sensors")),
+        "power" to (listOf("hardware.power") to listOf("android.hardware.power")),
+        "keymaster" to (listOf("hardware.keymaster", "hardware.keymint", "hardware.security.keymint") to
+            listOf("android.hardware.keymaster", "android.hardware.security.keymint")),
+        "gralloc" to (listOf("hardware.graphics.allocator") to listOf("android.hardware.graphics.allocator")),
+        "composer" to (listOf("hardware.graphics.composer", "hardware.composer") to
+            listOf("android.hardware.graphics.composer", "android.hardware.graphics.composer3")),
+        "audio" to (listOf("hardware.audio") to listOf("android.hardware.audio", "android.hardware.audio.core")))
+
+    /** Fill groups Android cannot boot without: installed whether or not the check would pass. */
+    private val FILL_REQUIRED = setOf("audio", "gralloc", "composer")
+
+    /** group -> what this pass installed for it, for [dropUnloadableFillHals] */
+    private val fillInstalled = LinkedHashMap<String, List<String>>()
+
+    /**
+     * Takes out again each fill HAL that the firmware's libraries cannot load, with its declaration, so that no client
+     * waits for it. Runs at the end of the fixup: [installFillHals] comes before the APEX packages (bionic, VNDK) are unpacked.
+     */
+    private fun dropUnloadableFillHals() {
+        for ((group, files) in fillInstalled) {
+            if (group in FILL_REQUIRED) continue
+            val missing = HalImportCheck.missing(root, files)
+            if (missing.isEmpty()) continue
+            files.forEach { File(root, it).delete() }
+            // before API 29 the declaration is a marked block of the monolithic manifest, not a file of its own
+            val declared = FILL_HALS.getValue(group).second
+            val block = Regex(Regex.escape(FILL_BEGIN) + ".*?" + Regex.escape(FILL_END) + "\n?", RegexOption.DOT_MATCHES_ALL)
+            for (f in FILL_MANIFESTS.map { File(root, it) }) {
+                if (!f.isFile) continue
+                val text = f.readText()
+                val kept = text.replace(block) { m -> if (declared.any { "<name>$it</name>" in m.value }) "" else m.value }
+                if (kept != text) { f.setWritable(true); f.writeText(kept) }
+            }
+            log("fill: $group not added, the firmware cannot load it: ${missing.take(5).joinToString()}" +
+                if (missing.size > 5) " and ${missing.size - 5} more" else "")
+        }
+        fillInstalled.clear()
+    }
+
+    private fun removeFillHals() {
+        val list = File(root, FILL_LIST)
+        if (list.isFile) {
+            list.readLines().filter { it.isNotBlank() }.forEach { File(root, it).delete() }
+            list.delete()
+        }
+        val block = Regex(Regex.escape(FILL_BEGIN) + ".*?" + Regex.escape(FILL_END) + "\n?", RegexOption.DOT_MATCHES_ALL)
+        for (f in FILL_MANIFESTS.map { File(root, it) }) {
+            if (!f.isFile) continue
+            val text = f.readText()
+            if (FILL_BEGIN in text) { f.setWritable(true); f.writeText(text.replace(block, "")) }
+        }
+    }
+
+    private fun declaredByFirmware(hal: String): Boolean {
+        val re = Regex("<name>\\s*" + Regex.escape(hal) + "\\s*</name>")
+        val dirs = listOf("vendor/etc/vintf/manifest", "system/vendor/etc/vintf/manifest", "odm/etc/vintf/manifest")
+        return (dirs.flatMap { File(root, it).listFiles().orEmpty().toList() } + FILL_MANIFESTS.map { File(root, it) })
+            .any { it.isFile && runCatching { re.containsMatchIn(it.readText()) }.getOrDefault(false) }
+    }
+
+    private fun installFillHals() {
+        if (!kernel.treble || img.api < 26) return
+        val abi = when {
+            img.arch == GuestArch.X86 -> "x86"
+            img.arch == GuestArch.X86_64 -> "x86_64"
+            img.arch == GuestArch.ARM && isPure32Tree(root) -> "arm32"
+            else -> return
+        }
+        val vendor = listOf("vendor", "system/vendor", "odm")
+        val present = vendor.flatMap { File(root, "$it/bin/hw").list().orEmpty().toList() + File(root, "$it/apex").list().orEmpty().toList() }
+        val installed = ArrayList<String>()
+        fun put(asset: String, rel: String) {
+            val dst = File(root, rel)
+            if (dst.exists() || isLink(dst)) return
+            dst.parentFile?.mkdirs()
+            installed.add(rel)
+            // listed before it is written: a start that dies here must not leave a file that looks like the firmware's own
+            File(root, FILL_LIST).appendText(rel + "\n")
+            eaOpen(asset).use { i -> dst.outputStream().use { o -> i.copyTo(o) } }
+            dst.setReadable(true, false); dst.setExecutable(true, false)
+        }
+        val added = ArrayList<String>()
+        fillInstalled.clear()
+        for ((group, names) in FILL_HALS) {
+            val dir = "engines/fill/${kernel.tag}/$abi/$group"
+            val files = EngineAssets.list(ctx, dir)
+            if (files.isEmpty()) continue
+            val (programs, declared) = names
+            if (present.any { p -> programs.any { it in p } && "power.stats" !in p } || declared.any { declaredByFirmware(it) }) continue
+            var xml: String? = null
+            val before = installed.size
+            for (n in files) {
+                if (n.startsWith("vendor#etc#vintf#")) xml = eaOpen("$dir/$n").use { it.readBytes().decodeToString() }
+                else put("$dir/$n", n.replace('#', '/'))
+            }
+            // the mapper is a passthrough HAL: the 32-bit processes of an x86-64 firmware load their own copy
+            if (group == "gralloc" && abi == "x86_64" && File(root, "system/bin/app_process32").isFile) {
+                val d32 = "engines/fill/${kernel.tag}/x86/$group"
+                for (n in EngineAssets.list(ctx, d32)) if (n.startsWith("vendor#lib#")) put("$d32/$n", n.replace('#', '/'))
+            }
+            xml?.let { x -> declareFillHals(group, x) { rel -> installed.add(rel); File(root, FILL_LIST).appendText(rel + "\n") } }
+            added.add(group)
+            fillInstalled[group] = installed.subList(before, installed.size).toList()
+        }
+        if (added.isNotEmpty()) log("fill ($abi, Android ${img.api}): HALs the firmware lacks added: ${added.joinToString()} (${installed.size} files)")
+    }
+
+    /** API 29+: a fragment. Before that only the monolithic manifest is read, so the <hal> blocks go there, between markers. */
+    private fun declareFillHals(group: String, xml: String, track: (String) -> Unit) {
+        ensureDeviceManifest()
+        if (img.api >= 29) {
+            val rel = "vendor/etc/vintf/manifest/aemu.fill.$group.xml"
+            val f = File(root, rel)
+            f.parentFile?.mkdirs()
+            track(rel)
+            f.writeText(xml); f.setReadable(true, false)
+            return
+        }
+        val blocks = Regex("<hal .*?</hal>", RegexOption.DOT_MATCHES_ALL).findAll(xml).joinToString("\n") { it.value }
+        val done = HashSet<String>()
+        for (f in FILL_MANIFESTS.map { File(root, it) }) {
+            if (!f.isFile || !done.add(f.canonicalPath)) continue
+            val text = f.readText()
+            val at = text.lastIndexOf("</manifest>")
+            if (at < 0) continue
+            f.setWritable(true)
+            f.writeText(text.substring(0, at) + FILL_BEGIN + "\n" + blocks + "\n" + FILL_END + "\n" + text.substring(at))
+            f.setReadable(true, false)
+        }
+    }
+
     private fun installNative64() {
+        runCatching { removeFillHals() }.onFailure { log("fill: the HALs of the last start were not taken out: ${it.message}") }
         // engines/n64-<kernel>: AOSP's own SurfaceFlinger for that release. The vendors' ones (MIUI's blur, Qualcomm's
         // ExSurfaceFlinger) need the GPU's GLES 2 and show no windows on the software renderer. For a Treble release
         // (8.0+) it is the vendor side: the graphics and keymaster HAL services over the plain framebuffer, and the
@@ -1422,14 +1574,26 @@ class TreeFixer(
         // not replace the 32-bit file already chosen for that name: the 64-bit one is skipped when the files go in, so
         // the service was never installed ("/vendor/bin/hw/android.hardware.keymaster@3.0-service (MISSING)", its
         // manifest entry dropped, keystore2 panics "Cannot connect to Keymint", system_server dies).
+        val skippedPure32 = LinkedHashMap<String, MutableList<String>>()
         for (dir in layers) for ((n, asset) in runCatching { EngineAssets.layerFiles(ctx, dir, guest64) }.getOrNull().orEmpty()) {
-            // 2026-12-22: engines/n64-36/arm32 is for a firmware with no 64-bit side only; a 64-bit tree keeps what it had
-            if (guest64 && asset.startsWith("engines/n64-36/arm32/")) continue
-            // 2026-12-22: the AOSP module behind 13's 32-bit note-writing gralloc is for a pure 32-bit tree only
-            if (guest64 && asset == "engines/n64-33/arm32/vendor#lib#libgralloc_aosp.so") continue
+            // 2026-12-22/2026-12-23: pure-32-only arm32 layers (n64-28/arm32, n64-29/arm32, n64-36/arm32, n64-33's
+            // libgralloc_aosp) must not land on 64-bit trees (n64-29/arm32's 1,376-byte mapper@3.0 stub shadows
+            // vndk-sp-29/android.hardware.graphics.mapper@3.0.so and breaks 32-bit vendor.media.omx -> mediaserver hang
+            // -> WallpaperManagerService lockup -> SystemUI ANR), and mapper stubs are skipped on pure-32 trees that
+            // already ship the real platform mapper library.
+            if (shouldSkipPure32EngineAsset(guest64, asset, root)) {
+                skippedPure32.getOrPut(n) { ArrayList() }.add(asset)
+                continue
+            }
             val had = files[n]
             if (!guest64 && had != null && is64BitElf(asset) && !is64BitElf(had)) continue
             files[n] = asset
+        }
+        if (!foreign && skippedPure32.isNotEmpty()) {
+            removeStalePure32EngineFiles(root, skippedPure32, files.keys, { asset, f ->
+                val sz = runCatching { eaSize(asset) }.getOrDefault(-1L)
+                sz >= 0 && f.length() == sz && sameContent(asset, f)
+            }, log)
         }
         if (guest64 && !foreign && (kernel == Kernel64.A5_1 || kernel == Kernel64.A7_0)) {
             val gpuBridge = "system#lib64#egl#libGLES_aemu.so"
@@ -1476,11 +1640,29 @@ class TreeFixer(
         // 2026-12-22: 32-bit x86 (Android 8.0+) gets the same stacks, built for i386 (engines/common-x86, engines/n64-<api>/x86).
         if (foreign && (img.arch == GuestArch.X86_64 || img.arch == GuestArch.X86)) {
             val lib = if (img.arch == GuestArch.X86) "lib" else "lib64"
+            // A board module that the VENDOR_HALS pass sets aside later in this start does not count. That pass walks
+            // system/vendor too, which may be a link to /vendor (sdk_gphone 12): hwcomposer.ranchu.so was "kept" here, then parked,
+            // and composer@2.4 fell back to the framebuffer adapter ("failed to get hwcomposer2 function 54").
+            fun hwcIn(dir: String) = File(root, dir).listFiles().orEmpty()
+                .filter { it.name.startsWith("hwcomposer.") && it.name.endsWith(".so") && !isEngineX86Hwc(it) }
+            val setAsideLater = listOf("system/$lib/hw", "system/vendor/$lib/hw").flatMap { hwcIn(it) }
+                .filter { !it.name.endsWith(".default.so") }.map { it.canonicalFile }.toSet()
             val ownHwc = listOf("vendor/$lib/hw", "system/$lib/hw", "system/vendor/$lib/hw").any { dir ->
-                File(root, dir).listFiles()?.any { it.name.startsWith("hwcomposer.") && it.name.endsWith(".so") && !isEngineX86Hwc(it) } == true
+                hwcIn(dir).any { it.canonicalFile !in setAsideLater }
             }
             val gralloc2 = x86Gralloc2Wanted()
             if (!gralloc2) restoreFirmwareGralloc()
+            // The engine's composer shows a compositor frame drawn on the phone's GPU only through the note its gralloc wrapper
+            // puts into each buffer (direct mode). With the image's own allocator (Android 10 SDK image) there was none: the
+            // composer copied the client target's guest memory, which nothing had written, and the screen stayed black. Only the
+            // module is swapped (plain C, same handle layout); the image's allocator service and mapper stay.
+            val noteGralloc = !gralloc2 && !ownHwc && File(root, "vendor/$lib/hw/gralloc.default.so").isFile
+            if (noteGralloc) {
+                // (an emulator property can pick this AOSP copy over gralloc.default)
+                val other = File(root, "vendor/$lib/hw/gralloc.goldfish.default.so")
+                if (other.isFile) parkFile(other)
+                log("${img.arch.id}: the engine's gralloc module goes in front of the image's allocator (the composer needs its buffer notes)")
+            }
             val audio = x86AudioWanted()
             val composer = x86ComposerWanted()
             val health = x86HealthWanted()
@@ -1503,7 +1685,7 @@ class TreeFixer(
                 // the answerer for the emulator-style keymaster client (native/x86_64/keymaster) is for a vsoc_kiwi_ firmware only (x86KeymasterAnswererWanted)
                 if (key in X86_KEYMASTER_ANSWERER_FILES && !keymasterAnswerer) continue
                 if (key in X86_GRALLOC2_FILES) {
-                    if (!gralloc2) continue
+                    if (!gralloc2 && !(noteGralloc && key in X86_NOTE_GRALLOC_FILES)) continue
                     File(root, n.replace('#', '/')).takeIf { it.isFile && !isEngineX86Gralloc2(n, it) }
                         ?.let { backupOnce(it, File(root, "system/.aemu-gralloc2-orig/$n")) }
                 }
@@ -1651,12 +1833,18 @@ class TreeFixer(
         // own one (put back by GuestVm.useFirmwareSurfaceFlinger after the engine's crashed) is a stock 7.1 build that aborts with
         // "hwcomposer module not found" when there is none, so the engine's HWC 1.2 composer goes in for it. An image that was
         // already left in that abort loop by an earlier build is repaired by this on its next start.
-        if (!pure32 && !foreign && HwcFallback.firmwareSfMarker(root).isFile && !files.containsKey(HwcFallback.FIRMWARE_SF_COMPOSER_NAME) &&
-            !hasHwcModule64()) {
-            if (assetSize(HwcFallback.FIRMWARE_SF_COMPOSER) > 0) {
-                files[HwcFallback.FIRMWARE_SF_COMPOSER_NAME] = HwcFallback.FIRMWARE_SF_COMPOSER
-                log("hwcomposer: the firmware's own SurfaceFlinger is in use and has no composer module, the engine's HWC 1.2 composer goes in")
-            } else log("hwcomposer: the firmware's own SurfaceFlinger is in use and has no composer module, and this build has none to give it")
+        // The copy an earlier start laid in counts as "no composer" here: left alone it was never updated again, and a fixed
+        // composer did not reach a VM that already had the old one (SM-N930V: it went on closing descriptor 1).
+        if (!pure32 && !foreign && HwcFallback.firmwareSfMarker(root).isFile && !files.containsKey(HwcFallback.FIRMWARE_SF_COMPOSER_NAME)) {
+            val old = engineComposer64()
+            if (old != null || !hasHwcModule64()) {
+                if (assetSize(HwcFallback.FIRMWARE_SF_COMPOSER) > 0) {
+                    files[HwcFallback.FIRMWARE_SF_COMPOSER_NAME] = HwcFallback.FIRMWARE_SF_COMPOSER
+                    // (removed, not parked as the loop below would do: it is not a file of the firmware)
+                    if (old == null || !sameContent(HwcFallback.FIRMWARE_SF_COMPOSER, old) && old.delete())
+                        log("hwcomposer: the firmware's own SurfaceFlinger is in use, the engine's HWC 1.2 composer goes in")
+                } else log("hwcomposer: the firmware's own SurfaceFlinger is in use and this build has no composer module to give it")
+            }
         }
         // ...so its own 32-bit graphics HAL impls, which the import set aside on the assumption that the engine's arm64
         // ones take over, have to be back: without them the allocator and composer services find no passthrough
@@ -1717,6 +1905,21 @@ class TreeFixer(
             // a board's impl sits in /vendor/lib/hw (the stock service loads it by that full path, as it does for boot,
             // memtrack, light, power...). "dlopen android.hardware.audio@2.0-impl.so: library not found", the host exits
             // with code 1 and audioserver waits for IDevicesFactory for ever.
+            if (pure32 && n == "vendor#bin#hw#android.hardware.graphics.allocator@2.0-service") {
+                val own = File(root, n.replace('#', '/'))
+                // The 8.x build shipped until 2026-12-23 looked its symbols up by misspelled names and exited at once. No asset has
+                // those bytes any more, so without this it would be taken for the firmware's own service and kept.
+                if (isMisspelledAllocatorHost(own) && own.delete()) log("${own.name}: the engine's broken 8.x copy removed")
+                // A merged_hal_service that links the allocator interface registers it itself (MediaTek): no second one.
+                val merged = listOf("vendor", "system/vendor").any { d ->
+                    val bin = File(root, "$d/bin/hw/merged_hal_service")
+                    bin.isFile && "android.hardware.graphics.allocator@2.0.so" in ElfPatch.needed32(bin).orEmpty()
+                }
+                if (merged && !File(root, "system/.aemu-parked/$n").isFile) {
+                    if (own.isFile && sameContent(asset, own)) own.delete()
+                    if (!own.isFile) { log("${own.name}: not installed, the firmware's merged_hal_service serves the allocator"); continue }
+                }
+            }
             val ownAudio = n == "vendor#bin#hw#android.hardware.audio@2.0-service" &&
                 File(root, "vendor/lib/hw/android.hardware.audio@2.0-impl.so").isFile
             if (pure32 && (ownAudio || n == "vendor#bin#hw#android.hardware.graphics.allocator@2.0-service" || n == "vendor#bin#hw#android.hardware.keymaster@3.0-service")) {
@@ -1909,7 +2112,10 @@ class TreeFixer(
         // Qualcomm's SurfaceFlinger reads its gralloc's flags out of every layer's handle: the same way, the kernel's
         // gralloc with Qualcomm's handle layout goes in front where the firmware's SurfaceFlinger is that one.
         val qcomSf = kernel.qcomHandles && isQcomSurfaceFlinger(root)
-        for ((on, name) in listOf(kernel.exynosHandles to "exynos", kernel.qcomHandles to "qcom")) if (on) for (lib in listOf("lib64", "lib")) runCatching {
+        // Exynos on Android 11 (Vivo V2047A): another length of handle, seen only in libgui's code (see ExynosHandleProbe).
+        // Decided by the 64-bit library for both word sizes: a buffer's handle crosses between their processes.
+        val exynos83 = kernel.tag == "30" && ExynosHandleProbe.wants83Words(File(root, "system/lib64/libgui.so"))
+        for ((on, name) in listOf((kernel.exynosHandles || kernel.tag == "30") to "exynos", kernel.qcomHandles to "qcom")) if (on) for (lib in listOf("lib64", "lib")) runCatching {
             // (a Treble release keeps its gralloc on the vendor side)
             val side = if (kernel.treble) "vendor" else "system"
             val wrap = File(root, "$side/$lib/libgralloc_$name.so")
@@ -1934,7 +2140,7 @@ class TreeFixer(
             }
             val cur = hw.readBytes()
             val inPlace = cur.contentEquals(chosen)
-            val wanted = if (name == "exynos") exynosLibgui(lib) else qcomSf
+            val wanted = if (name != "exynos") qcomSf else if (kernel.tag == "30") exynos83 else exynosLibgui(lib)
             // libgralloc_rom.so (what the wrapper forwards to) was only made once. If the file in
             // front is the engine's gralloc of this build, the copy kept beside it from an earlier
             // boot is an older build: renew it.
@@ -2029,6 +2235,14 @@ class TreeFixer(
                 }
             } else jar.delete()
         }.onFailure { log("${WifiEmu.JAR_NAME}: ${it.message}") }
+        // 2026-12-24: the software keystore of Android 10 / 11 guests without a keymaster (GuestVm starts it in place of the stand-in)
+        runCatching {
+            val jar = File(root, SoftKeystore.JAR_PATH)
+            if (img.api in SoftKeystore.APIS) {
+                val bytes = eaOpen("engines/kk/${SoftKeystore.JAR_NAME}").use { it.readBytes() }
+                if (!jar.isFile || !jar.readBytes().contentEquals(bytes)) { jar.parentFile?.mkdirs(); jar.writeBytes(bytes); jar.setReadable(true, false); copied++ }
+            } else jar.delete()
+        }.onFailure { log("${SoftKeystore.JAR_NAME}: ${it.message}") }
         // the emulated NFC (NfcEmu): one dex jar for every release, installed where the setting can apply (it extends the guest's own INfcAdapter)
         runCatching {
             val jar = File(root, NfcEmu.JAR_PATH)
@@ -2405,6 +2619,7 @@ class TreeFixer(
         parkCodec2HalOfPure32Treble()
         parkVendorHalsThatCannotLink()
         parkUselessBoardHals()
+        parkSprdModemControl()
         parkUsbGadgetHal()
         parkCrashLoopingQualcommHalsOfPure32Treble()
         parkHalsWithoutModuleOfPure32Treble()
@@ -2438,6 +2653,7 @@ class TreeFixer(
         useAudioModuleWithRoomForHidl7()
         keepEffectsConfigOnATinyxml2ItCanLink()
         dropDeadC2DefaultInstanceInOdm()
+        dropConflictingEngineFragments()
         useEngineAllocatorOnA17()
         parkBoardMapper64()
         restoreFirmwareAidlDeclarations()
@@ -2455,6 +2671,7 @@ class TreeFixer(
         useSoftwareKeymasterOnPure32()
         runCatching { useEngineVndk27ForStockPie() }.onFailure { log("vndk: engine VNDK 27 libraries not added: ${it.message}") }
         installRadioHal()
+        runCatching { installFillHals() }.onFailure { log("fill: missing HALs not added: ${it.message}") }
     }
 
     private val RADIO_HAL_ASSET = "engines/radio-hal/vendor#bin#hw#android.hardware.radio@1.0-service.aemu"
@@ -4125,10 +4342,16 @@ class TreeFixer(
         val rcServices by lazy { boardRcServices(root) }
         val kept = LinkedHashMap<String, String>()
         val skippedDisabled = LinkedHashSet<String>()
+        // Added 2026-12-23: programs the guest linker has refused. Declaring their HAL only makes clients wait for ever.
+        val unlinkable = unlinkablePrograms(paths.bin)
+        val skippedUnlinkable = LinkedHashSet<String>()
+        // Added 2026-12-23: the Exynos board's own thermal HAL (nothing else here serves IThermal) needs its declaration too
+        val exynosThermal = hwPrograms("android.hardware.thermal@2.0-service.exynos").isNotEmpty()
         for (src in sources) runCatching {
             for (m in manifestHalBlock.findAll(src.readText())) {
                 val n = manifestHalName.find(m.value)?.groupValues?.get(1) ?: continue
-                if (!n.startsWith("vendor.") || manifestHalFormat.find(m.value)?.groupValues?.get(1) != "hidl") continue
+                val wanted = n.startsWith("vendor.") || (exynosThermal && n == "android.hardware.thermal")
+                if (!wanted || manifestHalFormat.find(m.value)?.groupValues?.get(1) != "hidl") continue
                 if (!m.value.contains("hwbinder") || "$n/hidl" in declared) continue
                 val progs = hwPrograms("$n@")
                 if (progs.isEmpty()) continue
@@ -4140,8 +4363,15 @@ class TreeFixer(
                     skippedDisabled += n
                     continue
                 }
+                if (progs.all { it.name in unlinkable }) {
+                    skippedUnlinkable += n
+                    continue
+                }
                 if (n !in kept) kept[n] = m.value.trimEnd() + "\n"
             }
+        }
+        if (skippedUnlinkable.isNotEmpty()) {
+            log("vintf: board HIDL declarations left out (the service cannot link): ${skippedUnlinkable.joinToString()}")
         }
         if (skippedDisabled.isNotEmpty()) {
             log("vintf: board HIDL declarations left out (rc service is disabled and not started): ${skippedDisabled.joinToString()}")
@@ -4931,7 +5161,9 @@ class TreeFixer(
         // 3.0 host from being declared ("Service android.hardware.keymaster@3.0::IKeymasterDevice/default must be in
         // VINTF manifest in order to register/get", "aemu-keymaster-host: registerAsService failed"), so keystore waited
         // for keymaster@4.0 for ever ("Waited one second for android.hardware.keymaster@4.0::IKeymasterDevice/default").
-        val teeBin = Regex("^android\\.hardware\\.(keymaster|gatekeeper)@[0-9.]+(?:[_-]tee-service(\\..*)?|-service\\.(amlogic|trustonic))$")
+        // 2026-12-24: Unisoc (DEXP A555, ums312) names it android.hardware.keymaster@4.1-unisoc.service. Same link error,
+        // same endless "Waited one second for ...@4.0::IKeymasterDevice/default".
+        val teeBin = TEE_HAL_SERVICE
         val teeLib = Regex("^android\\.hardware\\.(keymaster|gatekeeper)@[0-9.]+-impl[._-](tee|amlogic)\\.so$")
         val plainGatekeeperBin = Regex("^android\\.hardware\\.gatekeeper@[0-9.]+-service$")
         val parkedDir = File(root, "system/.aemu-parked")
@@ -5260,10 +5492,57 @@ class TreeFixer(
     }
 
     private val FRAG_GRALLOC2 = "aemu.graphics.gralloc2.xml"
+
+    /**
+     * Added for AEmulator Plus (2026-12-24). From Android 10 libvintf reads the monolithic manifest and the fragments, and the
+     * same HIDL HAL at the same major version in two of them makes the whole device manifest unreadable: no HAL registers
+     * (composer, keymaster, audio). Seen on a MediaTek Android 13: an aemu.graphics.gralloc2.xml left by an earlier start,
+     * beside the board's own allocator@2.0, which stays since merged_hal_service serves it. What another file already
+     * declares is taken out of the engine's fragment. Runs last, on every start.
+     */
+    private fun dropConflictingEngineFragments() {
+        if (img.api < 29) return
+        val hal = Regex("[ \\t]*<hal\\b[^>]*>.*?</hal>[ \\t]*\\r?\\n?", RegexOption.DOT_MATCHES_ALL)
+        val name = Regex("<name>\\s*([^<\\s]+)\\s*</name>")
+        val major = Regex("(?:<version>\\s*|<fqname>\\s*@)(\\d+)\\.")
+        fun keys(block: String): List<String> {
+            if (block.contains("format=\"aidl\"")) return emptyList()
+            val n = name.find(block)?.groupValues?.get(1) ?: return emptyList()
+            return major.findAll(block).map { "$n@${it.groupValues[1]}" }.toList()
+        }
+        runCatching {
+            val dir = File(root, "vendor/etc/vintf/manifest")
+            val (ours, theirs) = dir.listFiles().orEmpty().filter { it.isFile && it.name.endsWith(".xml") }
+                .partition { it.name.startsWith("aemu.") }
+            val declared = HashSet<String>()
+            for (f in theirs + File(root, "vendor/etc/vintf/manifest.xml")) {
+                if (f.isFile) hal.findAll(f.readText()).forEach { declared += keys(it.value) }
+            }
+            for (f in ours) {
+                val text = f.readText()
+                val dropped = ArrayList<String>()
+                val out = hal.replace(text) { m ->
+                    val twice = keys(m.value).filter { it in declared }
+                    if (twice.isEmpty()) m.value else { dropped += twice; "" }
+                }
+                if (dropped.isEmpty()) continue
+                f.setWritable(true)
+                if (hal.containsMatchIn(out)) f.writeText(out) else f.delete()
+                log("${f.name}: ${dropped.joinToString()} already declared by the firmware, the engine's second declaration removed")
+            }
+        }.onFailure { log("vintf: engine fragments not checked: ${it.message}") }
+    }
     /** the files of native/x86_64/gralloc2 in engines/common-x86_64 */
     private val X86_GRALLOC2_FILES = setOf("vendor#bin#hw#android.hardware.graphics.allocator@2.0-service", "vendor#etc#init#android.hardware.graphics.allocator@2.0-service.rc",
         "vendor#lib64#hw#android.hardware.graphics.allocator@2.0-impl.so", "vendor#lib64#hw#android.hardware.graphics.mapper@2.0-impl.so",
         "vendor#lib64#hw#gralloc.default.so", "vendor#lib64#libgralloc_aosp.so")
+    /** size and CRC32 of the misspelled engines/n64-26|27/arm32 allocator@2.0 host */
+    private fun isMisspelledAllocatorHost(f: File): Boolean = runCatching {
+        f.isFile && f.length() == 4352L && java.util.zip.CRC32().apply { update(f.readBytes()) }.value == 0xe9015a00L
+    }.getOrDefault(false)
+
+    /** the part of [X86_GRALLOC2_FILES] that tags buffers for the engine's composer: the wrapper and the AOSP module behind it */
+    private val X86_NOTE_GRALLOC_FILES = setOf("vendor#lib64#hw#gralloc.default.so", "vendor#lib64#libgralloc_aosp.so")
     /** next to /system/bin/hwservicemanager when the engine put it there (holds its size), see [useEngineHwServiceManager] */
     private val ENGINE_HWSM_MARKER = "system/.aemu-engine-hwservicemanager"
     /** kernels whose engine set carries arm64/system#bin#aemu-hwservicemanager (built once, native/guest64/37/build-hwsm.sh) */
@@ -6096,14 +6375,19 @@ class TreeFixer(
         }
         val engineHas4 = File(root, "vendor/lib64/hw/android.hardware.audio@4.0-impl.so").isFile
         val engineHas2 = File(root, "vendor/lib64/hw/android.hardware.audio@2.0-impl.so").isFile
-        if (!ownAudio32 && boardAudio.all { is32BitElf(it) } && (engineHas4 || (engineHas2 && !boardHas32BitAudioImpl())) &&
+        // Added 2026-12-23 (Vivo V2047A, Android 11): the board's 32-bit implementation is in the tree, but the only primary
+        // module left beside it is audio.primary.default.so, which plays nothing. The engine's 64-bit 2.0 host does.
+        val stubPrimaryOnly = img.api == 30 && listOf("vendor/lib/hw", "system/vendor/lib/hw", "odm/lib/hw").none { d ->
+            File(root, d).list().orEmpty().any { it.startsWith("audio.primary.") && it.endsWith(".so") && it != "audio.primary.default.so" }
+        }
+        if (!ownAudio32 && boardAudio.all { is32BitElf(it) } && (engineHas4 || (engineHas2 && (stubPrimaryOnly || !boardHas32BitAudioImpl()))) &&
             hwPrograms("android.hardware.audio@2.0-service").any { !isLink(it) && !is32BitElf(it) }) {
             var m = 0
             for (f in boardAudio) {
                 for (rc in rcFilesRunning(f.name)) if (parkFile(rc)) m++
                 if (parkFile(f)) m++
             }
-            if (m > 0) log("audio: the firmware's audio service is 32-bit and has no implementation here, the engine's 64-bit audio host serves instead ($m set aside)")
+            if (m > 0) log("audio: the firmware's 32-bit audio service is set aside, the engine's 64-bit audio host serves instead ($m set aside)")
             return
         }
         var n = 0
@@ -6297,6 +6581,20 @@ class TreeFixer(
             }
             if (n > 0) log("$what cannot link against the HIDL stack in /vendor/lib64 (no $sym) and drives hardware that is not here, " +
                 "its service is set aside ($n)")
+        }
+    }
+
+    /**
+     * Added for AEmulator Plus (2026-12-24): Spreadtrum's modem_control waits for the modem's tty (/dev/stty_lte0) and,
+     * after 60 failed tries, reboots the system ("wait modem alive timeout, reboot system"). There is no modem processor
+     * here (the radio is the engine's stand-in), so the program goes aside; its service is skipped as a missing one.
+     */
+    private fun parkSprdModemControl() {
+        for (path in listOf("vendor/bin/modem_control", "system/vendor/bin/modem_control", "system/bin/modem_control")) {
+            val f = File(root, path)
+            val sprd = runCatching { f.length() <= 4L shl 20 && "modemreset" in f.readText(Charsets.ISO_8859_1) }.getOrDefault(false)
+            if (sprd && parkFile(f)) log("modem: $path set aside, it reboots a system whose modem never comes up; " +
+                "the original is in system/.aemu-parked")
         }
     }
 
@@ -6631,8 +6929,10 @@ class TreeFixer(
         val re = Regex("com\\.android\\.vndk\\.v\\d+")
         val unpacked = File(root, "apex").listFiles().orEmpty().any { it.isDirectory && re.matches(it.name) && File(it, "lib64").isDirectory }
         if (unpacked) return true
-        val pk = Regex(".*com\\.android\\.vndk\\.v\\d+\\.c?apex$")
-        val bare = Regex("com\\.android\\.vndk\\.v\\d+")
+        // (emulator images name the package "current": com.android.vndk.current.apex, unpacked as com.android.vndk.v32. Missed,
+        // the platform's libhidlbase was copied into /vendor/lib64 and allocator@2.0 aborted, "gBnConstructorMap returned null")
+        val pk = Regex(".*com\\.android\\.vndk\\.(v\\d+|current)\\.c?apex$")
+        val bare = Regex("com\\.android\\.vndk\\.(v\\d+|current)")
         return listOf("system/.aemu-parked", "system/apex", "system/system_ext/apex", "system_ext/apex", "system/system/apex",
                 "system/product/apex", "product/apex").any { d ->
             File(root, d).listFiles().orEmpty().any { f ->
@@ -9156,6 +9456,12 @@ class TreeFixer(
         File(root, dir).listFiles()?.any { it.name.startsWith("hwcomposer.") && it.name.endsWith(".so") } == true
     }
 
+    /** the engine's own 64-bit composer (native/hwchal) where an earlier start put it, known by one of its trace lines */
+    private fun engineComposer64(): File? =
+        listOf("vendor/lib64/hw", "system/vendor/lib64/hw").map { File(root, "$it/hwcomposer.default.so") }.firstOrNull { f ->
+            f.isFile && runCatching { String(f.readBytes(), Charsets.ISO_8859_1).contains("hwc: the host did not show the frame") }.getOrDefault(false)
+        }
+
     /** a 64-bit hwcomposer HAL in the tree (when none is present, HWComposer::mHwc is NULL) */
     private fun hasHwcModule64(): Boolean =
         listOf("system/lib64/hw", "vendor/lib64/hw", "system/vendor/lib64/hw", "odm/lib64/hw").any { dir ->
@@ -10298,6 +10604,15 @@ class TreeFixer(
                 }.onFailure { log("usb: ${f.name}: ${it.message}") }
             }
         }
+        // Added for AEmulator Plus (2026-12-24): from 6.0, SystemServer starts EthernetService for FEATURE_ETHERNET or
+        // FEATURE_USB_HOST. Without the latter the service is gone and TouchWiz's System UI dies with a
+        // NullPointerException in EthernetManager, so a firmware that lost usb.host here declares Ethernet instead.
+        if (img.api >= 23 && parked.list().orEmpty().any { it.endsWith(".usb-orig") }) {
+            runCatching {
+                File(root, "system/etc/permissions/aemu-ethernet.xml")
+                    .writeText("<permissions>\n    <feature name=\"android.hardware.ethernet\" />\n</permissions>\n")
+            }.onFailure { log("usb: aemu-ethernet.xml: ${it.message}") }
+        }
     }
 
     /**
@@ -10736,8 +11051,11 @@ class TreeFixer(
             "battery/present" to "1", "battery/capacity" to "100", "battery/batt_vol" to "4200",
             "battery/voltage_now" to "4200000", "battery/batt_temp" to "250", "battery/temp" to "250",
             "battery/technology" to "Li-ion", "ac/type" to "Mains", "ac/online" to "1",
+            "ac/current_max" to "0", "ac/voltage_max" to "0",
             "usb/type" to "USB", "usb/online" to "0",
+            "usb/current_max" to "0", "usb/voltage_max" to "0",
             "wireless/type" to "Wireless", "wireless/online" to "0",
+            "wireless/current_max" to "0", "wireless/voltage_max" to "0",
             // Samsung kernels (Behold II, Galaxy...): 0 none, 1 USB, 2 AC. Browser/VideoList.batteryCheck() read it and
             // dereference a null result when the node is missing: both apps died with an NPE on resume
             "battery/charging_source" to "0",
@@ -10797,7 +11115,12 @@ class TreeFixer(
                 for (n in listOf("last_failed_dev", "last_failed_step")) File(d, n).let { if (!it.isFile) it.writeText("\n") }
                 File(d, "last_failed_errno").let { if (!it.isFile) it.writeText("0\n") }
             }
-            for (g in listOf("", "foreground", "background", "top-app", "system-background", "restricted", "camera-daemon"))
+            // Modified for AEmulator Plus (2026-12-23, Verizon SM-N930V, Android 6.0.1): not on 6.0. Its libcutils takes /dev/cpuset/tasks
+            // to mean the kernel has cpusets, then cannot open every group it expects from this stand-in ("add_tid_to_cgroup failed;
+            // fd=-1"), and the zygote dies on "set_sched_policy(0, SP_DEFAULT) failed". Without the folder it does not use cpusets.
+            // The folder an earlier start made is removed.
+            if (img.api == 23) File(root, "dev/cpuset").takeIf { it.exists() }?.let { wipe(it) }
+            else for (g in listOf("", "foreground", "background", "top-app", "system-background", "restricted", "camera-daemon"))
                 File(root, "dev/cpuset/$g").apply { mkdirs() }.let { d ->
                     for (n in listOf("tasks", "cgroup.procs")) File(d, n).let { f -> if (!f.exists()) f.createNewFile(); f.setReadable(true, false); f.setWritable(true, false) }
                     if (g.isNotEmpty()) File(d, "cpus").let { f -> if (!f.isFile) f.writeText("0-7\n") }
@@ -10867,6 +11190,7 @@ class TreeFixer(
         }
         lowMemoryKillerNodes()
         procNetNodes()
+        huaweiMotionNode()
         javaIfInet6Redirect()
         settingsCpuinfoRedirect()
         cpuinfoAlias()
@@ -10962,7 +11286,8 @@ class TreeFixer(
     private fun storageNodes() = runCatching {
         val s = img.settings
         for (d in StorageSpoof.OWNED_DIRS) File(root, d).takeIf { it.exists() || isLink(it) }?.let { wipe(it) }
-        val files = StorageSpoof.sysfs(StorageType.parse(s.storageType), s.storageGb)
+        val vivo = if (File(root, "system/bin/vivo_daemon").isFile) StorageSpoof.vivoSysfs(s.storageGb, root.totalSpace) else emptyMap()
+        val files = vivo + StorageSpoof.sysfs(StorageType.parse(s.storageType), s.storageGb)
         for ((rel, v) in files) runCatching {
             val f = File(root, rel)
             f.parentFile?.mkdirs()
@@ -11033,6 +11358,45 @@ class TreeFixer(
     private fun kaiOsProcNodes(): Map<String, String> =
         if (KaiOs.isKaiOs(root)) mapOf("proc/sys/kernel/pid_max" to "32768\n") else emptyMap()
 
+    /**
+     * vivo's DeviceStorageMonitorService.getEmmcSize() ends system_server with "NumberFormatException: null" (Funtouch OS 3.2,
+     * Android 7.0): a value it reads is not there. The phone's /proc/partitions is closed to an app, so give the guest one with
+     * the disk it is told it has. (Inferred from the failure; the firmware's own code has not been read.)
+     */
+    private fun vivoProcNodes(): Map<String, String> {
+        if (!File(root, "system/bin/vivo_daemon").isFile) return emptyMap()
+        val gb = img.settings.storageGb
+        val blocks = (if (gb > 0) StorageSpoof.rawBytes(gb) else root.totalSpace) / 1024L
+        return mapOf("proc/partitions" to "major minor  #blocks  name\n\n 179        0 %10d mmcblk0\n".format(java.util.Locale.ROOT, blocks))
+    }
+
+    /**
+     * Marvell firmware: libskia keeps the tables of its NEON drawing routines encrypted, and a constructor in it builds the key from the
+     * first line of the GPU driver's /proc/driver/gc (16 characters from the first 'M'). Without that file the tables stay garbage and
+     * system_server jumps to an unmapped address on the first draw (GT-I8200Q: pc 0x32f55ff6, before the home screen).
+     * Keyed on the library asking for the file, so it covers every build that does.
+     */
+    private fun marvellGpuNodes(): Map<String, String> {
+        val skia = File(root, "system/lib/libskia.so")
+        val asks = skia.isFile && runCatching { String(skia.readBytes(), Charsets.ISO_8859_1).contains("/proc/driver/gc") }.getOrDefault(false)
+        return if (asks) mapOf("proc/driver/gc" to "Marvell Technology Group Ltd.\n") else emptyMap()
+    }
+
+    /**
+     * Huawei's motion HAL opens /dev/motionhub. When that fails it gives up its setup, and the next supportMotionFeature() call jumps
+     * into unmapped memory (SIGSEGV in motion@1.0-impl.so); system_server has been seen to crash right after (EMUI 11, android.ui).
+     * An empty stand-in lets the open succeed. No motion events come from it.
+     */
+    private fun huaweiMotionNode() = runCatching {
+        if (listOf("vendor/bin/hw", "system/vendor/bin/hw").none { File(root, "$it/vendor.huawei.hardware.motion@1.0-service").isFile }) return@runCatching
+        val f = File(root, "dev/motionhub")
+        if (isLink(f) || f.isDirectory) wipe(f)
+        f.parentFile?.mkdirs()
+        if (!f.isFile) f.writeText("")
+        Os.chmod(f.path, 0b110_110_110)
+        log("huawei motion: /dev/motionhub stand-in in place")
+    }.onFailure { log("huawei motion: cannot create /dev/motionhub: ${it.message}") }
+
     private fun procNetNodes() {
         val nodes = linkedMapOf(
             "proc/net/if_inet6" to "00000000000000000000000000000001 01 80 10 80       lo\n",
@@ -11044,11 +11408,14 @@ class TreeFixer(
             // MediaTek netd opens the relative path "proc/cpuinfo" (GuestVm starts netd inside the guest root);
             // a missing file made fopen return NULL and netd crashed in feof(NULL) on every start
             "proc/cpuinfo" to GUEST_CPUINFO,
-        ) + kaiOsProcNodes()
+        ) + kaiOsProcNodes() + vivoProcNodes() + marvellGpuNodes()
         // nodes the guest writes to as well as reads
         val writable = setOf("proc/versioncheck")
         // directories the guest (a faked, non-owner uid) must be able to traverse: 0755
-        for (rel in listOf("proc", "proc/net") + if (KaiOs.isKaiOs(root)) listOf("proc/sys", "proc/sys/kernel") else emptyList()) runCatching {
+        val dirs = listOf("proc", "proc/net") +
+            (if (KaiOs.isKaiOs(root)) listOf("proc/sys", "proc/sys/kernel") else emptyList()) +
+            (if ("proc/driver/gc" in nodes) listOf("proc/driver") else emptyList())
+        for (rel in dirs) runCatching {
             val d = File(root, rel)
             if (isLink(d) || (d.exists() && !d.isDirectory)) wipe(d)
             if (!d.isDirectory && !d.mkdirs()) error("mkdirs failed")
@@ -13193,6 +13560,16 @@ val db = settingsDb()
          * (keystore binds to it cleanly as its software keymaster), while a TEE-backed keymaster@4.0 service (e.g.
          * Samsung SM-A908B skeymaster4dev) loops endlessly trying to open /dev/qseecom. Used by GuestVm.startService().
          */
+        /**
+         * A HIDL passthrough implementation by file name. The package may be <oem>.hardware.* or vendor.<oem>.hardware.*:
+         * without the second form Unisoc's vendor.sprd.hardware.*-impl.so were set aside, the combined HAL service aborted
+         * on IExtThermal, took IMemtrack down with it and system_server waited in Debug.getMemoryInfo for ever.
+         */
+        internal val HIDL_IMPL = Regex("^(android\\.(hardware|hidl)|vendor\\.google|(vendor\\.)?[a-z][a-z0-9_]*\\.hardware)\\.[A-Za-z0-9_.]+@[0-9.]+-impl[A-Za-z0-9_.-]*\\.so$")
+
+        /** keymaster / gatekeeper services that need a TEE the guest does not have */
+        internal val TEE_HAL_SERVICE = Regex("^android\\.hardware\\.(keymaster|gatekeeper)@[0-9.]+(?:[_-]tee-service(\\..*)?|-service\\.(amlogic|trustonic)|-unisoc\\.service)$")
+
         val BOARD_KEYMASTER_SERVICE = Regex("^android\\.hardware\\.keymaster@4\\.[0-9]-service([.-].*)?$")
 
         /**
@@ -13219,6 +13596,22 @@ val db = settingsDb()
                 File(root, d).listFiles().orEmpty().filter { it.isFile && it.name.endsWith(".rc") }
             }
             return runCatching { InitPlan.parse(files).services.values }.getOrDefault(emptyList())
+        }
+
+        private val CANNOT_LINK = Regex("CANNOT LINK EXECUTABLE \"([^\"]+)\"")
+
+        /** Names of the programs that a service log in [logs] shows the guest linker refusing. */
+        internal fun unlinkablePrograms(logs: File): Set<String> {
+            val names = HashSet<String>()
+            for (f in logs.listFiles().orEmpty()) {
+                if (!f.isFile || !f.name.endsWith(".log")) continue
+                runCatching {
+                    f.useLines { lines ->
+                        for (line in lines) CANNOT_LINK.find(line)?.let { names += it.groupValues[1].substringAfterLast('/') }
+                    }
+                }
+            }
+            return names
         }
 
         /**
@@ -13913,6 +14306,85 @@ val db = settingsDb()
          */
         internal fun keepSamsungDisplayQualityFragment(name: String, samsung: Boolean): Boolean =
             samsung && "vendor.samsung.hardware.displayquality" in name
+
+        private val PURE32_ONLY_ARM32_PREFIXES = listOf(
+            "engines/n64-28/arm32/",
+            "engines/n64-29/arm32/",
+            "engines/n64-36/arm32/",
+        )
+
+        private val MAPPER_STUB_ASSETS = setOf(
+            "engines/n64-28/arm32/vendor#lib#android.hardware.graphics.mapper@3.0.so",
+            "engines/n64-28/arm32/vendor#lib#android.hardware.graphics.mapper@4.0.so",
+            "engines/n64-29/arm32/vendor#lib#android.hardware.graphics.mapper@3.0.so",
+            "engines/n64-29/arm32/vendor#lib#android.hardware.graphics.mapper@4.0.so",
+        )
+
+        /**
+         * Returns true when the tree already carries a 32-bit platform/VNDK copy of [libName] (such as Android 10's
+         * `system/lib/vndk-sp-29/android.hardware.graphics.mapper@3.0.so`). Placing the 1,376-byte composer32 stub
+         * into `/vendor/lib` would shadow that real library in the vendor linker namespace.
+         */
+        internal fun hasPlatformMapperLib32(root: File, libName: String): Boolean {
+            val dirs = listOf("system/lib") + KeymasterLibs.vndkDirs(root)
+            return dirs.any { File(root, "$it/$libName").isFile }
+        }
+
+        /**
+         * Added for AEmulator Plus (2026-12-23): excludes pure-32-only `arm32/` engine assets from 64-bit trees
+         * (`n64-28/arm32`, `n64-29/arm32`, `n64-36/arm32`, and `n64-33/arm32/vendor#lib#libgralloc_aosp.so`), and skips
+         * the 1,376-byte `mapper@3.0`/`4.0` composer32 stubs on pure-32 trees that already ship the real platform
+         * mapper library (e.g. Android 10 ships `mapper@3.0.so` in `vndk-sp-29`). Without this, `n64-29/arm32`'s
+         * `mapper@3.0.so` stub lands in `/vendor/lib/` on 64-bit Android 10 images (e.g. Samsung SM-G988U), causing
+         * `/vendor/bin/hw/android.hardware.media.omx@1.0-service` to fail linking `IMapper::descriptor` in
+         * `/system/lib/vndk-29/libui.so`, which hangs `mediaserver`, deadlocks `WallpaperManagerService` and
+         * `system_server`'s main thread, and triggers a `com.android.systemui` ANR.
+         */
+        internal fun shouldSkipPure32EngineAsset(guest64: Boolean, asset: String, root: File): Boolean {
+            if (guest64) {
+                if (PURE32_ONLY_ARM32_PREFIXES.any { asset.startsWith(it) }) return true
+                if (asset == "engines/n64-33/arm32/vendor#lib#libgralloc_aosp.so") return true
+            } else if (asset in MAPPER_STUB_ASSETS) {
+                val libName = asset.substringAfterLast('#')
+                if (hasPlatformMapperLib32(root, libName)) return true
+            }
+            return false
+        }
+
+        /**
+         * Removes stale pure-32 engine files left on disk by an earlier build (or restores a parked firmware original
+         * from `system/.aemu-parked/`). Only touches files not in [activeNames] whose content matches one of the
+         * skipped engine assets via [matchesAsset], so a firmware's own library is never removed.
+         */
+        internal fun removeStalePure32EngineFiles(
+            root: File,
+            skippedAssets: Map<String, List<String>>,
+            activeNames: Set<String>,
+            matchesAsset: (asset: String, file: File) -> Boolean,
+            log: (String) -> Unit = {},
+        ): Int {
+            var removed = 0
+            for ((name, assets) in skippedAssets) {
+                if (name in activeNames) continue
+                val dst = File(root, name.replace('#', '/'))
+                val isSymlink = runCatching { java.nio.file.Files.isSymbolicLink(dst.toPath()) }.getOrDefault(false)
+                if (!dst.isFile || isSymlink) continue
+                if (assets.none { matchesAsset(it, dst) }) continue
+                val parked = File(root, "system/.aemu-parked/$name")
+                if (parked.isFile) {
+                    dst.delete()
+                    if (parked.renameTo(dst)) {
+                        dst.setReadable(true, false)
+                        removed++
+                        log("${dst.name}: restored firmware file (removed stale pure-32 engine copy)")
+                    }
+                } else if (dst.delete()) {
+                    removed++
+                    log("${dst.name}: removed stale pure-32 engine file")
+                }
+            }
+            return removed
+        }
 
         val QCOM_PARK = listOf(
             "system/etc/permissions/qti_permissions.xml",

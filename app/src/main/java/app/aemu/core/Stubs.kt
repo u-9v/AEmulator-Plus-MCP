@@ -1,6 +1,7 @@
 /* Modified for AEmulator Super Plus, 2026-10-11: configurable SIM card, empty SIM slot.
  * Modified for AEmulator Super Plus, 2026-10-23: CDMA modem mode.
  * Modified for AEmulator Plus, 2026-10-25: wireless emergency alerts.
+ * Modified for AEmulator Plus, 2026-12-23: several calls at once and conference calls (see CallBook); Samsung 6.0 call list layout.
  * Modified for AEmulator Plus, 2026-12-07: second SIM slot on Android 8-13 (second radio HAL instance, slot2; HIDL and AIDL). GPL-3.0; see LICENSE and NOTICE.md. */
 package app.aemu.core
 
@@ -72,7 +73,12 @@ class RilStub(
         listOf("system/build.prop", "default.prop", "system/default.prop", "system/system.prop", "system/etc/system.prop", "vendor/build.prop")
             .any { f ->
                 runCatching { File(paths.root, f).readLines() }.getOrDefault(emptyList())
-                    .any { it.trim().startsWith("ro.telephony.ril_class=") && it.substringAfter('=').trim().isNotEmpty() }
+                    .any {
+                        val line = it.trim()
+                        (line.startsWith("ro.telephony.ril_class=") && line.substringAfter('=').trim().isNotEmpty()) ||
+                            // the Samsung-built Nexus phones run the AOSP RIL class too
+                            line == "ro.product.model=Galaxy Nexus" || line == "ro.product.model=Nexus S"
+                    }
             }
     }
 
@@ -235,12 +241,11 @@ class RilStub(
     /** True while a simulated CP/modem crash is active (radio reports RADIO_STATE_UNAVAILABLE / E_RADIO_NOT_AVAILABLE). */
     @Volatile var modemCrashed: Boolean = false
         private set
-    /** fake call: number and CallState (4 incoming, 0 active); null when idle */
-    @Volatile private var call: Pair<String, Int>? = null
-    /** the fake call was placed by the guest (mobile originated); the call list reports it so the dialer shows "calling" */
-    @Volatile private var callOutgoing = false
-    /** bumped by every dial and hang-up so a pending dialing -> alerting -> active timeline of an ended call stops */
-    private val callGen = java.util.concurrent.atomic.AtomicInteger()
+    /** the fake calls; empty when idle */
+    private val calls = CallBook()
+    /** a conference still being assembled: its members so far and the numbers that join once the first one is answered */
+    private class Pending(val members: MutableSet<Int>, val numbers: List<String>) { var joining = false }
+    @Volatile private var pending: Pending? = null
     @Volatile var onOutgoingCall: ((String) -> Unit)? = null
     @Volatile var onOutgoingSms: ((String, String) -> Unit)? = null
 
@@ -250,6 +255,8 @@ class RilStub(
     }
     /** the guest's call tracker has been told about a call that has not ended yet */
     @Volatile private var mtkTracked = false
+    /** number and direction of the call reported last: the hang-up message comes after the call left the list */
+    @Volatile private var mtkLast = "" to false
     private val mtkSeq = java.util.concurrent.atomic.AtomicInteger()
 
     private fun mtkProgress(o: OutputStream, type: Int) {
@@ -257,18 +264,20 @@ class RilStub(
             if (!mtkTracked) return
             mtkTracked = false
         } else mtkTracked = true
-        unsol(o, MtkCalls.UNSOL_CALL_PROGRESS_INFO, strs(*MtkCalls.progress(type, call?.first.orEmpty(), callOutgoing)))
+        val leg = calls.list().firstOrNull()
+        if (leg != null) mtkLast = leg.number to !leg.incoming
+        unsol(o, MtkCalls.UNSOL_CALL_PROGRESS_INFO, strs(*MtkCalls.progress(type, mtkLast.first, mtkLast.second)))
     }
 
     /** what a MediaTek modem reports after answering [request] */
     private fun mtkAfter(o: OutputStream, request: Int) {
         when {
-            request == MtkCalls.REQUEST_SET_CALL_INDICATION -> if (call?.second == CALL_INCOMING) {
+            request == MtkCalls.REQUEST_SET_CALL_INDICATION -> if (calls.list().any { it.state == CallBook.INCOMING }) {
                 mtkProgress(o, MtkCalls.SETUP)
                 unsol(o, UNSOL_CALL_RING, ByteArray(0))
             }
-            request == RIL_REQUEST_ANSWER -> if (call != null) mtkProgress(o, MtkCalls.CONNECTED)
-            request == RIL_REQUEST_DIAL -> if (call != null) mtkProgress(o, MtkCalls.DIALING)
+            request == RIL_REQUEST_ANSWER -> if (calls.list().isNotEmpty()) mtkProgress(o, MtkCalls.CONNECTED)
+            request == RIL_REQUEST_DIAL -> if (calls.list().isNotEmpty()) mtkProgress(o, MtkCalls.DIALING)
             request in HANGUPS || request in MtkCalls.HANGUPS -> mtkProgress(o, MtkCalls.DISCONNECTED)
         }
     }
@@ -281,10 +290,8 @@ class RilStub(
      */
     fun simulateModemCrash(reason: String = "CP_CRASH") {
         modemCrashed = true
-        val hadCall = call != null
-        callGen.incrementAndGet()
-        call = null
-        callOutgoing = false
+        val hadCall = calls.list().isNotEmpty()
+        pending = null
         log("radio: simulated CP/modem crash ($reason)" + if (slot == 0) "" else " (SIM slot ${slot + 1})")
         val legacy = out
         if (legacy != null) {
@@ -294,6 +301,7 @@ class RilStub(
             unsol(legacy, UNSOL_RADIO_STATE_CHANGED, le(RADIO_STATE_UNAVAILABLE))
             unsol(legacy, UNSOL_RESPONSE_VOICE_NETWORK_STATE_CHANGED, ByteArray(0))
         }
+        calls.clear()
         // Close the live client socket so com.android.phone's RILReceiver experiences a genuine rild disconnect.
         activeClient?.let { client -> runCatching { client.close() } }
     }
@@ -318,11 +326,10 @@ class RilStub(
         if (!sim.present && !cdma) return false
         if (halSend("ring $dial")) return true
         if (legacy == null) return false
-        callGen.incrementAndGet()
+        pending = null
         // a second indication while the first call still rings would be rejected as call waiting
-        if (mtkCalls) mtkProgress(legacy, MtkCalls.DISCONNECTED)
-        callOutgoing = false
-        call = dial to CALL_INCOMING
+        if (mtkCalls) { mtkProgress(legacy, MtkCalls.DISCONNECTED); calls.clear() }
+        calls.ring(dial) ?: return false
         if (mtkCalls) {
             log("radio: incoming call from $dial (MediaTek indication)")
             unsol(legacy, MtkCalls.UNSOL_INCOMING_CALL_INDICATION, strs(*MtkCalls.indication(dial, mtkSeq.incrementAndGet())))
@@ -331,6 +338,43 @@ class RilStub(
         unsol(legacy, UNSOL_RESPONSE_CALL_STATE_CHANGED, ByteArray(0))
         unsol(legacy, UNSOL_CALL_RING, ByteArray(0))
         return true
+    }
+
+    /** conference calls need the legacy RIL socket of a GSM phone; MediaTek's own call signalling is not covered */
+    val conferenceSupported: Boolean get() = !cdma && sim.present && api > 4 && halOut == null && out != null && !mtkCalls
+
+    /**
+     * Incoming conference call: the first number rings like an ordinary call; once it is answered the others join one
+     * by one and the phone shows its conference screen. False when the phone cannot do it, see [conferenceSupported].
+     */
+    fun ringConference(numbers: List<String>): Boolean {
+        val parties = numbers.map { n -> n.filter { it.isDigit() || it == '+' } }.filter { it.isNotEmpty() }
+        if (parties.size !in 2..CallBook.MAX_CONFERENCE || !conferenceSupported) return false
+        if (!ring(parties.first())) return false
+        val first = calls.list().last { it.state == CallBook.INCOMING || it.state == CallBook.WAITING }
+        pending = Pending(mutableSetOf(first.serial), parties.drop(1))
+        log("radio: incoming conference call, ${parties.size} parties")
+        return true
+    }
+
+    /** starts adding the other parties when the first call of a conference has been answered */
+    private fun joinPending(o: OutputStream) {
+        val p = pending ?: return
+        if (p.joining) return
+        val first = calls.find(p.members.first())
+        if (first == null) { pending = null; return }
+        if (first.state != CallBook.ACTIVE) return
+        p.joining = true
+        Thread {
+            // one at a time: Android 6 reports only one new call of unknown origin per poll of the call list
+            for (number in p.numbers) {
+                try { Thread.sleep(JOIN_DELAY_MS) } catch (e: InterruptedException) { return@Thread }
+                if (pending !== p || out !== o) return@Thread
+                p.members.add((calls.join(p.members, number) ?: break).serial)
+                unsol(o, UNSOL_RESPONSE_CALL_STATE_CHANGED, ByteArray(0))
+            }
+            if (pending === p) pending = null
+        }.apply { isDaemon = true; name = "aemu-fake-conference" }.start()
     }
 
     /**
@@ -489,11 +533,12 @@ class RilStub(
             radioOnAccepted()
             if (request == RIL_REQUEST_RADIO_POWER) afterPower(o, b)
             if (mtkCalls) mtkAfter(o, request)
-            else if (request == RIL_REQUEST_ANSWER || request == RIL_REQUEST_DIAL || request in HANGUPS) unsol(o, UNSOL_RESPONSE_CALL_STATE_CHANGED, ByteArray(0))
+            else if (request in CALL_CHANGES) unsol(o, UNSOL_RESPONSE_CALL_STATE_CHANGED, ByteArray(0))
+            if (request == RIL_REQUEST_ANSWER || request == RIL_REQUEST_SWITCH) joinPending(o)
         }
         radioOnRejected(c, o)
         if (activeClient === c) activeClient = null
-        if (out === o) { out = null; call = null; callOutgoing = false; mtkTracked = false; callGen.incrementAndGet() }
+        if (out === o) { out = null; calls.clear(); pending = null; mtkTracked = false }
     }
 
     /** the old stub: radio off, identifiers only — keeps a firmware alive that cannot use the modem */
@@ -537,8 +582,14 @@ class RilStub(
         return when (req) {
             RIL_REQUEST_GET_SIM_STATUS -> 0 to simStatus()
             RIL_REQUEST_GET_CURRENT_CALLS -> 0 to callList()
-            RIL_REQUEST_ANSWER -> { call = call?.let { it.first to CALL_ACTIVE }; 0 to ByteArray(0) }
-            in HANGUPS -> { callGen.incrementAndGet(); call = null; callOutgoing = false; 0 to ByteArray(0) }
+            RIL_REQUEST_ANSWER -> { calls.answer(); 0 to ByteArray(0) }
+            RIL_REQUEST_HANGUP -> { calls.hangUp(intArg(args)); 0 to ByteArray(0) }
+            RIL_REQUEST_HANGUP_WAITING_OR_BACKGROUND -> { calls.hangUpWaitingOrHeld(); 0 to ByteArray(0) }
+            RIL_REQUEST_HANGUP_FOREGROUND -> { calls.hangUpForeground(); 0 to ByteArray(0) }
+            RIL_REQUEST_UDUB -> { calls.reject(); 0 to ByteArray(0) }
+            RIL_REQUEST_SWITCH -> { calls.switch(); 0 to ByteArray(0) }
+            RIL_REQUEST_CONFERENCE -> { calls.merge(); 0 to ByteArray(0) }
+            RIL_REQUEST_SEPARATE -> { calls.separate(intArg(args)); 0 to ByteArray(0) }
             RIL_REQUEST_LAST_CALL_FAIL_CAUSE -> 0 to ints(16)   // normal clearing
             RIL_REQUEST_GET_IMSI -> if (present) 0 to str(card.imsi) else E_GENERIC_FAILURE to ByteArray(0)
             RIL_REQUEST_SIGNAL_STRENGTH -> 0 to (if (cdma) cdmaSignal() else ints(20, 99, -1, -1, -1, -1, -1, 99, -1, -1, -1, -1, -1))
@@ -600,10 +651,10 @@ class RilStub(
         // count, mode (0 = take the call, else refuse it), call id, sequence number
         MtkCalls.REQUEST_SET_CALL_INDICATION -> {
             args.getInt()
-            if (args.getInt() != 0) call = null
+            if (args.getInt() != 0) calls.clear()
             0 to ByteArray(0)
         }
-        in MtkCalls.HANGUPS -> { callGen.incrementAndGet(); call = null; 0 to ByteArray(0) }
+        in MtkCalls.HANGUPS -> { calls.clear(); 0 to ByteArray(0) }
         else -> null
     }
 
@@ -697,21 +748,22 @@ class RilStub(
         }.getOrDefault("")
         val number = raw.filter { it.isDigit() || it in "+*#" }.ifEmpty { "0" }
         onOutgoingCall?.invoke(number)
-        val gen = callGen.incrementAndGet()
-        callOutgoing = true
-        call = number to CALL_DIALING
+        if (mtkCalls) calls.clear()
+        val leg = calls.dial(number) ?: return E_GENERIC_FAILURE to ByteArray(0)
         log("radio: dialing $number")
         Thread {
-            for ((delay, state) in listOf(1000L to CALL_ALERTING, 2000L to CALL_ACTIVE)) {
+            for ((delay, state) in listOf(1000L to CallBook.ALERTING, 2000L to CallBook.ACTIVE)) {
                 try { Thread.sleep(delay) } catch (e: InterruptedException) { return@Thread }
-                if (callGen.get() != gen || out !== o) return@Thread
-                call = number to state
-                if (mtkCalls) mtkProgress(o, if (state == CALL_ACTIVE) MtkCalls.CONNECTED else MtkCalls.ALERTING)
+                if (out !== o || !calls.advance(leg.serial, state)) return@Thread
+                if (mtkCalls) mtkProgress(o, if (state == CallBook.ACTIVE) MtkCalls.CONNECTED else MtkCalls.ALERTING)
                 else unsol(o, UNSOL_RESPONSE_CALL_STATE_CHANGED, ByteArray(0))
             }
         }.apply { isDaemon = true; name = "aemu-fake-call" }.start()
         return 0 to ByteArray(0)
     }
+
+    /** the single int of an int[] request parcel (count, value); 0 when it is not there */
+    private fun intArg(args: ByteBuffer): Int = runCatching { args.getInt(); args.getInt() and 0xff }.getOrDefault(0)
 
     private fun handleSendSms(args: ByteBuffer): Pair<Int, ByteArray> {
         runCatching {
@@ -772,24 +824,32 @@ class RilStub(
     }
 
     private fun callList(): ByteArray {
-        val (number, state) = call ?: return le(0)
+        val list = calls.list()
         val b = ByteArrayOutputStream()
-        b.write(le(1))
-        if (api <= 4) {   // Cupcake DriverCall: state, index, TOA, mpty, MT, als, voice, number, presentation - nothing else
-            b.write(le(state)); b.write(le(1)); b.write(le(129))
-            b.write(le(0)); b.write(le(if (callOutgoing) 0 else 1)); b.write(le(0)); b.write(le(1))
-            b.write(str(number)); b.write(le(0))
-            return b.toByteArray()
-        }
-        b.write(le(state)); b.write(le(1)); b.write(le(129))   // state, index, type of address
-        b.write(le(0)); b.write(le(if (callOutgoing) 0 else 1)); b.write(le(0))   // not multiparty, mobile terminated (0 when the guest dialed), als
+        b.write(le(list.size))
+        for (leg in list) writeCall(b, leg)
+        return b.toByteArray()
+    }
+
+    /** one DriverCall. With more than one call every field must match the guest's RIL.java, or the next call is misread. */
+    private fun writeCall(b: ByteArrayOutputStream, leg: CallBook.Leg) {
+        val mpty = if (leg.mpty) 1 else 0
+        val mt = if (leg.incoming) 1 else 0
+        b.write(le(leg.state)); b.write(le(leg.index)); b.write(le(129))   // state, index, type of address
+        b.write(le(mpty)); b.write(le(mt)); b.write(le(0))     // multiparty, mobile terminated (0 when the guest dialed), als
         b.write(le(1))                                         // voice
+        if (api <= 4) {   // Cupcake DriverCall ends here with number and presentation
+            b.write(str(leg.number)); b.write(le(0))
+            return
+        }
+        // Samsung 6.0 (read from the SM-G900F's RIL.responseCallList): call type, call domain, "k=v|k=v" extras, then voice privacy
+        val samsungCallDetails = samsung && !aospCallList && api >= 23
+        if (samsungCallDetails) { b.write(le(0)); b.write(le(1)); b.write(str("")) }   // voice, circuit switched, no extras
         b.write(le(0))                                         // no voice privacy
-        if (samsung && !aospCallList) b.write(le(0))           // stock Samsung (2.3.6, 4.0.4, 4.3 alike): extra call type int before the number; custom RIL classes (CM) parse the AOSP layout
-        b.write(str(number)); b.write(le(0))                   // number, presentation allowed
+        if (samsung && !aospCallList && !samsungCallDetails) b.write(le(0))   // older Samsung (2.3.6, 4.0.4, 4.3): one call type int before the number
+        b.write(str(leg.number)); b.write(le(0))               // number, presentation allowed
         b.write(str(null)); b.write(le(2))                     // no name, presentation unknown
         b.write(le(0))                                         // no UUS info
-        return b.toByteArray()
     }
 
     private fun simStatus(): ByteArray {
@@ -895,13 +955,19 @@ class RilStub(
             '\u000c' to 0x0a, '^' to 0x14, '{' to 0x28, '}' to 0x29, '\\' to 0x2f,
             '[' to 0x3c, '~' to 0x3d, ']' to 0x3e, '|' to 0x40, '€' to 0x65,
         )
-        private const val CALL_ACTIVE = 0
-        private const val CALL_DIALING = 2
-        private const val CALL_ALERTING = 3
-        private const val CALL_INCOMING = 4
         private const val RIL_REQUEST_LAST_CALL_FAIL_CAUSE = 18
         private const val RIL_REQUEST_ANSWER = 40
+        private const val RIL_REQUEST_HANGUP = 12
+        private const val RIL_REQUEST_HANGUP_WAITING_OR_BACKGROUND = 13
+        private const val RIL_REQUEST_HANGUP_FOREGROUND = 14
+        private const val RIL_REQUEST_SWITCH = 15
+        private const val RIL_REQUEST_CONFERENCE = 16
+        private const val RIL_REQUEST_UDUB = 17
+        private const val RIL_REQUEST_SEPARATE = 52
         private val HANGUPS = setOf(12, 13, 14, 17)   // hangup, waiting, foreground, reject (UDUB)
+        /** requests after which the guest has to read the call list again (answer 40, dial 10 included) */
+        private val CALL_CHANGES = HANGUPS + setOf(10, 15, 16, 40, 52)
+        private const val JOIN_DELAY_MS = 1500L
         private const val UNSOL_RESPONSE_VOICE_NETWORK_STATE_CHANGED = 1002
         private const val UNSOL_RESPONSE_SIM_STATUS_CHANGED = 1019
         private const val UNSOL_RESPONSE_CDMA_NEW_SMS = 1020

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Telegram တွင် ကျွန်ုပ်တို့နှင့် ပူးပေါင်းပါ</string>
+    <string name="telegram_notice_text">ယခု တရားဝင် Telegram ချန်နယ်နှင့် ချတ် ရှိပါပြီ။ အပ်ဒိတ်များကို စောင့်ကြည့်ပြီး ဘတ်ဂ်များကို ထိုနေရာတွင် တိုင်ကြားနိုင်ပါသည်။</string>
+    <string name="telegram_notice_join">ပူးပေါင်းမည်</string>
+</resources>

@@ -92,6 +92,10 @@ object AppPrefs {
     fun skinHelpSeen(ctx: Context): Boolean = sp(ctx).getBoolean("skin_help_seen", false)
     fun setSkinHelpSeen(ctx: Context) { sp(ctx).edit().putBoolean("skin_help_seen", true).apply() }
 
+    /** The one-time Telegram invitation was answered (Join or Close). */
+    fun telegramNoticeSeen(ctx: Context): Boolean = sp(ctx).getBoolean("telegram_notice_seen", false)
+    fun setTelegramNoticeSeen(ctx: Context) { sp(ctx).edit().putBoolean("telegram_notice_seen", true).apply() }
+
     private fun sp(ctx: Context) = ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
     fun prefs(ctx: Context) = sp(ctx)

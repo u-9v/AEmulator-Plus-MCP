@@ -192,6 +192,12 @@ object DiagExport {
                 // stack dumps (ANR / boot-stall SIGQUIT): the first thing needed to see where system_server is blocked
                 File(vm.paths.root, "data/anr").listFiles()?.filter { it.isFile && it.length() < (8L shl 20) }
                     ?.forEach { addFile(zip, "guest/data/anr/${it.name}", it) }
+                // Added for AEmulator Plus (2026-12-24): what the guest itself saved about a system_server crash: Samsung's
+                // dumpstate_sys_error.txt.gz (whole logcat) and the dropbox entries. Only whole files: a cut gzip is unreadable.
+                listOf("data/log" to "dumpstate", "data/system/dropbox" to "system_server").forEach { (dir, prefix) ->
+                    File(vm.paths.root, dir).listFiles()?.filter { it.isFile && it.name.startsWith(prefix) && it.length() <= HEAD + TAIL }
+                        ?.sortedByDescending { it.lastModified() }?.take(4)?.forEach { addFile(zip, "guest/$dir/${it.name}", it) }
+                }
                 File(vm.paths.root, "data").listFiles()?.filter { it.isFile && (it.extension == "log" || it.extension == "txt") && it.length() < (4L shl 20) }
                     ?.forEach { addFile(zip, "guest/data/${it.name}", it) }
             }
@@ -324,6 +330,8 @@ object DiagExport {
                 val sc = runCatching { File(t, "syscall").readText().trim().substringBefore(' ') }.getOrDefault("?")
                 val wc = runCatching { File(t, "wchan").readText().trim() }.getOrDefault("?")
                 sb.append("   ${t.name}:$name:$st:$sc:$wc\n")
+                // a hung SurfaceFlinger takes every screenshot and window call of system_server with it: which lock is it?
+                if ("/system/bin/surfaceflinger" in prog) sb.append(FutexProbe.describe(pid, t.name))
             }
             val fds = runCatching {
                 File(d, "fd").listFiles()?.sortedBy { it.name.toIntOrNull() ?: 0 }?.take(60)?.joinToString("\n") { f ->

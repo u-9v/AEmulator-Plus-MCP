@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Vertu með okkur á Telegram</string>
+    <string name="telegram_notice_text">Nú erum við með opinbera Telegram-rás og spjall! Fylgstu með uppfærslum og tilkynntu villur þar.</string>
+    <string name="telegram_notice_join">Ganga í</string>
+</resources>

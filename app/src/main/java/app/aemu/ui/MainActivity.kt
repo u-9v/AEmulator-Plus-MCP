@@ -586,6 +586,9 @@ fun Library(model: LibraryModel) {
     containerFrom?.let { src -> ContainerDialog(src, images, onDismiss = { containerFrom = null },
         onCreate = { from, name, copy, settings -> containerFrom = null; model.clone(from, name, copy, settings) }) }
 
+    // composed first, so the warning and the update dialog open on top of it
+    TelegramNotice()
+
     PhantomProcessWarning()
 
     UpdateDialog(

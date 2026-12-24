@@ -88,12 +88,12 @@ class GuestRunner(
     /** Environment the firmware's own init would have added (Huawei: CUST_POLICY_DIRS); applied to every guest process, after the init.rc exports. */
     @Volatile var extraExports: Map<String, String> = emptyMap()
 
-    // Android 10 can omit a vendor jar from init.environ.rc even though boot.art requires it.
-    // Read the image headers once per runner, shared by both zygotes and their helpers.
-    private val imageBootClasspath by lazy {
-        if (img.api == 29) BootClasspathRepair.addImageJars(paths.root, img.bootclasspath)
-        else img.bootclasspath
-    }
+    private var imageBcp: Pair<String, String>? = null
+
+    /** [BootClasspathRepair.addImageJars], once per list: env64 runs for every program started. */
+    private fun imageBootClasspath(list: String): String =
+        imageBcp?.takeIf { it.first == list }?.second
+            ?: BootClasspathRepair.addImageJars(paths.root, list).also { imageBcp = list to it }
 
     /** Native arm64 guest: libaemu64 redirects paths itself, the firmware's own linker and libraries run as they are. */
     private fun env64(extra: Map<String, String>, program: String?): Map<String, String> {
@@ -106,7 +106,10 @@ class GuestRunner(
         e["ANDROID_DATA"] = img.exports["ANDROID_DATA"] ?: "/data"
         e["ANDROID_ASSETS"] = img.exports["ANDROID_ASSETS"] ?: "/system/app"
         e["EXTERNAL_STORAGE"] = img.exports["EXTERNAL_STORAGE"] ?: img.sdcardPath
-        e["BOOTCLASSPATH"] = BootClasspathRepair.relocate(paths.root, imageBootClasspath)
+        e["BOOTCLASSPATH"] = BootClasspathRepair.relocate(paths.root, img.bootclasspath)
+        // Fix 2026-12-24: Android 10 with more boot image components than init.environ.rc names (kirin9000: zframework.z.jar).
+        // Without it ART runs imageless and the stripped services.jar cannot be loaded.
+        if (img.api == 29) e["BOOTCLASSPATH"] = imageBootClasspath(e.getValue("BOOTCLASSPATH"))
         e.putIfAbsent("EMULATED_STORAGE_SOURCE", "/mnt/shell/emulated")
         e.putIfAbsent("EMULATED_STORAGE_TARGET", "/storage/emulated")
         // Modified for AEmulator Plus (2026-10-30): the APEX roots come from init.environ.rc of the boot ramdisk, which an

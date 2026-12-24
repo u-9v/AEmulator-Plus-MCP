@@ -257,6 +257,7 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
     @Volatile private var imeRetried = false
     /** boots restarted after system_server's GC aborted on a corrupt heap (see the zygote exit handler) */
     @Volatile private var heapAbortRetries = 0
+    @Volatile private var settingsRaceRetries = 0
     /** the system was restarted once after system_server died in GeofenceProxy (Play services without a Chimera module) */
     @Volatile private var geofenceRetried = false
     // the boot animation has gone: the lock screen or the home screen is up (7.0+ reports boot_completed only after the user unlocks)
@@ -349,14 +350,15 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
             check(result.first == 0) { "Guest battery update failed: ${result.first}" }
         }, ::log, BatterySpoof.of(settings).takeIf { it.active })
     @Volatile private var hostBatteryDefault = settings.hostBattery
-    fun setManualBattery(percent: Int, charging: Boolean, wireless: Boolean = false) =
-        battery.applyManual(percent, charging, wireless)
+    fun setManualBattery(percent: Int, charging: Boolean, wireless: Boolean = false, chargingWatts: Int = 0) =
+        battery.applyManual(percent, charging, wireless, chargingWatts)
     fun resetBattery() = battery.reset(hostBatteryDefault)
     fun setHostBatteryFollowing(enabled: Boolean) { hostBatteryDefault = enabled; battery.setFollowing(enabled) }
     val hostBatteryFollowing get() = battery.following
     val hostBatteryLevel get() = battery.current?.percent ?: 80
     val hostBatteryCharging get() = battery.current?.status in listOf(2, 5)
     val hostBatteryWireless get() = battery.current?.wireless == true
+    val hostBatteryChargingWatts get() = battery.current?.effectiveWatts ?: 0
     private var folderShare: FolderShare? = null
     private val motion = MotionBridge(ctx, paths, { img.api in 9..25 && engine != Engine.N64 && !recoveryMode && !nativeUi }, { settings.motionSensors }, { settings.gyroLock }, ::log)
     fun motionVisible(visible: Boolean) { motion.visible(visible) }
@@ -1271,6 +1273,7 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
             paths.root, EngineAssets.open(ctx, UbuntuTouch.HWC_ASSET), EngineAssets.open(ctx, UbuntuTouch.GRALLOC_ASSET),
         )
         if (UbuntuTouch.disableSensorsPlugin(paths.root)) log("Qt sensors plugin of Ubuntu Touch taken out (no sensor service)")
+        if (UbuntuTouch.disableBatteryPanel(paths.root)) log("Battery panel of System Settings taken out (no UPower)")
         UbuntuTouch.prepareUnity8Dirs(paths.root)
     }
 
@@ -1308,12 +1311,23 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
         // second stage (Unity8 on Mir) when the rootfs has Unity8, else the first (a Qt session on the toolkit)
         val unity8 = UbuntuTouch.hasUnity8(paths.root)
         val mainService = if (unity8) UbuntuTouch.UNITY8_SERVICE else UbuntuTouch.SERVICE
-        UbuntuTouch.installGraphics(paths.root, EngineAssets.open(ctx, CastOs.GL_ASSET))
+        UbuntuTouch.installGraphics(paths.root, EngineAssets.open(ctx, UbuntuTouch.GL_ASSET))
         if (unity8) prepareUbuntuTouchContainer() else UbuntuTouch.writeSession(paths.root, UbuntuTouch.release(paths.root))
+        UbuntuTouch.prepareDevNodes(paths.root).let { if (it > 0) log("$it empty stand-ins for device nodes removed from /dev") }
+        UbuntuTouch.prepareFramebuffer(paths.root, settings.width, settings.height)
+        log("framebuffer: ${settings.width}x${settings.height}")
         paths.socket("aemu_gl").parentFile?.mkdirs()
         log("GPU bridge (Ubuntu Touch): ${GlHost.start(paths.socket("aemu_gl").absolutePath)}")
         if (!props.prepare(linkedMapOf("ro.aemu.host" to "qemu-user", "ro.hardware" to "ubuntu-touch"), emptyMap())) error("property area not ready")
         props.serve()
+        if (unity8) {
+            UbuntuTouch.installTouchShim(paths.root, EngineAssets.open(ctx, UbuntuTouch.TOUCH_SHIM_ASSET))
+            UbuntuTouch.prepareTouchInput(paths.root, settings.width, settings.height)
+            input.rateHz = settings.touchHz
+            input.mtMode = 0            // protocol A with tracking ids, what the translator's device declares (no slots)
+            input.touchEnabled = true
+            input.serve()
+        }
         frames.serve()
         Keeper.hold(ctx, img.name)
         bootAt = System.currentTimeMillis()
@@ -1321,6 +1335,10 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
         setState(State.BOOTING)
         if (unity8) {
             // instead of systemd and upstart: the buses, accounts-daemon, then the shell, each given time to be ready for the next
+            UbuntuTouch.writeBusConfigs(paths.root)
+            UbuntuTouch.prepareHomes(paths.root)
+            val mirSocket = File(paths.root, UbuntuTouch.MIR_SOCKET.removePrefix("/"))
+            mirSocket.delete()          // a stale one from the last run would start the app too early
             for (svc in UbuntuTouch.unity8Services()) {
                 log("starting ${svc.name}")
                 startService(svc)
@@ -1328,6 +1346,16 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
             }
         } else startService(UbuntuTouch.service())
         setState(State.RUNNING)
+        if (unity8) Thread({
+            // one app, System Settings, once the shell takes connections (there is no launching from the shell yet)
+            val socket = File(paths.root, UbuntuTouch.MIR_SOCKET.removePrefix("/"))
+            var waited = 0
+            while (!stopping && !socket.exists() && waited++ < 600) Thread.sleep(500)
+            if (stopping) return@Thread
+            if (!socket.exists()) { log("no Mir socket after 5 minutes: System Settings not started"); return@Thread }
+            Thread.sleep(20_000)        // the socket is there before the shell has finished loading
+            if (!stopping) { log("starting System Settings"); startService(UbuntuTouch.settingsService()) }
+        }, "ubuntutouch-app").apply { isDaemon = true; start() }
         Thread({
             while (!stopping) {
                 Thread.sleep(500)
@@ -2266,6 +2294,10 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
         // Modified for AEmulator Plus (2026-11-04): "host / max" (negative) resolves to the host's RAM
         val chosenRamMb = RamChoice.resolve(s.ramMb)
         if (s.lowRam || chosenRamMb in 1..768) overrides["ro.config.low_ram"] = "true"
+        // Added for AEmulator Plus (2026-12-24): the 32-bit runner gives zygote this list in place of the firmware's
+        // preloaded-classes (see run64.c). Without AppOpsManager in it, a low-RAM Android 10+ guest can fail its second boot.
+        if (img.api >= 29) runCatching { File(paths.root, "system/etc/preloaded-classes.aemu").writeText("android.app.AppOpsManager\n") }
+            .onFailure { log("art: could not write preloaded-classes.aemu: ${it.message}") }
         if (chosenRamMb > 0) {
             // Dalvik heap sized from the guest RAM budget (like a real device of that class)
             // Modified for AEmulator Plus (2026-12-09): the app heap limit also follows the screen. A 1272x2800 guest crashed SystemUI
@@ -2567,7 +2599,20 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
         if (img.skin.contains("MIUI", true) && img.runtime == "dalvik") overrides["dalvik.vm.dexopt-flags"] = "v=n,o=a,m=y"
         // Dalvik's first boot runs dexopt over every apk without an odex, one after another and translated (S III: 88
         // apps, 104 s), and verification is most of it; like ART's verify-none above, unless "full compilation" is on
-        else if (img.runtime == "dalvik" && !s.fullDexopt) overrides["dalvik.vm.dexopt-flags"] = "v=n,o=a"
+        // Modified 2026-12-23: o=v, not o=a. "All" also optimized the classes that had just not been verified, and a runtime that
+        // verifies then rejects each of them ("optimized without verification; not verifying now" -> VerifyError; TCL 4024D, 4.4:
+        // Google apps and the engine's own stubs). With o=v they stay unoptimized and are verified when loaded.
+        else if (img.runtime == "dalvik" && !s.fullDexopt) {
+            overrides["dalvik.vm.dexopt-flags"] = "v=n,o=v"
+            // what an earlier start built with o=a stays rejected: the cache is rebuilt, once
+            val marker = File(paths.bin, "dexopt-ov")
+            if (!marker.exists()) {
+                val cache = File(paths.root, "data/dalvik-cache")
+                val left = cache.listFiles().orEmpty().count { !it.deleteRecursively() }
+                if (left == 0) { marker.parentFile?.mkdirs(); marker.writeText("1\n") }
+                log("dalvik: dexopt-flags changed, data/dalvik-cache cleared to be built again" + if (left > 0) " ($left entries could not be removed)" else "")
+            }
+        }
         // MediaTek: звук, камера, радио ждут «NVRAM готов» от nvram_daemon, которого у нас нет
         if (TreeFixer.isMtkAudio(paths.root) || File(paths.root, "system/bin/nvram_daemon").isFile) overrides["nvram_init"] = "Ready"
         if (File(paths.root, "vendor/bin/hw").list().orEmpty().any { it.startsWith(InitPlan.LAZY_NVRAM_PREFIX) }) {
@@ -2944,7 +2989,7 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
         watchFb0()
         bootAt = System.currentTimeMillis()
         bootDoneAt = 0
-        everBooted = false; zygoteRestarts = 0; imeRetried = false; heapAbortRetries = 0; geofenceRetried = false
+        everBooted = false; zygoteRestarts = 0; imeRetried = false; heapAbortRetries = 0; geofenceRetried = false; settingsRaceRetries = 0
         bootAnimCheckRunning.set(false); bootAnimFixes = 0; peripheralClaimReleased = false
         touchWizMediaStarted = false
         screenUpAt = 0; zygoteCrashes.clear()
@@ -3156,7 +3201,8 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
                     "app.aemu.stub.BtStub", "bluetooth_a2dp"), optional = true))
             }
             // 10+: the package manager requires apexd's binder service, which is there once apexd reports "ready"
-            if (svc.name == "zygote" && engine == Engine.N64 && plan.any { it.name == "apexd" })
+            // Not with ro.apex.updatable=false: the package manager then reads the unpacked APEXes itself, and apexd just exits.
+            if (svc.name == "zygote" && engine == Engine.N64 && plan.any { it.name == "apexd" } && props.get("ro.apex.updatable") != "false")
                 waitFor("apexd", 15_000) { props.get("apexd.status") == "ready" }
             // 4.2+: заглушка bluetooth_manager до зиготы (system_server с ro.kernel.qemu=1 свою не поднимает)
             if (svc.name == "zygote" && !legacyFw && !blueZActive && img.api >= (if (engine == Engine.N64) 9 else 5) && engine != Engine.GB && File(paths.root, "system/framework/aemu-stubs.jar").isFile) {
@@ -3247,10 +3293,13 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
                 File(paths.root, "system/framework/aemu-stubs.jar").isFile &&
                 // (the HAL's service name is "vendor.keymaster-3-0" on Treble firmware, "keymaster-3-0" on older ones: match the word, not the start)
                 synchronized(procs) { procs.filter { (n, _) -> isKeymasterHal(n) || "keymint" in n }.none { (_, p) -> p.isAlive } }) {
-                log("keymaster: no keymaster HAL is running, so keystore cannot register; a stand-in answers the \"android.security.keystore\" calls")
+                val soft = img.api in SoftKeystore.APIS && File(paths.root, SoftKeystore.JAR_PATH).isFile
+                log("keymaster: no keymaster HAL is running, so keystore cannot register; " +
+                    if (soft) "a software keystore (AES, HMAC) serves \"android.security.keystore\"" else "a stand-in answers the \"android.security.keystore\" calls")
                 synchronized(procs) { procs.remove("aemu-keystore") }?.let { runCatching { it.destroyForcibly() } }
                 startService(GuestService("aemu-keystore", listOf("/system/bin/app_process",
-                    "-Djava.class.path=/system/framework/aemu-stubs.jar", "/system/bin", "app.aemu.stub.StandIn", "android.security.keystore"), optional = true))
+                    "-Djava.class.path=/${if (soft) SoftKeystore.JAR_PATH else "system/framework/aemu-stubs.jar"}", "/system/bin") +
+                    if (soft) listOf("app.aemu.stub.SoftKeystore") else listOf("app.aemu.stub.StandIn", "android.security.keystore"), optional = true))
             }
             // 4.4+: BatteryService.onStart dies on a null "batteryproperties" (healthd publishes it), and without the
             // battery state healthd pushes to its listener, the first isPowered() kills system_server. A 32-bit
@@ -4130,9 +4179,13 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
         if (castOs) extra.putAll(CastOs.env())
         if (ubuntuTouch) {
             extra.putAll(
-                if (UbuntuTouch.hasUnity8(paths.root)) UbuntuTouch.unity8Env(paths.root, settings.width, settings.height, settings.density)
+                if (svc.name == UbuntuTouch.SETTINGS_SERVICE) UbuntuTouch.appEnv(paths.root, settings.width, settings.height, settings.density)
+                else if (UbuntuTouch.hasUnity8(paths.root)) UbuntuTouch.unity8Env(paths.root, settings.width, settings.height, settings.density)
                 else UbuntuTouch.env(settings.width, settings.height, settings.density),
             )
+            // the native engine never translates the DHD_ENV_ form (see KaiOs above): plain variables there
+            if (engine == Engine.N64)
+                for (k in extra.keys.filter { it.startsWith("DHD_ENV_") }) extra[k.removePrefix("DHD_ENV_")] = extra.remove(k)!!
         }
         for ((sock, mode) in svc.sockets) extra["DHD_SOCK_$sock"] = "${paths.socket(sock).absolutePath},${if (engine == Engine.N64) mode else mode.substringBefore(',')}"
         if (svc.uid != 0) { extra["DHD_UID"] = svc.uid.toString(); extra["DHD_GID"] = svc.gid.toString() }
@@ -5589,6 +5642,9 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
     /** Incoming call from [number]: the Firefox OS modem, or the Android RIL; false when the phone cannot take a call now (radio off, no SIM). */
     fun ringCall(number: String): Boolean = geckoModem?.ring(number) ?: ril.ring(number)
 
+    /** Added for AEmulator Plus (2026-12-23): incoming conference call from [numbers] (2 to 5), Android RIL only. */
+    fun ringConference(numbers: List<String>): Boolean = geckoModem == null && ril.ringConference(numbers)
+
     /** The caller hangs up (a ringing call is missed). Firefox OS only: false when there is no call or no such modem. */
     fun hangUpCall(): Boolean = geckoModem?.remoteHangUp() ?: false
 
@@ -5944,6 +6000,17 @@ class GuestVm(val ctx: Context, val img: GuestImage, val lowPowerBoot: Boolean =
                         if (state != State.FAILED && !everBooted && heapAbort && heapAbortRetries < 2) {
                             heapAbortRetries++
                             log("✖ system_server aborted: the garbage collector met a corrupt heap (boot image without read barrier); starting the system again ($heapAbortRetries/2)")
+                            restartZygote()
+                            continue
+                        }
+                        // Added for AEmulator Plus (2026-12-24): Android 8.x races in Settings.NameValueCache. Two system_server
+                        // threads each install a GenerationTracker for the same MemoryIntArray (one process, one object), the second
+                        // destroys the first and so closes the array it then reads. It is timing, so the system is started again.
+                        if (state != State.FAILED && !everBooted && img.api in 26..27 && settingsRaceRetries < 2 &&
+                            guestLogHas("cannot interact with a closed instance", 1_000_000L) &&
+                            guestLogHas("Settings\$GenerationTracker", 1_000_000L)) {
+                            settingsRaceRetries++
+                            log("✖ system_server met the Settings generation tracker race (closed MemoryIntArray); starting the system again ($settingsRaceRetries/2)")
                             restartZygote()
                             continue
                         }

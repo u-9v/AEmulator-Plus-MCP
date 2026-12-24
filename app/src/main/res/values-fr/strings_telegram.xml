@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Rejoignez-nous sur Telegram</string>
+    <string name="telegram_notice_text">Nous avons désormais un canal et un groupe de discussion officiels sur Telegram ! Suivez les mises à jour et signalez-y les bugs rencontrés.</string>
+    <string name="telegram_notice_join">Rejoindre</string>
+</resources>

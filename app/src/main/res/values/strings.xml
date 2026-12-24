@@ -282,11 +282,19 @@
     <string name="m_charging_wired" tools:ignore="MissingTranslation">Wired</string>
     <string name="m_charging_wireless" tools:ignore="MissingTranslation">Wireless</string>
     <string name="m_battery_wireless_old_note" tools:ignore="MissingTranslation">Wireless charging requires Android 4.2 or newer.</string>
+    <string name="m_charging_wattage" tools:ignore="MissingTranslation">Charging wattage</string>
+    <string name="m_charging_wattage_default" tools:ignore="MissingTranslation">Default</string>
+    <string name="m_charging_wattage_custom" tools:ignore="MissingTranslation">Custom (W)</string>
+    <string name="m_charging_wattage_note" tools:ignore="MissingTranslation">Sets charger current_max / voltage_max and battery current_now. Android 6+ uses these for slow, regular, or rapid charging speed.</string>
     <string name="m_host_battery">Use host battery</string>
     <string name="m_apply">Apply</string>
     <string name="m_reset">Reset</string>
     <string name="m_call">Fake incoming call</string>
     <string name="m_call_ring">Call</string>
+    <string name="m_conference" tools:ignore="MissingTranslation">Conference call</string>
+    <string name="m_conference_numbers" tools:ignore="MissingTranslation">Callers</string>
+    <string name="m_conference_hint" tools:ignore="MissingTranslation">2 to 5 numbers, one per line. The first one rings; answer it and the others join.</string>
+    <string name="m_conference_failed" tools:ignore="MissingTranslation">Cannot start a conference: enter 2 to 5 numbers. It needs a running GSM phone with a SIM card (not supported for CDMA, MediaTek call signalling or the radio HAL of newer Android).</string>
     <string name="fw_folder_title">Firmware in the folder</string>
     <string name="fw_folder_import">Import</string>
     <string name="m_reboot_recovery">Reboot to recovery</string>

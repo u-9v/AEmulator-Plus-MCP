@@ -18,6 +18,8 @@ class ExtServicesOverlayTest {
         assertTrue(ExtServicesOverlay.isGoogleExtServicesModule("com.google.android.extservices.apex"))
         assertTrue(ExtServicesOverlay.isGoogleExtServicesModule("com.google.android.extservices_compressed.apex"))
         assertFalse(ExtServicesOverlay.isGoogleExtServicesModule("com.android.extservices.apex"))
+        assertTrue(ExtServicesOverlay.isGoogleExtServicesModule("com.android.extservices.gms.apex"))
+        assertTrue(ExtServicesOverlay.isGoogleExtServicesModule("com.android.extservices.gms"))
         assertFalse(ExtServicesOverlay.isGoogleExtServicesModule("com.google.android.go.wifi.apex"))
     }
 

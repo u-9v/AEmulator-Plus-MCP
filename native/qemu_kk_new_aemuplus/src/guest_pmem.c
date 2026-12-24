@@ -23,24 +23,13 @@
 #define PMEM_CONNECT        0x40047006u
 #define PMEM_GET_TOTAL_SIZE 0x40047007u
 
-/* The stand-in node behind fd: a regular file named dev/pmem*. RTC ioctls use the same magic 'p', hence the check. */
+/*
+ * A stand-in is any regular file. Its path is not checked: a name read back from /proc/self/fd can differ from the one
+ * the guest opened (a linked node), and no filesystem gives these request numbers a meaning on a regular file.
+ */
 static bool pmem_node(int fd, struct stat *st)
 {
-    char link[64], path[PATH_MAX];
-    const char *name;
-    ssize_t n;
-
-    if (fstat(fd, st) != 0 || !S_ISREG(st->st_mode)) {
-        return false;
-    }
-    snprintf(link, sizeof(link), "/proc/self/fd/%d", fd);
-    n = readlink(link, path, sizeof(path) - 1);
-    if (n <= 0) {
-        return false;
-    }
-    path[n] = 0;
-    name = strrchr(path, '/');
-    return name && name - path >= 4 && !strncmp(name - 4, "/dev/pmem", 9);
+    return fstat(fd, st) == 0 && S_ISREG(st->st_mode);
 }
 
 /* struct pmem_region { unsigned long offset, len; } of the 32-bit guest */
@@ -57,7 +46,12 @@ bool guest_pmem_ioctl(int fd, uint32_t cmd, abi_long arg, abi_long *ret)
     struct stat st, master;
     uint32_t size;
 
-    if ((cmd >> 8) != 0x400470u || !pmem_node(fd, &st)) {
+    if (cmd < PMEM_GET_PHYS || cmd > PMEM_GET_TOTAL_SIZE) {
+        return false;
+    }
+    if (!pmem_node(fd, &st)) {
+        /* the RTC shares these numbers, so leave the request alone, but say so in the service's log */
+        fprintf(stderr, "qemu: pmem request 0x%x on fd %d, which is not a regular file\n", cmd, fd);
         return false;
     }
     size = st.st_size;
@@ -86,7 +80,7 @@ bool guest_pmem_ioctl(int fd, uint32_t cmd, abi_long arg, abi_long *ret)
     case PMEM_ALLOCATE:  /* the file already has its size */
         *ret = 0;
         break;
-    default:
+    default:  /* unreachable: the range was checked above */
         *ret = -TARGET_ENOTTY;
         break;
     }

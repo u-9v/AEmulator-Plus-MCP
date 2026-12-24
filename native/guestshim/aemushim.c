@@ -1190,6 +1190,17 @@ static long bwr_raw(int fd, struct bwr *b) {
  */
 #define BC_REPLY_ 0x40286301
 #define BR_TRANSACTION_COMPLETE_ 0x7206
+#include "binderpool.h"
+/*
+ * Work for a thread that is in the middle of a oneway send. The same daemon hands a new two-way call to a pool thread
+ * between its oneway BC_TRANSACTION and the BR_TRANSACTION_COMPLETE, and libbinder runs it right there, under whatever
+ * locks the sender holds: system_server, sending IWindow.dispatchScreenState with the ActivityManager lock held, took a
+ * getContentProvider that waits for a provider only that lock can publish, and the whole UI froze (LG-D100, 4.4.2).
+ * The kernel driver never does this. The call is kept aside and given to the same thread (the daemon expects its reply
+ * from there) at its next idle read. Only a pool thread that owes no reply and waits for none: otherwise holding a call
+ * back would change the order of the replies.
+ */
+#define BT_DEFER 192   /* four transactions */
 #define BT_SEGS 3
 struct bt_seg { int level, len; unsigned char d[192]; };
 struct bt {
@@ -1197,6 +1208,8 @@ struct bt {
     int np, hd, owed, last_sync; /* pending sync calls, sync handlers running, completions not yet read */
     unsigned char ph[16];        /* hd when each pending call was sent */
     struct bt_seg seg[BT_SEGS];
+    int dlen;                    /* deferred two-way calls, whole commands */
+    unsigned char defer[BT_DEFER];
 };
 static struct bt g_bt[64];
 
@@ -1204,7 +1217,7 @@ static struct bt *bt_get(int tid) {
     for (int k = 0; k < 64; k++) if (g_bt[k].tid == tid) return &g_bt[k];
     for (int k = 0; k < 64; k++) if (__sync_bool_compare_and_swap(&g_bt[k].tid, 0, tid)) {
         struct bt *t = &g_bt[k];
-        t->np = t->hd = t->owed = 0;
+        t->np = t->hd = t->owed = t->dlen = 0;
         for (int i = 0; i < BT_SEGS; i++) t->seg[i].len = 0;
         return t;
     }
@@ -1227,6 +1240,7 @@ static int bt_stash(struct bt *t, int level, const unsigned char *d, long len) {
 /* books the commands handed to libbinder in rb[from..*end); cuts the batch after a oneway transaction that arrived
  * inside a pending call (hold_reply: at the reply of the pending call) and keeps the rest aside */
 static void bt_read(struct bt *t, unsigned char *rb, long from, long *end, int hold_reply) {
+    int sending = t->owed > 0 && !t->last_sync && !t->np && !t->hd && bp_find(t->tid) >= 0;
     for (long p = from; p + 4 <= *end;) {
         unsigned cmd = *(unsigned *)(rb + p);
         long len = 4 + ((cmd >> 16) & 0x3fff);
@@ -1239,7 +1253,16 @@ static void bt_read(struct bt *t, unsigned char *rb, long from, long *end, int h
         } else if (cmd == BR_TRANSACTION_COMPLETE_) {
             if (t->owed > 0) t->owed--;
         } else if (cmd == BR_TRANSACTION_) {
-            if (!(*(unsigned *)(rb + p + 4 + 12) & TF_ONE_WAY_)) t->hd++;
+            if (!(*(unsigned *)(rb + p + 4 + 12) & TF_ONE_WAY_)) {
+                if (sending && t->dlen + len <= BT_DEFER) {
+                    for (long i = 0; i < len; i++) t->defer[t->dlen + i] = rb[p + i];
+                    t->dlen += (int)len;
+                    for (long i = p; i + len < *end; i++) rb[i] = rb[i + len];
+                    *end -= len;
+                    continue;
+                }
+                t->hd++;
+            }
             else if (t->np > 0 && p + len < *end && bt_stash(t, t->np, rb + p + len, *end - p - len)) { *end = p + len; return; }
         }
         p += len;
@@ -1280,8 +1303,24 @@ static long bwr_ordered(int fd, struct bwr *b, int tid) {
             if (end > start && !bt_only_noop(rb, start, end)) { b->read_consumed = end; return 0; }
         }
     }
+    /* an idle read: hand over one deferred call */
+    long dn = t->dlen ? 4 + ((*(unsigned *)t->defer >> 16) & 0x3fff) : 0;
     struct bt_seg *s = bt_seg_at(t, t->np);
-    if (s && !ntx && !nrep && !t->owed && b->read_size - start >= s->len) {
+    if (dn && !ntx && !nrep && !t->owed && !t->np && !t->hd && b->read_size - start >= dn) {
+        if (b->write_size > b->write_consumed) {
+            struct bwr q = *b;
+            q.read_size = q.read_consumed;
+            r = bwr_raw(fd, &q);
+            if (r < 0) return r;
+            b->write_consumed = q.write_consumed;
+        }
+        for (long i = 0; i < dn; i++) rb[start + i] = t->defer[i];
+        for (long i = dn; i < t->dlen; i++) t->defer[i - dn] = t->defer[i];
+        t->dlen -= (int)dn;
+        t->hd++;
+        b->read_consumed = start + dn;
+        r = 0;
+    } else if (s && !ntx && !nrep && !t->owed && b->read_size - start >= s->len) {
         if (b->write_size > b->write_consumed) {
             struct bwr q = *b;
             q.read_size = q.read_consumed;
@@ -1298,23 +1337,26 @@ static long bwr_ordered(int fd, struct bwr *b, int tid) {
     } else {
         r = bwr_raw(fd, b);
         if (r < 0) return r;
+        /* a send with no read in the same call (servicemanager's replies, flushCommands) gets no BR_TRANSACTION_COMPLETE:
+         * the translator does not credit one. Counting it as owed held back every later call until its 8 s rescue. */
+        int reads = b->read_size > start;
         for (long p = w0; p + 4 <= b->write_consumed && p + 4 <= b->write_size;) {   /* what was sent */
             unsigned cmd = *(unsigned *)(b->write_buffer + p);
             if (cmd == BC_TRANSACTION_) {
-                t->owed++;
+                t->owed += reads;
                 t->last_sync = !(*(unsigned *)(b->write_buffer + p + 4 + 12) & TF_ONE_WAY_);
                 if (t->last_sync) {
                     if (t->np < (int)sizeof t->ph) t->ph[t->np] = (unsigned char)t->hd;
                     t->np++;
                 }
-            } else if (cmd == BC_REPLY_) { t->owed++; t->last_sync = 0; if (t->hd > 0) t->hd--; }
+            } else if (cmd == BC_REPLY_) { t->owed += reads; t->last_sync = 0; if (t->hd > 0) t->hd--; }
             p += 4 + ((cmd >> 16) & 0x3fff);
         }
         long end = b->read_consumed;
         bt_read(t, rb, start, &end, 0);
         b->read_consumed = end;
     }
-    if (!t->np && !t->hd && !t->owed) {
+    if (!t->np && !t->hd && !t->owed && !t->dlen) {
         int any = 0;
         for (int i = 0; i < BT_SEGS; i++) any |= t->seg[i].len;
         if (!any) t->tid = 0;
@@ -1329,6 +1371,7 @@ EXPORT int ioctl(int fd, int req, void *arg) {
     { long ad = adss_ioctl(fd, (unsigned)req, arg); if (ad != -4096) return ad < 0 ? (int)fail(ad) : (int)ad; }
     if (((unsigned)req >> 8 & 255) == 'E' && trackball_fd(fd)) return trackball_ioctl((unsigned)req, arg);
     if (((unsigned)req >> 8 & 255) == 'E') { int vk = vinput_fd(fd); if (vk) return vinput_ioctl(vk, (unsigned)req, arg); }
+    if ((unsigned)req == BINDER_SET_MAX_THREADS_ && arg) bp_set_max(*(const unsigned *)arg);
     if ((unsigned)req != BINDER_WRITE_READ_ || !arg) {
         long r = sys3(SYS_ioctl, fd, req, (long)arg);
         return r < 0 ? fail(r) : (int)r;
@@ -1344,15 +1387,19 @@ EXPORT int ioctl(int fd, int req, void *arg) {
             wait_slot(tid, 1);
         if (cmd == BC_TRANSACTION_ && p + 4 + 40 <= b->write_size) pin_service((const unsigned char *)(b->write_buffer + p + 4));
         if (cmd == BC_FREE_BUFFER_ && p + 8 <= b->write_size) ow_freed(*(unsigned *)(b->write_buffer + p + 4));
+        bp_command(tid, cmd);
         p += 4 + sz;
     }
     long start = b->read_consumed;
+    bp_idle(tid, b->read_size > 0 && !is_waiting(tid));
     long r = bwr_ordered(fd, b, tid);
+    bp_idle(tid, 0);
     if (r < 0) return fail(r);
-    int nested_oneway = 0, replied = 0, before_bind = 0;
+    int nested_oneway = 0, replied = 0, before_bind = 0, got_work = 0;
     for (long p = start; p + 4 <= b->read_consumed;) {
         unsigned cmd = *(unsigned *)(b->read_buffer + p);
         unsigned sz = (cmd >> 16) & 0x3fff;
+        if (cmd == BR_TRANSACTION_) got_work = 1;
         if (cmd == BR_TRANSACTION_ && p + 4 + 40 <= b->read_consumed
             && iface_is((const unsigned char *)(b->read_buffer + p + 4), "android.app.IApplicationThread", 30)) {
             if (*(unsigned *)(b->read_buffer + p + 4 + 8) == 13 /* BIND_APPLICATION_TRANSACTION, 2.3 - 7.1 */) {
@@ -1439,6 +1486,8 @@ EXPORT int ioctl(int fd, int req, void *arg) {
         }
         p += 4 + ((cmd >> 16) & 0x3fff);
     }
+    if (got_work && !waiting && bp_want_thread(tid))
+        b->read_consumed = bp_insert((unsigned char *)b->read_buffer, start, b->read_consumed, b->read_size);
     if (replied) wait_slot(tid, 0);
     return (int)r;
 }
@@ -1496,6 +1545,20 @@ static long guest_fd_name_(char *buf, long n, unsigned long size) {
         const char *dn = "/dev/null";
         for (int m = 0; m < 9; m++) buf[m] = dn[m];
         return 9;
+    }
+    // /dev/alarm is served by qemu as a memfd (patch 0096). Zygote keeps the descriptor of its elapsed-time helper
+    // (SystemClock) open, and the fork check (5.x+) then aborts it: "Not whitelisted : /memfd:guest-alarm (deleted)",
+    // every app start fails. Shown as /dev/null, as in aemushim_x86.c: the child reopens /dev/null over it and the
+    // helper falls back to the clock.
+    {
+        const char *al = "/memfd:guest-alarm";
+        int k = 0;
+        while (k < n && al[k] && buf[k] == al[k]) k++;
+        if (size >= 9 && !al[k]) {
+            const char *dn = "/dev/null";
+            for (int m = 0; m < 9; m++) buf[m] = dn[m];
+            return 9;
+        }
     }
     const char *own = "/dhd.owners", *as = "/system/framework/aemu-owners.jar";
     int k = 0;

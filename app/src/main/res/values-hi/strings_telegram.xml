@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Telegram पर हमसे जुड़ें</string>
+    <string name="telegram_notice_text">अब हमारा आधिकारिक Telegram चैनल और चैट मौजूद है! अपडेट पाते रहें और कोई बग मिले तो वहीं बताएँ।</string>
+    <string name="telegram_notice_join">जुड़ें</string>
+</resources>

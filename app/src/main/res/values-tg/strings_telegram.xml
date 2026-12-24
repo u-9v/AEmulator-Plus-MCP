@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Дар Telegram ба мо ҳамроҳ шавед</string>
+    <string name="telegram_notice_text">Акнун мо канал ва чати расмии Telegram дорем! Навсозиҳоро пайгирӣ кунед ва хатогиҳоро дар он ҷо хабар диҳед.</string>
+    <string name="telegram_notice_join">Ҳамроҳ шудан</string>
+</resources>

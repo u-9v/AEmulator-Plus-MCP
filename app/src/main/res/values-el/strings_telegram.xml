@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Ελάτε στο Telegram μας</string>
+    <string name="telegram_notice_text">Έχουμε πλέον επίσημο κανάλι και συνομιλία στο Telegram! Μάθετε τα νέα των ενημερώσεων και αναφέρετε εκεί τυχόν σφάλματα.</string>
+    <string name="telegram_notice_join">Συμμετοχή</string>
+</resources>

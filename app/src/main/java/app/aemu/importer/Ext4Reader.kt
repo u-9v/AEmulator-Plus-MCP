@@ -13,6 +13,8 @@ interface RandomSource {
     fun read(pos: Long, dst: ByteBuffer)
 }
 
+private const val CHANNEL_CHUNK = 1L shl 20
+
 class ChannelSource(private val ch: SeekableByteChannel, private val base: Long = 0, override val size: Long = ch.size() - base) : RandomSource {
     override fun read(pos: Long, dst: ByteBuffer) {
         var p = pos
@@ -21,7 +23,9 @@ class ChannelSource(private val ch: SeekableByteChannel, private val base: Long 
                 if (p >= size) { while (dst.hasRemaining()) dst.put(0); return }
                 ch.position(base + p)
                 val lim = dst.limit()
-                val can = minOf(dst.remaining().toLong(), size - p).toInt()
+                // 2026-12-24: in pieces. For a heap buffer FileChannel.read takes a direct buffer of the whole request (and
+                // keeps it on the thread): reading a 192 MB boot.img in one go needed 384 MB and ran the importer out of memory.
+                val can = minOf(dst.remaining().toLong(), size - p, CHANNEL_CHUNK).toInt()
                 dst.limit(dst.position() + can)
                 val n = ch.read(dst)
                 dst.limit(lim)

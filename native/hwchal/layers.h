@@ -67,3 +67,34 @@ static size_t find_stride(const struct contents *c) {
         if (stride_fits(c, s)) return s;
     return 0;
 }
+
+/*
+ * Where a layer's acquire and release fences are. In AOSP they follow the visible region (byte 80 of a 64-bit layer).
+ * Samsung's 6.0 SurfaceFlinger (SM-N930V: 160-byte layers) has fields of its own in the middle: byte 80 is the visible
+ * region's rectangle count there and the fences are at byte 128. Read as AOSP's, the usual count of 1 was "acquire fence 1":
+ * the composer closed descriptor 1 on every list, the number went to an eventfd and later to an ashmem buffer, and
+ * SurfaceFlinger's screenshot hung.
+ *
+ * Told apart before SurfaceFlinger has set a fence (in prepare), when both fences of every layer are -1: the 8 bytes at
+ * AOSP's place then are all ones, never a small count. Returns the offset of acquire_fence (release_fence follows it).
+ * 32-bit layouts are not known to differ this way and are left as AOSP's.
+ */
+#define AOSP_FENCES offsetof(struct layer, acquire_fence)
+#define SAMSUNG64_FENCES 128
+static inline size_t find_fences(const struct contents *c, size_t stride) {
+#ifdef __LP64__
+    if (stride < SAMSUNG64_FENCES + 2 * sizeof(int)) stride = 0;
+    for (size_t i = 0; i < c->n; i++) {
+        const char *l = (const char *)c->layers + i * stride;
+        if (!note_byte_mapped((uintptr_t)l + AOSP_FENCES) || *(const uint64_t *)(l + AOSP_FENCES) >= 0x10000) return AOSP_FENCES;
+        if (!note_byte_mapped((uintptr_t)l + SAMSUNG64_FENCES + 7) || *(const uint64_t *)(l + SAMSUNG64_FENCES) != UINT64_MAX)
+            return AOSP_FENCES;
+        if (!stride) break;     /* one layer, or a stride not seen yet: the first one answers */
+    }
+    return c->n ? SAMSUNG64_FENCES : AOSP_FENCES;
+#else
+    (void)c; (void)stride;
+    return AOSP_FENCES;
+#endif
+}
+static inline int *fences_of(struct layer *l, size_t off) { return (int *)((char *)l + off); }  /* [0] acquire, [1] release */

@@ -74,6 +74,9 @@ object ProductOverlay {
     fun productDir(root: File): String? {
         val rootReal = runCatching { root.toPath().toRealPath() }.getOrNull() ?: return null
         for (rel in listOf("product", "system/product")) {
+            // the mount point of a system-as-root image is not the partition: writing into it would keep
+            // TreeFixer.rootLinks() from putting /system/product there
+            if (rel == "product" && isMountStub(root)) continue
             val p = File(root, rel).toPath()
             if (!Files.isDirectory(p)) continue
             // a link that leaves the tree is not ours to write into
@@ -81,6 +84,35 @@ object ProductOverlay {
             return rel
         }
         return null
+    }
+
+    /**
+     * True when /product is only the root's mount point of a partition that is still in /system/product: a real
+     * directory holding no file, or only copies of /mi_ext/product files (what [apply] wrote there before 2026-12-23).
+     */
+    private fun isMountStub(root: File): Boolean {
+        val stub = File(root, "product").toPath()
+        val inSystem = File(root, "system/product").toPath()
+        if (!Files.isDirectory(stub, NOFOLLOW_LINKS) || !Files.isDirectory(inSystem, NOFOLLOW_LINKS)) return false
+        if (inSystem.toFile().list().isNullOrEmpty()) return false
+        val miExt = File(root, "mi_ext/product").toPath()
+        return runCatching {
+            Files.walk(stub).use { paths ->
+                paths.iterator().asSequence()
+                    .filter { !Files.isDirectory(it, NOFOLLOW_LINKS) }
+                    .all { isCopyOf(it, miExt.resolve(stub.relativize(it))) }
+            }
+        }.getOrDefault(false)
+    }
+
+    private fun isCopyOf(copy: Path, source: Path): Boolean {
+        if (!Files.exists(source, NOFOLLOW_LINKS)) return false
+        if (Files.isSymbolicLink(copy) || Files.isSymbolicLink(source))
+            return Files.isSymbolicLink(copy) && Files.isSymbolicLink(source) &&
+                Files.readSymbolicLink(copy) == Files.readSymbolicLink(source)
+        if (Files.isSameFile(copy, source)) return true
+        return Files.size(copy) == Files.size(source) &&
+            Files.getLastModifiedTime(copy) == Files.getLastModifiedTime(source)
     }
 
     /** The device codename of the tree: the first of the device properties for which `<product>/<name>` is a directory. */
@@ -113,6 +145,11 @@ object ProductOverlay {
      * Returns null when the tree has no product directory.
      */
     fun apply(root: File, extraCodenames: List<String> = emptyList(), log: (String) -> Unit = {}): Result? {
+        // removed so that rootLinks() can move or link /system/product there; this also repairs a tree already broken
+        if (isMountStub(root)) {
+            if (File(root, "product").deleteRecursively()) log("product overlay: empty /product mount point removed")
+            else log("product overlay: could not remove the /product mount point")
+        }
         val productRel = productDir(root) ?: return null
         val product = File(root, productRel).toPath()
         val rootReal = root.toPath().toRealPath()

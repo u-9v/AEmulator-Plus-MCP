@@ -12,12 +12,13 @@ struct hw_module {
     const char *id, *name, *author; struct hw_methods *methods; void *dso; uint64_t reserved[32 - 7];
 };
 struct properties {
-    char implementor[80], description[80];
+    char implementor[64], description[64];    // SOUND_TRIGGER_MAX_STRING_LEN: a larger size overruns the caller's stack
     unsigned version;
     struct { uint32_t a; uint16_t b, c, d; uint8_t node[6]; } uuid;
     unsigned max_sound_models, max_key_phrases, max_users, recognition_modes;
     _Bool capture_transition; unsigned max_buffer_ms; _Bool concurrent_capture, trigger_in_event; unsigned power_consumption_mw;
 };
+_Static_assert(sizeof(struct properties) == 180, "must match sound_trigger_properties in system/sound_trigger.h");
 struct device {
     struct hw_device common;
     int (*get_properties)(const struct device *, struct properties *);

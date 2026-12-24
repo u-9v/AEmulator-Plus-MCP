@@ -334,10 +334,11 @@ object InitPlan {
      * android.hardware.media.c2@1.0::IComponentStore/software as soon as it starts, and with swcodec behind zygote (and the 45
      * services after it) that was "Waited one second for ...IComponentStore/software" and ~3 s before the store registered.
      * It is a single cheap service and zygote needs ~35 s before system_server anyway.
+     * apexd stays ahead too: GuestVm waits for it just before zygote, and behind zygote that wait could only time out.
      */
     internal fun zygoteEarlierOrder(head: List<GuestService>, zygote: List<GuestService>, tail: List<GuestService>): List<GuestService> {
-        val codecs = tail.filter { !it.onDemand && isSoftwareCodecService(it) }
-        return head + codecs + zygote + tail.filterNot { t -> codecs.any { it === t } }
+        val first = tail.filter { !it.onDemand && (it.name == "apexd" || isSoftwareCodecService(it)) }
+        return head + first + zygote + tail.filterNot { t -> first.any { it === t } }
     }
 
     /**

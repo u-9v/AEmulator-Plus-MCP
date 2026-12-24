@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Telegram\'да бизге кошулуңуз</string>
+    <string name="telegram_notice_text">Эми расмий Telegram каналыбыз жана чатыбыз бар! Жаңыртууларды байкап, табылган каталарды ошол жерден билдириңиз.</string>
+    <string name="telegram_notice_join">Кошулуу</string>
+</resources>

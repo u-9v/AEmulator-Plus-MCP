@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Liity meihin Telegramissa</string>
+    <string name="telegram_notice_text">Meillä on nyt virallinen Telegram-kanava ja -keskustelu! Seuraa päivityksiä ja ilmoita löytämistäsi virheistä siellä.</string>
+    <string name="telegram_notice_join">Liity</string>
+</resources>

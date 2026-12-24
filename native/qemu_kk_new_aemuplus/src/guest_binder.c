@@ -319,7 +319,10 @@ struct thr;
 static void dq_drop(struct thr *t);
 static uint32_t buf_gen(struct sess *s, uint64_t addr);
 
+#include "svc_guard.h"
+
 struct thr {
+    char svc_name[SVG_NAME];    // pending get/checkService, "" if none
     int fd;                    // соединение с демоном
     struct sess *s;
     struct qmsg *dq, **dq_tail;   // прочитано у демона, но ещё не отдано гостю
@@ -1895,6 +1898,15 @@ static int msg_to_br(struct thr *t, struct sess *s, uint8_t *msg, int *fds, int 
                 }
             }
         }
+        // svc_guard: must run before the guest sees the reply.
+        if (h->type == SB_R_REPLY && t->svc_name[0]) {
+            uint32_t got[2];
+            int fix = svg_reply(t->svc_name, (uint8_t *)buf, (size_t)m->data_size, got);
+            if (fix)
+                bwarn("binder: svc_guard: '%s' came back as local object 0x%x/0x%x: %s",
+                      t->svc_name, got[0], got[1],
+                      fix == 1 ? "restored the registered one" : "never registered here, returning null");
+        }
         // ★ Протокол 8: гость читает 24-байтные объекты и 8-байтные смещения — отдаём ему расширенную копию.
         size_t gdsz = (size_t)m->data_size, gosz = osz_g;
         if (s->proto == 8 && noff) {
@@ -1935,6 +1947,7 @@ static int msg_to_br(struct thr *t, struct sess *s, uint8_t *msg, int *fds, int 
         tr.data.ptr.offsets = h2g((uint8_t *)buf + gdsz);
         uint32_t cmd = (h->type == SB_R_TRANSACTION) ? BR_TRANSACTION : BR_REPLY;
         if (out_put(o, cmd, &tr, sizeof tr) < 0) { buf_free(s, (uint64_t)(uintptr_t)buf); return -1; }
+        if (cmd == BR_REPLY) t->svc_name[0] = 0;
         /*
          * ★ Отмечаем, что поток ВОШЁЛ в чужую транзакцию: пока он её не
          * закончил (не вернул буфер через BC_FREE_BUFFER), он заведомо не
@@ -2181,6 +2194,12 @@ static size_t bc_process(struct thr *t, struct sess *s, const uint8_t *w, size_t
                           t->in_txn > 0 ? (unsigned)t->incode[t->in_txn - 1] : 0u,
                           t->in_txn, t->pending_sync, t->tx_total);
                 }
+            }
+            // svc_guard: remember what we register and what we are looking up.
+            t->svc_name[0] = 0;
+            if (cmd == BC_TRANSACTION && tr->target.handle == 0 && s && s->proto != 8) {
+                char nm[SVG_NAME];
+                if (svg_request(tr->code, b + sizeof *m, dsz, nm)) strcpy(t->svc_name, nm);
             }
             // Описатели вынимаем из объектов и отправляем через SCM_RIGHTS.
             /*

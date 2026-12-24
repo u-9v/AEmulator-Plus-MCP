@@ -30,13 +30,14 @@ Fairphone 2 image (armhf, 16.04). It has not been built or run in the app, and i
 
 | Piece | State |
 |---|---|
-| Import / recognition (`UbuntuTouch.kt`) | written, 23 JVM tests, run on the real rootfs |
+| Import / recognition (`UbuntuTouch.kt`) | written, 25 JVM tests, run on the real rootfs |
 | First stage: a Qt session on the toolkit | run on a PC (`tools/ubuntu-touch-pc-demo.sh`) |
 | **Mir** | **runs on a PC**: Mir 1.8.1's `android` platform through libhybris, on the CastOS GL bridge (below) |
-| **Unity8** | **runs on a PC**: shell panel (Wi-Fi, clock) and the first-run wizard are drawn (`unity8-on-mir.png`); `tools/ubuntu-touch-unity8-pc-demo.sh` (not run end to end: the verified run used the same steps by hand) |
+| **Unity8** | **runs on a PC**: shell panel (Wi-Fi, clock) and the first-run wizard are drawn (`unity8-on-mir.png`); `tools/ubuntu-touch-unity8-pc-demo.sh` (run end to end on 2026-12-21) |
 | systemd | **not used**: not possible as PID 1 here; the session is the buses, accounts-daemon and unity8 started in order |
 | `GuestVm.doUbuntuTouch` (the phone's side of both stages) | written from `doCastOs`, **never compiled or run** |
-| Touch input, apps, sound, network, power, notifications | **not done** |
+| Touch input | **works on a PC in Unity8** (tap, wizard "Next"); the app's side is written, not built (see "Touch") |
+| Apps, sound, network, power, notifications | **not done** |
 
 Images that are not armhf (Halium 9+ ports such as the Fairphone 4 and the Volla X23 are aarch64) are recognised and stop with a message.
 
@@ -162,3 +163,95 @@ above is one program, which is why it could be started):
   test were compiled with kotlinc 2.1.20 and run).
 - No Ubuntu Touch rootfs was available, so the detection is written from the known layout of UBports images, not from one. Whether the importer's
   ext4 reader copes with the rootfs (size, `usr`-merge symlinks, device nodes) is unknown.
+
+## Touch (2026-12-21)
+
+1. **Mir dropped every touch.** It sends the display configuration once while it is being built, and the input seat subscribes too late. The seat
+   then knows no output, `LibInputDevice::is_output_active` is false and every touch frame is discarded without a log line (seen: libinput was
+   asked to scale to width 0). A display hotplug makes the Android platform send the configuration again. `hwc1fb.c` built with
+   `AEMU_UT_HOTPLUG` (`engines/ubuntutouch/hwcomposer.default.so`; the KitKat binary is unchanged) sends one at 5, 15, 30, 60 and 120 s.
+   On a phone where Mir is not ready by 120 s, touch would stay dead.
+2. **The translator's touch device is not one libinput accepts as it is.** `libqemu_aemuplus_arm.so` answers open and EVIOC* for
+   `/dev/input/event0`, but hands out a blocking socket, and the node is an empty file: no device number, and `read()` would hang Mir's input
+   thread. `native/ubuntutouch/evdevid.c` (preloaded) fakes `stat`/`fstat` as character device 13:64 and applies `O_NONBLOCK`.
+3. The device declares multi-touch protocol A, so `doUbuntuTouch` sets `input.mtMode = 0`; libinput converts it with mtdev.
+
+Checked: Unity8 with touch from the PC stand-in (`utinput.c`, protocol B). Separately, the rootfs's libinput under the real
+`libqemu_aemuplus_arm.so` (run with qemu-aarch64), with `evdevid.so` and a script writing the frames `InputService` writes: down/up at the right
+coordinates. **Not checked:** Unity8 itself under the real translator (too slow under two emulators), and anything in the app.
+`GuestVm.unity8Env` uses `DHD_ENV_` variables, which only the 32-bit engines' runner translates: on the native arm64 engine the second stage
+would not get its environment.
+
+## Apps: first steps (2026-12-22, PC only, nothing wired into the app)
+
+Goal: several apps open in Unity8. **State: one app (System Settings) gets as far as Unity8's launch screen, then crashes (exit 139).**
+
+What was needed, in order:
+1. 16.04 starts apps through Upstart. `/sbin/upstart --user --no-startup-event` runs as an ordinary program; then
+   `initctl --user notify-dbus-address <session bus>`. Its session folder is `$XDG_RUNTIME_DIR/upstart/sessions`.
+2. The `application*.conf` jobs need a cgroup manager (`CGroupManagerNotAvailable`). Run copies without the `cgroup` and `apparmor` lines, with
+   `console none` added (logging needs a pty that was not there), via `--confdir`.
+3. Jobs get a clean environment: set it with `initctl --user set-env -g NAME=value`.
+4. Stock qemu-arm cannot exec an ARM program from a guest: `native/ubuntutouch/pc/utexec.c` (PC only). With it the
+   `application-legacy` job spawns System Settings, which then aborts under Upstart (output not captured).
+5. Unity8's Mir refuses app connections by default: `MIR_SERVER_ENABLE_MIRCLIENT=1`, `MIR_SERVER_FILE=/tmp/mir_socket`.
+6. Run by hand (`QT_QPA_PLATFORM=ubuntumirclient`, `MIR_SOCKET`, `APP_ID`, `--desktop_file_hint=...`; the first-run wizard skipped with
+   `~/.config/ubuntu-system-settings/wizard-has-run`), System Settings is accepted by qtmir and gets a launch screen, then segfaults.
+
+### Later the same day
+- The segfault was Settings' battery plugin (`BatteryItem` uses a null UPower device). Moving
+  `/usr/share/ubuntu/settings/system/battery.settings` away avoids it; the app then draws its pages (frames read back non-empty).
+- `gralloc_ut.c` now backs each buffer with an unlinked file in `/tmp` (numFds 1) and maps it in `register_buffer`. Unity8 and touch still work.
+- **Apps show in Unity8 (PC).** The black window had three causes in the GL bridge (`native/glbridge/guest.c`): `eglCreateWindowSurface`
+  replaced every window with the Cast OS stand-in (apps now set `AEMU_GL_APP_WINDOW=1`; the shell must not); Mir leaves a client buffer's
+  format at -1 (read from the gralloc handle); hybris's library is `libhardware.so.2`. System Settings draws its menu, and a qmlscene
+  program ran in front of it at the same time. Ubuntu Touch ships its own bridge build, `engines/ubuntutouch/libaemu_castgl.so`.
+- `disableBatteryPanel` moves the crashing battery panel out on every boot.
+- Not done: a tap inside Settings changed nothing; a right-edge swipe did not switch apps; apps were started by hand (no Upstart, no
+  Mir client socket or app environment in the Android app).
+- Later on 2026-12-22: `doUbuntuTouch` now starts System Settings 20 s after Mir's socket appears (first-run wizard skipped), and passes plain
+  variables on the native arm64 engine. Neither is compiled or run in the app.
+
+## First run on a phone (OnePlus PLR110, Android 17), 2026-12-22
+
+The app built, the image imported and the container unpacked. Then: both buses quit ("Short read from /dev/urandom": empty files in /dev),
+and Unity8 stopped at `EGL_BAD_ALLOC` (no dev/graphics/fb0). Fixed by `prepareDevNodes`, `prepareFramebuffer`, `GUEST_FB_LOGO32` and
+view format 2. Both failures and the fixed screen path were reproduced on a PC under `libqemu_aemuplus_arm.so`; not yet run on the phone.
+
+## Second run on the phone, 2026-12-23
+
+The session bus ran and Unity8 loaded its QML and the touchscreen, then aborted in the accounts library: no system bus ("Failed to drop
+capabilities"). GLib clients also could not log in ("Error sending credentials"). Fixed by `writeBusConfigs` and a `sendmsg` fallback in
+`evdevid.c`. Buses, a libdbus client, a GLib client and accounts-daemon were checked under the real translator as an unprivileged user.
+
+## Third run on the phone, 2026-12-23
+
+Both buses ran; Unity8 ran 27 s. accounts-daemon exited 0 and Unity8 logged "Error sending credentials": the `sendmsg` fix did not take
+effect, cause not found (under the real translator on a PC it did). Now loaded through `etc/ld.so.preload`, strips the credentials always,
+and logs `aemu-preload[...]` lines so that the next log shows whether it ran.
+
+## Fourth run on the phone, 2026-12-23
+
+accounts-daemon logged in; Unity8 then hung before Mir started. Reproduced on a PC: the preload's `open` wrappers looked their real functions
+up on first use. They are now all looked up in the constructor. The library had not run inside Unity8 before (the PC shell tests used
+`utinput.so`). Checked on a PC: Unity8 starts with it, the setup wizard renders and takes taps.
+
+## Fifth run on the phone, 2026-12-24
+
+Unity8 drew on the screen, shown doubled. `GUEST_FB_LOGO32` did not reach the translator: the screen was 16 bit (diag.txt) and the view, told
+32 bit, read two guest lines as one. Both the variable and the view's override are gone: RGB565 on both sides, the view's default.
+
+## Sixth run on the phone, 2026-12-24
+
+Display and touch worked and the wizard reached its last page; no home screen was reported. The log ends about 10 s after that page, so what
+followed on the phone is not known. Found: guest HOME=/data without its folders (dconf could not save), and the upgrade wizard because of
+`skipWizard`'s empty marker. Both fixed (`prepareHomes`). On a PC with the wizard switched off, Unity8 shows its edge-swipe tutorial over
+the home screen; Android's own edge gestures may take those swipes.
+
+## Seventh run on the phone, 2026-12-24: wallpaper and panel, no launcher
+
+Reproduced on a PC. The rootfs's `/data` is a link to `android/data`, which nothing created; with HOME=/data the wizard could not write
+`wizard-has-run`, Unity8 hid it but kept `wizard.active`, so the launcher was not pinned and the tutorial stayed paused. `prepareHomes` now
+creates the link's target. With it, on the PC: "Get started", the tutorial, the top swipe (panel), the long left swipe (application drawer).
+`GuestScreen.edgeAssist` moves a touch that starts near an edge onto it (not tried on a phone). Starting apps from the drawer is not done:
+there is no Upstart.

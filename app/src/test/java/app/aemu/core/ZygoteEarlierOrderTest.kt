@@ -46,4 +46,10 @@ class ZygoteEarlierOrderTest {
         assertEquals(5, out.size)
         assertEquals((listOf(netd, zygote) + tail).map { it.name }.toSet(), out.map { it.name }.toSet())
     }
+
+    /** GuestVm waits for apexd just before zygote: apexd behind zygote made that wait always time out (15 s) */
+    @Test fun apexdComesBeforeZygote() {
+        val out = InitPlan.zygoteEarlierOrder(listOf(netd), listOf(zygote), listOf(mediaserver, svc("apexd")))
+        assertEquals(listOf("netd", "apexd", "zygote", "mediaserver"), names(out))
+    }
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Alăturați-vă nouă pe Telegram</string>
+    <string name="telegram_notice_text">Avem acum un canal și un chat oficiale pe Telegram! Urmăriți noutățile și raportați acolo erorile găsite.</string>
+    <string name="telegram_notice_join">Alăturare</string>
+</resources>

@@ -134,12 +134,16 @@ public final class BatteryStub {
         String st = read("battery/status", "Full").toLowerCase();
         int status = st.startsWith("charg") ? 2 : st.startsWith("disch") ? 3 : st.startsWith("not") ? 4 : st.startsWith("full") ? 5 : 1;
         boolean ac = num("ac/online", 0) != 0, usb = num("usb/online", 0) != 0, wl = num("wireless/online", 0) != 0;
+        String activeCharger = ac ? "ac" : usb ? "usb" : wl ? "wireless" : null;
+        int maxCurrent = activeCharger != null ? num(activeCharger + "/current_max", 0) : 0;
+        int maxVoltage = activeCharger != null ? num(activeCharger + "/voltage_max", 0) : 0;
         int mv = num("battery/voltage_now", 4200000);
         if (mv > 100000) mv /= 1000;
         set(p, "chargerAcOnline", ac);
         set(p, "chargerUsbOnline", usb);
         set(p, "chargerWirelessOnline", wl);
-        set(p, "maxChargingCurrent", 0);
+        set(p, "maxChargingCurrent", maxCurrent);
+        set(p, "maxChargingVoltage", maxVoltage);
         set(p, "batteryStatus", status);
         set(p, "batteryHealth", 2);                             // BATTERY_HEALTH_GOOD
         set(p, "batteryPresent", true);

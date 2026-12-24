@@ -155,6 +155,7 @@ public final class WifiStub {
         for (;;) {
             IBinder seen = svc != null && !leaveName ? checkService("wifi") : null;
             boolean ours = isOurs(seen, svc);
+            if (seen != null && !ours) svc.setFramework(seen);
             boolean again = ours && forced < 100 && ++loops % 10 == 0 && System.currentTimeMillis() - started < 600000L;
             if (svc != null && !leaveName && refused < 5 && (!ours || again)) {
                 try {

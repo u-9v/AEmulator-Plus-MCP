@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Telegramに参加しませんか</string>
+    <string name="telegram_notice_text">公式Telegramチャンネルとチャットを開設しました！アップデート情報の確認や不具合の報告ができます。</string>
+    <string name="telegram_notice_join">参加</string>
+</resources>

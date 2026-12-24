@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Csatlakozz hozzánk Telegramon</string>
+    <string name="telegram_notice_text">Már van hivatalos Telegram-csatornánk és csevegőcsoportunk! Kövesd a frissítéseket, és ott jelentsd a talált hibákat.</string>
+    <string name="telegram_notice_join">Csatlakozás</string>
+</resources>

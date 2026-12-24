@@ -1,0 +1,4 @@
+service aemu-audio /vendor/bin/hw/android.hardware.audio.service
+    class hal
+    user audioserver
+    group audio

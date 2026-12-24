@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">შემოგვიერთდით Telegram-ში</string>
+    <string name="telegram_notice_text">ახლა გვაქვს ოფიციალური Telegram არხი და ჩატი! თვალი ადევნეთ განახლებებს და იქვე შეგვატყობინეთ ხარვეზების შესახებ.</string>
+    <string name="telegram_notice_join">შეერთება</string>
+</resources>

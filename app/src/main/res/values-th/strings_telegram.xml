@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">ติดตามเราบน Telegram</string>
+    <string name="telegram_notice_text">ตอนนี้เรามีช่องและกลุ่มแชต Telegram อย่างเป็นทางการแล้ว! ติดตามข่าวอัปเดตและแจ้งบั๊กที่พบได้ที่นั่น</string>
+    <string name="telegram_notice_join">เข้าร่วม</string>
+</resources>

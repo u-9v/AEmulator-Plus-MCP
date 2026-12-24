@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Telegram-da bize goşulyň</string>
+    <string name="telegram_notice_text">Indi resmi Telegram kanalymyz we çatymyz bar! Täzelenmeleri yzarlaň we tapan säwlikleriňizi şol ýerde habar beriň.</string>
+    <string name="telegram_notice_join">Goşulmak</string>
+</resources>

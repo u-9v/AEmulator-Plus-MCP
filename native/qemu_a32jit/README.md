@@ -8,8 +8,9 @@ engine's runner is given (`AEMU64_QEMU`).
 * One 64 MB code cache shared by all guest threads (only written pages take memory); fork children inherit it. Each thread
   has its own 256 KB dispatch table. When the cache is full it is emptied with every thread stopped.
 * Anything the JIT cannot execute runs as one instruction on TCG, which stops the other threads for that moment.
+* `/proc/self/stat` reports the guest thread count (qemu-8.2.7-proc-stat-threads.patch). With 0 there, ART aborts the 32-bit zygote.
 * The guest CPU is QEMU's "max", as with libqemu_arm.so. ARMv8 LDA/STL/LDAEX/STLEX and the FP/NEON additions (VSEL, VMAXNM/VMINNM,
-  VRINT*, VCVT{A,N,P,M}) are translated; the other ARMv8
+  VRINT*, VCVT{A,N,P,M}) and CRC32/CRC32C are translated (test: tests/crc.c); the other ARMv8
   additions run on TCG (correct but slow), and HWCAP2 is 0 under the JIT so libraries do not pick AES/SHA/CRC32.
 * A `cacheflush`, or a mapping change that affects executable pages, drops only the blocks on those pages (their first
   instruction, a NOP, is patched into a branch). Data mappings cost nothing.

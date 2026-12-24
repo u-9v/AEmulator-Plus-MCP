@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Telegram-এ আমাদের সাথে যোগ দিন</string>
+    <string name="telegram_notice_text">এখন আমাদের অফিসিয়াল Telegram চ্যানেল ও চ্যাট আছে! আপডেট জানতে অনুসরণ করুন এবং কোনো বাগ পেলে সেখানে জানান।</string>
+    <string name="telegram_notice_join">যোগ দিন</string>
+</resources>

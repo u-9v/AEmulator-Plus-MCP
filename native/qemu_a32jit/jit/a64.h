@@ -125,6 +125,8 @@ static inline void a64_movx_w(Em *e, int rd, int rn) { a64_mov(e, rd, rn); } /* 
 static inline void a64_cmpx_zero(Em *e, int rn) { em(e, 0xF100001Fu | (rn << 5)); } /* cmp xn,#0 */
 
 /* ---- system ---- */
+static inline void a64_mrs_cntvct(Em *e, int xt) { em(e, 0xD53BE040u | xt); }
+static inline void a64_mrs_cntfrq(Em *e, int xt) { em(e, 0xD53BE000u | xt); }
 static inline void a64_mrs_nzcv(Em *e, int rt) { em(e, 0xD53B4200u | rt); }
 static inline void a64_msr_nzcv(Em *e, int rt) { em(e, 0xD51B4200u | rt); }
 static inline void a64_nop(Em *e) { em(e, 0xD503201Fu); }

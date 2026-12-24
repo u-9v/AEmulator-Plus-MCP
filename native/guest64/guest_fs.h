@@ -11,6 +11,7 @@ enum {
     GUESTFS_O_TRUNC = 01000,
     GUESTFS_O_TMPFILE_BIT = 020000000,
     GUESTFS_O_ACCMODE = 3,
+    GUESTFS_O_APPEND = 02000,
     GUESTFS_EACCES = 13,
     GUESTFS_ENOENT = 2,
 };
@@ -151,6 +152,11 @@ static long guestfs_open(long dirfd, const char *path, long flags, long mode, ch
         !guestfs_write_allowed(dirfd, path, !(flags & GUESTFS_O_NOFOLLOW), scratch)) {
         return -GUESTFS_EACCES;
     }
+    // Added for AEmulator Plus (2026-12-24): /dev/log/<buffer> is a plain file here, but the guest's liblog treats it as the
+    // kernel's logger device and opens it without O_APPEND. Every process then wrote at its own offset over the others'
+    // records, and system_server's FATAL EXCEPTION was lost (zygote exit 137 with no reason in the export).
+    if (path && (flags & GUESTFS_O_ACCMODE) && pre(path, g_root) && pre(path + g_rootlen, "/dev/log/"))
+        flags |= GUESTFS_O_APPEND;
     return S4(NR_openat, dirfd, path, flags, mode);
 }
 

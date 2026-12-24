@@ -13,11 +13,14 @@
 # phone's GPU). (g_api.h / h_api.h are the generated ones that sit next to guest.c: gen.py is only needed to change them)
 set -eu
 ARCH=${1:?x86_64 or i386}
+ALIGN=
 ZIG=${ZIG:-python3 -m ziglang}
 cd "$(dirname "$0")"
 case "$ARCH" in
   x86_64) TARGET=x86_64-linux-musl; OUTNAME='system#lib64#egl#libGLES_aemu.so'; PAGE=4096 ;;
-  i386)   TARGET=x86-linux-musl;    OUTNAME='system#lib#egl#libGLES_aemu.so';   PAGE=4096 ;;
+  # -mstackrealign: 32-bit x86 firmware up to 4.x calls in with a stack aligned to 4 bytes (Android 2.3.5: system_server died of
+  # SIGSEGV on a movdqa), and the compiler otherwise assumes 16. The NDK's x86 builds realign the same way.
+  i386)   TARGET=x86-linux-musl;    OUTNAME='system#lib#egl#libGLES_aemu.so';   PAGE=4096; ALIGN=-mstackrealign ;;
   *) echo "unknown architecture $ARCH (x86_64 or i386)" >&2; exit 1 ;;
 esac
 OUT=${2:-../../app/src/main/assets/engines/common-x86_64/$OUTNAME}
@@ -41,7 +44,7 @@ $ZIG cc $T -Os -fno-builtin -Wl,--version-script,"$STUB/libc.map" -Wl,-soname,li
 $ZIG cc $T -Os -fno-builtin -Wl,--version-script,"$STUB/dl.map" -Wl,-soname,libdl.so -o "$STUB/libdl_stub.so" "$STUB/dl.c"
 $ZIG cc $T -Os -fno-builtin -Wl,-soname,liblog.so -o "$STUB/liblog_stub.so" "$STUB/log.c"
 mkdir -p "$(dirname "$OUT")"
-$ZIG cc --target=$TARGET -fPIC -shared -O2 -fvisibility=hidden \
+$ZIG cc --target=$TARGET $ALIGN -fPIC -shared -O2 -fvisibility=hidden \
   -Wall -Wno-unused-function -fno-stack-protector -femulated-tls -fno-exceptions -fno-unwind-tables -fno-asynchronous-unwind-tables \
   -Wl,-z,lazy -Wl,-z,norelro -Wl,-z,max-page-size=$PAGE -Wl,--build-id=none -Wl,--hash-style=both -Wl,--no-undefined -Wl,-s -Wl,-soname,libGLES_aemu.so \
   -L"$STUB" -o "$OUT" guest.c emutls.c "$STUB/errno.c" -lc_stub -ldl_stub -llog_stub

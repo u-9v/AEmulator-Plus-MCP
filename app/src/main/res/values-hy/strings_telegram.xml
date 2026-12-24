@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Միացեք մեզ Telegram-ում</string>
+    <string name="telegram_notice_text">Այժմ ունենք պաշտոնական Telegram ալիք և զրուցարան։ Հետևեք թարմացումներին և այնտեղ հայտնեք հայտնաբերած սխալների մասին։</string>
+    <string name="telegram_notice_join">Միանալ</string>
+</resources>

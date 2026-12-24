@@ -93,4 +93,33 @@ class ProductOverlayTest {
             assertEquals(0, outside.listFiles().orEmpty().size)
         } finally { outside.deleteRecursively() }
     }
+
+    @Test fun emptyMountPointIsNotFilled() = tree { root ->
+        File(root, "product").mkdirs()
+        put(root, "system/product/etc/build.prop", "x")
+        put(root, "mi_ext/product/etc/a.xml", "mi_ext")
+        assertEquals("system/product", ProductOverlay.apply(root)!!.product)
+        assertFalse(File(root, "product").exists())
+        assertEquals("mi_ext", File(root, "system/product/etc/a.xml").readText())
+    }
+
+    @Test fun stubLeftByAnEarlierBootIsRemoved() = tree { root ->
+        put(root, "system/product/overlay/Own.apk", "own")
+        put(root, "mi_ext/product/etc/a.xml", "mi_ext")
+        File(root, "product/overlay").mkdirs()
+        File(root, "product/etc").mkdirs()
+        Files.createLink(File(root, "product/etc/a.xml").toPath(), File(root, "mi_ext/product/etc/a.xml").toPath())
+        assertEquals("system/product", ProductOverlay.apply(root)!!.product)
+        assertFalse(File(root, "product").exists())
+        assertEquals("own", File(root, "system/product/overlay/Own.apk").readText())
+        assertEquals("mi_ext", File(root, "mi_ext/product/etc/a.xml").readText())
+    }
+
+    @Test fun realRootProductIsKept() = tree { root ->
+        put(root, "product/overlay/Own.apk", "own")
+        put(root, "system/product/etc/old.xml", "old")
+        put(root, "mi_ext/product/etc/a.xml", "mi_ext")
+        assertEquals("product", ProductOverlay.apply(root)!!.product)
+        assertEquals("own", File(root, "product/overlay/Own.apk").readText())
+    }
 }

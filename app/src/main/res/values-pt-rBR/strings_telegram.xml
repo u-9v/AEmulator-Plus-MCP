@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Junte-se a nós no Telegram</string>
+    <string name="telegram_notice_text">Agora temos um canal e um chat oficiais no Telegram! Acompanhe as atualizações e relate por lá os bugs que encontrar.</string>
+    <string name="telegram_notice_join">Entrar</string>
+</resources>

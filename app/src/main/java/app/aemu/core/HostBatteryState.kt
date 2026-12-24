@@ -3,10 +3,16 @@ package app.aemu.core
 
 import java.io.File
 
-internal data class HostBatteryState(val percent: Int, val status: Int, val plugged: Int) {
+internal data class HostBatteryState(
+    val percent: Int,
+    val status: Int,
+    val plugged: Int,
+    val chargingWatts: Int = 0,
+) {
     val ac get() = plugged and 1 != 0
     val usb get() = plugged and 2 != 0
     val wireless get() = plugged and 4 != 0
+    val effectiveWatts get() = sanitizeWatts(chargingWatts)
     val statusText get() = when (status) {
         2 -> "Charging"; 3 -> "Discharging"; 4 -> "Not charging"; 5 -> "Full"; else -> "Unknown"
     }
@@ -37,17 +43,35 @@ internal data class HostBatteryState(val percent: Int, val status: Int, val plug
             val parts = listOf("change@$path", "ACTION=change", "DEVPATH=$path", "SUBSYSTEM=power_supply", "POWER_SUPPLY_NAME=$name") + more
             return (parts.joinToString("\u0000") + "\u0000").toByteArray()
         }
+        val (currentMaxUa, voltageMaxUv) = chargingProfile(effectiveWatts)
+        val acOnline = ac || wireless
+        val acExtra = if (acOnline && effectiveWatts > 0) arrayOf(
+            "POWER_SUPPLY_ONLINE=1", "POWER_SUPPLY_CURRENT_MAX=$currentMaxUa", "POWER_SUPPLY_VOLTAGE_MAX=$voltageMaxUv"
+        ) else arrayOf("POWER_SUPPLY_ONLINE=${if (acOnline) 1 else 0}")
+        val usbExtra = if (usb && !acOnline && effectiveWatts > 0) arrayOf(
+            "POWER_SUPPLY_ONLINE=1", "POWER_SUPPLY_CURRENT_MAX=$currentMaxUa", "POWER_SUPPLY_VOLTAGE_MAX=$voltageMaxUv"
+        ) else arrayOf("POWER_SUPPLY_ONLINE=${if (usb) 1 else 0}")
+        val batteryExtra = buildList {
+            add("POWER_SUPPLY_STATUS=$statusText")
+            add("POWER_SUPPLY_HEALTH=Good")
+            add("POWER_SUPPLY_PRESENT=1")
+            add("POWER_SUPPLY_TECHNOLOGY=$technology")
+            add("POWER_SUPPLY_CAPACITY=$percent")
+            if (effectiveWatts > 0 && status == 2) {
+                add("POWER_SUPPLY_CURRENT_NOW=${batteryCurrentUa(effectiveWatts, status)}")
+            }
+        }.toTypedArray()
         return listOf(
-            event("ac", "POWER_SUPPLY_ONLINE=${if (ac || wireless) 1 else 0}"),
-            event("usb", "POWER_SUPPLY_ONLINE=${if (usb) 1 else 0}"),
-            event("battery", "POWER_SUPPLY_STATUS=$statusText", "POWER_SUPPLY_HEALTH=Good", "POWER_SUPPLY_PRESENT=1",
-                "POWER_SUPPLY_TECHNOLOGY=$technology", "POWER_SUPPLY_CAPACITY=$percent"))
+            event("ac", *acExtra),
+            event("usb", *usbExtra),
+            event("battery", *batteryExtra))
     }
 
     /** Only emulator-created nodes: never follow ROM symlinks into the host filesystem. */
     fun writeSysfs(root: File, spoof: BatterySpoof? = null) {
         val base = root.canonicalFile
-        val current = when (status) { 2 -> "500000"; 3 -> "-400000"; else -> "0" }
+        val current = batteryCurrentUa(effectiveWatts, status, spoof?.mv ?: 0).toString()
+        val (currentMaxUa, voltageMaxUv) = if (ac || usb || wireless) chargingProfile(effectiveWatts) else 0L to 0L
         val entries = mapOf("battery/capacity" to percent.toString(), "battery/status" to statusText,
             "battery/current_now" to current, "battery/current_avg" to current,
             "battery/charge_counter" to (40000L * percent).toString(),
@@ -59,8 +83,15 @@ internal data class HostBatteryState(val percent: Int, val status: Int, val plug
             "battery/energy_now" to (40000L * percent).toString(),
             "battery/capacity_level" to when {
                 percent >= 95 -> "Full"; percent >= 70 -> "High"; percent >= 30 -> "Normal"; percent >= 15 -> "Low"; else -> "Critical" },
-            "ac/online" to if (ac) "1" else "0", "usb/online" to if (usb) "1" else "0",
+            "ac/online" to if (ac) "1" else "0",
+            "ac/current_max" to (if (ac) currentMaxUa else 0L).toString(),
+            "ac/voltage_max" to (if (ac) voltageMaxUv else 0L).toString(),
+            "usb/online" to if (usb) "1" else "0",
+            "usb/current_max" to (if (usb) currentMaxUa else 0L).toString(),
+            "usb/voltage_max" to (if (usb) voltageMaxUv else 0L).toString(),
             "wireless/type" to "Wireless", "wireless/online" to if (wireless) "1" else "0",
+            "wireless/current_max" to (if (wireless) currentMaxUa else 0L).toString(),
+            "wireless/voltage_max" to (if (wireless) voltageMaxUv else 0L).toString(),
             // Samsung's own node: 0 none, 1 USB, 2 AC
             "battery/charging_source" to if (ac || wireless) "2" else if (usb) "1" else "0")
         // spoofed cell (technology, temperature, voltage, capacity, cycle count) over the defaults above
@@ -101,13 +132,68 @@ internal data class HostBatteryState(val percent: Int, val status: Int, val plug
         if (api < 17 && wireless && !ac) copy(plugged = (plugged and 4.inv()) or 1) else this
 
     companion object {
+        /** USB-PD 3.1 EPR maximum wattage. */
+        const val MAX_CHARGING_WATTS = 240
+        /** Common charging wattage presets (0 = default / unspecified; 3 W is below AOSP's 5 W slow threshold). */
+        val WATTAGE_PRESETS = listOf(0, 3, 5, 10, 15, 18, 25, 30, 45, 65, 100)
+
+        fun sanitizeWatts(watts: Int): Int = if (watts in 1..MAX_CHARGING_WATTS) watts else 0
+
+        /**
+         * Returns `(currentMaxUa, voltageMaxUv)` using standard USB-PD / QC voltage tiers.
+         * Current is rounded up to whole mA so AOSP's integer `(uA / 1000) * (uV / 1000) / 1_000_000`
+         * matches the requested integer wattage.
+         */
+        fun chargingProfile(watts: Int): Pair<Long, Long> {
+            val w = sanitizeWatts(watts)
+            if (w == 0) return 0L to 0L
+            val voltageV = when {
+                w <= 15 -> 5L
+                w <= 27 -> 9L
+                w <= 45 -> 15L
+                else -> 20L
+            }
+            val currentMa = (w * 1000L + voltageV - 1L) / voltageV
+            return (currentMa * 1000L) to (voltageV * 1_000_000L)
+        }
+
+        /** Formats the negotiated charger profile (e.g. "9 V · 2 A"), or null when wattage is default. */
+        fun profileText(watts: Int): String? {
+            val (ua, uv) = chargingProfile(watts)
+            if (ua == 0L || uv == 0L) return null
+            val v = uv / 1_000_000L
+            val ma = ua / 1000L
+            val a = if (ma % 1000L == 0L) "${ma / 1000L} A"
+            else "%.2f A".format(java.util.Locale.US, ma / 1000.0).trimEnd('0').trimEnd('.') + " A"
+            return "$v V · $a"
+        }
+
+        /** Battery-side current in µA (positive when charging, negative when discharging). */
+        fun batteryCurrentUa(watts: Int, status: Int, cellMv: Int = 0): Long = when (status) {
+            2 -> {
+                val w = sanitizeWatts(watts)
+                if (w > 0) {
+                    val mv = if (cellMv > 0) cellMv else 4200
+                    (w * 1_000_000_000L + mv / 2) / mv
+                } else 500_000L
+            }
+            3 -> -400_000L
+            else -> 0L
+        }
+
         fun from(level: Int, scale: Int, status: Int, plugged: Int): HostBatteryState? {
             if (level < 0 || scale <= 0) return null
             val percent = (level.toLong() * 100 / scale).coerceIn(0, 100).toInt()
             return HostBatteryState(percent, status.takeIf { it in 1..5 } ?: 1, plugged and 7)
         }
 
-        fun manual(percent: Int, charging: Boolean, wireless: Boolean = false, api: Int = 19): HostBatteryState {
+        fun manual(
+            percent: Int,
+            charging: Boolean,
+            wireless: Boolean = false,
+            api: Int = 19,
+            chargingWatts: Int = 0,
+        ): HostBatteryState {
             val clamped = percent.coerceIn(0, 100)
             val status = if (charging) 2 else 3
             val plugged = when {
@@ -115,7 +201,8 @@ internal data class HostBatteryState(val percent: Int, val status: Int, val plug
                 wireless && api >= 17 -> 4
                 else -> 1
             }
-            return HostBatteryState(clamped, status, plugged)
+            val effectiveWatts = if (charging) sanitizeWatts(chargingWatts) else 0
+            return HostBatteryState(clamped, status, plugged, effectiveWatts)
         }
     }
 }

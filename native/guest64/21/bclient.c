@@ -42,7 +42,7 @@ static int g_bpid;                              // the process the state below b
 static int g_bfds[8];                           // descriptors open("/dev/binder", etc.) returned, +1
 static char g_bfd_socks[8][108];
 #define NTH 509
-static struct bth { int tid, bfd, sock; char *scratch; } g_bth[NTH];
+static struct bth { int tid, bfd, sock; char *scratch; u64 ino, dev; } g_bth[NTH];
 #define SCRATCH (INLINE_MAX + 8192)
 
 // buffers of delivered transactions live in the area the guest mapped from the binder descriptor
@@ -168,6 +168,60 @@ static struct bth *bthread(int bfd, int create) {
             return t;
         }
     }
+    return 0;
+}
+
+/* A thread's connection is a descriptor the guest knows nothing of: closed behind our back (a stray close() of a number
+   it does not own), the number goes to whatever is opened next. SurfaceFlinger then sent binder transactions into a GL
+   bridge socket and both hung. So the socket is known by its inode, not only by its number. */
+/* A thread's socket is moved well above the numbers the guest works with. The lowest free number (0, 1 and 2 included) is what
+   open() and socket() hand out, so a stale close() or a dup2() aimed at a low number cannot reach it up here. */
+static int bsock_high(int s) {
+    long h = S3(25 /*fcntl*/, s, 1030 /*F_DUPFD_CLOEXEC*/, 700);
+    static int told;
+    if (!__atomic_exchange_n(&told, 1, __ATOMIC_RELAXED)) {
+        static const char ok[] = "aemu64: binder: sf-fix2, thread sockets kept at 700 and above\n";
+        static const char no[] = "aemu64: binder: sf-fix2, could not move a thread socket high\n";
+        if (h >= 0) S3(NR_write, 2, ok, sizeof ok - 1); else S3(NR_write, 2, no, sizeof no - 1);
+    }
+    if (h < 0) return s;
+    S1(NR_close, s);
+    return (int)h;
+}
+
+/* What holds the number now, for the report of a lost socket. */
+static void bsock_report(int sock) {
+    char path[40] = "/proc/self/fd/", num[12], out[160] = "aemu64: binder: lost fd ";
+    int n = 0, p = 14, o = 24; u32 v = (u32)sock;
+    do { num[n++] = (char)('0' + v % 10); v /= 10; } while (v);
+    while (n) { path[p++] = num[--n]; out[o++] = num[n]; }
+    path[p] = 0;
+    const char *mid = " now is: ";
+    while (*mid) out[o++] = *mid++;
+    long l = S4(NR_readlinkat, -100 /*AT_FDCWD*/, path, out + o, sizeof out - o - 1);
+    if (l > 0) o += (int)l; else { out[o++] = '-'; }
+    out[o++] = '\n';
+    S3(NR_write, 2, out, o);
+}
+
+static void bsock_note(struct bth *t) {
+    struct kstat st;
+    if (S2(NR_fstat, t->sock, &st) == 0) { t->ino = st.st_ino; t->dev = st.st_dev; }
+    else { t->ino = 0; t->dev = 0; }
+}
+static int bsock_mine(struct bth *t) {
+    struct kstat st;
+    return S2(NR_fstat, t->sock, &st) == 0 && st.st_ino == t->ino && st.st_dev == t->dev;
+}
+
+/* A guest close() of a number that is one of these sockets is a stray one (a double close of a descriptor it had before):
+   the guest was never given this number. It is refused below (NR_close), so the thread keeps its connection, with what
+   binderd holds for it (a reply owed, a transaction in flight). Connecting again afterwards loses that: the caller hangs.
+   The opener's own socket IS the guest's /dev/binder descriptor (bfd == sock) and closes as usual. */
+static int bsock_guarded(int fd) {
+    if (fd < 0 || g_bpid != (int)S0(NR_getpid)) return 0;      // (a fork child closes what it likes)
+    for (int i = 0; i < NTH; i++)
+        if (g_bth[i].tid > 0 && g_bth[i].sock == fd && g_bth[i].bfd != fd && bsock_mine(&g_bth[i])) return 1;
     return 0;
 }
 
@@ -616,10 +670,17 @@ static long bwrite_read32(struct bth *t, u32 *w32) {
 static long binder_ioctl(int fd, u32 cmd, u64 arg) {
     struct bth *t = bthread(fd, 1);
     if (!t) return -ENOMEM;
+    if (t->sock && t->sock != fd && !bsock_mine(t)) {
+        static const char msg[] = "aemu64: binder: a thread's socket was closed behind it, connecting again\n";
+        S3(NR_write, 2, msg, sizeof msg - 1);
+        bsock_report(t->sock);
+        t->sock = 0;                            // (the number is someone else's now: not ours to close)
+    }
     if (!t->sock) {
         long s = bconnect(0, 1, fd, sock_for_fd(fd));
         if (s < 0) { t->tid = 0; return s; }
-        t->sock = (int)s;
+        t->sock = bsock_high((int)s);
+        bsock_note(t);
     }
     if (bcompat32()) {                          // protocol 7 firmware (see above)
         if (cmd == BWR32) return bwrite_read32(t, (u32 *)arg);

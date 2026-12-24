@@ -753,3 +753,46 @@ effect configuration"), `system_server` is watchdog-killed and zygote restarts i
 - Checked: the test passes for all sixteen releases, `sh native/guest64/tests/vmount_test.sh 37` still passes, and
   `native/guest64/tests/kfeat_test.c` still compiles with zig. Not run on a device: the Android 16 image of #250 was not
   booted here, so the fix itself is taken from the upstream source and not measured on the firmware.
+
+## 2026-12-21: Ubuntu Touch touch input
+
+- `native/hwc1fb/hwc1fb.c`, `build-zig.sh`: optional build (`AEMU_UT_HOTPLUG`) that sends display hotplugs after start; new binary
+  `assets/engines/ubuntutouch/hwcomposer.default.so`. `engines/kk/hwcomposer.default.so` is unchanged.
+- `native/ubuntutouch/evdevid.c`, `build-evdevid.sh` (new), `assets/engines/ubuntutouch/evdevid.so`: touch preload for the guest.
+- `core/UbuntuTouch.kt`: `prepareTouchInput`, `installTouchShim`. `core/GuestVm.kt`: `doUbuntuTouch` sets up touch and starts the input server.
+- `UbuntuTouchTest.kt`: 2 tests. `native/ubuntutouch/pc/utinput.c`, `tools/ut_tap.py`: PC test helpers.
+
+## 2026-12-22: Ubuntu Touch app windows
+
+- `native/glbridge/guest.c`: app processes can keep their own window; blank buffer format and `libhardware.so.2` handled (glibc build only).
+  `build-castos-zig.sh`: note on the second output, `assets/engines/ubuntutouch/libaemu_castgl.so` (new binary; Cast OS's is unchanged).
+- `native/ubuntutouch/gralloc_ut.c`, `build-zig.sh`, `gralloc.default.so`: buffers shared between processes.
+- `native/ubuntutouch/pc/utexec.c` (new): PC test helper.
+- `core/UbuntuTouch.kt`, `core/GuestVm.kt`: `disableBatteryPanel`, `GL_ASSET`. `UbuntuTouchTest.kt`: 1 test.
+
+
+## 2026-12-23: conference calls
+
+- `core/CallBook.kt` (new): several calls at once with hold, swap, merge, private call and hang-up of one party.
+- `core/Stubs.kt`: RIL requests 12-17 and 52 act on single calls; `ringConference`; Samsung 6.0 call list layout
+  (call type, call domain, extras before voice privacy).
+- `core/GuestVm.kt`, `ui/VmActivity.kt`, `res/values/strings.xml`: "Conference call" menu entry and dialog.
+
+## 2026-12-24: boot failures on Android 8.1, 10 and 13 firmware
+
+- `core/GuestRunner.kt`: Android 10 (N64) guests get `BootClasspathRepair.addImageJars` applied to BOOTCLASSPATH.
+- `core/TreeFixer.kt`: engine vintf fragments no longer declare a HAL the firmware already declares.
+- `core/GuestVm.kt`: the system is started again (twice at most) after the Android 8.x Settings generation tracker race.
+
+## 2026-12-24: zygote 137 on Verizon SM-N930V, Android 6.0.1 (native arm64 engine): `set_sched_policy`
+
+- From the firmware's `libart.so` and `libandroid_runtime.so`: the forked system_server calls `FatalError` right after
+  "set_sched_policy(0, SP_DEFAULT) failed" (`libandroid_runtime.so` +0x109540). The log of the same boot has
+  "add_tid_to_cgroup failed; fd=-1". Removing `dev/cpuset` (2026-12-23) did not stop it.
+- `native/guest64/23/run64.c`: every `tasks` / `cgroup.procs` path under `/dev/cpuctl` and `/dev/cpuset` is `/dev/null`.
+  `libaemu64_23.so` rebuilt with `build-zig.sh 23`. The firmware's `libcutils.so` was not examined.
+- The path matcher was tested on the build host. Not run on a device; the APK was not built.
+- Later the same day: the same `/dev/null` redirect in every `native/guest64/<tag>/run64.c` (21-37); all 16
+  `libaemu64_<tag>.so` rebuilt (24 with ziglang 0.13.0, the others with 0.17.1, as each shipped library was built).
+  The rebuilt 30, 31, 35, 36 and 37 also carry the 2026-12-23 `/dev/binder` descriptor change that was in their
+  source but not in their shipped libraries. Not run on a device.

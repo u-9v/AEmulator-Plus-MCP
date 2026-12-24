@@ -16,6 +16,9 @@ struct rgb_note_handle { int version, num_fds, num_ints, fd, magic, flags, size,
  *    half (word 27, byte 0x6c) came back as zero (0x7b9abae000 read as 0x9abae000), no note was found and nothing
  *    reached the screen. */
 #define SEC_NOTE_INTS 38
+/* Exynos on Android 11 (Vivo V2047A): libgui's queueBuffer wants numFds + numInts = 83 and follows the pointer at byte
+ * 0x130 if it is not null. Same word positions as above, only longer (native/guest64/30/gralloc_exynos.c). */
+#define SEC11_NOTE_INTS 82
 #define SEC_NOTE_TAG 0x424d4541     /* word 24 */
 enum { SEC_W_MAGIC = 6, SEC_W_FLAGS = 7, SEC_W_SIZE = 8, SEC_W_OFFSET = 9, SEC_W_TAG = 24, SEC_W_BASE = 26 /* 8 bytes, not read: libgui writes here */, SEC_W_ROM = 28 /* 8 bytes */, SEC_W_PID = 30 };
 /*  - Qualcomm's layout, as the engine's wrapper gives it out in front of the default gralloc (native/guest64/{23..29}/gralloc_qcom.c):
@@ -118,7 +121,7 @@ static inline int note_handle_read_raw(const void *handle, struct rgb_note_handl
     if (!p || p->version != 12 || p->num_fds != 1) return 0;
     if (p->num_ints >= 6 && p->num_ints <= 16 && p->magic == 0x3141592) { *out = *p; return 1; }
     const int *w = handle;
-    if (p->num_ints == SEC_NOTE_INTS && w[SEC_W_MAGIC] == 0x3141592 && w[4] == -1 && w[5] == -1) {
+    if ((p->num_ints == SEC_NOTE_INTS || p->num_ints == SEC11_NOTE_INTS) && w[SEC_W_MAGIC] == 0x3141592 && w[4] == -1 && w[5] == -1) {
         out->version = 12; out->num_fds = 1; out->num_ints = 8;
         out->fd = w[3]; out->magic = 0x3141592; out->flags = w[SEC_W_FLAGS]; out->size = w[SEC_W_SIZE]; out->offset = w[SEC_W_OFFSET];
         out->base = sec_base(w);

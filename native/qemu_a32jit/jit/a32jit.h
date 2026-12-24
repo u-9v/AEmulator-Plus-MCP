@@ -57,6 +57,9 @@ void a32jit_fork_child(Jit *j);
 void a32jit_flush(Jit *j);
 /* Optional: asked before guest bytes at pc are fetched. Return 0 to allow, or the A32_EXIT_* to report instead. */
 void a32jit_set_fetch_hook(Jit *j, int (*hook)(uint32_t pc));
+/* Optional: taken around each translation (outside the Jit's own lock). The fetch hook is only called while it is held,
+ * so the embedder can write-protect the page there to catch code rewritten without a cacheflush. */
+void a32jit_set_code_lock(Jit *j, void (*lock)(void), void (*unlock)(void));
 /* Map a host pc inside generated code to the guest pc of the instruction (0 if unknown). */
 uint32_t a32jit_host_to_guest(Jit *j, const void *host_pc, int *thumb);
 typedef struct { uint32_t pc; int thumb; uint32_t itstate; } A32FaultInfo;

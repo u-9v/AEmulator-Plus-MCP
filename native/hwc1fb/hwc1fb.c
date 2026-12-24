@@ -230,6 +230,24 @@ static void *vsync_thread(void *arg) {
     return 0;
 }
 
+#ifdef AEMU_UT_HOTPLUG
+/* Added for AEmulator Plus (2026-12-21), Ubuntu Touch only (build-zig.sh makes it a second binary). Mir 1.8 sends the display configuration
+   once while it is still being built; its input seat can subscribe after that, then knows of no output and drops every touch frame
+   (LibInputDevice::is_output_active). A hotplug of the primary display makes the Android platform send the configuration again. There is no
+   sign here of when the seat is ready, so it is sent a few times, at growing distances, to cover a slow phone. */
+static void *hotplug_thread(void *arg) {
+    (void)arg;
+    static const long wait_s[] = { 5, 10, 15, 30, 60 };          /* at 5, 15, 30, 60 and 120 s */
+    for (size_t i = 0; i < sizeof wait_s / sizeof wait_s[0]; i++) {
+        struct timespec32 s = { wait_s[i], 0 };
+        nanosleep(&s, 0);
+        const struct procs *p = g.procs;
+        if (p && p->hotplug) p->hotplug(p, 0, 1);
+    }
+    return 0;
+}
+#endif
+
 static void start_thread(void) {
     if (g.thread_started) return;
     g.thread_started = 1;
@@ -304,7 +322,15 @@ static int hwc_query(struct hwc *d, int what, int *value) {
     return -EINVAL_;
 }
 
-static void hwc_register_procs(struct hwc *d, const struct procs *p) { (void)d; g.procs = p; }
+static void hwc_register_procs(struct hwc *d, const struct procs *p) {
+    (void)d;
+    g.procs = p;
+#ifdef AEMU_UT_HOTPLUG
+    static int started;
+    long tid;
+    if (!started) started = pthread_create(&tid, 0, hotplug_thread, 0) == 0;
+#endif
+}
 
 static void hwc_dump(struct hwc *d, char *buf, int len) {
     (void)d;

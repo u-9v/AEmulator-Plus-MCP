@@ -3,10 +3,11 @@
  *
  * gralloc.default.so for the Android container of an Ubuntu Touch image (Halium, 32-bit, Android 5.1 libhardware). libhybris loads it
  * for Mir's android platform in place of the phone's (Qualcomm) gralloc; the stock generic one needs /dev/ashmem and real fb ioctls.
- * Buffers are plain malloc memory of the process (nothing is shared with other processes: the shell draws on the display
- * only, and its GL goes through the GL bridge, see docs/ubuntu-touch.md), and the "fb0" device is a stub whose post() does nothing.
+ * Each buffer is a mapping of an unlinked file whose descriptor is in the handle (numFds 1): Mir passes it to the app's process, where
+ * register_buffer() maps the same pages, so the frame the app's GL bridge writes is what Unity8 reads (changed 2026-12-22; they were plain
+ * malloc memory). The "fb0" device is a stub whose post() does nothing.
  *
- * Built by build-zig.sh like native/hwc1fb: imports only malloc, calloc, free, getenv from libc (bionic's, from hybris' linker).
+ * Built by build-zig.sh like native/hwc1fb: imports only a few calls from libc (bionic's, from hybris' linker).
  */
 #include <stddef.h>
 #include <stdint.h>
@@ -14,6 +15,15 @@
 extern void *calloc(size_t n, size_t sz);
 extern void free(void *p);
 extern char *getenv(const char *name);
+extern int open(const char *path, int flags, ...);
+extern int close(int fd);
+extern int unlink(const char *path);
+extern int ftruncate(int fd, long size);
+extern void *mmap(void *addr, size_t len, int prot, int flags, int fd, long off);
+extern int munmap(void *addr, size_t len);
+extern int getpid(void);
+#define MAP_FAILED_ ((void *)-1)
+static void *map_shared(int fd, size_t size) { return mmap(0, size, 3 /* read, write */, 1 /* MAP_SHARED */, fd, 0); }
 
 #define EXPORT __attribute__((visibility("default")))
 #define HARDWARE_MODULE_TAG 0x48574d54u
@@ -41,7 +51,10 @@ _Static_assert(sizeof(struct hw_module) == 128, "hw_module_t");
 _Static_assert(sizeof(struct hw_device) == 64, "hw_device_t");
 
 struct native_handle { int version, numFds, numInts; int data[]; };
-enum { H_MAGIC, H_W, H_H, H_FORMAT, H_USAGE, H_STRIDE, H_SIZE, H_PTR, H_INTS };
+/* data[0] is the descriptor, the rest are the ints. H_PTR is only good in process H_PID; H_OWN: allocated here, not registered */
+enum { H_FD, H_MAGIC, H_W, H_H, H_FORMAT, H_USAGE, H_STRIDE, H_SIZE, H_PTR, H_PID, H_OWN, H_END };
+#define H_INTS (H_END - 1)
+static int ours(const struct native_handle *h) { return h && h->numFds == 1 && h->numInts == H_INTS && h->data[H_MAGIC] == MAGIC; }
 
 struct gralloc_module {                    /* gralloc_module_t (0.3): the first five are the ones used */
     struct hw_module common;
@@ -89,36 +102,76 @@ static int bytes_per_pixel(int format)
     }
 }
 
+/* an unnamed shared file: created, unlinked, kept alive by its descriptors and mappings */
+static int shared_file(size_t size)
+{
+    static unsigned next;
+    static const char hex[] = "0123456789abcdef";
+    char name[] = "/tmp/aemu-gr-00000000-00000000";
+    unsigned pid = (unsigned)getpid(), n = __sync_add_and_fetch(&next, 1);
+    for (int i = 0; i < 8; i++) { name[13 + i] = hex[(pid >> (28 - 4 * i)) & 15]; name[22 + i] = hex[(n >> (28 - 4 * i)) & 15]; }
+    int fd = open(name, 2 | 0100 | 0200 | 02000000 /* O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC */, 0600);
+    if (fd < 0) return -1;
+    unlink(name);
+    if (ftruncate(fd, (long)size) != 0) { close(fd); return -1; }
+    return fd;
+}
+
 static int gr_alloc(struct alloc_device *d, int w, int h, int format, int usage, const struct native_handle **out, int *stride)
 {
     (void)d;
     if (w <= 0 || h <= 0 || !out) return -22;
     int bpp = bytes_per_pixel(format), st = (w + 31) & ~31;
     size_t size = (size_t)st * h * bpp;
-    struct native_handle *hd = calloc(1, sizeof(struct native_handle) + H_INTS * sizeof(int));
-    void *mem = calloc(1, size);
-    if (!hd || !mem) { free(hd); free(mem); return -12; }
-    hd->version = sizeof(struct native_handle); hd->numFds = 0; hd->numInts = H_INTS;
+    struct native_handle *hd = calloc(1, sizeof(struct native_handle) + H_END * sizeof(int));
+    int fd = hd ? shared_file(size) : -1;
+    void *mem = fd >= 0 ? map_shared(fd, size) : MAP_FAILED_;
+    if (mem == MAP_FAILED_) { if (fd >= 0) close(fd); free(hd); return -12; }
+    hd->version = sizeof(struct native_handle); hd->numFds = 1; hd->numInts = H_INTS;
+    hd->data[H_FD] = fd;
     hd->data[H_MAGIC] = MAGIC; hd->data[H_W] = w; hd->data[H_H] = h; hd->data[H_FORMAT] = format; hd->data[H_USAGE] = usage;
     hd->data[H_STRIDE] = st; hd->data[H_SIZE] = (int)size; hd->data[H_PTR] = (int)(intptr_t)mem;
+    hd->data[H_PID] = getpid(); hd->data[H_OWN] = 1;
     *out = hd; if (stride) *stride = st;
     return 0;
 }
 static int gr_free(struct alloc_device *d, const struct native_handle *h)
 {
     (void)d;
-    if (!h || h->data[H_MAGIC] != MAGIC) return -22;
-    free((void *)(intptr_t)h->data[H_PTR]); free((void *)h);
+    if (!ours(h)) return -22;
+    munmap((void *)(intptr_t)h->data[H_PTR], (size_t)h->data[H_SIZE]);
+    close(h->data[H_FD]);
+    free((void *)h);
     return 0;
 }
 static int gr_close(struct hw_device *d) { free(d); return 0; }
 
-static int gm_register(const struct gralloc_module *m, const struct native_handle *h) { (void)m; return h && h->data[H_MAGIC] == MAGIC ? 0 : -22; }
-static int gm_unregister(const struct gralloc_module *m, const struct native_handle *h) { (void)m; (void)h; return 0; }
+/* A handle that came over Mir's socket carries the allocator's pointer: map the descriptor here and put our own in. */
+static int gm_register(const struct gralloc_module *m, const struct native_handle *h)
+{
+    (void)m;
+    if (!ours(h)) return -22;
+    if (h->data[H_PID] == getpid()) return 0;
+    void *mem = map_shared(h->data[H_FD], (size_t)h->data[H_SIZE]);
+    if (mem == MAP_FAILED_) return -12;
+    int *data = ((struct native_handle *)h)->data;
+    data[H_PTR] = (int)(intptr_t)mem; data[H_PID] = getpid(); data[H_OWN] = 0;
+    return 0;
+}
+static int gm_unregister(const struct gralloc_module *m, const struct native_handle *h)
+{
+    (void)m;
+    if (!ours(h)) return -22;
+    if (h->data[H_PID] == getpid() && !h->data[H_OWN]) {
+        munmap((void *)(intptr_t)h->data[H_PTR], (size_t)h->data[H_SIZE]);
+        ((struct native_handle *)h)->data[H_PID] = 0;
+    }
+    return 0;
+}
 static int gm_lock(const struct gralloc_module *m, const struct native_handle *h, int usage, int l, int t, int w, int hh, void **vaddr)
 {
-    (void)m; (void)usage; (void)l; (void)t; (void)w; (void)hh;
-    if (!h || h->data[H_MAGIC] != MAGIC || !vaddr) return -22;
+    (void)usage; (void)l; (void)t; (void)w; (void)hh;
+    if (!vaddr || gm_register(m, h) != 0) return -22;
     *vaddr = (void *)(intptr_t)h->data[H_PTR];
     return 0;
 }

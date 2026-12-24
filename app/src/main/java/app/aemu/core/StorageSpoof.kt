@@ -92,5 +92,15 @@ object StorageSpoof {
     }
 
     /** Directories whose contents [sysfs] owns; a changed choice clears them first. */
-    val OWNED_DIRS = listOf("sys/block/sda", "sys/block/mmcblk0", "sys/class/mmc_host/mmc0")
+    val OWNED_DIRS = listOf("sys/block/sda", "sys/block/mmcblk0", "sys/class/block/mmcblk0", "sys/class/mmc_host/mmc0")
+
+    /**
+     * Added 2026-12-23 (log erxsy9): the flash size in 512-byte sectors for vivo's DeviceStorageMonitorService.getEmmcSize(), which
+     * ends system_server with "NumberFormatException: null" when its read gives nothing. /proc/partitions alone did not help.
+     * The phone's /sys/block is closed to an app, and by default no size file is written. [hostBytes] is used when [gb] is 0.
+     */
+    fun vivoSysfs(gb: Int, hostBytes: Long): Map<String, String> {
+        val sectors = ((if (gb > 0) rawBytes(gb) else hostBytes) / 512L).toString()
+        return linkedMapOf("sys/block/mmcblk0/size" to sectors, "sys/class/block/mmcblk0/size" to sectors)
+    }
 }

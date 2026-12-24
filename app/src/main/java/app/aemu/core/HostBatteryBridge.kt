@@ -39,12 +39,13 @@ internal class HostBatteryBridge(private val ctx: Context, private val root: Fil
     private fun notifyGuest(value: HostBatteryState) { uevents?.send(value.uevents(spoof?.tech?.label ?: "Li-ion")) }
     private fun savedState(): HostBatteryState? = runCatching {
         val p = saved.readText().trim().split(' ')
-        if (p.size != 3) return null
-        val v = HostBatteryState(p[0].toInt(), p[1].toInt(), p[2].toInt())
+        if (p.size !in 3..4) return null
+        val watts = p.getOrNull(3)?.toIntOrNull()?.let(HostBatteryState::sanitizeWatts) ?: 0
+        val v = HostBatteryState(p[0].toInt(), p[1].toInt(), p[2].toInt(), watts)
         if (v.percent in 0..100 && v.status in 1..5 && v.plugged in 0..7) v else null
     }.getOrNull()
     private fun saveState(v: HostBatteryState) {
-        runCatching { saved.parentFile?.mkdirs(); saved.writeText("${v.percent} ${v.status} ${v.plugged}\n") }
+        runCatching { saved.parentFile?.mkdirs(); saved.writeText("${v.percent} ${v.status} ${v.plugged} ${v.effectiveWatts}\n") }
             .onFailure { log("battery: ${it.message}") }
     }
     private val receiver = object : BroadcastReceiver() {
@@ -111,14 +112,15 @@ internal class HostBatteryBridge(private val ctx: Context, private val root: Fil
             if (enabled) apply(value) else runCatching { saveState(value.forGuestApi(api)) }
         }
     }
-    fun applyManual(percent: Int, charging: Boolean, wireless: Boolean = false) {
+    fun applyManual(percent: Int, charging: Boolean, wireless: Boolean = false, chargingWatts: Int = 0) {
         following = false
-        val value = HostBatteryState.manual(percent, charging, wireless, api)
+        val value = HostBatteryState.manual(percent, charging, wireless, api, chargingWatts)
         handler?.post {
             if (active) {
                 runCatching {
                     value.writeSysfs(root, spoof); lastWritten = value; saveState(value); notifyGuest(value)
-                    if (api >= 17 && ready()) run(value.command(api))
+                    val cmd = value.command(api)
+                    if (api >= 17 && ready() && cmd.isNotEmpty()) run(cmd)
                 }.onFailure { log("battery: ${it.message}") }
                 restartHealth()
             }

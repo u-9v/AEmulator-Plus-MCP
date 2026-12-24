@@ -290,8 +290,8 @@ static int th32(T *t, uint32_t h1, uint32_t h2, int init) {
                 if (op5 == 4) a64_mov32(e, rd, v); else a64_movk(e, rd, v, 1);
                 return 1;
             }
-            case 16: case 18: if (op5 == 18 && !lsb) return ssat16_core(t, 1, rd, rn, (h2 & 15) + 1); return ssat_core(t, 1, rd, rn, (h2 & 31) + 1, (h1 >> 5) & 1, lsb);
-            case 24: case 26: if (op5 == 26 && !lsb) return ssat16_core(t, 0, rd, rn, h2 & 15); return ssat_core(t, 0, rd, rn, h2 & 31, (h1 >> 5) & 1, lsb);
+            case 16: case 18: if (op5 == 18 && !lsb) return (h2 & 0x30) ? 0 : ssat16_core(t, 1, rd, rn, (h2 & 15) + 1); return ssat_core(t, 1, rd, rn, (h2 & 31) + 1, (h1 >> 5) & 1, lsb);
+            case 24: case 26: if (op5 == 26 && !lsb) return (h2 & 0x30) ? 0 : ssat16_core(t, 0, rd, rn, h2 & 15); return ssat_core(t, 0, rd, rn, h2 & 31, (h1 >> 5) & 1, lsb);
             case 20: return bfx_core(t, 1, rd, rn, lsb, (h2 & 31) + 1);
             case 28: return bfx_core(t, 0, rd, rn, lsb, (h2 & 31) + 1);
             case 22: { int msb = h2 & 31; if (msb < lsb) return 0; return bfi_core(t, rd, rn, lsb, msb - lsb + 1); }
@@ -359,6 +359,8 @@ static int th32(T *t, uint32_t h1, uint32_t h2, int init) {
         if (((h2 >> 6) & 0x3f) == 0) return ls_reg(t, L, size, sgn, rt, rn, h2 & 15, (h2 >> 4) & 3);
         return 0;
     }
+    if ((h1 & 0xffe0) == 0xfac0 && (h2 & 0xf0c0) == 0xf080)             /* CRC32 / CRC32C */
+        return crc_core(t, (h2 >> 4) & 3, (h1 >> 4) & 1, (h2 >> 8) & 15, h1 & 15, h2 & 15);
     if ((h1 & 0xff80) == 0xfa80 && (h2 & 0xf080) == 0xf000) {           /* parallel add/subtract */
         static const int omap[8] = { 4, 0, 1, -1, 5, 3, 2, -1 };
         int op1 = (h1 >> 4) & 7, u = (h2 >> 6) & 1, pp = (h2 >> 4) & 3;

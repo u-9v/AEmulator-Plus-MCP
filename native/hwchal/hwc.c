@@ -103,6 +103,7 @@ struct hwc {
     uint32_t *frames;           /* after the screen page: a count of frames, so the viewer shows each one at once */
     int direct, gl;             /* SurfaceFlinger draws on the phone's GPU; the connection to the renderer there */
     size_t stride;              /* bytes from one layer to the next in this SurfaceFlinger (layers.h); 0: not seen yet */
+    size_t fences;              /* where a layer's fences are (layers.h); 0: not seen yet */
 };
 
 _Static_assert(__builtin_offsetof(struct hwc, set_cursor_position_async) == __builtin_offsetof(struct hwc, get_attributes) + 3 * sizeof(void *),
@@ -253,6 +254,7 @@ static int hwc_prepare(struct hwc *d, size_t nd, struct contents **cs) {
     struct contents *c = nd && cs ? cs[0] : 0;
     if (!c) return 0;
     size_t s = stride_of(d, c);
+    if (!d->fences && c->n) d->fences = find_fences(c, s);    /* now, while SurfaceFlinger has set none */
     if (d->direct) {
         for (size_t i = 0; i < c->n; i++) {
             struct layer *l = layer_at(c, i, s);
@@ -263,7 +265,7 @@ static int hwc_prepare(struct hwc *d, size_t nd, struct contents **cs) {
     long cut = -1;      /* the topmost layer left to SurfaceFlinger: what is under it goes there too */
     for (size_t i = 0; i < c->n; i++) {
         const struct layer *l = layer_at(c, i, s);
-        if (l->type != L_TARGET && !plain(d, l)) cut = (long)i;
+        if (l->type != L_TARGET && (d->fences != AOSP_FENCES || !plain(d, l))) cut = (long)i;
     }
     for (size_t i = 0; i < c->n; i++) {
         struct layer *l = layer_at(c, i, s);
@@ -375,8 +377,9 @@ static int hwc_set(struct hwc *d, size_t nd, struct contents **cs) {
     size_t s = stride_of(d, c);
     for (size_t i = 0; i < c->n; i++) {
         struct layer *l = layer_at(c, i, s);
-        if (l->acquire_fence >= 0) { close(l->acquire_fence); l->acquire_fence = -1; }    /* drawing here is finished when queued */
-        l->release_fence = -1;
+        int *f = fences_of(l, d->fences ? d->fences : AOSP_FENCES);
+        if (f[0] >= 0) { close(f[0]); f[0] = -1; }      /* drawing here is finished when queued */
+        f[1] = -1;
         if (l->type == L_TARGET) target = l; else if (l->type == L_OVERLAY) ours++; else theirs++;
     }
     c->retire_fence = -1;

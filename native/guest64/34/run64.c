@@ -162,6 +162,17 @@ static int host_dev(const char *n) {
     return pre(n, "pts/") || seq(n, "pts");
 }
 
+// Added for AEmulator Plus (2026-12-24, Verizon SM-N930V, Android 6.0.1): the scheduler group files of libcutils. The app has
+// no cgroups to give the guest, and with a file missing set_sched_policy() fails ("add_tid_to_cgroup failed; fd=-1"), which the
+// forked system_server takes as fatal ("set_sched_policy(0, SP_DEFAULT) failed", zygote exits 137). Every tasks / cgroup.procs
+// file under /dev/cpuctl and /dev/cpuset, whatever the vendor calls its groups, is /dev/null: it opens and takes the tid.
+static int sched_group_file(const char *n) {
+    if (!pre(n, "/dev/cpuctl/") && !pre(n, "/dev/cpuset/")) return 0;
+    const char *leaf = n;
+    for (const char *q = n; *q; q++) if (*q == '/') leaf = q + 1;
+    return seq(leaf, "tasks") || seq(leaf, "cgroup.procs");
+}
+
 // Guest path → host path. Relative paths stay as they are (the working directory is already inside the root).
 // Returns the path to use, or 0 with *err set.
 // 10+: libc, libm, libdl and libdl_android are links into the runtime APEX (/apex/com.android.runtime/lib64/bionic/); with
@@ -232,7 +243,15 @@ static const char *xl_x(const char *p, char *buf, int *err, int rw) {
         return rel ? n : p;
     }
     // translated code is slow: the 32-bit zygote starts without its minutes of class preloading
-    if (g_is32 && seq(n, "/system/etc/preloaded-classes")) memcpy(n, "/proc/.task1/none", 18);
+    // Added for AEmulator Plus (2026-12-24): except the few classes the app lists in preloaded-classes.aemu. Android 10+ has
+    // to initialise AppOpsManager in zygote: in system_server of a low-RAM guest its <clinit> calls a PackageManager that
+    // is not there yet, and the boot dies.
+    if (g_is32 && seq(n, "/system/etc/preloaded-classes")) {
+        memcpy(n, "/system/etc/preloaded-classes.aemu", 35);
+        memcpy(buf, g_root, g_rootlen);
+        if (S4(NR_faccessat, AT_FDCWD, buf, 0, 0) != 0) memcpy(n, "/proc/.task1/none", 18);
+    }
+    if (sched_group_file(n)) return "/dev/null";
     if (pre(n, "/dev/") && host_dev(n + 5)) return p;
     // One file here = bionic's legacy single area. Android 7+ bionic, on a second __system_properties_init() in one
     // process, checks access() on "<file>/legacy_system_prop_area" and unmaps the area when that fails (ENOTDIR): every
@@ -2241,6 +2260,14 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
         return S6(nr, a[0], a[1], a[2], a[3], a[4], a[5]);
     }
     case NR_close: {
+        if (bsock_guarded((int)a[0])) {                 // stray close of a binder thread's socket: see bclient.c
+            static int told;                            // the first few name their caller (x30 at close()'s svc)
+            if (__atomic_fetch_add(&told, 1, __ATOMIC_RELAXED) < 8) {
+                say("aemu64: binder: refused a stray close() of a thread's socket, fd "); hex((u64)(u32)a[0]);
+                say(", called from\n"); where(((u64 *)((char *)uc + 176))[1 + 30]);
+            }
+            return -9 /* EBADF */;
+        }
         if (g_se.on) se64_close(a[0]);
         if (is_nl_fd((int)a[0])) nl_close((int)a[0]);
         if (is_binder_fd((int)a[0])) binder_closed((int)a[0]);

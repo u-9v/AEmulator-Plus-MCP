@@ -14,6 +14,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <sys/mman.h>
+#include <sys/auxv.h>
 #include <pthread.h>
 
 #define STATE 28
@@ -43,6 +44,8 @@
 #define GPAGES (1u << 20)            /* 4 KB guest pages in 4 GB */
 
 typedef struct { uint32_t off, gpc, it; } MapEnt;
+struct Block;
+typedef struct { uint32_t *site; struct Block *owner; } Link;       /* a direct branch, and the block it is in */
 typedef struct Block {
     uint32_t key, gstart, gend;
     uint32_t dlo, dhi;               /* guest bytes the liveness lookahead depended on */
@@ -52,8 +55,9 @@ typedef struct Block {
     uint32_t dead;                   /* invalidated: code[0] no longer leads into the body */
     uint32_t nmap, capmap;
     MapEnt *map;
+    Link *in; uint32_t nin, capin;   /* branches that were patched to jump here */
 } Block;
-typedef struct { uint32_t *site; uint32_t key; uint32_t next; } Pending;   /* next: index + 1 */
+typedef struct { uint32_t *site; Block *owner; uint32_t key, next; } Pending;   /* next: index + 1 */
 typedef struct { Block *b; uint32_t next; } PageRef;                         /* next: index + 1 */
 typedef struct { uint32_t key, pad; uint64_t code; } DEnt;
 
@@ -70,11 +74,13 @@ struct Jit {
     uint32_t *pendhead;
     Block **all; size_t nall;         /* in order of code address; fixed size so the fault handler can read it */
     uint32_t *pagehead;               /* guest page -> blocks translated from it */
-    PageRef *pref; uint32_t npref, cappref;
+    PageRef *pref; uint32_t npref, cappref, preffree;
+    void (*code_lock)(void), (*code_unlock)(void);   /* embedder's lock against guest mapping changes */
     pthread_mutex_t lock;             /* translation, invalidation; map lookups do not take it */
     uint64_t id, epoch;               /* epoch changes on every flush */
     int shared;
     A32Stats st;
+    uint64_t killed;
     int profile;
     int (*fetch)(uint32_t pc);
 };
@@ -85,23 +91,25 @@ static __thread uint64_t tl_id, tl_epoch;
 static uint64_t next_id;
 
 static inline uint32_t dt_hash(uint32_t key) { return ((key >> 1) ^ (key >> 15)) & (DT_SIZE - 1); }
-static inline uint32_t map_hash(uint32_t key) { return ((key >> 1) * 2654435761u) >> (32 - MAP_BITS); }
+static inline uint32_t map_hash(uint32_t key, uint32_t it) { return (((key >> 1) ^ (it << 23)) * 2654435761u) >> (32 - MAP_BITS); }
 
 /* ------------------------------------------------------------------ block map */
-static Block *map_find(Jit *j, uint32_t key) {
-    uint32_t h = map_hash(key);
+/* it: 0 for an ordinary block, the ITSTATE for one that resumes inside an IT block */
+static Block *map_find(Jit *j, uint32_t key, uint32_t it) {
+    uint32_t h = map_hash(key, it);
     for (;;) {
         Block *b = __atomic_load_n(&j->map[h], __ATOMIC_ACQUIRE);
         if (!b) return NULL;
-        if (b->key == key && !__atomic_load_n(&b->dead, __ATOMIC_RELAXED)) return b;
+        if (b->key == key && b->resume_it == it && !__atomic_load_n(&b->dead, __ATOMIC_RELAXED)) return b;
         h = (h + 1) & (MAP_SIZE - 1);
     }
 }
 static void map_add(Jit *j, Block *b) {
-    uint32_t h = map_hash(b->key);
-    while (j->map[h]) h = (h + 1) & (MAP_SIZE - 1);
+    uint32_t h = map_hash(b->key, b->resume_it);
+    for (Block *o; (o = j->map[h]); h = (h + 1) & (MAP_SIZE - 1))
+        if (o->dead && o->key == b->key && o->resume_it == b->resume_it) break;   /* reuse: rewrites must not pile up */
+    if (!j->map[h]) j->nblocks++;
     __atomic_store_n(&j->map[h], b, __ATOMIC_RELEASE);
-    j->nblocks++;
 }
 static void all_add(Jit *j, Block *b) {
     j->all[j->nall] = b;
@@ -113,15 +121,32 @@ static void dtab_set(Block *b) {
 }
 
 static inline uint32_t pend_hash(uint32_t key) { return (key * 2654435761u) >> (32 - PEND_BITS); }
-static void pend_add(Jit *j, uint32_t *site, uint32_t key) {
+/* Drop waiting branches that are inside invalidated blocks. */
+static void pend_sweep(Jit *j) {
+    for (uint32_t h = 0; h < (1u << PEND_BITS); h++) {
+        uint32_t *link = &j->pendhead[h];
+        while (*link) {
+            uint32_t i = *link;
+            Pending *p = &j->pend[i - 1];
+            if (p->owner->dead) { *link = p->next; p->next = j->pendfree; j->pendfree = i; }
+            else link = &p->next;
+        }
+    }
+}
+static void pend_add(Jit *j, uint32_t *site, Block *owner, uint32_t key) {
+    if (!j->pendfree && j->npend == j->cappend) {
+        if (j->cappend) pend_sweep(j);
+        uint32_t nfree = 0;
+        for (uint32_t i = j->pendfree; i && nfree < j->cappend / 4; i = j->pend[i - 1].next) nfree++;
+        if (!j->cappend || nfree < j->cappend / 4) {      /* grow unless the sweep freed a fair share */
+            j->cappend = j->cappend ? j->cappend * 2 : 1024; j->pend = realloc(j->pend, j->cappend * sizeof(Pending));
+        }
+    }
     uint32_t i = j->pendfree;
     if (i) j->pendfree = j->pend[i - 1].next;
-    else {
-        if (j->npend == j->cappend) { j->cappend = j->cappend ? j->cappend * 2 : 1024; j->pend = realloc(j->pend, j->cappend * sizeof(Pending)); }
-        i = ++j->npend;
-    }
+    else i = ++j->npend;
     uint32_t h = pend_hash(key);
-    j->pend[i - 1] = (Pending){ site, key, j->pendhead[h] };
+    j->pend[i - 1] = (Pending){ site, owner, key, j->pendhead[h] };
     j->pendhead[h] = i;
 }
 /* a32 B is one of the instructions that may be rewritten while another core executes it */
@@ -129,13 +154,24 @@ static void patch_live_b(uint32_t *site, uint32_t *target) {
     a64_patch_b(site, target);
     __builtin___clear_cache((char *)site, (char *)(site + 1));
 }
-static void pend_resolve(Jit *j, uint32_t key, uint32_t *code) {
-    uint32_t *link = &j->pendhead[pend_hash(key)];
+/* point a branch in `owner` at `to`, and remember it so that it can be moved when `to` is invalidated */
+static void link_to(Block *to, uint32_t *site, Block *owner) {
+    patch_live_b(site, to->code);
+    if (to->nin == to->capin) {
+        uint32_t n = 0;
+        for (uint32_t i = 0; i < to->nin; i++) if (!to->in[i].owner->dead) to->in[n++] = to->in[i];
+        to->nin = n;
+        if (n >= to->capin / 2) { to->capin = to->capin ? to->capin * 2 : 4; to->in = realloc(to->in, to->capin * sizeof(Link)); }
+    }
+    to->in[to->nin++] = (Link){ site, owner };
+}
+static void pend_resolve(Jit *j, Block *b) {
+    uint32_t *link = &j->pendhead[pend_hash(b->key)];
     while (*link) {
         uint32_t i = *link;
         Pending *p = &j->pend[i - 1];
-        if (p->key == key) {
-            patch_live_b(p->site, code);
+        if (p->key == b->key || p->owner->dead) {
+            if (p->key == b->key && !p->owner->dead) link_to(b, p->site, p->owner);
             *link = p->next;
             p->next = j->pendfree; j->pendfree = i;
         } else link = &p->next;
@@ -146,9 +182,14 @@ static void page_add(Jit *j, Block *b, uint32_t lo, uint32_t hi) {     /* guest 
     if (hi <= lo) return;
     for (uint32_t pg = lo >> 12; pg <= (hi - 1) >> 12; pg++) {
         if (j->pagehead[pg] && j->pref[j->pagehead[pg] - 1].b == b) continue;
-        if (j->npref == j->cappref) { j->cappref = j->cappref ? j->cappref * 2 : 4096; j->pref = realloc(j->pref, j->cappref * sizeof(PageRef)); }
-        j->pref[j->npref] = (PageRef){ b, j->pagehead[pg] };
-        j->pagehead[pg] = ++j->npref;
+        uint32_t i = j->preffree;
+        if (i) j->preffree = j->pref[i - 1].next;
+        else {
+            if (j->npref == j->cappref) { j->cappref = j->cappref ? j->cappref * 2 : 4096; j->pref = realloc(j->pref, j->cappref * sizeof(PageRef)); }
+            i = ++j->npref;
+        }
+        j->pref[i - 1] = (PageRef){ b, j->pagehead[pg] };
+        j->pagehead[pg] = i;
     }
 }
 
@@ -250,9 +291,9 @@ static void free_blocks(Jit *j) {
         Block *b = j->all[i];
         if (b->gend > b->gstart) for (uint32_t pg = b->gstart >> 12; pg <= (b->gend - 1) >> 12; pg++) j->pagehead[pg] = 0;
         if (b->dhi > b->dlo) for (uint32_t pg = b->dlo >> 12; pg <= (b->dhi - 1) >> 12; pg++) j->pagehead[pg] = 0;
-        free(b->map); free(b);
+        free(b->map); free(b->in); free(b);
     }
-    j->nall = 0; j->nblocks = 0; j->npend = 0; j->pendfree = 0; j->npref = 0;
+    j->nall = 0; j->nblocks = 0; j->npend = 0; j->pendfree = 0; j->npref = 0; j->preffree = 0;
     memset(j->map, 0, MAP_SIZE * sizeof(Block *));
     memset(j->pendhead, 0, (1u << PEND_BITS) * sizeof(uint32_t));
 }
@@ -268,6 +309,7 @@ void a32jit_stats(Jit *j, A32Stats *st) { *st = j->st; }
 void a32jit_set_profile(Jit *j, int on) { j->profile = on; }
 void a32jit_set_shared(Jit *j, int on) { j->shared = on; }
 void a32jit_set_fetch_hook(Jit *j, int (*hook)(uint32_t pc)) { j->fetch = hook; }
+void a32jit_set_code_lock(Jit *j, void (*lock)(void), void (*unlock)(void)) { j->code_lock = lock; j->code_unlock = unlock; }
 void a32jit_fork_prepare(Jit *j) { pthread_mutex_lock(&j->lock); }
 void a32jit_fork_parent(Jit *j) { pthread_mutex_unlock(&j->lock); }
 void a32jit_fork_child(Jit *j) { pthread_mutex_init(&j->lock, NULL); }
@@ -286,8 +328,10 @@ static int kill_block(Jit *j, Block *b) {
     j->pos = e.p - j->cache;
     __builtin___clear_cache((char *)stub, (char *)e.p);
     __atomic_store_n(&b->dead, 1, __ATOMIC_RELEASE);
-    patch_live_b(b->code, stub);
-    if (!b->resume_it) pend_add(j, b->code, b->key);
+    patch_live_b(b->code, stub);              /* for dispatch tables, and branches not moved yet */
+    for (uint32_t i = 0; i < b->nin; i++)     /* these go straight to the next translation: no chain of old blocks */
+        if (!b->in[i].owner->dead) pend_add(j, b->in[i].site, b->in[i].owner, b->key);
+    free(b->in); b->in = NULL; b->nin = b->capin = 0;
     return 1;
 }
 
@@ -296,9 +340,19 @@ int a32jit_invalidate(Jit *j, uint32_t start, uint32_t end) {
     if (end <= start) return 1;
     pthread_mutex_lock(&j->lock);
     for (uint32_t pg = start >> 12; pg <= (end - 1) >> 12; pg++) {
-        for (uint32_t i = j->pagehead[pg]; i; i = j->pref[i - 1].next) {
+        uint32_t *link = &j->pagehead[pg];
+        while (*link) {
+            uint32_t i = *link;
             Block *b = j->pref[i - 1].b;
-            if (!b->dead && ((b->gstart < end && b->gend > start) || (b->dlo < end && b->dhi > start))) ok &= kill_block(j, b);
+            if (!b->dead && ((b->gstart < end && b->gend > start) || (b->dlo < end && b->dhi > start))) {
+                ok &= kill_block(j, b);
+                /* report heavy retranslation at 1024, 8192, 65536... blocks: each one costs a fault or a flush and a rebuild */
+                uint64_t n = ++j->killed;
+                if (n >= 1024 && !(n & (n - 1)) && (__builtin_ctzll(n) - 10) % 3 == 0)
+                    fprintf(stderr, "a32jit: %llu blocks invalidated, last at %08x\n", (unsigned long long)n, b->gstart);
+            }
+            if (b->dead) { *link = j->pref[i - 1].next; j->pref[i - 1].next = j->preffree; j->preffree = i; }
+            else link = &j->pref[i - 1].next;
         }
     }
     if (!ok && !j->shared) { pthread_mutex_unlock(&j->lock); a32jit_flush(j); return 1; }
@@ -373,8 +427,6 @@ static void exit_static(T *t, uint32_t key) {
         a64_cbnz(&t->e, T1, 0);
     }
     prof_exit(t);
-    Block *tb = map_find(t->j, key);
-    if (tb && !irq) { a64_b(&t->e, rel(t, tb->code)); return; }
     if (t->nex >= 128) { /* cannot happen: blocks are short */ abort(); }
     t->ex[t->nex].irq = irq;
     t->ex[t->nex].site = here(t);
@@ -444,10 +496,8 @@ static void nz_c_keepv(T *t, int res, int cmode, int creg) {
     a64_mrs_nzcv(e, T0);
     a64_ands(e, WZR, res, res, SH_LSL, 0);
     a64_mrs_nzcv(e, T1);
-    if (cmode == 0) a64_ubfm(e, T2, T0, 28, 29);       /* old C,V */
-    else a64_ubfm(e, T2, T0, 28, 28);                  /* old V */
-    a64_lsli(e, T2, T2, 28);
-    a64_orr(e, T1, T1, T2, SH_LSL, 0);
+    /* T0 holds only NZCV (bits 31:28) and ANDS left C=V=0: copy the low bits across (BFXIL) */
+    a64_bfm(e, T1, T0, 0, cmode == 0 ? 29 : 28);       /* old C,V, or old V only */
     if (cmode == 1) a64_orr(e, T1, T1, creg, SH_LSL, 29);
     a64_msr_nzcv(e, T1);
 }
@@ -457,9 +507,7 @@ static void nz64_keep_cv(T *t, int res) {
     a64_mrs_nzcv(e, T0);
     em(e, 0xEA000000u | (res << 16) | (res << 5) | 31);       /* ands xzr,xres,xres : N,Z set, C=V=0 */
     a64_mrs_nzcv(e, T1);
-    a64_ubfm(e, T2, T0, 28, 29);
-    a64_lsli(e, T2, T2, 28);
-    a64_orr(e, T1, T1, T2, SH_LSL, 0);
+    a64_bfm(e, T1, T0, 0, 29);                                /* old C,V */
     a64_msr_nzcv(e, T1);
 }
 
@@ -707,6 +755,12 @@ static int ldst_core(T *t, const LS *p) {
         return 1;
     }
     int bh = rn;
+    if (rn == 15 && !p->regoff && P && !p->W) {        /* literal: the address (not the value, JITs patch it) is constant */
+        a64_mov32(e, T0, U ? p->litbase + p->imm : p->litbase - p->imm);
+        acc_u(t, L, sz, sgn, val, T0, 0);
+        if (L && rt == 15) { branch_interwork(t, TR); t->ended = 1; }
+        return 1;
+    }
     if (rn == 15) { a64_mov32(e, TD, p->litbase); bh = TD; }
     if (!p->regoff) {
         uint32_t imm = p->imm;
@@ -742,8 +796,10 @@ static int ldrd_core(T *t, int L, int rt, int rt2, int rn, int P, int U, int W, 
     else { if (U) a64_add(e, T0, bh, rm, SH_LSL, 0, 0); else a64_sub(e, T0, bh, rm, SH_LSL, 0, 0); }
     int ar = P ? T0 : bh;
     if (ar != T0 && wback) { a64_movx(e, T1, ar); ar = T1; }          /* keep the address if Rn is rewritten */
-    if (rt2 == rt + 1) { if (L) a64_ldp(e, rt, rt2, ar, 0); else a64_stp(e, rt, rt2, ar, 0); }
-    else { acc_u(t, L, SZ_W, 0, rt, ar, 0); acc_u(t, L, SZ_W, 0, rt2, ar, 4); }
+    int d = L && rt == rn ? TC : rt, d2 = L && rt2 == rn ? TC : rt2;       /* as in LDM */
+    if (rt2 == rt + 1) { if (L) a64_ldp(e, d, d2, ar, 0); else a64_stp(e, rt, rt2, ar, 0); }
+    else { acc_u(t, L, SZ_W, 0, d, ar, 0); acc_u(t, L, SZ_W, 0, d2, ar, 4); }
+    if (d != rt || d2 != rt2) a64_mov(e, rn, TC);
     if (wback) a64_mov(e, rn, T0);
     return 1;
 }
@@ -752,8 +808,17 @@ static int ldrd_core(T *t, int L, int rt, int rt2, int rn, int P, int U, int W, 
 static int sysreg_core(T *t, uint32_t insn) {
     Em *e = &t->e;
     int crn = (insn >> 16) & 15, rt = (insn >> 12) & 15, opc2 = (insn >> 5) & 7, crm = insn & 15;
+    if ((insn & 0x0ff00fff) == 0x0c500f1e) {                        /* MRRC CNTVCT: the host's counter, as on a phone */
+        int rt2 = crn;
+        if (rt == 15 || rt2 == 15 || rt == rt2) return 0;
+        a64_mrs_cntvct(e, T1);
+        a64_mov(e, rt, T1);
+        a64_lsrix(e, rt2, T1, 32);
+        return 1;
+    }
     if ((insn & 0x0fe00f10) == 0x0e000f10 && rt != 15) {
         if (insn & 0x00100000) {                                    /* MRC */
+            if (crn == 14 && crm == 0 && opc2 == 0) { a64_mrs_cntfrq(e, rt); return 1; }
             if (crn != 13 || crm != 0 || (opc2 != 2 && opc2 != 3)) return 0;
             a64_ldr_u(e, SZ_W, rt, STATE, opc2 == 2 ? OFF(tpidrurw) : OFF(tpidruro)); return 1;
         }
@@ -811,15 +876,18 @@ static int ldstm_core(T *t, int L, int P, int U, int W, int rn, uint32_t list) {
     else a64_mov(e, T0, rn);
     int off = 0;
     uint32_t regs = list & 0x7fff;
+    int base_in = L && ((list >> rn) & 1);      /* a fault must leave the base as it was: load it into TC first */
     while (regs) {
         int r = __builtin_ctz(regs);
         regs &= regs - 1;
+        int d = base_in && r == rn ? TC : r;
         if (regs && __builtin_ctz(regs) == r + 1) {
             int r2 = r + 1; regs &= regs - 1;
-            if (L) a64_ldp(e, r, r2, T0, off); else a64_stp(e, r, r2, T0, off);
+            int d2 = base_in && r2 == rn ? TC : r2;
+            if (L) a64_ldp(e, d, d2, T0, off); else a64_stp(e, r, r2, T0, off);
             off += 8;
         } else {
-            if (L) a64_ldr_u(e, SZ_W, r, T0, off); else a64_str_u(e, SZ_W, r, T0, off);
+            if (L) a64_ldr_u(e, SZ_W, d, T0, off); else a64_str_u(e, SZ_W, r, T0, off);
             off += 4;
         }
     }
@@ -827,7 +895,8 @@ static int ldstm_core(T *t, int L, int P, int U, int W, int rn, uint32_t list) {
         if (L) a64_ldr_u(e, SZ_W, TR, T0, off);
         else { a64_mov32(e, TR, t->pc + 8); a64_str_u(e, SZ_W, TR, T0, off); }
     }
-    if (W && !(L && ((list >> rn) & 1))) {
+    if (base_in) a64_mov(e, rn, TC);
+    if (W && !base_in) {
         if (U) a64_addi(e, rn, rn, 4 * n, 0, 0); else a64_subi(e, rn, rn, 4 * n, 0, 0);
     }
     if (L && pc_in) { branch_interwork(t, TR); t->ended = 1; }
@@ -976,6 +1045,8 @@ static int ext_core(T *t, int kind, int rd, int rm, int rot, int rn) {
 #include "neon.inc"
 
 static int misc_arm(T *t, uint32_t insn, int *handled_end) {
+    if ((insn & 0x0f900df0) == 0x01000040)                                /* CRC32 / CRC32C */
+        return crc_core(t, (insn >> 21) & 3, (insn >> 9) & 1, (insn >> 12) & 15, (insn >> 16) & 15, insn & 15);
     Em *e = &t->e;
     int rd = (insn >> 12) & 15, rm = insn & 15;
     (void)handled_end;
@@ -1041,8 +1112,7 @@ static int tr_arm(T *t, uint32_t insn) {
         if (!neon_dp(t, insn)) { exit_reason(t, A32_EXIT_UNSUPPORTED, insn, pc | t->thumb); t->ended = 1; }
         return 1;
     }
-    if (cond == 15 && (insn & 0xff100000) == 0xf4000000 + 0 && 0) { }
-    if (cond == 15 && (insn & 0xff000000) == 0xf4000000) {       /* Advanced SIMD load/store */
+    if (cond == 15 && (insn & 0xff100000) == 0xf4000000) {       /* Advanced SIMD load/store (bit 20 set: memory hints) */
         if (!nldst(t, insn)) { exit_reason(t, A32_EXIT_UNSUPPORTED, insn, pc | t->thumb); t->ended = 1; }
         return 1;
     }
@@ -1066,6 +1136,7 @@ static int tr_arm(T *t, uint32_t insn) {
             }
             a64_nop(e); return 1;                       /* PLD / PLI */
         }
+        if ((insn & 0xff700000) == 0xf4500000 || (insn & 0xff700010) == 0xf6500000) { a64_nop(e); return 1; }   /* PLI */
         goto unsupported;
     unsupported:
         /* Was "return 0", which the caller ignores: the instruction did nothing (ARM-state VSEL, VMAXNM, VRINT, VCVTA...). */
@@ -1208,14 +1279,14 @@ static Block *translate(Jit *j, uint32_t key, uint32_t resume_it) {
             a64_mov32(&t.e, T1, t.ex[i].key);
             a64_b(&t.e, rel(&t, j->irq_exit));
         }
-        Block *tb = map_find(j, t.ex[i].key);
-        if (!resume_it && t.ex[i].key == key) { a64_patch_b(t.ex[i].site, b->code); continue; }   /* itself */
-        if (tb) { a64_patch_b(t.ex[i].site, tb->code); continue; }
+        if (!resume_it && t.ex[i].key == key) { link_to(b, t.ex[i].site, b); continue; }         /* itself */
+        Block *tb = map_find(j, t.ex[i].key, 0);
+        if (tb) { link_to(tb, t.ex[i].site, b); continue; }
         uint32_t *stub = here(&t);
         a64_mov32(&t.e, T1, t.ex[i].key);
         a64_b(&t.e, rel(&t, j->lookup_exit));
         a64_patch_b(t.ex[i].site, stub);
-        pend_add(j, t.ex[i].site, t.ex[i].key);
+        pend_add(j, t.ex[i].site, b, t.ex[i].key);
     }
     b->ncode = t.e.p - b->code;
     j->pos += b->ncode;
@@ -1225,15 +1296,19 @@ static Block *translate(Jit *j, uint32_t key, uint32_t resume_it) {
     all_add(j, b);
     page_add(j, b, b->gstart, b->gend);
     page_add(j, b, b->dlo, b->dhi);
-    if (!resume_it) { map_add(j, b); pend_resolve(j, key, b->code); }
+    map_add(j, b);
+    if (!resume_it) pend_resolve(j, b);
     j->st.blocks++; j->st.insns += t.insns;
     return b;
 }
 
-static Block *resume_block(Jit *j, uint32_t key, uint32_t it) {      /* lock held; NULL: cache full */
-    for (size_t i = 0; i < j->nall; i++)
-        if (!j->all[i]->dead && j->all[i]->key == key && j->all[i]->resume_it == it) return j->all[i];
-    return full(j) ? NULL : translate(j, key, it);
+/* May the instruction at key be fetched? 0, or the A32_EXIT_* to report. */
+static int fetch_check(Jit *j, uint32_t key) {
+    if (!j->fetch) return 0;
+    uint32_t pc = key & ~1u;
+    int why = j->fetch(pc);
+    if (!why && (key & 1) && (pc & 0xfff) == 0xffe && (*(const uint16_t *)(uintptr_t)pc >> 11) >= 0x1d) why = j->fetch(pc + 2);
+    return why;
 }
 
 int a32jit_run(Jit *j, A32State *s) {
@@ -1248,20 +1323,19 @@ int a32jit_run(Jit *j, A32State *s) {
             return s->exit_reason = A32_EXIT_IRQ;
         }
         s->itstate = 0;                      /* exits taken inside an IT block write it again */
-        b = it ? NULL : map_find(j, key);
-        if (!b && j->fetch) {                /* first translation of this address: may it be fetched at all? */
-            int why = j->fetch(key & ~1u);
-            if (!why && (key & 1) && (key & 0xfff) >= 0xffc && (*(const uint16_t *)(uintptr_t)(key & ~1u) >> 11) >= 0x1d) why = j->fetch((key & ~1u) + 2);
+        b = map_find(j, key, it);
+        if (!b) {
+            /* The embedder's lock comes first: guest mappings stay put from the permission check to the last byte read. */
+            int why = 0;
+            if (j->code_lock) j->code_lock();
+            pthread_mutex_lock(&j->lock);
+            if (!(b = map_find(j, key, it)) && !(why = fetch_check(j, key)) && !full(j)) b = translate(j, key, it);
+            pthread_mutex_unlock(&j->lock);
+            if (j->code_unlock) j->code_unlock();
             if (why) {
                 s->r[15] = key & ~1u; s->thumb = key & 1; s->itstate = it;
                 return s->exit_reason = why;
             }
-        }
-        if (!b) {
-            pthread_mutex_lock(&j->lock);
-            if (it) b = resume_block(j, key, it);
-            else if (!(b = map_find(j, key)) && !full(j)) b = translate(j, key, 0);
-            pthread_mutex_unlock(&j->lock);
             if (!b) {                                     /* code cache full */
                 if (j->shared) {
                     s->r[15] = key & ~1u; s->thumb = key & 1; s->itstate = it;

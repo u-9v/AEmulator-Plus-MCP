@@ -37,10 +37,14 @@ internal object ExtServicesOverlay {
         "system/priv-app", "system/system_ext/priv-app", "system_ext/priv-app", "system/product/priv-app", "product/priv-app",
     )
 
-    /** "com.google.android.extservices", "com.google.android.go.extservices_tplus", "...extservices_compressed.apex" and the like. */
+    /**
+     * "com.google.android.extservices", "com.google.android.go.extservices_tplus", "...extservices_compressed.apex" and the like,
+     * and vivo's "com.android.extservices.gms" (2026-12-24, vivo 1907, Android 12: Google's module under an AOSP-looking name).
+     */
     internal fun isGoogleExtServicesModule(name: String): Boolean {
         val n = name.lowercase()
-        return n.startsWith("com.google.android.") && n.contains("extservices")
+        if (!n.contains("extservices")) return false
+        return n.startsWith("com.google.android.") || n.removeSuffix(".apex").removeSuffix(".capex").removeSuffix("_compressed").endsWith(".gms")
     }
 
     private fun names(dir: File): List<String> = dir.list().orEmpty().toList()

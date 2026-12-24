@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Volg ons op Telegram</string>
+    <string name="telegram_notice_text">We hebben nu een officieel Telegram-kanaal en een chat! Volg daar de updates en meld eventuele bugs.</string>
+    <string name="telegram_notice_join">Deelnemen</string>
+</resources>

@@ -68,8 +68,8 @@ HealthInfo readHealthInfo() {
     l.chargerAcOnline = r.ac;
     l.chargerUsbOnline = r.usb;
     l.chargerWirelessOnline = r.wireless;
-    l.maxChargingCurrent = 0;
-    l.maxChargingVoltage = 0;
+    l.maxChargingCurrent = r.maxChargingCurrent;
+    l.maxChargingVoltage = r.maxChargingVoltage;
     l.batteryStatus = (BatteryStatus)r.status;
     l.batteryHealth = (BatteryHealth)r.health;
     l.batteryPresent = r.present;
@@ -91,7 +91,9 @@ HealthInfo readHealthInfo() {
 bool sameInfo(const HealthInfo& a, const HealthInfo& b) {
     const auto& x = a.legacy; const auto& y = b.legacy;
     return x.chargerAcOnline == y.chargerAcOnline && x.chargerUsbOnline == y.chargerUsbOnline &&
-           x.chargerWirelessOnline == y.chargerWirelessOnline && x.batteryStatus == y.batteryStatus &&
+           x.chargerWirelessOnline == y.chargerWirelessOnline &&
+           x.maxChargingCurrent == y.maxChargingCurrent && x.maxChargingVoltage == y.maxChargingVoltage &&
+           x.batteryStatus == y.batteryStatus &&
            x.batteryHealth == y.batteryHealth && x.batteryPresent == y.batteryPresent && x.batteryLevel == y.batteryLevel &&
            x.batteryVoltage == y.batteryVoltage && x.batteryTemperature == y.batteryTemperature &&
            x.batteryCurrent == y.batteryCurrent && x.batteryCycleCount == y.batteryCycleCount &&

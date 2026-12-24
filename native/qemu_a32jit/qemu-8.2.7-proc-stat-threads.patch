@@ -1,0 +1,19 @@
+--- a/linux-user/syscall.c
++++ b/linux-user/syscall.c
+@@ -8184,6 +8184,16 @@
+         } else if (i == 3) {
+             /* ppid */
+             g_string_printf(buf, FMT_pid " ", getppid());
++        } else if (i == 19) {
++            /* num_threads: guest threads only. ART aborts the zygote before a fork unless this is 1. */
++            CPUState *other;
++            int threads = 0;
++            cpu_list_lock();
++            CPU_FOREACH(other) {
++                threads++;
++            }
++            cpu_list_unlock();
++            g_string_printf(buf, "%d ", threads);
+         } else if (i == 21) {
+             /* starttime */
+             g_string_printf(buf, "%" PRIu64 " ", ts->start_boottime);

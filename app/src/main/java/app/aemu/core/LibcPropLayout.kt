@@ -79,6 +79,9 @@ object LibcPropLayout {
             val r = syms["__system_property_read"] ?: return null
             val ro = va2off(r.value)
             if (ro < 0) return null
+            // Android-x86 2.3: there is no _compat function, __system_property_read reads the record itself. Looked at
+            // first, so that the callees (memcpy, futex) cannot decide for it.
+            bodies += ro until minOf(d.size, ro + r.size)
             for (i in ro until minOf(d.size - 5, ro + r.size)) {
                 if (d[i] != 0xe8.toByte()) continue
                 val target = r.value + (i - ro) + 5 + b.getInt(i + 1)

@@ -28,7 +28,7 @@ fi
 # 3. the display HALs: the board's own are moved aside, the project's hwcomposer and the gralloc of native/ubuntutouch take their place
 H=$R/android/system/lib/hw; mkdir -p "$R/android/system/lib/hw.disabled"
 for f in hwcomposer gralloc copybit memtrack camera lights; do mv "$H"/$f.*.so "$R/android/system/lib/hw.disabled/" 2>/dev/null || true; done
-cp "$HERE/app/src/main/assets/engines/kk/hwcomposer.default.so" "$H/hwcomposer.default.so"
+cp "$HERE/app/src/main/assets/engines/ubuntutouch/hwcomposer.default.so" "$H/hwcomposer.default.so"   # with the hotplug Mir needs for touch
 sh "$HERE/native/ubuntutouch/build-zig.sh" "$H/gralloc.default.so" >/dev/null
 # 4. no sensor service: Qt's Ubuntu sensors plugin would block the shell
 mkdir -p "$WORK/disabled"; mv "$R$M/qt5/plugins/sensors/libqtubuntu_sensors_plugins.so" "$WORK/disabled/" 2>/dev/null || true

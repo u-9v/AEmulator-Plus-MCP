@@ -20,7 +20,10 @@ __attribute__((used)) static void _start_main(void *raw_args) {
     array.fini_array = &__FINI_ARRAY__;
     __libc_init(raw_args, NULL, &main, &array);
 }
-#if defined(__i386__)
+#if defined(__arm__)
+__asm__(".text; .arm; .global _start; .type _start,%function; .p2align 2; _start:"
+        "mov fp,#0; mov lr,#0; mov r0,sp; bic sp,sp,#15; bl _start_main; .size _start, .-_start");
+#elif defined(__i386__)
 __asm__(".text; .global _start; .type _start,%function; _start:"
         "xorl %ebp, %ebp; movl %esp,%eax; andl $~0xf,%esp; subl $12,%esp; pushl %eax; calll _start_main; .size _start, .-_start");
 #else

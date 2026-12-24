@@ -22,8 +22,10 @@ int main() {
     put("battery/temp", "250\n"); put("battery/technology", "Li-ion\n"); put("battery/charge_counter", "3000000\n");
     put("battery/charge_full", "4000000\n"); put("battery/current_now", "-120000\n"); put("battery/current_avg", "-100000\n");
     put("battery/cycle_count", "1\n"); put("ac/online", "1\n"); put("usb/online", "0\n");
+    put("ac/current_max", "2000000\n"); put("ac/voltage_max", "9000000\n");
     Reading r = read(root);
     CHECK(r.status == STATUS_CHARGING); CHECK(r.health == HEALTH_GOOD); CHECK(r.level == 44); CHECK(r.ac && !r.usb && !r.wireless);
+    CHECK(r.maxChargingCurrent == 2000000); CHECK(r.maxChargingVoltage == 9000000);
     CHECK(r.voltageMv == 4200); CHECK(r.tempTenths == 250); CHECK(r.chargeCounter == 3000000); CHECK(r.fullCharge == 4000000);
     CHECK(r.currentNow == -120000); CHECK(r.currentAvg == -100000); CHECK(r.cycles == 1); CHECK(r.technology == "Li-ion"); CHECK(r.present);
     // the host bridge's other states

@@ -319,7 +319,10 @@ object UbuntuTouch {
     // the first stage. Instead of systemd and upstart: the system bus, the session bus, accounts-daemon and unity8, started in that order.
 
     const val GRALLOC_ASSET = "engines/ubuntutouch/gralloc.default.so"
-    const val HWC_ASSET = "engines/kk/hwcomposer.default.so"
+    const val HWC_ASSET = "engines/ubuntutouch/hwcomposer.default.so"   // hwc1fb built with AEMU_UT_HOTPLUG: without it Mir drops all touches
+    const val TOUCH_SHIM_ASSET = "engines/ubuntutouch/evdevid.so"              // native/ubuntutouch/evdevid.c
+    const val TOUCH_SHIM = "/opt/aemu-ut/evdevid.so"
+    const val GL_ASSET = "engines/ubuntutouch/libaemu_castgl.so"               // native/glbridge/build-castos-zig.sh, with this path as output
 
     /** Where the Android container's system image is unpacked: libhybris looks for the Android libraries in /system, which is a link to this. */
     const val CONTAINER_DIR = "android/system"
@@ -329,6 +332,10 @@ object UbuntuTouch {
     const val SESSION_BUS = "/tmp/ut-bus"
     const val SYSTEM_BUS = "/tmp/ut-sysbus"
     const val UNITY8_SERVICE = "ut_unity8"
+    const val MIR_SOCKET = "/tmp/mir_socket"
+    const val SETTINGS_SERVICE = "ut_settings"
+    private const val SETTINGS = "/usr/bin/system-settings"
+    private const val SETTINGS_DESKTOP = "/usr/share/applications/ubuntu-system-settings.desktop"
     private const val UNITY8_SRC = "/opt/aemu-ut/u8src"
     private const val MIR_PLATFORM_DIR = "usr/lib/arm-linux-gnueabihf/mir/server-platform"
 
@@ -391,6 +398,48 @@ object UbuntuTouch {
     }
 
     /**
+     * The rootfs ships /dev with device nodes, which an app cannot create: the importer leaves empty files in their place. The translator
+     * serves a file of the tree before the host's device, so /dev/urandom gave no bytes (dbus-daemon: "Short read from /dev/urandom", both
+     * buses gone) and /dev/null kept what was written to it. Without them the host's devices are used. Returns how many were removed.
+     */
+    fun prepareDevNodes(root: File): Int {
+        var n = 0
+        for (f in File(root, "dev").listFiles().orEmpty()) {
+            val link = java.nio.file.Files.isSymbolicLink(f.toPath())
+            // ptmx is a link to pts/ptmx, which is not there
+            if ((!link && f.isFile && f.length() == 0L) || (link && f.name == "ptmx" && !f.exists())) { if (f.delete()) n++ }
+        }
+        return n
+    }
+
+    /**
+     * The screen: an ordinary file the GL bridge maps and the app's view reads (the translator answers the FBIOGET ioctls on it). An Android
+     * boot gets it from TreeFixer, which this boot does not run: without it Unity8 had no window (EGL_BAD_ALLOC). Room for two 32-bit pages.
+     */
+    fun prepareFramebuffer(root: File, width: Int, height: Int): File {
+        val f = File(root, "dev/graphics/fb0")
+        f.parentFile?.mkdirs()
+        java.io.RandomAccessFile(f, "rw").use { r ->
+            r.setLength(0)                                  // nothing of the last run stays on the screen
+            r.setLength(width.toLong() * height * 4 * 2)
+        }
+        return f
+    }
+
+    /**
+     * System Settings' battery plugin uses the battery it asks UPower for without checking the answer; with no UPower running the whole
+     * app segfaults as it starts. Its manifest is moved out of the panel list. Returns true if it was there.
+     */
+    fun disableBatteryPanel(root: File): Boolean {
+        val f = File(root, "usr/share/ubuntu/settings/system/battery.settings")
+        if (!f.isFile) return false
+        val dir = File(root, "opt/aemu-ut/disabled").apply { mkdirs() }
+        File(dir, f.name).delete()
+        move(f, File(dir, f.name))
+        return true
+    }
+
+    /**
      * Unity8 looks for its QML next to its binary only when that is /usr/bin, which it reads from /proc/self/exe: under the translator that is the
      * host path. UNITY_SOURCE_DIR tells it where the QML is instead, so a folder with a `qml` link to /usr/share/unity8 is made. The link is
      * relative: the host kernel resolves links itself.
@@ -423,14 +472,138 @@ object UbuntuTouch {
         put("DBUS_SYSTEM_BUS_ADDRESS", "unix:path=$SYSTEM_BUS")
         put("UNITY_SOURCE_DIR", UNITY8_SRC)
         put("UNITY_BINARY_DIR", UNITY8_SRC)
+        put("MIR_SERVER_ENABLE_MIRCLIENT", "1")   // Mir 1.x takes no app connections without it
+        put("MIR_SERVER_FILE", MIR_SOCKET)
+        e["LD_PRELOAD"] = TOUCH_SHIM   // no DHD_ENV_: GuestRunner adds a plain LD_PRELOAD to the guest's list and keeps the shims in it
         return e
     }
 
+    /** An app is a Mir client: the shell's environment, with the client platform and a window of its own in the GL bridge. */
+    fun appEnv(root: File, width: Int, height: Int, density: Int): Map<String, String> {
+        val e = LinkedHashMap(unity8Env(root, width, height, density))
+        e.remove("LD_PRELOAD")
+        for (k in listOf("MIR_SERVER_ENABLE_MIRCLIENT", "MIR_SERVER_FILE", "UNITY_SOURCE_DIR", "UNITY_BINARY_DIR")) e.remove("DHD_ENV_$k")
+        fun put(k: String, v: String) { e["DHD_ENV_$k"] = v }
+        put("QT_QPA_PLATFORM", "ubuntumirclient")
+        put("MIR_SOCKET", MIR_SOCKET)
+        put("APP_ID", "ubuntu-system-settings")
+        put("AEMU_GL_APP_WINDOW", "1")
+        return e
+    }
+
+    fun settingsService(): GuestService =
+        GuestService(SETTINGS_SERVICE, listOf(SETTINGS, "--desktop_file_hint=$SETTINGS_DESKTOP"), uid = 0, gid = 0)
+
+    /**
+     * The home folders. On the phone the guest's programs were seen with HOME=/data (ScreenshotDirectory, dconf), where nothing below
+     * existed, so no setting could be saved. An empty wizard-has-run is what an earlier build left to skip the first-run wizard: Unity8
+     * reads it as an older release's and runs the upgrade wizard, so it is taken away (the wizard's own file has a version in it).
+     */
+    fun prepareHomes(root: File) {
+        // the rootfs's /data is a link to android/data, which nothing made: with it dangling no folder below could be created, the first-run
+        // wizard could not record that it had finished, and Unity8 kept counting it as running (wallpaper and panel, no launcher)
+        val data = File(root, "data").toPath()
+        if (java.nio.file.Files.isSymbolicLink(data)) {
+            val to = java.nio.file.Files.readSymbolicLink(data)
+            if (!to.isAbsolute) File(root, to.toString()).mkdirs()
+        }
+        for (home in listOf("data", "tmp")) {
+            for (d in listOf(".config/dconf", ".config/ubuntu-system-settings", ".cache", ".local/share", "Pictures"))
+                File(root, "$home/$d").mkdirs()
+            val marker = File(root, "$home/.config/ubuntu-system-settings/wizard-has-run")
+            if (marker.isFile && marker.length() == 0L) marker.delete()
+        }
+    }
+
     /** The second stage's programs in the order they are started (each needs the one before it): [UNITY8_SERVICE] last. */
+    private const val SYSTEM_BUS_CONF = "/opt/aemu-ut/system-bus.conf"
+    private const val SESSION_BUS_CONF = "/opt/aemu-ut/session-bus.conf"
+
+    /**
+     * The buses' own configurations. The shipped ones do not work in an app: the system bus switches user and drops capabilities ("Failed to
+     * drop capabilities: Permission denied"), and both reject clients, because the translator tells the guest it is root while SO_PEERCRED
+     * says an app's user. A client refused as root then logs in anonymously. The sockets are in the VM's tree, in the app's private storage.
+     */
+    fun writeBusConfigs(root: File) {
+        fun write(path: String, extra: String) {
+            val f = File(root, path.removePrefix("/")).apply { parentFile?.mkdirs() }
+            f.writeText(
+                "<busconfig>\n$extra  <auth>EXTERNAL</auth>\n  <auth>ANONYMOUS</auth>\n  <allow_anonymous/>\n" +
+                    "  <listen>unix:tmpdir=/tmp</listen>\n  <policy context=\"default\">\n    <allow user=\"*\"/>\n    <allow own=\"*\"/>\n" +
+                    "    <allow send_destination=\"*\"/>\n    <allow eavesdrop=\"true\"/>\n  </policy>\n</busconfig>\n"
+            )
+        }
+        write(SYSTEM_BUS_CONF, "  <type>system</type>\n")
+        write(SESSION_BUS_CONF, "  <type>session</type>\n  <standard_session_servicedirs/>\n")
+    }
+
     fun unity8Services(): List<GuestService> = listOf(
-        GuestService("ut_sysbus", listOf(DBUS_DAEMON, "--system", "--address=unix:path=$SYSTEM_BUS", "--nofork", "--nopidfile"), uid = 0, gid = 0),
-        GuestService("ut_sessionbus", listOf(DBUS_DAEMON, "--session", "--address=unix:path=$SESSION_BUS", "--nofork", "--nopidfile"), uid = 0, gid = 0),
+        GuestService("ut_sysbus", listOf(DBUS_DAEMON, "--config-file=$SYSTEM_BUS_CONF", "--address=unix:path=$SYSTEM_BUS", "--nofork", "--nopidfile"), uid = 0, gid = 0),
+        GuestService("ut_sessionbus", listOf(DBUS_DAEMON, "--config-file=$SESSION_BUS_CONF", "--address=unix:path=$SESSION_BUS", "--nofork", "--nopidfile"), uid = 0, gid = 0),
         GuestService("ut_accounts", listOf(ACCOUNTS_DAEMON), uid = 0, gid = 0),
         GuestService(UNITY8_SERVICE, listOf(UNITY8, "--mode=full-shell"), uid = 0, gid = 0),
     )
+
+    fun installTouchShim(root: File, so: java.io.InputStream) {
+        val f = File(root, TOUCH_SHIM.removePrefix("/")).apply { parentFile?.mkdirs() }
+        f.delete()
+        so.use { i -> f.outputStream().use { i.copyTo(it) } }
+        f.setExecutable(true, false)
+        // the guest's loader reads this for every program, the ones a bus starts too; the LD_PRELOAD variable did not do on a phone
+        val list = File(root, "etc/ld.so.preload").apply { parentFile?.mkdirs() }
+        val lines = if (list.isFile) list.readLines().filter { it.isNotBlank() } else emptyList()
+        if (TOUCH_SHIM !in lines) list.writeText((lines + TOUCH_SHIM).joinToString("\n", postfix = "\n"))
+    }
+
+    // ---- touch ---------------------------------------------------------------------------------------------------------------------------
+    //
+    // Mir's evdev platform runs on libinput, which finds its devices through libudev: /sys/class/input and the udev database in /run/udev. A guest
+    // under the translator would read the phone's own /sys (the translator uses a path from the guest root only when it exists there), and no
+    // udev daemon fills the database, so both are made here for one touch screen. Its node is /dev/input/event0, the one the translator
+    // already answers for Android guests (EVIOC* questions, and the events the app writes to it, see InputService); the identity below has to
+    // match what it reports: multi-touch protocol B (slots), direct input.
+
+    const val TOUCH_NAME = "AEmulator Touchscreen"
+    private const val TOUCH_MAJOR = 13
+    private const val TOUCH_MINOR = 64   // event0
+
+    /**
+     * Makes /sys/class/input/{input0,event0} and the udev database entry (/run/udev/data/c13:64) of a touch screen [width] x [height] in the
+     * guest root. Idempotent.
+     */
+    fun prepareTouchInput(root: File, width: Int, height: Int) {
+        fun w(path: String, text: String) = File(root, path).apply { parentFile?.mkdirs() }.writeText(text)
+        fun link(path: String, target: String) {
+            val f = File(root, path).apply { parentFile?.mkdirs() }
+            java.nio.file.Files.deleteIfExists(f.toPath())
+            java.nio.file.Files.createSymbolicLink(f.toPath(), java.nio.file.Paths.get(target))
+        }
+        val dev = "sys/devices/virtual/input/input0"
+        // the input device: its name, identity and capabilities as the kernel's sysfs gives them (hex bitmaps)
+        w("$dev/name", "$TOUCH_NAME\n")
+        w("$dev/phys", "\n")
+        w("$dev/uniq", "\n")
+        w("$dev/uevent", "PRODUCT=19/1/1/1\nNAME=\"$TOUCH_NAME\"\nPHYS=\"\"\nEV=b\nKEY=400 0 0 0 0 0\nABS=6618000 0\nPROP=2\n")
+        w("$dev/id/bustype", "0019\n"); w("$dev/id/vendor", "0001\n"); w("$dev/id/product", "0001\n"); w("$dev/id/version", "0001\n")
+        w("$dev/properties", "2\n")
+        w("$dev/capabilities/ev", "b\n")
+        w("$dev/capabilities/key", "400 0 0 0 0 0\n")           // BTN_TOUCH (0x14a)
+        w("$dev/capabilities/abs", "6618000 0\n")               // MT slot, tracking id, position x/y (0x2f, 0x39, 0x35, 0x36)
+        for (c in listOf("rel", "msc", "led", "snd", "ff", "sw")) w("$dev/capabilities/$c", "0\n")
+        link("$dev/subsystem", "../../../../class/input")
+        // the event node
+        val ev = "$dev/event0"
+        w("$ev/uevent", "MAJOR=$TOUCH_MAJOR\nMINOR=$TOUCH_MINOR\nDEVNAME=input/event0\n")
+        w("$ev/dev", "$TOUCH_MAJOR:$TOUCH_MINOR\n")
+        link("$ev/subsystem", "../../../../../class/input")
+        link("sys/class/input/input0", "../../devices/virtual/input/input0")
+        link("sys/class/input/event0", "../../devices/virtual/input/input0/event0")
+        link("sys/dev/char/$TOUCH_MAJOR:$TOUCH_MINOR", "../../devices/virtual/input/input0/event0")   // by device number: what Mir's console services look up
+        // libudev reads the properties of a device from the database a udev daemon would keep: ID_INPUT is what libinput insists on
+        w("run/udev/data/c$TOUCH_MAJOR:$TOUCH_MINOR", "I:1\nE:ID_INPUT=1\nE:ID_INPUT_TOUCHSCREEN=1\nE:LIBINPUT_DEVICE_GROUP=19/1/1/1:virtual\nG:seat\nQ:seat\n")
+        w("run/udev/data/+input:input0", "I:1\nE:ID_INPUT=1\nE:ID_INPUT_TOUCHSCREEN=1\nG:seat\nQ:seat\n")
+        // the node itself: an empty file, as for Android guests (the translator takes over the open)
+        File(root, "dev/input").mkdirs()
+        File(root, "dev/input/event0").createNewFile()
+    }
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Telegram에 참여하세요</string>
+    <string name="telegram_notice_text">공식 Telegram 채널과 채팅방이 생겼습니다! 업데이트 소식을 확인하고 발견한 버그를 알려 주세요.</string>
+    <string name="telegram_notice_join">참여</string>
+</resources>

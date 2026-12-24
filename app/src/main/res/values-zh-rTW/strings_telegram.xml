@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">加入我們的 Telegram</string>
+    <string name="telegram_notice_text">我們的官方 Telegram 頻道和聊天群組現已開通！歡迎追蹤更新消息，並在那裡回報遇到的問題。</string>
+    <string name="telegram_notice_join">加入</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_notice_title">Samahan kami sa Telegram</string>
+    <string name="telegram_notice_text">Mayroon na kaming opisyal na Telegram channel at chat! Subaybayan ang mga update at doon iulat ang mga bug na makikita mo.</string>
+    <string name="telegram_notice_join">Sumali</string>
+</resources>

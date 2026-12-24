@@ -74,6 +74,7 @@ struct Reading {
     bool ac = false, usb = false, wireless = false, present = true;
     int status = STATUS_UNKNOWN, health = HEALTH_UNKNOWN;
     int32_t level = 100, voltageMv = 0, tempTenths = 250, currentNow = 0, cycles = 0, fullCharge = 0, chargeCounter = 0, currentAvg = 0;
+    int32_t maxChargingCurrent = 0, maxChargingVoltage = 0;
     std::string technology = "Li-ion";
 };
 
@@ -85,6 +86,11 @@ inline Reading read(const std::string& root) {
     r.ac = online(root, "ac");
     r.usb = online(root, "usb");
     r.wireless = online(root, "wireless");
+    const char* activeCharger = r.ac ? "ac" : (r.usb ? "usb" : (r.wireless ? "wireless" : nullptr));
+    if (activeCharger) {
+        if (readInt(root, std::string(activeCharger) + "/current_max", &v)) r.maxChargingCurrent = clampI32(v);
+        if (readInt(root, std::string(activeCharger) + "/voltage_max", &v)) r.maxChargingVoltage = clampI32(v);
+    }
     if (readNode(root, "battery/status", &s)) r.status = parseStatus(s);
     if (readNode(root, "battery/health", &s)) r.health = parseHealth(s);
     if (readInt(root, "battery/present", &v)) r.present = v != 0;

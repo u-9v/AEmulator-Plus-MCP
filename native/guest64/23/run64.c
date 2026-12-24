@@ -71,7 +71,36 @@ static int g_sayfd = -1;          // crash reports also go to <root>/dev/aemu_cr
 static void say(const char *s) { S3(NR_write, 2, s, slen(s)); if (g_sayfd >= 0) S3(NR_write, g_sayfd, s, slen(s)); }
 static void hex(u64 v) { char b[19] = "0x"; for (int i = 0; i < 16; i++) b[2 + i] = "0123456789abcdef"[(v >> (60 - 4 * i)) & 15]; b[18] = 0; say(b); }
 struct sigctx { u64 fault; u64 regs[31]; u64 sp, pc, pstate; };
-static void where(u64 addr);
+static void where(u64 addr);   // defined with the crash reporter below
+/* Diagnostic only (nothing is changed or refused): SurfaceFlinger's screenshot hangs because the eventfd of a Looper is
+   gone when the main thread writes to it. Every guest close() / dup3() that hits an eventfd in that process is reported
+   with its caller. Looper's own destructor shows up as libutils; any other caller is the suspect. */
+static void trace_evfd(const char *what, int fd, void *uc) {
+    static int pid, issf, told;
+    int now = (int)S0(NR_getpid);
+    if (pid != now) {
+        char c[512]; long n = 0, f = S4(NR_openat, -100, "/proc/self/cmdline", 0, 0);
+        if (f >= 0) { n = S3(NR_read, f, c, sizeof c); S1(NR_close, f); }
+        int hit = 0;
+        for (long i = 0; i + 14 <= n && !hit; i++) { int k = 0; while (k < 14 && c[i + k] == "surfaceflinger"[k]) k++; hit = k == 14; }
+        issf = hit; told = 0; pid = now;
+    }
+    if (!issf || fd < 0 || told >= 200) return;
+    char path[40] = "/proc/self/fd/", num[12], to[64];
+    int n = 0, p = 14; u32 v = (u32)fd;
+    do { num[n++] = (char)('0' + v % 10); v /= 10; } while (v);
+    while (n) path[p++] = num[--n];
+    path[p] = 0;
+    long l = S4(NR_readlinkat, -100, path, to, sizeof to - 1);
+    if (l < 20) return;
+    to[l] = 0;
+    const char *want = "anon_inode:[eventfd]";
+    for (int i = 0; i < 20; i++) if (to[i] != want[i]) return;
+    told++;
+    say("aemu64: fdtrace "); say(what); say(" of eventfd "); hex((u64)(u32)fd);
+    say(" tid "); hex((u64)S0(NR_gettid)); say(", called from\n");
+    where(((u64 *)((char *)uc + 176))[1 + 30]);
+}
 static void die(const char *a, const char *b) { say("aemu64: "); say(a); say(b); say("\n"); S1(NR_exit_group, 127); for (;;); }
 static u64 atou(const char *s) { u64 v = 0; while (*s >= '0' && *s <= '9') v = v * 10 + (u64)(*s++ - '0'); return v; }
 static char *utoa(u64 v, char *end) { *--end = 0; do *--end = (char)('0' + v % 10); while (v /= 10); return end; }
@@ -152,6 +181,17 @@ static int host_dev(const char *n) {
     return pre(n, "pts/") || seq(n, "pts");
 }
 
+// Added for AEmulator Plus (2026-12-24, Verizon SM-N930V, Android 6.0.1): the scheduler group files of libcutils. The app has
+// no cgroups to give the guest, and with a file missing set_sched_policy() fails ("add_tid_to_cgroup failed; fd=-1"), which the
+// forked system_server takes as fatal ("set_sched_policy(0, SP_DEFAULT) failed", zygote exits 137). Every tasks / cgroup.procs
+// file under /dev/cpuctl and /dev/cpuset, whatever the vendor calls its groups, is /dev/null: it opens and takes the tid.
+static int sched_group_file(const char *n) {
+    if (!pre(n, "/dev/cpuctl/") && !pre(n, "/dev/cpuset/")) return 0;
+    const char *leaf = n;
+    for (const char *q = n; *q; q++) if (*q == '/') leaf = q + 1;
+    return seq(leaf, "tasks") || seq(leaf, "cgroup.procs");
+}
+
 // Guest path → host path. Relative paths stay as they are (the working directory is already inside the root).
 // Returns the path to use, or 0 with *err set.
 // Added for AEmulator Plus (2026-11-21): mounts and device nodes, see vmount.h. rw = 0 translates without the mount table.
@@ -181,6 +221,7 @@ static const char *xl_x(const char *p, char *buf, int *err, int rw) {
     }
     // translated code is slow: the 32-bit zygote starts without its minutes of class preloading
     if (g_is32 && seq(n, "/system/etc/preloaded-classes")) memcpy(n, "/proc/.task1/none", 18);
+    if (sched_group_file(n)) return "/dev/null";
     if (pre(n, "/dev/") && host_dev(n + 5)) return p;
     // One file here = bionic's legacy single area. Android 7+ bionic, on a second __system_properties_init() in one
     // process, checks access() on "<file>/legacy_system_prop_area" and unmaps the area when that fails (ENOTDIR): every
@@ -1763,6 +1804,7 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
         return r;
     }
     case NR_dup3: {
+        if (a[0] != a[1]) trace_evfd("dup3 over", (int)a[1], uc);
         // zygote's children put /dev/null back over every descriptor that "was /dev/null": the log stays where it is
         if (g_logino && a[0] != a[1]) {
             struct kstat st;
@@ -1783,6 +1825,15 @@ static long trap2_base(long nr, long *a, void *uc, char **pbp) {
         return S6(nr, a[0], a[1], a[2], a[3], a[4], a[5]);
     }
     case NR_close: {
+        if (bsock_guarded((int)a[0])) {                 // stray close of a binder thread's socket: see bclient.c
+            static int told;                            // the first few name their caller (x30 at close()'s svc)
+            if (__atomic_fetch_add(&told, 1, __ATOMIC_RELAXED) < 8) {
+                say("aemu64: binder: refused a stray close() of a thread's socket, fd "); hex((u64)(u32)a[0]);
+                say(", called from\n"); where(((u64 *)((char *)uc + 176))[1 + 30]);
+            }
+            return -9 /* EBADF */;
+        }
+        trace_evfd("close", (int)a[0], uc);
         if (g_se.on) se64_close(a[0]);
         if (is_nl_fd((int)a[0])) nl_close((int)a[0]);
         return S1(nr, a[0]);
